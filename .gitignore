@@ -13,6 +13,7 @@ build/
 shots/
 shots_*/
 shot*.png
+docs/img/*.import
 
 # Sistema
 Thumbs.db

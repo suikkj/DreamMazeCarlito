@@ -12,7 +12,8 @@ uniform float tracking : hint_range(0.0, 1.0) = 0.35;
 uniform float vignette_strength : hint_range(0.0, 1.0) = 0.42;
 uniform float distortion : hint_range(0.0, 0.05) = 0.004;
 uniform float grain : hint_range(0.0, 0.2) = 0.030;
-uniform float desaturate : hint_range(0.0, 1.0) = 0.18;
+uniform float desaturate : hint_range(0.0, 1.0) = 0.08;
+uniform float nv : hint_range(0.0, 1.0) = 0.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -47,6 +48,16 @@ void fragment() {
 
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(col, vec3(l), desaturate);
+
+	// visão noturna: intensificador verde, com ganho e grão extra
+	if (nv > 0.001) {
+		float lum = dot(col, vec3(0.299, 0.587, 0.114));
+		float gain = pow(clamp(lum * 2.1, 0.0, 1.0), 0.78);
+		vec3 nvc = vec3(gain * 0.14, gain * 1.05, gain * 0.22);
+		col = mix(col, nvc, nv);
+		col += (n - 0.5) * 0.065 * nv;
+		col *= 1.0 - 0.10 * nv * (0.5 + 0.5 * sin(uv.y * 1800.0));
+	}
 
 	float v = 1.0 - smoothstep(0.28, 0.95, length(centered));
 	col *= mix(1.0, v, vignette_strength);

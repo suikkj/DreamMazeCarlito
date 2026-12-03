@@ -5,6 +5,7 @@ extends CanvasLayer
 var _rec_dot: Label
 var _timecode: Label
 var _battery: Label
+var _nv: Label
 var _room: Label
 var _prompt_box: PanelContainer
 var _prompt: Label
@@ -89,6 +90,14 @@ func _build() -> void:
 	_battery.add_theme_font_size_override("font_size", 14)
 	_battery.add_theme_color_override("font_color", Color(0.78, 0.80, 0.70))
 	top.add_child(_battery)
+
+	_nv = Label.new()
+	_nv.text = " NV "
+	_nv.add_theme_font_override("font", UiFonts.mono())
+	_nv.add_theme_font_size_override("font_size", 14)
+	_nv.add_theme_color_override("font_color", Color(0.35, 0.95, 0.45))
+	_nv.visible = false
+	top.add_child(_nv)
 
 	_timecode = Label.new()
 	_timecode.text = "  00:00:00"
@@ -197,6 +206,10 @@ func set_prompt(text: String) -> void:
 		return
 	_prompt_box.visible = true
 	_prompt.text = "[ E ]  " + text
+
+
+func set_night_vision(on: bool) -> void:
+	_nv.visible = on
 
 
 func set_room(name: String) -> void:

@@ -32,9 +32,8 @@ var _heard_time := 0.0
 var _activation := 0.0
 var _growl_cd := 0.0
 
-var _head: Node3D
-var _eye_l: MeshInstance3D
-var _eye_r: MeshInstance3D
+var _model: Node3D
+var _anim: AnimationPlayer
 var _heart: AudioStreamPlayer
 var _chase: AudioStreamPlayer
 var _breath: AudioStreamPlayer3D
@@ -49,121 +48,85 @@ func _ready() -> void:
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.42
-	cap.height = 2.4
+	cap.height = 2.5
 	shape.shape = cap
-	shape.position.y = 1.2
+	shape.position.y = 1.25
 	add_child(shape)
-	_build_body()
+	_build_model()
 	_build_audio()
 	player = get_tree().get_first_node_in_group("player") as PlayerCharacter
 	_ray_exclude = [get_rid()]
 
 
-func _build_body() -> void:
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.028, 0.030, 0.026)
-	dark.roughness = 0.92
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(0.045, 0.047, 0.040)
-	cloth.roughness = 1.0
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.52, 0.50, 0.42)
-	skin.roughness = 0.85
-
-	var legs := MeshInstance3D.new()
-	var leg_mesh := CylinderMesh.new()
-	leg_mesh.top_radius = 0.30
-	leg_mesh.bottom_radius = 0.34
-	leg_mesh.height = 1.15
-	leg_mesh.radial_segments = 8
-	legs.mesh = leg_mesh
-	legs.material_override = dark
-	legs.position.y = 0.58
-	add_child(legs)
-
-	var coat := MeshInstance3D.new()
-	var coat_mesh := CylinderMesh.new()
-	coat_mesh.top_radius = 0.26
-	coat_mesh.bottom_radius = 0.46
-	coat_mesh.height = 1.55
-	coat_mesh.radial_segments = 9
-	coat.mesh = coat_mesh
-	coat.material_override = cloth
-	coat.position.y = 1.42
-	add_child(coat)
-
-	var shoulders := MeshInstance3D.new()
-	var sh_mesh := BoxMesh.new()
-	sh_mesh.size = Vector3(0.72, 0.22, 0.32)
-	shoulders.mesh = sh_mesh
-	shoulders.material_override = cloth
-	shoulders.position.y = 2.12
-	add_child(shoulders)
-
-	_head = Node3D.new()
-	_head.position.y = 2.38
-	add_child(_head)
-	var skull := MeshInstance3D.new()
-	var sk := SphereMesh.new()
-	sk.radius = 0.19
-	sk.height = 0.42
-	skull.mesh = sk
-	skull.material_override = skin
-	_head.add_child(skull)
-	var jaw := MeshInstance3D.new()
-	var jm := BoxMesh.new()
-	jm.size = Vector3(0.22, 0.16, 0.18)
-	jaw.mesh = jm
-	jaw.material_override = skin
-	jaw.position = Vector3(0, -0.13, -0.04)
-	_head.add_child(jaw)
-
-	var brim := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.42
-	bm.bottom_radius = 0.42
-	bm.height = 0.035
-	bm.radial_segments = 16
-	brim.mesh = bm
-	brim.material_override = dark
-	brim.position.y = 0.17
-	_head.add_child(brim)
-	var crown := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.22
-	cm.bottom_radius = 0.24
-	cm.height = 0.30
-	cm.radial_segments = 12
-	crown.mesh = cm
-	crown.material_override = dark
-	crown.position.y = 0.33
-	_head.add_child(crown)
-
-	var eye_mat := StandardMaterial3D.new()
-	eye_mat.albedo_color = Color(0.6, 0.02, 0.02)
-	eye_mat.emission_enabled = true
-	eye_mat.emission = Color(0.9, 0.03, 0.02)
-	eye_mat.emission_energy_multiplier = 3.2
-	for sx: float in [-0.075, 0.075]:
-		var eye := MeshInstance3D.new()
-		var em := SphereMesh.new()
-		em.radius = 0.026
-		em.height = 0.05
-		eye.mesh = em
-		eye.material_override = eye_mat
-		eye.position = Vector3(sx, 0.02, -0.175)
-		_head.add_child(eye)
-		if sx < 0:
-			_eye_l = eye
+func _build_model() -> void:
+	var path := "res://assets/models/ele.glb"
+	if ResourceLoader.exists(path):
+		var ps: PackedScene = load(path)
+		_model = ps.instantiate()
+		_model.name = "EleModel"
+		_model.rotation.y = PI
+		_model.scale = Vector3(0.90, 0.90, 0.90)
+		add_child(_model)
+		_anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if _anim != null:
+			_anim.play("idle")
 		else:
-			_eye_r = eye
+			push_warning("Ele: GLB sem AnimationPlayer")
+	else:
+		push_warning("Ele: GLB ausente, usando fallback primitivo")
+		_build_fallback()
 
 	var glow := OmniLight3D.new()
-	glow.light_color = Color(0.55, 0.02, 0.02)
-	glow.light_energy = 0.55
-	glow.omni_range = 2.2
-	glow.position = Vector3(0, 2.38, -0.12)
+	glow.name = "EleGlow"
+	glow.light_color = Color(0.65, 0.02, 0.02)
+	glow.light_energy = 0.7
+	glow.omni_range = 2.4
+	glow.position = Vector3(0, 2.15, -0.1)
 	add_child(glow)
+
+
+func _build_fallback() -> void:
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.025, 0.027, 0.024)
+	dark.roughness = 0.95
+	var body := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.26
+	cm.bottom_radius = 0.48
+	cm.height = 2.2
+	cm.radial_segments = 9
+	body.mesh = cm
+	body.material_override = dark
+	body.position.y = 1.1
+	add_child(body)
+	var head := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.19
+	sm.height = 0.42
+	head.mesh = sm
+	head.material_override = StandardMaterial3D.new()
+	(head.material_override as StandardMaterial3D).albedo_color = Color(0.48, 0.46, 0.38)
+	head.position.y = 2.3
+	add_child(head)
+
+
+func _update_anim() -> void:
+	if _anim == null:
+		return
+	var target := "idle"
+	match state:
+		State.PATROL:
+			target = "walk"
+		State.LISTEN:
+			target = "listen"
+		State.HUNT:
+			target = "hunt"
+		State.STUNNED:
+			target = "attack"
+		_:
+			target = "idle"
+	if _anim.current_animation != target and _anim.has_animation(target):
+		_anim.play(target, 0.25)
 
 
 func _build_audio() -> void:
@@ -236,6 +199,7 @@ func _enter(s: State) -> void:
 	state = s
 	_state_time = 0.0
 	_path.clear()
+	_update_anim()
 
 
 func _physics_process(delta: float) -> void:
@@ -283,11 +247,9 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector3.ZERO
 			var target_yaw := atan2(to_player.x, to_player.z)
 			rotation.y = lerp_angle(rotation.y, target_yaw, 2.5 * delta)
-			_head.rotation.z = lerpf(_head.rotation.z, 0.22, 1.5 * delta)
 			if _state_time > 2.4:
 				_enter(State.PATROL)
 		State.HUNT:
-			_head.rotation.z = lerpf(_head.rotation.z, 0.0, 4.0 * delta)
 			_move_along_path(delta, HUNT_SPEED, last_known)
 			if dist < CATCH_DIST:
 				_catch()
@@ -411,11 +373,8 @@ func _play_stinger() -> void:
 	p.finished.connect(p.queue_free)
 
 
-func _process(delta: float) -> void:
-	if _head != null and state != State.LISTEN:
-		_head.rotation.x = sin(Time.get_ticks_msec() / 900.0) * 0.03
-	var pulse := 0.8 + 0.2 * sin(Time.get_ticks_msec() / 240.0)
-	if _eye_l != null:
-		_eye_l.scale = Vector3.ONE * pulse
-	if _eye_r != null:
-		_eye_r.scale = Vector3.ONE * pulse
+func _process(_delta: float) -> void:
+	if _anim != null and state == State.HUNT:
+		_anim.speed_scale = 1.15
+	elif _anim != null:
+		_anim.speed_scale = 1.0

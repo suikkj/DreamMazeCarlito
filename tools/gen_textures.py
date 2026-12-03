@@ -232,11 +232,89 @@ def ceiling(name: str, seed=5) -> None:
     save(name, rgb, n - seam * 0.3)
 
 
+def painted(name: str, paint: tuple[float, float, float], seed: int) -> None:
+    """Parede pintada institucional com tinta descascando até o concreto."""
+    rng = np.random.default_rng(seed)
+    r = random.Random(seed)
+    n = octaves(SIZE, rng, 4.0, 5, 0.55)
+    fine = octaves(SIZE, rng, 30.0, 3, 0.6)
+    h = 0.6 * n + 0.4 * fine
+    concrete = np.zeros((SIZE, SIZE, 3))
+    for i, t in enumerate((0.50, 0.51, 0.47)):
+        concrete[..., i] = t
+    concrete *= (0.75 + 0.35 * h)[..., None]
+    # máscara de tinta: grandes áreas + bordas irregulares
+    mask = np.clip((n - 0.30) * 3.2, 0, 1)
+    mask *= np.clip((fine - 0.18) * 2.0, 0.2, 1.0)
+    paint_col = np.zeros((SIZE, SIZE, 3))
+    for i, t in enumerate(paint):
+        paint_col[..., i] = t
+    paint_col *= (0.82 + 0.30 * fine)[..., None]
+    rgb = concrete * (1 - mask[..., None]) + paint_col * mask[..., None]
+    # descascado nas bordas
+    peel = np.clip((0.42 - n) * 4.0, 0, 1) * 0.8
+    rgb = rgb * (1 - peel[..., None]) + concrete * peel[..., None]
+    # rodapé escuro
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    base = np.clip((0.16 - yy) * 14.0, 0, 1)
+    rgb = rgb * (1 - base[..., None]) + np.array([0.16, 0.17, 0.15]) * base[..., None]
+    # manchas e trincas
+    stain = np.clip((octaves(SIZE, rng, 3.0, 4, 0.6) - 0.52) * 3.0, 0, 1) ** 1.4
+    rgb *= (1 - stain[..., None] * 0.35)
+    cm = np.asarray(cracks_mask(SIZE, r, 7, 1, 70)).astype(np.float32) / 255.0
+    rgb *= (1 - cm[..., None] * 0.55)
+    save(name, rgb, h)
+
+
+def decal(name: str, kind: str, seed: int) -> None:
+    """Decalque RGBA: cartaz, seta, número, mancha ou mão."""
+    rng = np.random.default_rng(seed)
+    r = random.Random(seed)
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if kind == "poster":
+        d.rectangle((70, 50, SIZE - 70, SIZE - 60), fill=(196, 188, 160, 255), outline=(70, 66, 56, 255), width=3)
+        for i in range(9):
+            y = 100 + i * 34
+            w = r.randrange(190, SIZE - 180)
+            d.line((110, y, 110 + w, y), fill=(60, 58, 50, 220), width=4)
+        d.rectangle((SIZE - 210, SIZE - 190, SIZE - 120, SIZE - 120), outline=(130, 30, 26, 255), width=5)
+        d.text((SIZE - 200, SIZE - 180), "04", fill=(130, 30, 26, 255))
+    elif kind == "arrow":
+        d.polygon([(90, 256), (330, 96), (330, 196), (430, 196), (430, 316), (330, 316), (330, 416)], fill=(210, 205, 180, 235))
+    elif kind == "number":
+        d.text((150, 130), "04", fill=(190, 40, 32, 235))
+    elif kind == "stain":
+        for _ in range(18):
+            x, y = r.randrange(80, SIZE - 80), r.randrange(80, SIZE - 80)
+            rr = r.randrange(20, 90)
+            d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=(28, 24, 18, r.randrange(40, 110)))
+    elif kind == "hand":
+        d.ellipse((190, 210, 320, 350), fill=(120, 18, 12, 220))
+        for i in range(5):
+            x = 180 + i * 34
+            d.line((x, 230, x - 20 + i * 8, 110), fill=(120, 18, 12, 210), width=24)
+    # envelhece as bordas
+    arr = np.asarray(img).astype(np.float32)
+    alpha = arr[..., 3:4] / 255.0
+    noise = octaves(SIZE, rng, 8.0, 4, 0.6)[..., None]
+    arr[..., 3:4] = np.clip(alpha * (0.55 + 0.65 * noise), 0, 1) * 255
+    Image.fromarray(arr.astype(np.uint8), "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
+
+
 def main() -> None:
     concrete("wall_concrete", (0.60, 0.61, 0.56), 11, 0.52, 12)
     concrete("wall_archive", (0.53, 0.58, 0.49), 12, 0.46, 9)
     concrete("wall_plaster", (0.68, 0.66, 0.58), 13, 0.58, 16)
     concrete("floor_concrete", (0.52, 0.53, 0.48), 14, 0.55, 8)
+    painted("wall_paint_green", (0.44, 0.55, 0.48), 61)
+    painted("wall_paint_ochre", (0.62, 0.50, 0.33), 62)
+    painted("wall_paint_blue", (0.38, 0.47, 0.55), 63)
+    decal("decal_poster", "poster", 71)
+    decal("decal_arrow", "arrow", 72)
+    decal("decal_number", "number", 73)
+    decal("decal_stain", "stain", 74)
+    decal("decal_hand", "hand", 75)
     tiles("wall_tile", (0.60, 0.68, 0.60), (0.30, 0.31, 0.28), 8, 21)
     tiles("floor_tile", (0.55, 0.58, 0.53), (0.28, 0.29, 0.26), 6, 22)
     tiles("floor_stone", (0.46, 0.47, 0.43), (0.22, 0.23, 0.21), 4, 23)

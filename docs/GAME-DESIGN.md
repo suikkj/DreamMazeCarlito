@@ -108,11 +108,13 @@ aceita `Game.set_flag("entity_awake", true)` para acordar por evento.
 ## 7. Câmera e HUD
 
 - Câmera na mão: FOV 74°, mouse look com yaw no corpo e pitch na cabeça, bob de passo, sway, tremor sutil.
-- Luz da câmera: spot frontal + fill omni, bateria de 100% que drena ~0,55%/s com a luz ligada; `F` alterna.
-- HUD: `● REC` piscando, timecode, `BAT ██████░░░░`, nome da sala, prompt `[E]`, legenda, data `03/12/2026 02:14`,
+- **Sem lanterna**: a câmera é uma filmadora. `F` ativa a **visão noturna** (intensificador verde no shader VHS,
+  ganho, grão e scanlines extras). A bateria de 100% drena ~0,62%/s com a NV ligada e recarrega devagar quando desligada.
+- HUD: `● REC` piscando, timecode, `BAT ██████░░░░`, `NV`, nome da sala, prompt `[E]`, legenda, data `03/12/2026 02:14`,
   `PLAY ▶` (diegético: é uma fita sendo reproduzida).
 - Vinheta de ameaça pulsa em vermelho conforme a proximidade d'Ele.
-- Sem lanterna separada, sem voz de IA. Tudo por legenda e som.
+- Sem voz de IA. Tudo por legenda e som.
+- Pausa (`Esc`) abaixa o Master em 14 dB e abre volume, sensibilidade e tela cheia; ao voltar, restaura.
 
 ## 8. Áudio
 
@@ -167,7 +169,7 @@ três tipos de aparição da criatura, trilha em quatro camadas e playtest exter
 | Shift | correr (faz barulho) |
 | Ctrl | agachar |
 | E | interagir (porta, terminal) |
-| F | ligar/desligar luz da câmera |
+| F | ligar/desligar visão noturna |
 | J | caderno (a implementar) |
 | Esc | pausa |
 

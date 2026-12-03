@@ -10,6 +10,7 @@ signal progress_changed
 signal died
 
 const SAVE_PATH := "user://dreammaze_save.json"
+const SETTINGS_PATH := "user://dreammaze_settings.json"
 const SAVE_VERSION := 2
 const START_SEED := 19740612
 
@@ -23,19 +24,29 @@ const ACTIONS := {
 	"sprint": [KEY_SHIFT],
 	"crouch": [KEY_CTRL],
 	"interact": [KEY_E, KEY_ENTER],
-	"camera_light": [KEY_F],
+	"night_vision": [KEY_F],
 	"journal": [KEY_J],
 	"pause": [KEY_ESCAPE],
 	"ui_cancel_alt": [KEY_BACKSPACE],
 }
 
 var run: Dictionary = {}
+var settings: Dictionary = {
+	"master": 0.85,
+	"sfx": 0.95,
+	"music": 0.65,
+	"ambience": 0.75,
+	"creature": 0.9,
+	"sensitivity": 1.0,
+	"fullscreen": false,
+}
 var has_save := false
 var in_game := false
 var current_room := ""
 var current_door := ""
 
 var _last_save_msec := 0
+var _ducked := false
 
 
 func _init() -> void:
@@ -45,6 +56,8 @@ func _init() -> void:
 func _ready() -> void:
 	has_save = FileAccess.file_exists(SAVE_PATH)
 	run = _fresh_run(START_SEED)
+	load_settings()
+	apply_settings()
 
 
 func _setup_input() -> void:
@@ -137,6 +150,46 @@ func delete_save() -> void:
 	has_save = false
 	in_game = false
 	run = _fresh_run(START_SEED)
+
+
+func load_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var d: Dictionary = parsed
+	for k: String in settings.keys():
+		if d.has(k):
+			settings[k] = d[k]
+
+
+func save_settings() -> void:
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(settings, "	"))
+	f.close()
+
+
+func apply_settings() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(float(settings.get("master", 0.85)), 0.0, 1.0)) - (14.0 if _ducked else 0.0))
+	AudioServer.set_bus_volume_db(1, linear_to_db(clampf(float(settings.get("music", 0.65)), 0.0, 1.0)))
+	AudioServer.set_bus_volume_db(2, linear_to_db(clampf(float(settings.get("sfx", 0.95)), 0.0, 1.0)))
+	AudioServer.set_bus_volume_db(3, linear_to_db(clampf(float(settings.get("creature", 0.9)), 0.0, 1.0)))
+	AudioServer.set_bus_volume_db(4, linear_to_db(clampf(float(settings.get("ambience", 0.75)), 0.0, 1.0)))
+	var fs := bool(settings.get("fullscreen", false))
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func duck_audio(on: bool) -> void:
+	_ducked = on
+	apply_settings()
 
 
 func add_playtime(delta: float) -> void:

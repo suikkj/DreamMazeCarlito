@@ -4,11 +4,12 @@ extends CharacterBody3D
 ##
 ## - Olhar com mouse (yaw no corpo, pitch na cabeça).
 ## - Andar/correr/agachar com aceleração e atrito.
-## - Câmera de vídeo com luz fraca, bateria e tremor de mão.
+## - Câmera de vídeo com visão noturna, bateria e tremor de mão.
 ## - Interação por raycast em Area3D (camada 4) com prompt no HUD.
 
 signal battery_empty
 signal caught
+signal night_vision_changed(on: bool)
 
 const WALK_SPEED := 2.15
 const RUN_SPEED := 4.05
@@ -23,9 +24,11 @@ const CAM_CROUCH_HEIGHT := 1.05
 
 var current_prompt := ""
 var battery := 100.0
-var camera_light_on := true
+var night_vision := false
+var nv_blend := 0.0
 var noise_level := 0.0
 var alive := true
+var mouse_sens := 0.0022
 
 var _pitch := 0.0
 var _bob := 0.0
@@ -35,14 +38,15 @@ var _hurt_cooldown := 0.0
 
 var head: Node3D
 var camera: Camera3D
-var cam_light: SpotLight3D
 var ray: RayCast3D
 var _battery_label: Label
 
 var _step_sounds: Array[AudioStream] = []
 var _breath: AudioStreamPlayer
 var _step_player: AudioStreamPlayer3D
-var _light_hum: AudioStreamPlayer3D
+var _nv_player: AudioStreamPlayer
+var _nv_on_sound: AudioStream = null
+var _nv_off_sound: AudioStream = null
 
 
 func _ready() -> void:
@@ -77,40 +81,18 @@ func _ready() -> void:
 	ray.collide_with_bodies = false
 	camera.add_child(ray)
 
-	cam_light = SpotLight3D.new()
-	cam_light.name = "CameraLight"
-	cam_light.light_color = Color(0.92, 0.95, 0.84)
-	cam_light.light_energy = 24.0
-	cam_light.spot_range = 18.0
-	cam_light.spot_angle = 44.0
-	cam_light.spot_angle_attenuation = 1.4
-	cam_light.shadow_enabled = false
-	cam_light.position = Vector3(0.12, -0.08, -0.1)
-	camera.add_child(cam_light)
-
-	var fill := OmniLight3D.new()
-	fill.name = "CameraFill"
-	fill.light_color = Color(0.72, 0.78, 0.66)
-	fill.light_energy = 8.0
-	fill.omni_range = 12.0
-	fill.omni_attenuation = 1.6
-	fill.shadow_enabled = false
-	fill.position = Vector3(0, 0.1, 0)
-	camera.add_child(fill)
-
 	_step_player = AudioStreamPlayer3D.new()
 	_step_player.bus = &"SFX"
 	_step_player.unit_size = 4.0
 	add_child(_step_player)
 	_breath = AudioStreamPlayer.new()
 	_breath.bus = &"SFX"
-	_breath.volume_db = -16.0
+	_breath.volume_db = -20.0
 	add_child(_breath)
-	_light_hum = AudioStreamPlayer3D.new()
-	_light_hum.bus = &"SFX"
-	_light_hum.unit_size = 2.0
-	_light_hum.volume_db = -30.0
-	camera.add_child(_light_hum)
+	_nv_player = AudioStreamPlayer.new()
+	_nv_player.bus = &"SFX"
+	_nv_player.volume_db = -12.0
+	add_child(_nv_player)
 
 	_load_audio()
 	randomize()
@@ -126,16 +108,20 @@ func _load_audio() -> void:
 	if ResourceLoader.exists(b):
 		_breath.stream = load(b)
 		_breath.play()
+	if ResourceLoader.exists("res://assets/audio/nv_on.wav"):
+		_nv_on_sound = load("res://assets/audio/nv_on.wav")
+	if ResourceLoader.exists("res://assets/audio/nv_off.wav"):
+		_nv_off_sound = load("res://assets/audio/nv_off.wav")
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
-		rotate_y(-mm.relative.x * MOUSE_SENS)
-		_pitch = clampf(_pitch - mm.relative.y * MOUSE_SENS, -1.35, 1.35)
+		rotate_y(-mm.relative.x * mouse_sens)
+		_pitch = clampf(_pitch - mm.relative.y * mouse_sens, -1.35, 1.35)
 		head.rotation.x = _pitch
-	if event.is_action_pressed("camera_light"):
-		set_camera_light(not camera_light_on)
+	if event.is_action_pressed("night_vision"):
+		set_night_vision(not night_vision)
 	if event.is_action_pressed("interact"):
 		_try_interact()
 
@@ -146,6 +132,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_hurt_cooldown = maxf(0.0, _hurt_cooldown - delta)
 	_update_battery(delta)
+	_update_night_vision(delta)
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
@@ -219,31 +206,36 @@ func _play_step(speed: float) -> void:
 	if _step_sounds.is_empty():
 		return
 	_step_player.stream = _step_sounds[randi() % _step_sounds.size()]
-	_step_player.pitch_scale = randf_range(0.92, 1.08)
-	_step_player.volume_db = linear_to_db(clampf(speed / RUN_SPEED, 0.25, 1.0) * 0.55)
+	_step_player.pitch_scale = randf_range(0.90, 1.06)
+	_step_player.volume_db = -34.0 + 5.0 * clampf(speed / RUN_SPEED, 0.0, 1.0)
 	_step_player.play()
 
 
 func _update_battery(delta: float) -> void:
-	if camera_light_on:
-		battery = maxf(0.0, battery - delta * 0.55)
-		cam_light.light_energy = 24.0 * (0.55 + 0.45 * (battery / 100.0))
+	if night_vision:
+		battery = maxf(0.0, battery - delta * 0.62)
 		if battery <= 0.0:
-			camera_light_on = false
-			cam_light.visible = false
+			set_night_vision(false)
 			battery_empty.emit()
 	else:
-		battery = minf(100.0, battery + delta * 0.06)
+		battery = minf(100.0, battery + delta * 0.055)
 
 
-func set_camera_light(on: bool) -> void:
-	camera_light_on = on and battery > 0.0
-	cam_light.visible = camera_light_on
-	if _light_hum.stream != null:
-		if camera_light_on and not _light_hum.playing:
-			_light_hum.play()
-		elif not camera_light_on:
-			_light_hum.stop()
+func _update_night_vision(delta: float) -> void:
+	var target := 1.0 if night_vision else 0.0
+	nv_blend = move_toward(nv_blend, target, delta * 4.5)
+
+
+func set_night_vision(on: bool) -> void:
+	var wants := on and battery > 0.5
+	if wants == night_vision:
+		return
+	night_vision = wants
+	if _nv_player != null:
+		_nv_player.stream = _nv_on_sound if night_vision else _nv_off_sound
+		if _nv_player.stream != null:
+			_nv_player.play()
+	night_vision_changed.emit(night_vision)
 
 
 func battery_ratio() -> float:

@@ -276,6 +276,51 @@ def vhs_hiss() -> None:
     save("vhs_hiss", n * 0.12, loop=True)
 
 
+def ui_sounds() -> None:
+    # hover: tick curto e seco
+    dur = 0.09
+    tt = t(dur)
+    n = bandpass(rng.normal(size=len(tt)), 1200, 5200) * exp_env(len(tt), 0.001, 0.02)
+    n += np.sin(2 * np.pi * 2100 * tt) * exp_env(len(tt), 0.001, 0.012) * 0.2
+    save("ui_hover", n * 0.5)
+    # click: dois estalos mecânicos
+    dur = 0.14
+    tt = t(dur)
+    x = np.zeros(len(tt))
+    for pos in (0.0, 0.045):
+        i = int(SR * pos)
+        b = bandpass(rng.normal(size=len(tt)), 700, 3800) * exp_env(len(tt), 0.0005, 0.012)
+        x[i:i + len(b)] += b[:len(x) - i]
+    save("ui_click", x * 0.55)
+    # nv_on: clique + chiado elétrico subindo
+    dur = 0.8
+    tt = t(dur)
+    click = bandpass(rng.normal(size=len(tt)), 900, 5000) * exp_env(len(tt), 0.001, 0.02)
+    whine = np.sin(2 * np.pi * (900 + 600 * tt / dur) * tt) * 0.10
+    whine *= np.clip(tt / 0.12, 0, 1) * np.exp(-tt / 0.5)
+    save("nv_on", click * 0.45 + whine)
+    # nv_off: clique + queda
+    dur = 0.5
+    tt = t(dur)
+    click = bandpass(rng.normal(size=len(tt)), 800, 4200) * exp_env(len(tt), 0.001, 0.02)
+    whine = np.sin(2 * np.pi * (1500 - 700 * tt / dur) * tt) * 0.08 * np.exp(-tt / 0.25)
+    save("nv_off", click * 0.4 + whine)
+    # battery_low: bip seco
+    dur = 0.9
+    tt = t(dur)
+    beep = np.sin(2 * np.pi * 880 * tt) * 0.25
+    beep *= (np.sin(2 * np.pi * 3.0 * tt) > 0).astype(float)
+    beep *= np.exp(-tt / 0.6)
+    save("battery_low", beep)
+    # room_tone: zumbido de sala
+    dur = 22.0
+    tt = t(dur)
+    hum = np.sin(2 * np.pi * 60 * tt) * 0.12 + np.sin(2 * np.pi * 120 * tt) * 0.06
+    air = bandpass(rng.normal(size=len(tt)), 120, 900) * 0.05
+    hum *= 0.8 + 0.2 * np.sin(2 * np.pi * 0.05 * tt)
+    save("room_tone", hum + air, loop=True)
+
+
 def music_menu() -> None:
     dur = 46.0
     tt = t(dur)
@@ -313,6 +358,7 @@ def main() -> None:
     stinger()
     glitch()
     vhs_hiss()
+    ui_sounds()
     music_menu()
 
 

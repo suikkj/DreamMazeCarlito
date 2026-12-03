@@ -9,6 +9,7 @@ const MAZE_SCENE := preload("res://scripts/maze.gd")
 const ROOM_SCENE := preload("res://scripts/room.gd")
 const PLAYER_SCENE := preload("res://scripts/player.gd")
 const ENTITY_SCENE := preload("res://scripts/entity.gd")
+const MENU_BACKDROP := preload("res://scripts/menu_backdrop.gd")
 
 var world: Node3D
 var player: PlayerCharacter
@@ -25,6 +26,8 @@ var mode := "menu"  # menu | maze | room | dead | paused
 var _respawn_token := 0
 var _amb: AudioStreamPlayer
 var _hiss: AudioStreamPlayer
+var vhs_mat: ShaderMaterial
+var menu_backdrop: Node3D
 
 
 func _ready() -> void:
@@ -52,6 +55,78 @@ func _ready() -> void:
 		call_deferred("_dev_novhs")
 	if "--flow" in args:
 		call_deferred("_dev_flow")
+	if "--nv" in args:
+		call_deferred("_dev_nv")
+	if "--ele" in args:
+		call_deferred("_dev_ele")
+	if "--menubg" in args:
+		call_deferred("_dev_menubg")
+	if "--pausetest" in args:
+		call_deferred("_dev_pausetest")
+
+
+func _dev_pausetest() -> void:
+	await get_tree().create_timer(1.0).timeout
+	var before := AudioServer.get_bus_volume_db(0)
+	_toggle_pause()
+	await get_tree().create_timer(0.2).timeout
+	var ducked := AudioServer.get_bus_volume_db(0)
+	_toggle_pause()
+	await get_tree().create_timer(0.2).timeout
+	var after := AudioServer.get_bus_volume_db(0)
+	print("[DEV] master before=", snappedf(before, 0.1), " paused=", snappedf(ducked, 0.1), " after=", snappedf(after, 0.1))
+
+
+func _dev_menubg() -> void:
+	await get_tree().create_timer(0.8).timeout
+	if menu != null:
+		menu.visible = false
+	print("[DEV] menu hidden")
+
+
+func _dev_ele() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if player == null or entity == null:
+		print("[DEV] ele missing player=", player, " entity=", entity)
+		return
+	if maze != null:
+		maze.visible = false
+	entity.global_position = Vector3.ZERO
+	entity.rotation.y = PI
+	entity._enter(Entity.State.DORMANT)
+	player.teleport(Vector3(0.0, 0.05, 4.2), 0.0)
+	player.velocity = Vector3.ZERO
+	player.set_physics_process(false)
+	var floor_mesh := MeshInstance3D.new()
+	var fb := BoxMesh.new()
+	fb.size = Vector3(24, 0.2, 24)
+	floor_mesh.mesh = fb
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.10, 0.11, 0.10)
+	fm.roughness = 0.95
+	floor_mesh.material_override = fm
+	floor_mesh.position = Vector3(0, -0.1, 0)
+	world.add_child(floor_mesh)
+	var key := OmniLight3D.new()
+	key.position = Vector3(1.6, 2.4, 3.6)
+	key.light_color = Color(0.9, 0.86, 0.72)
+	key.light_energy = 2.2
+	key.omni_range = 9.0
+	world.add_child(key)
+	var rim := OmniLight3D.new()
+	rim.position = Vector3(-1.8, 2.0, 1.0)
+	rim.light_color = Color(0.45, 0.6, 0.75)
+	rim.light_energy = 2.0
+	rim.omni_range = 7.0
+	world.add_child(rim)
+	print("[DEV] ele at ", entity.global_position, " visible=", entity.visible)
+
+
+func _dev_nv() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if player != null and is_instance_valid(player):
+		player.set_night_vision(true)
+		print("[DEV] night vision on")
 
 
 func _dev_flow() -> void:
@@ -144,7 +219,7 @@ func _build_audio_bed() -> void:
 	add_child(_amb)
 	_hiss = AudioStreamPlayer.new()
 	_hiss.bus = &"Ambience"
-	_hiss.volume_db = -26.0
+	_hiss.volume_db = -42.0
 	_hiss.stream = _loop_stream("res://assets/audio/vhs_hiss.wav")
 	add_child(_hiss)
 
@@ -168,21 +243,21 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.004, 0.005, 0.004)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.42, 0.46, 0.40)
-	env.ambient_light_energy = 1.0
+	env.ambient_light_color = Color(0.40, 0.44, 0.40)
+	env.ambient_light_energy = 0.62
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 2.35
+	env.tonemap_exposure = 1.80
 	env.glow_enabled = true
-	env.glow_intensity = 0.22
-	env.glow_strength = 0.7
-	env.glow_bloom = 0.06
+	env.glow_intensity = 0.30
+	env.glow_strength = 0.75
+	env.glow_bloom = 0.08
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.055, 0.065, 0.058)
-	env.fog_light_energy = 0.5
-	env.fog_density = 0.008
+	env.fog_light_color = Color(0.045, 0.058, 0.052)
+	env.fog_light_energy = 0.45
+	env.fog_density = 0.012
 	env.fog_sky_affect = 1.0
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.012
+	env.volumetric_fog_density = 0.010
 	env.volumetric_fog_albedo = Color(0.55, 0.58, 0.52)
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.08
@@ -202,6 +277,7 @@ func _build_ui() -> void:
 	vhs_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/vhs.gdshader")
+	vhs_mat = mat
 	vhs_rect.material = mat
 	vhs_layer.add_child(vhs_rect)
 
@@ -250,6 +326,50 @@ func _build_pause() -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	title.add_theme_color_override("font_color", Color(0.85, 0.10, 0.10))
 	box.add_child(title)
+
+	var vol_row := HBoxContainer.new()
+	vol_row.add_theme_constant_override("separation", 12)
+	box.add_child(vol_row)
+	var vol_lab := Label.new()
+	vol_lab.text = "VOLUME"
+	vol_lab.custom_minimum_size.x = 120
+	vol_lab.add_theme_font_override("font", UiFonts.mono())
+	vol_lab.add_theme_font_size_override("font_size", 13)
+	vol_row.add_child(vol_lab)
+	var vol := HSlider.new()
+	vol.min_value = 0
+	vol.max_value = 100
+	vol.step = 1
+	vol.value = float(Game.settings.get("master", 0.85)) * 100.0
+	vol.custom_minimum_size = Vector2(220, 22)
+	vol.value_changed.connect(func(v: float) -> void:
+		Game.settings["master"] = v / 100.0
+		Game.apply_settings()
+		Game.save_settings())
+	vol_row.add_child(vol)
+
+	var sens_row := HBoxContainer.new()
+	sens_row.add_theme_constant_override("separation", 12)
+	box.add_child(sens_row)
+	var sens_lab := Label.new()
+	sens_lab.text = "SENSIB."
+	sens_lab.custom_minimum_size.x = 120
+	sens_lab.add_theme_font_override("font", UiFonts.mono())
+	sens_lab.add_theme_font_size_override("font_size", 13)
+	sens_row.add_child(sens_lab)
+	var sens := HSlider.new()
+	sens.min_value = 20
+	sens.max_value = 250
+	sens.step = 5
+	sens.value = float(Game.settings.get("sensitivity", 1.0)) * 100.0
+	sens.custom_minimum_size = Vector2(220, 22)
+	sens.value_changed.connect(func(v: float) -> void:
+		Game.settings["sensitivity"] = v / 100.0
+		if player != null and is_instance_valid(player):
+			player.mouse_sens = 0.0022 * float(Game.settings["sensitivity"])
+		Game.save_settings())
+	sens_row.add_child(sens)
+
 	var cont := Button.new()
 	cont.text = "CONTINUAR"
 	cont.pressed.connect(_toggle_pause)
@@ -274,6 +394,11 @@ func _show_menu() -> void:
 	if player != null and is_instance_valid(player):
 		player.queue_free()
 	player = null
+	menu_backdrop = MENU_BACKDROP.new()
+	menu_backdrop.name = "MenuBackdrop"
+	world.add_child(menu_backdrop)
+	if vhs_mat != null:
+		vhs_mat.set_shader_parameter("nv", 0.0)
 	menu.open(Game.has_save)
 	hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -314,6 +439,7 @@ func _spawn_player(pos: Vector3, yaw: float) -> void:
 	player.name = "Player"
 	player.position = pos
 	player.rotation.y = yaw
+	player.mouse_sens = 0.0022 * float(Game.settings.get("sensitivity", 1.0))
 	player.battery_empty.connect(_on_battery_empty)
 	world.add_child(player)
 	player.teleport(pos, yaw)
@@ -383,7 +509,6 @@ func _enter_room(door_id: String, room_id: int, title: String) -> void:
 	room.build()
 
 	player.teleport(room.player_spawn, room.player_yaw)
-	player.set_camera_light(true)
 	hud.set_room(title)
 	Game.set_flag("last_return_pos", [return_pos.x, return_pos.y, return_pos.z])
 	Game.set_flag("last_return_yaw", return_yaw)
@@ -423,6 +548,7 @@ func _toggle_pause() -> void:
 		mode = "maze" if room == null else "room"
 		pause_layer.visible = false
 		get_tree().paused = false
+		Game.duck_audio(false)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
 		if mode != "maze" and mode != "room":
@@ -430,6 +556,7 @@ func _toggle_pause() -> void:
 		mode = "paused"
 		pause_layer.visible = true
 		get_tree().paused = true
+		Game.duck_audio(true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		Game.save_game(true)
 
@@ -437,6 +564,7 @@ func _toggle_pause() -> void:
 func _to_menu() -> void:
 	get_tree().paused = false
 	pause_layer.visible = false
+	Game.duck_audio(false)
 	Game.save_game(true)
 	Game.in_game = false
 	_show_menu()
@@ -468,11 +596,14 @@ func _on_battery_empty() -> void:
 func _process(delta: float) -> void:
 	if Game.in_game and (mode == "maze" or mode == "room"):
 		Game.add_playtime(delta)
+	if vhs_mat != null and player != null and is_instance_valid(player):
+		vhs_mat.set_shader_parameter("nv", player.nv_blend)
 	if hud != null and hud.visible:
 		hud.set_time(Game.playtime_text())
 		if player != null and is_instance_valid(player):
 			hud.set_battery(player.battery_ratio())
 			hud.set_prompt(player.current_prompt)
+			hud.set_night_vision(player.night_vision)
 		if entity != null and is_instance_valid(entity):
 			hud.set_threat(entity.threat_level())
 
@@ -487,6 +618,7 @@ func _clear_world() -> void:
 	maze = null
 	room = null
 	entity = null
+	menu_backdrop = null
 
 
 func _fade_in() -> void:

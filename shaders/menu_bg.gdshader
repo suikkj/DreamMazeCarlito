@@ -47,5 +47,5 @@ void fragment() {
 	// borda superior/inferior mais escura (letterbox de fita)
 	col *= smoothstep(0.0, 0.06, uv.y) * smoothstep(1.0, 0.94, uv.y);
 
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(col, 0.22);
 }

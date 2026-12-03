@@ -14,6 +14,7 @@ const H := 21
 const CELL := 4.2
 const HEIGHT := 3.1
 const WALL_INSET := 0.04
+const WALL_T := 0.22
 
 const ROOM_DEFS := [
 	{"title": "Arquivo Morto", "kind": "arquivo"},
@@ -36,6 +37,8 @@ var entity_spawn_position := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
 var _astar := AStarGrid2D.new()
 var _wall_mat: StandardMaterial3D
+var _wall_mat_b: StandardMaterial3D
+var _wall_mat_c: StandardMaterial3D
 var _floor_mat: StandardMaterial3D
 var _ceil_mat: StandardMaterial3D
 var _trim_mat: StandardMaterial3D
@@ -51,6 +54,8 @@ func build() -> void:
 	_build_collision()
 	_build_lights()
 	_build_props()
+	_build_decals()
+	_build_dust()
 	_build_doors()
 	_build_nav()
 
@@ -253,17 +258,21 @@ func _mat(path: String, rough: float, tint: Color) -> StandardMaterial3D:
 
 
 func _build_mesh() -> void:
-	_wall_mat = _mat("res://assets/textures/wall_concrete.png", 0.94, Color(0.62, 0.64, 0.58))
-	_floor_mat = _mat("res://assets/textures/floor_concrete.png", 0.97, Color(0.55, 0.56, 0.50))
-	_ceil_mat = _mat("res://assets/textures/ceiling.png", 0.99, Color(0.48, 0.50, 0.45))
-	_trim_mat = _mat("res://assets/textures/metal.png", 0.55, Color(0.30, 0.32, 0.30))
+	_wall_mat = _mat("res://assets/textures/wall_paint_green.png", 0.94, Color(0.82, 1.0, 0.84))
+	_wall_mat_b = _mat("res://assets/textures/wall_paint_ochre.png", 0.94, Color(1.0, 0.84, 0.66))
+	_wall_mat_c = _mat("res://assets/textures/wall_paint_blue.png", 0.95, Color(0.76, 0.88, 1.0))
+	_floor_mat = _mat("res://assets/textures/floor_concrete.png", 0.97, Color(0.50, 0.51, 0.46))
+	_ceil_mat = _mat("res://assets/textures/ceiling.png", 0.99, Color(0.44, 0.46, 0.42))
+	_trim_mat = _mat("res://assets/textures/metal.png", 0.55, Color(0.28, 0.30, 0.28))
 	_door_mat = _mat("res://assets/textures/door_wood.png", 0.85, Color(0.45, 0.36, 0.26))
 	_trim_mat.metallic = 0.55
 
 	var floor_st := SurfaceTool.new()
-	var wall_st := SurfaceTool.new()
 	var ceil_st := SurfaceTool.new()
-	for st: SurfaceTool in [floor_st, wall_st, ceil_st]:
+	var wall_st: Array[SurfaceTool] = [SurfaceTool.new(), SurfaceTool.new(), SurfaceTool.new()]
+	floor_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ceil_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for st: SurfaceTool in wall_st:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	for z in range(1, H - 1):
@@ -274,42 +283,35 @@ func _build_mesh() -> void:
 			var x1 := x0 + CELL
 			var z0 := z * CELL
 			var z1 := z0 + CELL
-			# piso
 			_quad(floor_st, Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.UP, 0.0)
-			# teto
 			_quad(ceil_st, Vector3(x0, HEIGHT, z1), Vector3(x1, HEIGHT, z1), Vector3(x1, HEIGHT, z0), Vector3(x0, HEIGHT, z0), Vector3.DOWN, 0.0)
-			# paredes
+			# paredes como caixas: fecham os cantos e evitam vazamento de luz
+			var mi := 0 if x < W / 3 else (1 if x < (2 * W) / 3 else 2)
 			if walk[z][x - 1] == 0:
-				_quad(wall_st, Vector3(x0 + WALL_INSET, 0, z1), Vector3(x0 + WALL_INSET, 0, z0), Vector3(x0 + WALL_INSET, HEIGHT, z0), Vector3(x0 + WALL_INSET, HEIGHT, z1), Vector3.RIGHT, 0.0)
+				_add_box(wall_st[mi], Vector3(x0, HEIGHT * 0.5, (z0 + z1) * 0.5), Vector3(WALL_T, HEIGHT, CELL + WALL_T))
 			if walk[z][x + 1] == 0:
-				_quad(wall_st, Vector3(x1 - WALL_INSET, 0, z0), Vector3(x1 - WALL_INSET, 0, z1), Vector3(x1 - WALL_INSET, HEIGHT, z1), Vector3(x1 - WALL_INSET, HEIGHT, z0), Vector3.LEFT, 0.0)
+				_add_box(wall_st[mi], Vector3(x1, HEIGHT * 0.5, (z0 + z1) * 0.5), Vector3(WALL_T, HEIGHT, CELL + WALL_T))
 			if walk[z - 1][x] == 0:
-				_quad(wall_st, Vector3(x0, 0, z0 + WALL_INSET), Vector3(x1, 0, z0 + WALL_INSET), Vector3(x1, HEIGHT, z0 + WALL_INSET), Vector3(x0, HEIGHT, z0 + WALL_INSET), Vector3.BACK, 0.0)
+				_add_box(wall_st[mi], Vector3((x0 + x1) * 0.5, HEIGHT * 0.5, z0), Vector3(CELL + WALL_T, HEIGHT, WALL_T))
 			if walk[z + 1][x] == 0:
-				_quad(wall_st, Vector3(x1, 0, z1 - WALL_INSET), Vector3(x0, 0, z1 - WALL_INSET), Vector3(x0, HEIGHT, z1 - WALL_INSET), Vector3(x1, HEIGHT, z1 - WALL_INSET), Vector3.FORWARD, 0.0)
+				_add_box(wall_st[mi], Vector3((x0 + x1) * 0.5, HEIGHT * 0.5, z1), Vector3(CELL + WALL_T, HEIGHT, WALL_T))
 
-	var fmesh := floor_st.commit()
-	var wmesh := wall_st.commit()
-	var cmesh := ceil_st.commit()
-	var f := MeshInstance3D.new()
-	f.name = "Floor"
-	f.mesh = fmesh
-	f.material_override = _floor_mat
-	add_child(f)
-	var w := MeshInstance3D.new()
-	w.name = "Walls"
-	w.mesh = wmesh
-	w.material_override = _wall_mat
-	add_child(w)
-	var c := MeshInstance3D.new()
-	c.name = "Ceiling"
-	c.mesh = cmesh
-	c.material_override = _ceil_mat
-	add_child(c)
+	_add_surface("Floor", floor_st.commit(), _floor_mat)
+	_add_surface("Ceiling", ceil_st.commit(), _ceil_mat)
+	_add_surface("WallsA", wall_st[0].commit(), _wall_mat)
+	_add_surface("WallsB", wall_st[1].commit(), _wall_mat_b)
+	_add_surface("WallsC", wall_st[2].commit(), _wall_mat_c)
+
+
+func _add_surface(name: String, mesh: ArrayMesh, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = mesh
+	mi.material_override = mat
+	add_child(mi)
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, uv_offset: float) -> void:
-	# dois triângulos, UV em metros/2
 	var ua := Vector2(0, 0)
 	var ub := Vector2(a.distance_to(b) / 2.0, 0)
 	var uc := Vector2(a.distance_to(b) / 2.0, a.distance_to(d) / 2.0)
@@ -320,6 +322,27 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, norm
 		st.set_normal(normal)
 		st.set_uv(uv + Vector2(uv_offset, uv_offset))
 		st.add_vertex(p)
+
+
+func _add_box(st: SurfaceTool, center: Vector3, size: Vector3) -> void:
+	var h := size * 0.5
+	var p := [
+		center + Vector3(-h.x, -h.y, -h.z),
+		center + Vector3(h.x, -h.y, -h.z),
+		center + Vector3(h.x, -h.y, h.z),
+		center + Vector3(-h.x, -h.y, h.z),
+		center + Vector3(-h.x, h.y, -h.z),
+		center + Vector3(h.x, h.y, -h.z),
+		center + Vector3(h.x, h.y, h.z),
+		center + Vector3(-h.x, h.y, h.z),
+	]
+	# +Y, -Y, +X, -X, +Z, -Z
+	_quad(st, p[4], p[5], p[6], p[7], Vector3.UP, 0.0)
+	_quad(st, p[3], p[2], p[1], p[0], Vector3.DOWN, 0.0)
+	_quad(st, p[1], p[2], p[6], p[5], Vector3.RIGHT, 0.0)
+	_quad(st, p[0], p[4], p[7], p[3], Vector3.LEFT, 0.0)
+	_quad(st, p[2], p[3], p[7], p[6], Vector3.BACK, 0.0)
+	_quad(st, p[0], p[1], p[5], p[4], Vector3.FORWARD, 0.0)
 
 
 func _build_collision() -> void:
@@ -334,14 +357,16 @@ func _build_collision() -> void:
 			var z1 := z0 + CELL
 			faces.append_array(PackedVector3Array([Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1)]))
 			faces.append_array(PackedVector3Array([Vector3(x0, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1)]))
+			faces.append_array(PackedVector3Array([Vector3(x0, HEIGHT, z1), Vector3(x1, HEIGHT, z1), Vector3(x1, HEIGHT, z0)]))
+			faces.append_array(PackedVector3Array([Vector3(x0, HEIGHT, z1), Vector3(x1, HEIGHT, z0), Vector3(x0, HEIGHT, z0)]))
 			if walk[z][x - 1] == 0:
-				faces.append_array(_wall_faces(Vector3(x0, 0, z0), Vector3(x0, 0, z1)))
+				faces.append_array(_box_faces(Vector3(x0, HEIGHT * 0.5, (z0 + z1) * 0.5), Vector3(WALL_T, HEIGHT, CELL + WALL_T)))
 			if walk[z][x + 1] == 0:
-				faces.append_array(_wall_faces(Vector3(x1, 0, z1), Vector3(x1, 0, z0)))
+				faces.append_array(_box_faces(Vector3(x1, HEIGHT * 0.5, (z0 + z1) * 0.5), Vector3(WALL_T, HEIGHT, CELL + WALL_T)))
 			if walk[z - 1][x] == 0:
-				faces.append_array(_wall_faces(Vector3(x1, 0, z0), Vector3(x0, 0, z0)))
+				faces.append_array(_box_faces(Vector3((x0 + x1) * 0.5, HEIGHT * 0.5, z0), Vector3(CELL + WALL_T, HEIGHT, WALL_T)))
 			if walk[z + 1][x] == 0:
-				faces.append_array(_wall_faces(Vector3(x0, 0, z1), Vector3(x1, 0, z1)))
+				faces.append_array(_box_faces(Vector3((x0 + x1) * 0.5, HEIGHT * 0.5, z1), Vector3(CELL + WALL_T, HEIGHT, WALL_T)))
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(faces)
 	var body := StaticBody3D.new()
@@ -354,10 +379,26 @@ func _build_collision() -> void:
 	add_child(body)
 
 
-func _wall_faces(a: Vector3, b: Vector3) -> PackedVector3Array:
-	var a_top := a + Vector3(0, HEIGHT, 0)
-	var b_top := b + Vector3(0, HEIGHT, 0)
-	return PackedVector3Array([a, b, b_top, a, b_top, a_top])
+func _box_faces(center: Vector3, size: Vector3) -> PackedVector3Array:
+	var h := size * 0.5
+	var p := [
+		center + Vector3(-h.x, -h.y, -h.z),
+		center + Vector3(h.x, -h.y, -h.z),
+		center + Vector3(h.x, -h.y, h.z),
+		center + Vector3(-h.x, -h.y, h.z),
+		center + Vector3(-h.x, h.y, -h.z),
+		center + Vector3(h.x, h.y, -h.z),
+		center + Vector3(h.x, h.y, h.z),
+		center + Vector3(-h.x, h.y, h.z),
+	]
+	var f := PackedVector3Array()
+	for quad: Array in [[p[4], p[5], p[6], p[7]], [p[3], p[2], p[1], p[0]], [p[1], p[2], p[6], p[5]], [p[0], p[4], p[7], p[3]], [p[2], p[3], p[7], p[6]], [p[0], p[1], p[5], p[4]]]:
+		var a: Vector3 = quad[0]
+		var b: Vector3 = quad[1]
+		var c: Vector3 = quad[2]
+		var d: Vector3 = quad[3]
+		f.append_array(PackedVector3Array([a, b, c, a, c, d]))
+	return f
 
 
 func _build_lights() -> void:
@@ -369,29 +410,36 @@ func _build_lights() -> void:
 	_shuffle(cells)
 	var used := 0
 	for c: Vector2i in cells:
-		if used >= 14:
+		if used >= 16:
 			break
 		var p := cell_to_world(c) + Vector3(0, HEIGHT - 0.18, 0)
 		if _near_door(p, 3.0):
 			continue
+		var zone := 0 if c.x < W / 3 else (1 if c.x < (2 * W) / 3 else 2)
+		var col := Color(0.55, 0.85, 0.58) if zone == 0 else (Color(0.95, 0.62, 0.30) if zone == 1 else Color(0.42, 0.66, 0.95))
+		if used % 4 == 1:
+			col = Color(0.55, 0.82, 0.62)
+		elif used % 4 == 3:
+			col = Color(0.95, 0.56, 0.28)
 		var light := OmniLight3D.new()
 		light.position = p
-		light.light_color = Color(0.76, 0.82, 0.62) if used % 3 != 0 else Color(0.85, 0.62, 0.36)
-		light.light_energy = 2.8
-		light.omni_range = 9.5
-		light.omni_attenuation = 1.8
+		light.light_color = col
+		light.light_energy = 2.5
+		light.omni_range = 8.5
+		light.omni_attenuation = 1.55
 		light.shadow_enabled = used < 2
 		light.set_meta("flicker", _rng.randf_range(0.0, 6.28))
+		light.set_meta("base_energy", light.light_energy)
 		add_child(light)
 		var fixture := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(0.55, 0.08, 0.16)
 		fixture.mesh = box
 		var fm := StandardMaterial3D.new()
-		fm.albedo_color = Color(0.9, 0.92, 0.75)
+		fm.albedo_color = col.lightened(0.25)
 		fm.emission_enabled = true
-		fm.emission = Color(0.85, 0.9, 0.65)
-		fm.emission_energy_multiplier = 1.6
+		fm.emission = col
+		fm.emission_energy_multiplier = 1.8
 		fixture.material_override = fm
 		fixture.position = p + Vector3(0, 0.06, 0)
 		add_child(fixture)
@@ -439,6 +487,54 @@ func _build_props() -> void:
 				_pipe(base)
 			5:
 				_puddle(base)
+
+
+func _build_decals() -> void:
+	var defs := [
+		{"path": "res://assets/textures/decal_poster.png", "size": Vector2(1.1, 1.35)},
+		{"path": "res://assets/textures/decal_arrow.png", "size": Vector2(0.9, 0.9)},
+		{"path": "res://assets/textures/decal_number.png", "size": Vector2(0.8, 0.8)},
+		{"path": "res://assets/textures/decal_stain.png", "size": Vector2(1.6, 1.6)},
+		{"path": "res://assets/textures/decal_hand.png", "size": Vector2(0.8, 0.9)},
+	]
+	var cands: Array[Dictionary] = []
+	var spawn_cell := world_to_cell(spawn_position)
+	for z in range(1, H - 1):
+		for x in range(1, W - 1):
+			if walk[z][x] != 1:
+				continue
+			var c := Vector2i(x, z)
+			if c == spawn_cell or _cell_near_door(c, 2):
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = Vector2i(x, z) + d
+				if walk[n.y][n.x] == 0:
+					cands.append({"cell": c, "dir": d})
+	_shuffle(cands)
+	var count := mini(14, cands.size())
+	for i in count:
+		var cand: Dictionary = cands[i]
+		var c: Vector2i = cand["cell"]
+		var dir: Vector2i = cand["dir"]
+		var inward := Vector3(-dir.x, 0, -dir.y)
+		var pos := cell_to_world(c) + inward * (CELL * 0.5 - 0.04)
+		pos.y = _rng.randf_range(1.05, 2.05)
+		var def: Dictionary = defs[i % defs.size()]
+		var mi := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = def["size"]
+		mi.mesh = quad
+		mi.position = pos
+		mi.rotation.y = atan2(inward.x, inward.z)
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(str(def["path"]))
+		m.albedo_color = Color(0.92, 0.92, 0.86, 0.95)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 1.0
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
+		mi.material_override = m
+		add_child(mi)
 
 
 func _cell_near_door(c: Vector2i, d: int) -> bool:
@@ -525,6 +621,39 @@ func _puddle(pos: Vector3) -> void:
 	mi.material_override = m
 	mi.position = pos + Vector3(0, 0.015, 0)
 	add_child(mi)
+
+
+func _build_dust() -> void:
+	var p := GPUParticles3D.new()
+	p.name = "Dust"
+	p.amount = 140
+	p.lifetime = 16.0
+	p.preprocess = 12.0
+	p.position = Vector3(W * CELL * 0.5, HEIGHT * 0.5, H * CELL * 0.5)
+	p.visibility_aabb = AABB(Vector3(-W * CELL, -HEIGHT, -H * CELL), Vector3(W * CELL * 2.0, HEIGHT * 2.0, H * CELL * 2.0))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(W * CELL * 0.48, HEIGHT * 0.45, H * CELL * 0.48)
+	pm.direction = Vector3(0, -1, 0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.02
+	pm.initial_velocity_max = 0.10
+	pm.gravity = Vector3(0.0, -0.012, 0.0)
+	pm.scale_min = 0.4
+	pm.scale_max = 1.2
+	pm.color = Color(0.72, 0.70, 0.58, 0.55)
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.022, 0.022)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.78, 0.76, 0.64, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.disable_receive_shadows = true
+	p.draw_pass_1 = q
+	p.material_override = m
+	add_child(p)
 
 
 func _build_doors() -> void:
@@ -669,6 +798,7 @@ func _process(_delta: float) -> void:
 	for child: Node in get_children():
 		if child is OmniLight3D and child.has_meta("flicker"):
 			var ph := float(child.get_meta("flicker"))
+			var base := float(child.get_meta("base_energy", 2.1))
 			var t := Time.get_ticks_msec() / 1000.0
 			var f := 0.86 + 0.14 * sin(t * 1.7 + ph) * sin(t * 0.37 + ph * 2.0)
-			(child as OmniLight3D).light_energy = 1.15 * f
+			(child as OmniLight3D).light_energy = base * f
