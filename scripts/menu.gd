@@ -182,7 +182,7 @@ func _build() -> void:
 	v.add_child(warn)
 
 	var foot := Label.new()
-	foot.text = "v0.2 · GODOT 4.7 · 03/12/2026"
+	foot.text = "v0.3 · GODOT 4.7 · 03/12/2026"
 	foot.add_theme_font_override("font", UiFonts.mono())
 	foot.add_theme_font_size_override("font_size", 11)
 	foot.add_theme_color_override("font_color", Color(0.36, 0.37, 0.32))
@@ -323,13 +323,21 @@ func _build_options() -> void:
 		Game.settings["sensitivity"] = val / 100.0
 		Game.save_settings())
 
-	var full := CheckButton.new()
-	full.text = "TELA CHEIA"
-	full.button_pressed = bool(Game.settings.get("fullscreen", false))
+	var full := Button.new()
+	full.text = ("[X]  TELA CHEIA" if bool(Game.settings.get("fullscreen", false)) else "[  ]  TELA CHEIA")
+	full.flat = true
+	full.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	full.add_theme_font_override("font", UiFonts.mono())
-	full.add_theme_font_size_override("font_size", 14)
-	full.toggled.connect(func(on: bool) -> void:
+	full.add_theme_font_size_override("font_size", 13)
+	full.add_theme_color_override("font_color", Color(0.68, 0.72, 0.62))
+	full.add_theme_color_override("font_hover_color", Color(0.94, 0.90, 0.74))
+	full.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	full.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	full.pressed.connect(func() -> void:
+		_play_click()
+		var on := not bool(Game.settings.get("fullscreen", false))
 		Game.settings["fullscreen"] = on
+		full.text = "[X]  TELA CHEIA" if on else "[  ]  TELA CHEIA"
 		Game.apply_settings()
 		Game.save_settings())
 	v.add_child(full)
@@ -364,6 +372,15 @@ func _slider_row(parent: VBoxContainer, label: String, lo: float, hi: float, val
 	sl.value = value
 	sl.custom_minimum_size = Vector2(280, 22)
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.10, 0.11, 0.09, 0.9)
+	track.border_color = Color(0.32, 0.36, 0.29)
+	track.border_width_bottom = 1
+	sl.add_theme_stylebox_override("slider", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.44, 0.58, 0.40, 0.9)
+	sl.add_theme_stylebox_override("grabber_area", fill)
+	sl.add_theme_stylebox_override("grabber_area_highlight", fill)
 	row.add_child(sl)
 	return sl
 

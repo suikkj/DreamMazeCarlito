@@ -20,6 +20,7 @@ var hud: Hud
 var menu: Menu
 var fade: ColorRect
 var pause_layer: CanvasLayer
+var _pause_first: Button
 var vhs_layer: CanvasLayer
 
 var mode := "menu"  # menu | maze | room | dead | paused
@@ -63,6 +64,36 @@ func _ready() -> void:
 		call_deferred("_dev_menubg")
 	if "--pausetest" in args:
 		call_deferred("_dev_pausetest")
+	if "--terminal" in args:
+		call_deferred("_dev_terminal")
+	if "--door" in args:
+		call_deferred("_dev_door")
+	if "--pause" in args:
+		call_deferred("_dev_pause")
+
+
+func _dev_pause() -> void:
+	await get_tree().create_timer(1.0).timeout
+	_toggle_pause()
+	print("[DEV] paused")
+
+
+func _dev_terminal() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if room != null:
+		room._open_terminal()
+		print("[DEV] terminal open")
+
+
+func _dev_door() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if maze == null or maze.doors.is_empty() or player == null:
+		return
+	var d: Dictionary = maze.doors[0]
+	var n: Vector3 = d["normal"]
+	var p: Vector3 = d["position"] - n * 2.8 + Vector3(0, 0.05, 0)
+	player.teleport(p, atan2(-n.x, -n.z))
+	print("[DEV] door at ", d["position"], " player ", p, " title=", d["title"])
 
 
 func _dev_pausetest() -> void:
@@ -243,21 +274,21 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.004, 0.005, 0.004)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.40, 0.44, 0.40)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.30, 0.34, 0.32)
+	env.ambient_light_energy = 0.22
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.80
+	env.tonemap_exposure = 1.15
 	env.glow_enabled = true
-	env.glow_intensity = 0.30
-	env.glow_strength = 0.75
-	env.glow_bloom = 0.08
+	env.glow_intensity = 0.28
+	env.glow_strength = 0.7
+	env.glow_bloom = 0.06
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.045, 0.058, 0.052)
-	env.fog_light_energy = 0.45
-	env.fog_density = 0.012
+	env.fog_light_color = Color(0.025, 0.032, 0.030)
+	env.fog_light_energy = 0.28
+	env.fog_density = 0.022
 	env.fog_sky_affect = 1.0
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.010
+	env.volumetric_fog_density = 0.018
 	env.volumetric_fog_albedo = Color(0.55, 0.58, 0.52)
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.08
@@ -280,6 +311,15 @@ func _build_ui() -> void:
 	vhs_mat = mat
 	vhs_rect.material = mat
 	vhs_layer.add_child(vhs_rect)
+
+	var grunge := TextureRect.new()
+	grunge.texture = load("res://assets/textures/grunge_overlay.png")
+	grunge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	grunge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	grunge.stretch_mode = TextureRect.STRETCH_SCALE
+	grunge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grunge.modulate = Color(1, 0.95, 0.85, 0.18)
+	vhs_layer.add_child(grunge)
 
 	hud = Hud.new()
 	hud.name = "HUD"
@@ -311,77 +351,129 @@ func _build_ui() -> void:
 func _build_pause() -> void:
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0, 0, 0, 0.72)
+	bg.color = Color(0, 0, 0, 0.78)
 	pause_layer.add_child(bg)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.custom_minimum_size = Vector2(430, 0)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.018, 0.023, 0.018, 0.97)
+	st.border_color = Color(0.32, 0.36, 0.29)
+	st.set_border_width_all(1)
+	st.border_width_top = 2
+	st.set_content_margin_all(26)
+	panel.add_theme_stylebox_override("panel", st)
+	pause_layer.add_child(panel)
+
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	box.add_theme_constant_override("separation", 18)
-	pause_layer.add_child(box)
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+
+	var tag := Label.new()
+	tag.text = "SISTEMA // PAUSA"
+	tag.add_theme_font_override("font", UiFonts.mono())
+	tag.add_theme_font_size_override("font_size", 10)
+	tag.add_theme_color_override("font_color", Color(0.48, 0.54, 0.44))
+	box.add_child(tag)
+
 	var title := Label.new()
-	title.text = "PAUSA"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.text = "GRAVAÇÃO SUSPENSA"
 	title.add_theme_font_override("font", UiFonts.mono())
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color(0.85, 0.10, 0.10))
+	title.add_theme_font_size_override("font_size", 21)
+	title.add_theme_color_override("font_color", Color(0.88, 0.84, 0.70))
 	box.add_child(title)
 
-	var vol_row := HBoxContainer.new()
-	vol_row.add_theme_constant_override("separation", 12)
-	box.add_child(vol_row)
-	var vol_lab := Label.new()
-	vol_lab.text = "VOLUME"
-	vol_lab.custom_minimum_size.x = 120
-	vol_lab.add_theme_font_override("font", UiFonts.mono())
-	vol_lab.add_theme_font_size_override("font_size", 13)
-	vol_row.add_child(vol_lab)
-	var vol := HSlider.new()
-	vol.min_value = 0
-	vol.max_value = 100
-	vol.step = 1
-	vol.value = float(Game.settings.get("master", 0.85)) * 100.0
-	vol.custom_minimum_size = Vector2(220, 22)
-	vol.value_changed.connect(func(v: float) -> void:
+	var rule := ColorRect.new()
+	rule.custom_minimum_size.y = 1
+	rule.color = Color(0.24, 0.28, 0.22)
+	box.add_child(rule)
+
+	_pause_slider(box, "VOLUME", 0, 100, float(Game.settings.get("master", 0.85)) * 100.0, func(v: float) -> void:
 		Game.settings["master"] = v / 100.0
 		Game.apply_settings()
 		Game.save_settings())
-	vol_row.add_child(vol)
-
-	var sens_row := HBoxContainer.new()
-	sens_row.add_theme_constant_override("separation", 12)
-	box.add_child(sens_row)
-	var sens_lab := Label.new()
-	sens_lab.text = "SENSIB."
-	sens_lab.custom_minimum_size.x = 120
-	sens_lab.add_theme_font_override("font", UiFonts.mono())
-	sens_lab.add_theme_font_size_override("font_size", 13)
-	sens_row.add_child(sens_lab)
-	var sens := HSlider.new()
-	sens.min_value = 20
-	sens.max_value = 250
-	sens.step = 5
-	sens.value = float(Game.settings.get("sensitivity", 1.0)) * 100.0
-	sens.custom_minimum_size = Vector2(220, 22)
-	sens.value_changed.connect(func(v: float) -> void:
+	_pause_slider(box, "SENSIBILIDADE", 20, 250, float(Game.settings.get("sensitivity", 1.0)) * 100.0, func(v: float) -> void:
 		Game.settings["sensitivity"] = v / 100.0
 		if player != null and is_instance_valid(player):
 			player.mouse_sens = 0.0022 * float(Game.settings["sensitivity"])
 		Game.save_settings())
-	sens_row.add_child(sens)
 
-	var cont := Button.new()
-	cont.text = "CONTINUAR"
-	cont.pressed.connect(_toggle_pause)
-	box.add_child(cont)
-	var save_btn := Button.new()
-	save_btn.text = "SALVAR"
-	save_btn.pressed.connect(func() -> void: Game.save_game(true))
-	box.add_child(save_btn)
-	var quit_btn := Button.new()
-	quit_btn.text = "SAIR PARA O MENU"
-	quit_btn.pressed.connect(_to_menu)
-	box.add_child(quit_btn)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 4
+	box.add_child(gap)
+	var retomar := _pause_button(box, "RETOMAR", _toggle_pause)
+	_pause_button(box, "GRAVAR FITA", func() -> void: Game.save_game(true))
+	_pause_button(box, "SAIR PARA O MENU", _to_menu)
+	_pause_first = retomar
+
+	var foot := Label.new()
+	foot.text = "ESC RETOMA  ·  ÁUDIO ABAIXADO"
+	foot.add_theme_font_override("font", UiFonts.mono())
+	foot.add_theme_font_size_override("font_size", 9)
+	foot.add_theme_color_override("font_color", Color(0.34, 0.38, 0.31))
+	box.add_child(foot)
+
+
+func _pause_button(parent: Node, text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = "  " + text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(360, 36)
+	b.add_theme_font_override("font", UiFonts.mono())
+	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_color_override("font_color", Color(0.72, 0.75, 0.66))
+	b.add_theme_color_override("font_hover_color", Color(0.96, 0.90, 0.74))
+	b.add_theme_color_override("font_pressed_color", Color(0.86, 0.24, 0.18))
+	b.add_theme_stylebox_override("normal", _pause_style(Color(0.02, 0.026, 0.02, 0.75), Color(0.20, 0.23, 0.18)))
+	b.add_theme_stylebox_override("hover", _pause_style(Color(0.08, 0.07, 0.05, 0.9), Color(0.62, 0.16, 0.12)))
+	b.add_theme_stylebox_override("focus", _pause_style(Color(0.08, 0.07, 0.05, 0.9), Color(0.62, 0.16, 0.12)))
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
+
+
+func _pause_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(1)
+	s.set_content_margin_all(7)
+	s.content_margin_left = 12
+	return s
+
+
+func _pause_slider(parent: Node, label: String, lo: float, hi: float, value: float, cb: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+	var lab := Label.new()
+	lab.text = label
+	lab.custom_minimum_size.x = 118
+	lab.add_theme_font_override("font", UiFonts.mono())
+	lab.add_theme_font_size_override("font_size", 10)
+	lab.add_theme_color_override("font_color", Color(0.52, 0.56, 0.47))
+	row.add_child(lab)
+	var sl := HSlider.new()
+	sl.min_value = lo
+	sl.max_value = hi
+	sl.step = 1
+	sl.value = value
+	sl.custom_minimum_size = Vector2(230, 18)
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.10, 0.11, 0.09, 0.9)
+	track.border_color = Color(0.32, 0.36, 0.29)
+	track.border_width_bottom = 1
+	sl.add_theme_stylebox_override("slider", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.44, 0.58, 0.40, 0.9)
+	sl.add_theme_stylebox_override("grabber_area", fill)
+	sl.add_theme_stylebox_override("grabber_area_highlight", fill)
+	sl.value_changed.connect(cb)
+	row.add_child(sl)
 
 
 func _show_menu() -> void:
@@ -559,6 +651,8 @@ func _toggle_pause() -> void:
 		Game.duck_audio(true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		Game.save_game(true)
+		if _pause_first != null:
+			_pause_first.grab_focus()
 
 
 func _to_menu() -> void:

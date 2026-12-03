@@ -46,14 +46,25 @@ void fragment() {
 	float line = smoothstep(0.0, 0.03, abs(fract(uv.y - t * 0.09) - 0.5));
 	col *= 1.0 - tracking * 0.08 * (1.0 - line);
 
+	// sujeira de fita: poeira e riscos verticais ocasionais
+	float dust = step(0.9998, hash(floor(uv * vec2(320.0, 180.0)) + floor(t * 2.5)));
+	col = mix(col, vec3(0.06, 0.05, 0.04), dust * 0.30);
+	float scratch = step(0.9999, hash(vec2(floor(uv.x * 420.0), floor(t * 7.0))));
+	col *= 1.0 - scratch * 0.12;
+
+	// leve puxada química para o âmbar (fita gasta)
+	if (nv < 0.5) {
+		col *= vec3(1.04, 0.99, 0.93);
+	}
+
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(col, vec3(l), desaturate);
 
 	// visão noturna: intensificador verde, com ganho e grão extra
 	if (nv > 0.001) {
 		float lum = dot(col, vec3(0.299, 0.587, 0.114));
-		float gain = pow(clamp(lum * 2.1, 0.0, 1.0), 0.78);
-		vec3 nvc = vec3(gain * 0.14, gain * 1.05, gain * 0.22);
+		float gain = pow(clamp(lum * 2.9, 0.0, 1.0), 0.72);
+		vec3 nvc = vec3(gain * 0.13, gain * 1.10, gain * 0.22);
 		col = mix(col, nvc, nv);
 		col += (n - 0.5) * 0.065 * nv;
 		col *= 1.0 - 0.10 * nv * (0.5 + 0.5 * sin(uv.y * 1800.0));

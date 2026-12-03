@@ -190,8 +190,8 @@ func _build_lights() -> void:
 		var l := OmniLight3D.new()
 		l.position = positions[i]
 		l.light_color = _accent
-		l.light_energy = 3.5 if i < 2 else 2.6
-		l.omni_range = 9.0
+		l.light_energy = 1.7 if i < 2 else 1.2
+		l.omni_range = 7.0
 		l.omni_attenuation = 1.35
 		l.shadow_enabled = i == 0
 		l.set_meta("base_energy", l.light_energy)
@@ -549,56 +549,81 @@ func _build_ui() -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = Color(0, 0, 0, 0.72)
 	_ui.add_child(dim)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(720, 420)
+	panel.custom_minimum_size = Vector2(660, 0)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.035, 0.045, 0.035, 0.97)
-	style.border_color = Color(0.36, 0.44, 0.30)
-	style.set_border_width_all(2)
-	style.set_content_margin_all(22)
+	style.bg_color = Color(0.015, 0.020, 0.016, 0.97)
+	style.border_color = Color(0.30, 0.42, 0.30)
+	style.set_border_width_all(1)
+	style.border_width_top = 2
+	style.set_content_margin_all(24)
+	style.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", style)
 	_ui.add_child(panel)
 
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 9)
 	panel.add_child(v)
 
+	var header := HBoxContainer.new()
+	v.add_child(header)
 	var tag := Label.new()
-	tag.text = "ARQUIVO — TERMINAL DE LEVANTAMENTO"
+	tag.text = "ARQUIVO // TERMINAL 04"
 	tag.add_theme_font_override("font", UiFonts.mono())
-	tag.add_theme_font_size_override("font_size", 13)
-	tag.add_theme_color_override("font_color", Color(0.55, 0.68, 0.48))
-	v.add_child(tag)
+	tag.add_theme_font_size_override("font_size", 11)
+	tag.add_theme_color_override("font_color", Color(0.56, 0.72, 0.52))
+	header.add_child(tag)
+	var hsp := Control.new()
+	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(hsp)
+	var online := Label.new()
+	online.text = "[ ON-LINE ]"
+	online.add_theme_font_override("font", UiFonts.mono())
+	online.add_theme_font_size_override("font_size", 11)
+	online.add_theme_color_override("font_color", Color(0.44, 0.62, 0.42))
+	header.add_child(online)
+
+	var boot := Label.new()
+	boot.text = "> ABRINDO REGISTRO... OK"
+	boot.add_theme_font_override("font", UiFonts.mono())
+	boot.add_theme_font_size_override("font_size", 10)
+	boot.add_theme_color_override("font_color", Color(0.34, 0.46, 0.32))
+	v.add_child(boot)
+
+	var rule_top := ColorRect.new()
+	rule_top.custom_minimum_size.y = 1
+	rule_top.color = Color(0.24, 0.34, 0.24)
+	v.add_child(rule_top)
 
 	var qtitle := Label.new()
 	qtitle.text = str(_question.get("title", title))
 	qtitle.add_theme_font_override("font", UiFonts.mono())
-	qtitle.add_theme_font_size_override("font_size", 24)
-	qtitle.add_theme_color_override("font_color", Color(0.90, 0.88, 0.78))
+	qtitle.add_theme_font_size_override("font_size", 21)
+	qtitle.add_theme_color_override("font_color", Color(0.92, 0.88, 0.75))
 	v.add_child(qtitle)
 
 	var brief := Label.new()
 	brief.text = str(_question.get("brief", ""))
 	brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	brief.custom_minimum_size.x = 640
-	brief.add_theme_font_override("font", UiFonts.serif())
-	brief.add_theme_font_size_override("font_size", 16)
-	brief.add_theme_color_override("font_color", Color(0.70, 0.70, 0.62))
+	brief.custom_minimum_size.x = 600
+	brief.add_theme_font_override("font", UiFonts.mono())
+	brief.add_theme_font_size_override("font_size", 13)
+	brief.add_theme_color_override("font_color", Color(0.64, 0.66, 0.56))
 	v.add_child(brief)
 
 	var rule := ColorRect.new()
 	rule.custom_minimum_size.y = 1
-	rule.color = Color(0.28, 0.32, 0.24)
+	rule.color = Color(0.20, 0.28, 0.20)
 	v.add_child(rule)
 
 	_form = VBoxContainer.new()
-	_form.add_theme_constant_override("separation", 6)
+	_form.add_theme_constant_override("separation", 8)
 	v.add_child(_form)
 	_fields.clear()
 	var fields: Array = _question.get("fields", [])
@@ -607,17 +632,22 @@ func _build_ui() -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
 		var lab := Label.new()
-		lab.text = str(fd.get("label", "RESPOSTA"))
-		lab.custom_minimum_size.x = 170
+		lab.text = str(fd.get("label", "RESPOSTA")).to_upper()
+		lab.custom_minimum_size.x = 105
 		lab.add_theme_font_override("font", UiFonts.mono())
-		lab.add_theme_font_size_override("font_size", 14)
-		lab.add_theme_color_override("font_color", Color(0.72, 0.76, 0.62))
+		lab.add_theme_font_size_override("font_size", 11)
+		lab.add_theme_color_override("font_color", Color(0.58, 0.64, 0.52))
 		line.add_child(lab)
 		var edit := LineEdit.new()
 		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		edit.placeholder_text = "…"
 		edit.add_theme_font_override("font", UiFonts.mono())
-		edit.add_theme_font_size_override("font_size", 16)
+		edit.add_theme_font_size_override("font_size", 15)
+		edit.add_theme_color_override("font_color", Color(0.86, 0.86, 0.72))
+		edit.add_theme_color_override("caret_color", Color(0.56, 0.82, 0.52))
+		edit.add_theme_color_override("selection_color", Color(0.30, 0.48, 0.30, 0.55))
+		edit.add_theme_stylebox_override("normal", _underline(Color(0.26, 0.38, 0.26)))
+		edit.add_theme_stylebox_override("focus", _underline(Color(0.56, 0.82, 0.52)))
 		line.add_child(edit)
 		_fields.append(edit)
 		_form.add_child(line)
@@ -625,34 +655,73 @@ func _build_ui() -> void:
 	_feedback = Label.new()
 	_feedback.text = ""
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_feedback.custom_minimum_size.x = 640
+	_feedback.custom_minimum_size.x = 600
 	_feedback.add_theme_font_override("font", UiFonts.mono())
-	_feedback.add_theme_font_size_override("font_size", 13)
-	_feedback.add_theme_color_override("font_color", Color(0.82, 0.42, 0.32))
+	_feedback.add_theme_font_size_override("font_size", 11)
+	_feedback.add_theme_color_override("font_color", Color(0.82, 0.36, 0.26))
+	_feedback.visible = false
 	v.add_child(_feedback)
 
 	_reward = Label.new()
 	_reward.text = ""
 	_reward.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_reward.custom_minimum_size.x = 640
+	_reward.custom_minimum_size.x = 600
 	_reward.add_theme_font_override("font", UiFonts.serif())
-	_reward.add_theme_font_size_override("font_size", 16)
-	_reward.add_theme_color_override("font_color", Color(0.86, 0.82, 0.62))
+	_reward.add_theme_font_size_override("font_size", 15)
+	_reward.add_theme_color_override("font_color", Color(0.82, 0.78, 0.60))
+	_reward.visible = false
 	v.add_child(_reward)
 
 	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 12)
+	buttons.add_theme_constant_override("separation", 18)
 	v.add_child(buttons)
-	var send := Button.new()
-	send.text = "ENVIAR"
-	send.custom_minimum_size = Vector2(180, 40)
-	send.pressed.connect(_submit)
+	var send := _text_button("ENVIAR", _submit)
 	buttons.add_child(send)
-	var close := Button.new()
-	close.text = "FECHAR"
-	close.custom_minimum_size = Vector2(140, 40)
-	close.pressed.connect(_close_terminal)
+	var close := _text_button("FECHAR", _close_terminal)
 	buttons.add_child(close)
+
+	var footer := Label.new()
+	footer.text = "ENTER ENVIA  ·  ESC FECHA  ·  CAMPO 01/%02d" % maxi(1, fields.size())
+	footer.add_theme_font_override("font", UiFonts.mono())
+	footer.add_theme_font_size_override("font_size", 9)
+	footer.add_theme_color_override("font_color", Color(0.30, 0.38, 0.28))
+	v.add_child(footer)
+
+
+func _underline(col: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.01, 0.014, 0.01, 0.55)
+	s.border_color = col
+	s.border_width_bottom = 1
+	s.set_content_margin_all(6)
+	s.content_margin_left = 8
+	s.content_margin_right = 8
+	return s
+
+
+func _text_button(label: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = "[ %s ]" % label
+	b.flat = true
+	b.custom_minimum_size = Vector2(130, 30)
+	b.add_theme_font_override("font", UiFonts.mono())
+	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_color_override("font_color", Color(0.58, 0.74, 0.54))
+	b.add_theme_color_override("font_hover_color", Color(0.94, 0.90, 0.72))
+	b.add_theme_color_override("font_pressed_color", Color(0.82, 0.28, 0.22))
+	b.add_theme_color_override("font_focus_color", Color(0.94, 0.90, 0.72))
+	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("hover", _underline(Color(0.42, 0.60, 0.40)))
+	b.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("focus", _underline(Color(0.42, 0.60, 0.40)))
+	b.pressed.connect(cb)
+	return b
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _open and event.is_action_pressed("pause"):
+		_close_terminal()
+		get_viewport().set_input_as_handled()
 
 
 func _open_terminal() -> void:
@@ -688,12 +757,15 @@ func _submit() -> void:
 				ok = true
 				break
 		if not ok:
-			_feedback.text = "REGISTRO REJEITADO. O campo %s não confere." % str(fd.get("label", ""))
+			_feedback.text = "ERRO 0x04 // REGISTRO REJEITADO — CAMPO %s" % str(fd.get("label", "")).to_upper()
+			_feedback.visible = true
 			_shake()
 			return
 	_solved = true
-	_feedback.text = "REGISTRO ACEITO."
+	_feedback.text = "OK // REGISTRO GRAVADO"
+	_feedback.visible = true
 	_reward.text = str(_question.get("reward", "O arquivo registrou sua resposta."))
+	_reward.visible = true
 	var parts: Array[String] = []
 	for e: LineEdit in _fields:
 		parts.append(e.text.strip_edges())

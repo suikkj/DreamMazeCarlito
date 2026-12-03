@@ -302,6 +302,74 @@ def decal(name: str, kind: str, seed: int) -> None:
     Image.fromarray(arr.astype(np.uint8), "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
 
 
+def wallpaper(name: str, tint: tuple[float, float, float], seed: int) -> None:
+    """Papel de parede velho, padrão discreto, manchas e tinta descascando."""
+    rng = np.random.default_rng(seed)
+    r = random.Random(seed)
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32) / SIZE
+    n = octaves(SIZE, rng, 4.0, 5, 0.55)
+    fine = octaves(SIZE, rng, 26.0, 3, 0.6)
+    # padrão de losangos/flores muito apagado
+    motif = np.sin(xx * np.pi * 10.0) * np.sin(yy * np.pi * 7.0)
+    motif = 0.5 + 0.5 * motif
+    motif2 = 0.5 + 0.5 * np.sin((xx + yy) * np.pi * 8.0)
+    pattern = np.clip((motif * 0.65 + motif2 * 0.35 - 0.55) * 1.8, 0.0, 1.0)
+    base = np.zeros((SIZE, SIZE, 3))
+    for i, t in enumerate(tint):
+        base[..., i] = t
+    base *= (0.72 + 0.45 * (0.6 * n + 0.4 * fine))[..., None]
+    base *= (1.0 + (pattern - 0.5)[..., None] * 0.10)
+    # listras verticais de papel
+    stripe = 1.0 + 0.035 * np.sin(xx * np.pi * 28.0)
+    base *= stripe[..., None]
+    # manchas de umidade e fumaça
+    stain = np.clip((octaves(SIZE, rng, 2.6, 4, 0.6) - 0.52) * 3.0, 0, 1) ** 1.6
+    base *= (1.0 - stain[..., None] * 0.42)
+    # descascado nas bordas / cantos
+    edge = np.clip((np.abs(xx - 0.5) + np.abs(yy - 0.5) - 0.55) * 5.0, 0, 1)
+    peel = np.clip((0.38 - n) * 4.0, 0, 1) * 0.7 + edge * 0.25
+    concrete = np.zeros((SIZE, SIZE, 3))
+    for i, t in enumerate((0.36, 0.36, 0.32)):
+        concrete[..., i] = t
+    concrete *= (0.75 + 0.35 * fine)[..., None]
+    base = base * (1 - peel[..., None]) + concrete * peel[..., None]
+    # trincas finas
+    cm = np.asarray(cracks_mask(SIZE, r, 6, 1, 60)).astype(np.float32) / 255.0
+    base *= (1 - cm[..., None] * 0.5)
+    save(name, base, 0.5 * n + 0.5 * fine)
+
+
+def grunge_overlay(name: str, seed: int) -> None:
+    """Sujeira/arranhões de borda para overlay de fita (RGBA)."""
+    rng = np.random.default_rng(seed)
+    r = random.Random(seed)
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for _ in range(80):
+        edge = r.choice(["top", "bottom", "left", "right"])
+        if edge == "top":
+            x, y = r.randrange(0, SIZE), r.randrange(0, 80)
+        elif edge == "bottom":
+            x, y = r.randrange(0, SIZE), r.randrange(SIZE - 80, SIZE)
+        elif edge == "left":
+            x, y = r.randrange(0, 80), r.randrange(0, SIZE)
+        else:
+            x, y = r.randrange(SIZE - 80, SIZE), r.randrange(0, SIZE)
+        rr = r.randrange(12, 70)
+        d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=(18, 16, 12, r.randrange(30, 110)))
+    for _ in range(6):
+        x = r.randrange(0, SIZE)
+        y0 = r.randrange(0, SIZE)
+        y1 = min(SIZE, y0 + r.randrange(40, 200))
+        d.line((x, y0, x + r.randrange(-2, 3), y1), fill=(180, 170, 145, r.randrange(8, 22)), width=1)
+    arr = np.asarray(img).astype(np.float32)
+    # vinheta de sujeira
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    edge = np.clip((np.abs(xx - 0.5) + np.abs(yy - 0.5) - 0.42) * 4.0, 0, 1)
+    arr[..., 3] = np.maximum(arr[..., 3], edge * 120)
+    Image.fromarray(arr.astype(np.uint8), "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
+
+
 def main() -> None:
     concrete("wall_concrete", (0.60, 0.61, 0.56), 11, 0.52, 12)
     concrete("wall_archive", (0.53, 0.58, 0.49), 12, 0.46, 9)
@@ -310,11 +378,14 @@ def main() -> None:
     painted("wall_paint_green", (0.44, 0.55, 0.48), 61)
     painted("wall_paint_ochre", (0.62, 0.50, 0.33), 62)
     painted("wall_paint_blue", (0.38, 0.47, 0.55), 63)
+    wallpaper("wall_wallpaper", (0.50, 0.47, 0.38), 81)
+    wallpaper("wall_wallpaper_b", (0.42, 0.44, 0.40), 82)
     decal("decal_poster", "poster", 71)
     decal("decal_arrow", "arrow", 72)
     decal("decal_number", "number", 73)
     decal("decal_stain", "stain", 74)
     decal("decal_hand", "hand", 75)
+    grunge_overlay("grunge_overlay", 91)
     tiles("wall_tile", (0.60, 0.68, 0.60), (0.30, 0.31, 0.28), 8, 21)
     tiles("floor_tile", (0.55, 0.58, 0.53), (0.28, 0.29, 0.26), 6, 22)
     tiles("floor_stone", (0.46, 0.47, 0.43), (0.22, 0.23, 0.21), 4, 23)

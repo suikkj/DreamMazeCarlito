@@ -9,9 +9,9 @@ extends Node3D
 
 signal door_requested(door_id: String, room_id: int, title: String)
 
-const W := 21
-const H := 21
-const CELL := 4.2
+const W := 51
+const H := 51
+const CELL := 4.0
 const HEIGHT := 3.1
 const WALL_INSET := 0.04
 const WALL_T := 0.22
@@ -37,8 +37,6 @@ var entity_spawn_position := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
 var _astar := AStarGrid2D.new()
 var _wall_mat: StandardMaterial3D
-var _wall_mat_b: StandardMaterial3D
-var _wall_mat_c: StandardMaterial3D
 var _floor_mat: StandardMaterial3D
 var _ceil_mat: StandardMaterial3D
 var _trim_mat: StandardMaterial3D
@@ -157,7 +155,7 @@ func _place_doors() -> void:
 		var c: Vector2i = cand["cell"]
 		var ok := true
 		for other: Vector2i in chosen:
-			if absi(other.x - c.x) + absi(other.y - c.y) < 5:
+			if absi(other.x - c.x) + absi(other.y - c.y) < 10:
 				ok = false
 				break
 		if not ok:
@@ -244,7 +242,7 @@ func _pick_spawns() -> void:
 
 # ---------------------------------------------------------------- malha
 
-func _mat(path: String, rough: float, tint: Color) -> StandardMaterial3D:
+func _mat(path: String, rough: float, tint: Color, triplanar := false, uv_scale := 0.30) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	if ResourceLoader.exists(path):
 		m.albedo_texture = load(path)
@@ -254,26 +252,32 @@ func _mat(path: String, rough: float, tint: Color) -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
 	m.uv1_scale = Vector3(1, 1, 1)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if triplanar:
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_triplanar_sharpness = 3.0
+		m.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
 	return m
 
 
 func _build_mesh() -> void:
-	_wall_mat = _mat("res://assets/textures/wall_paint_green.png", 0.94, Color(0.82, 1.0, 0.84))
-	_wall_mat_b = _mat("res://assets/textures/wall_paint_ochre.png", 0.94, Color(1.0, 0.84, 0.66))
-	_wall_mat_c = _mat("res://assets/textures/wall_paint_blue.png", 0.95, Color(0.76, 0.88, 1.0))
-	_floor_mat = _mat("res://assets/textures/floor_concrete.png", 0.97, Color(0.50, 0.51, 0.46))
-	_ceil_mat = _mat("res://assets/textures/ceiling.png", 0.99, Color(0.44, 0.46, 0.42))
-	_trim_mat = _mat("res://assets/textures/metal.png", 0.55, Color(0.28, 0.30, 0.28))
-	_door_mat = _mat("res://assets/textures/door_wood.png", 0.85, Color(0.45, 0.36, 0.26))
+	_wall_mat = _mat("res://assets/textures/wall_wallpaper.png", 0.96, Color(0.86, 0.84, 0.74), true, 0.26)
+	_floor_mat = _mat("res://assets/textures/floor_concrete.png", 0.98, Color(0.42, 0.43, 0.38), true, 0.40)
+	_ceil_mat = _mat("res://assets/textures/ceiling.png", 1.0, Color(0.34, 0.35, 0.31), true, 0.45)
+	_trim_mat = _mat("res://assets/textures/metal.png", 0.55, Color(0.24, 0.26, 0.24))
+	_door_mat = _mat("res://assets/textures/metal.png", 0.55, Color(0.88, 0.88, 0.78))
+	_door_mat.metallic = 0.25
+	_door_mat.emission_enabled = true
+	_door_mat.emission = Color(0.12, 0.12, 0.10)
+	_door_mat.emission_energy_multiplier = 0.55
 	_trim_mat.metallic = 0.55
 
 	var floor_st := SurfaceTool.new()
 	var ceil_st := SurfaceTool.new()
-	var wall_st: Array[SurfaceTool] = [SurfaceTool.new(), SurfaceTool.new(), SurfaceTool.new()]
+	var wall_st := SurfaceTool.new()
 	floor_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	ceil_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for st: SurfaceTool in wall_st:
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wall_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	for z in range(1, H - 1):
 		for x in range(1, W - 1):
@@ -286,21 +290,18 @@ func _build_mesh() -> void:
 			_quad(floor_st, Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.UP, 0.0)
 			_quad(ceil_st, Vector3(x0, HEIGHT, z1), Vector3(x1, HEIGHT, z1), Vector3(x1, HEIGHT, z0), Vector3(x0, HEIGHT, z0), Vector3.DOWN, 0.0)
 			# paredes como caixas: fecham os cantos e evitam vazamento de luz
-			var mi := 0 if x < W / 3 else (1 if x < (2 * W) / 3 else 2)
 			if walk[z][x - 1] == 0:
-				_add_box(wall_st[mi], Vector3(x0, HEIGHT * 0.5, (z0 + z1) * 0.5), Vector3(WALL_T, HEIGHT, CELL + WALL_T))
+				_add_box(wall_st, Vector3(x0, HEIGHT * 0.5, (z0 + z1) * 0.5), Vector3(WALL_T, HEIGHT, CELL + WALL_T))
 			if walk[z][x + 1] == 0:
-				_add_box(wall_st[mi], Vector3(x1, HEIGHT * 0.5, (z0 + z1) * 0.5), Vector3(WALL_T, HEIGHT, CELL + WALL_T))
+				_add_box(wall_st, Vector3(x1, HEIGHT * 0.5, (z0 + z1) * 0.5), Vector3(WALL_T, HEIGHT, CELL + WALL_T))
 			if walk[z - 1][x] == 0:
-				_add_box(wall_st[mi], Vector3((x0 + x1) * 0.5, HEIGHT * 0.5, z0), Vector3(CELL + WALL_T, HEIGHT, WALL_T))
+				_add_box(wall_st, Vector3((x0 + x1) * 0.5, HEIGHT * 0.5, z0), Vector3(CELL + WALL_T, HEIGHT, WALL_T))
 			if walk[z + 1][x] == 0:
-				_add_box(wall_st[mi], Vector3((x0 + x1) * 0.5, HEIGHT * 0.5, z1), Vector3(CELL + WALL_T, HEIGHT, WALL_T))
+				_add_box(wall_st, Vector3((x0 + x1) * 0.5, HEIGHT * 0.5, z1), Vector3(CELL + WALL_T, HEIGHT, WALL_T))
 
 	_add_surface("Floor", floor_st.commit(), _floor_mat)
 	_add_surface("Ceiling", ceil_st.commit(), _ceil_mat)
-	_add_surface("WallsA", wall_st[0].commit(), _wall_mat)
-	_add_surface("WallsB", wall_st[1].commit(), _wall_mat_b)
-	_add_surface("WallsC", wall_st[2].commit(), _wall_mat_c)
+	_add_surface("Walls", wall_st.commit(), _wall_mat)
 
 
 func _add_surface(name: String, mesh: ArrayMesh, mat: Material) -> void:
@@ -410,7 +411,7 @@ func _build_lights() -> void:
 	_shuffle(cells)
 	var used := 0
 	for c: Vector2i in cells:
-		if used >= 16:
+		if used >= 26:
 			break
 		var p := cell_to_world(c) + Vector3(0, HEIGHT - 0.18, 0)
 		if _near_door(p, 3.0):
@@ -424,9 +425,9 @@ func _build_lights() -> void:
 		var light := OmniLight3D.new()
 		light.position = p
 		light.light_color = col
-		light.light_energy = 2.5
-		light.omni_range = 8.5
-		light.omni_attenuation = 1.55
+		light.light_energy = 1.15
+		light.omni_range = 6.5
+		light.omni_attenuation = 2.0
 		light.shadow_enabled = used < 2
 		light.set_meta("flicker", _rng.randf_range(0.0, 6.28))
 		light.set_meta("base_energy", light.light_energy)
@@ -511,7 +512,7 @@ func _build_decals() -> void:
 				if walk[n.y][n.x] == 0:
 					cands.append({"cell": c, "dir": d})
 	_shuffle(cands)
-	var count := mini(14, cands.size())
+	var count := mini(30, cands.size())
 	for i in count:
 		var cand: Dictionary = cands[i]
 		var c: Vector2i = cand["cell"]
@@ -660,7 +661,7 @@ func _build_doors() -> void:
 	for door: Dictionary in doors:
 		var root := Node3D.new()
 		root.name = "Door_%s" % door["id"]
-		root.position = door["position"]
+		root.position = door["position"] - (door["normal"] as Vector3) * 0.16
 		root.rotation.y = door["yaw"]
 		add_child(root)
 
@@ -689,21 +690,46 @@ func _build_doors() -> void:
 		slab.material_override = _door_mat
 		slab.position = Vector3(0, 1.28, 0.03)
 		root.add_child(slab)
+		# painéis horizontais, para a porta ler como metal e não como um buraco
+		for py: float in [0.55, 1.9]:
+			var rib := MeshInstance3D.new()
+			var rb := BoxMesh.new()
+			rb.size = Vector3(1.55, 0.045, 0.035)
+			rib.mesh = rb
+			rib.material_override = _trim_mat
+			rib.position = Vector3(0, py, 0.11)
+			root.add_child(rib)
+			for rx: float in [-0.62, 0.62]:
+				var rivet := MeshInstance3D.new()
+				var vb := BoxMesh.new()
+				vb.size = Vector3(0.045, 0.045, 0.045)
+				rivet.mesh = vb
+				rivet.material_override = _trim_mat
+				rivet.position = Vector3(rx, py, 0.13)
+				root.add_child(rivet)
 		var handle := MeshInstance3D.new()
 		var hb := BoxMesh.new()
-		hb.size = Vector3(0.09, 0.09, 0.22)
+		hb.size = Vector3(0.11, 0.045, 0.16)
 		handle.mesh = hb
 		handle.material_override = _trim_mat
 		handle.position = Vector3(0.62, 1.12, 0.14)
 		root.add_child(handle)
+		var plate := MeshInstance3D.new()
+		var pb2 := BoxMesh.new()
+		pb2.size = Vector3(0.24, 0.38, 0.02)
+		plate.mesh = pb2
+		plate.material_override = _trim_mat
+		plate.position = Vector3(0.62, 1.12, 0.095)
+		root.add_child(plate)
 		# placa com nome
 		var label := Label3D.new()
 		label.text = str(door["title"]).to_upper()
 		label.font = UiFonts.mono()
 		label.font_size = 44
 		label.pixel_size = 0.0042
-		label.modulate = Color(0.72, 0.74, 0.64)
-		label.outline_size = 0
+		label.modulate = Color(0.92, 0.86, 0.68)
+		label.outline_size = 6
+		label.outline_modulate = Color(0.02, 0.02, 0.02, 0.9)
 		label.position = Vector3(0, 2.42, 0.16)
 		label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		root.add_child(label)
@@ -728,10 +754,10 @@ func _build_doors() -> void:
 		root.add_child(area)
 
 		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(0, 2.95, 0.5)
-		lamp.light_color = Color(0.9, 0.55, 0.30)
-		lamp.light_energy = 1.4
-		lamp.omni_range = 4.5
+		lamp.position = Vector3(0, 2.72, 0.65)
+		lamp.light_color = Color(0.95, 0.68, 0.40)
+		lamp.light_energy = 1.8
+		lamp.omni_range = 4.2
 		root.add_child(lamp)
 
 

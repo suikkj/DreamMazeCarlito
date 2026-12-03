@@ -43,6 +43,11 @@ Godot instalado em `C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.e
 ... --path <projeto> -- --auto --nv
 ... --path <projeto> -- --auto --ele
 
+# inspeciona uma porta, abre um terminal ou a pausa
+... --path <projeto> -- --auto --door
+... --path <projeto> -- --room 0 --terminal
+... --path <projeto> -- --auto --pause
+
 # desliga o VHS / adiciona luz de debug
 ... --path <projeto> -- --auto --novhs
 ... --path <projeto> -- --auto --devlight
@@ -89,10 +94,10 @@ docs/              relatórios de documentação, asset library, marketplace e d
 
 ## Estado
 
-v0.2 — fundação jogável com apresentação:
+v0.3 — fundação jogável com apresentação:
 
 - menu com corredor 3D ao fundo, ficha da fita, opções de volume/sensibilidade/tela cheia, aviso e som de UI;
-- labirinto braided 21×21 com paredes em caixa (cantos fechados), três zonas de cor, 8 portas, decalques e poeira;
+- labirinto braided **51×51** (célula 4,0 m) com paredes em caixa (cantos fechados), papel de parede triplanar, 8 portas, 30 decalques e poeira;
 - jogador FPS com corrida, agachar, **visão noturna** (sem lanterna), bateria, passos baixos e interação;
 - 8 salas com tema, props, terminal e pergunta validada;
 - criatura com modelo GLB rigado (idle/walk/hunt/attack/listen), patrulha, escuta, caçada, morte e checkpoint;

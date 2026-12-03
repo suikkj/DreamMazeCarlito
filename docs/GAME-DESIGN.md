@@ -40,7 +40,7 @@ com 2–4 salas cada (10–14 salas de apoio), mantendo a estrutura de porta →
 
 ## 4. O labirinto
 
-- Grade **21 × 21**, célula **4,2 m**, altura **3,1 m**, perímetro fechado.
+- Grade **51 × 51**, célula **4,0 m**, altura **3,1 m**, perímetro fechado.
 - Geração **braided**: DFS aleatório + remoção de becos sem saída, criando rotas circulares. O jogador nunca
   fica preso num corredor sem saída.
 - Seed fixa por run (`Game.run.seed`), então salvar/carregar e voltar de sala reconstroem o mesmo labirinto.
@@ -207,7 +207,7 @@ inventário, flags, checkpoint e mortes. Grava em transições, respostas e paus
 Implementado:
 
 - menu principal com foco, música e aviso;
-- labirinto braided 21×21 com 8 portas e props;
+- labirinto braided 51×51 com 8 portas e props;
 - jogador FPS com corrida, agachar, luz, bateria, passos e interação;
 - oito salas com tema, props, terminal e pergunta validada;
 - criatura com patrulha, escuta, caçada e morte;

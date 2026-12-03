@@ -39,6 +39,7 @@ var _hurt_cooldown := 0.0
 var head: Node3D
 var camera: Camera3D
 var ray: RayCast3D
+var _nv_light: OmniLight3D
 var _battery_label: Label
 
 var _step_sounds: Array[AudioStream] = []
@@ -80,6 +81,16 @@ func _ready() -> void:
 	ray.collide_with_areas = true
 	ray.collide_with_bodies = false
 	camera.add_child(ray)
+
+	# iluminador IR da visão noturna: invisível a olho nu, só acende no modo NV
+	_nv_light = OmniLight3D.new()
+	_nv_light.name = "NightVisionFill"
+	_nv_light.light_color = Color(0.42, 0.88, 0.48)
+	_nv_light.light_energy = 0.0
+	_nv_light.omni_range = 10.0
+	_nv_light.omni_attenuation = 1.4
+	_nv_light.shadow_enabled = false
+	camera.add_child(_nv_light)
 
 	_step_player = AudioStreamPlayer3D.new()
 	_step_player.bus = &"SFX"
@@ -231,6 +242,8 @@ func set_night_vision(on: bool) -> void:
 	if wants == night_vision:
 		return
 	night_vision = wants
+	if _nv_light != null:
+		_nv_light.light_energy = 0.62 if night_vision else 0.0
 	if _nv_player != null:
 		_nv_player.stream = _nv_on_sound if night_vision else _nv_off_sound
 		if _nv_player.stream != null:
