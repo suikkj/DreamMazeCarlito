@@ -39,6 +39,13 @@ var settings: Dictionary = {
 	"creature": 0.9,
 	"sensitivity": 1.0,
 	"fullscreen": false,
+	"ui_scale": 1.0,
+	"subtitles": true,
+	"captions": true,
+	"vhs_intensity": 1.0,
+	"photosensitivity": false,
+	"safe_area": 0.05,
+	"glyphs": "auto",
 }
 var has_save := false
 var in_game := false
@@ -182,6 +189,9 @@ func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(2, linear_to_db(clampf(float(settings.get("sfx", 0.95)), 0.0, 1.0)))
 	AudioServer.set_bus_volume_db(3, linear_to_db(clampf(float(settings.get("creature", 0.9)), 0.0, 1.0)))
 	AudioServer.set_bus_volume_db(4, linear_to_db(clampf(float(settings.get("ambience", 0.75)), 0.0, 1.0)))
+	if DisplayServer.get_name() != "headless":
+		var scale := clampf(float(settings.get("ui_scale", 1.0)), 0.75, 2.0)
+		get_tree().root.content_scale_factor = scale
 	var fs := bool(settings.get("fullscreen", false))
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)

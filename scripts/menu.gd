@@ -47,7 +47,7 @@ func _build_audio() -> void:
 		_music.stream = s
 	add_child(_music)
 	_ui = AudioStreamPlayer.new()
-	_ui.bus = &"SFX"
+	_ui.bus = &"UI"
 	_ui.volume_db = -14.0
 	add_child(_ui)
 	if ResourceLoader.exists("res://assets/audio/ui_hover.wav"):

@@ -101,7 +101,7 @@ func _ready() -> void:
 	_breath.volume_db = -20.0
 	add_child(_breath)
 	_nv_player = AudioStreamPlayer.new()
-	_nv_player.bus = &"SFX"
+	_nv_player.bus = &"UI"
 	_nv_player.volume_db = -12.0
 	add_child(_nv_player)
 
