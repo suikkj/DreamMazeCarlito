@@ -58,6 +58,18 @@ func _build() -> void:
 	bottom_grad.offset_top = -128
 	_root.add_child(bottom_grad)
 
+	# Moldura física do viewfinder: cantos, riscos e scanlines.
+	var frame_path := "res://assets/textures/hud_frame.png"
+	if ResourceLoader.exists(frame_path):
+		var frame := TextureRect.new()
+		frame.texture = load(frame_path)
+		frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		frame.stretch_mode = TextureRect.STRETCH_SCALE
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.modulate = Color(1, 1, 1, 0.72)
+		_root.add_child(frame)
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE

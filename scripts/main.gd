@@ -274,26 +274,26 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.004, 0.005, 0.004)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.30, 0.34, 0.32)
-	env.ambient_light_energy = 0.22
+	env.ambient_light_color = Color(0.48, 0.52, 0.47)
+	env.ambient_light_energy = 0.60
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.15
+	env.tonemap_exposure = 1.40
 	env.glow_enabled = true
 	env.glow_intensity = 0.28
 	env.glow_strength = 0.7
 	env.glow_bloom = 0.06
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.025, 0.032, 0.030)
-	env.fog_light_energy = 0.28
-	env.fog_density = 0.022
+	env.fog_light_color = Color(0.035, 0.045, 0.040)
+	env.fog_light_energy = 0.34
+	env.fog_density = 0.016
 	env.fog_sky_affect = 1.0
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.018
-	env.volumetric_fog_albedo = Color(0.55, 0.58, 0.52)
+	env.volumetric_fog_density = 0.014
+	env.volumetric_fog_albedo = Color(0.58, 0.60, 0.54)
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 0.72
-	env.adjustment_brightness = 1.0
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 0.82
+	env.adjustment_brightness = 1.04
 	we.environment = env
 	world.add_child(we)
 
@@ -521,6 +521,9 @@ func _start_run() -> void:
 		_hiss.play()
 	_spawn_player(Vector3.ZERO, 0.0)
 	_load_maze()
+	if not bool(Game.get_flag("nv_hint_shown", false)):
+		hud.subtitle("F — VISÃO NOTURNA. A câmera enxerga no escuro.", 7.0)
+		Game.set_flag("nv_hint_shown", true)
 	_fade_in()
 
 
@@ -577,7 +580,11 @@ func _on_door_requested(door_id: String, room_id: int, title: String) -> void:
 	if mode == "room":
 		return
 	Game.mark_door(door_id)
-	Game.set_checkpoint({"door": door_id, "position": player.global_position, "yaw": player.rotation.y})
+	Game.set_checkpoint({
+		"door": door_id,
+		"position": [player.global_position.x, player.global_position.y, player.global_position.z],
+		"yaw": player.rotation.y,
+	})
 	Game.current_door = door_id
 	Game.current_room = title
 	_enter_room(door_id, room_id, title)
@@ -729,4 +736,10 @@ func _to_vec3(v: Variant) -> Vector3:
 		if a.size() < 3:
 			return Vector3.ZERO
 		return Vector3(float(a[0]), float(a[1]), float(a[2]))
+	if v is String:
+		# Saves antigos gravaram Vector3 como "(x, y, z)".
+		var s := (v as String).replace("(", "").replace(")", "").strip_edges()
+		var parts := s.split(",")
+		if parts.size() >= 3:
+			return Vector3(float(parts[0]), float(parts[1]), float(parts[2]))
 	return Vector3.ZERO

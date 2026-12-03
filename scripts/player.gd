@@ -92,6 +92,16 @@ func _ready() -> void:
 	_nv_light.shadow_enabled = false
 	camera.add_child(_nv_light)
 
+	# preenchimento de exposição da câmera: não é lanterna, só tira o breu absoluto
+	var cam_fill := OmniLight3D.new()
+	cam_fill.name = "CameraExposureFill"
+	cam_fill.light_color = Color(0.52, 0.64, 0.56)
+	cam_fill.light_energy = 0.26
+	cam_fill.omni_range = 5.2
+	cam_fill.omni_attenuation = 1.8
+	cam_fill.shadow_enabled = false
+	camera.add_child(cam_fill)
+
 	_step_player = AudioStreamPlayer3D.new()
 	_step_player.bus = &"SFX"
 	_step_player.unit_size = 4.0

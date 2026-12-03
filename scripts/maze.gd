@@ -265,11 +265,11 @@ func _build_mesh() -> void:
 	_floor_mat = _mat("res://assets/textures/floor_concrete.png", 0.98, Color(0.42, 0.43, 0.38), true, 0.40)
 	_ceil_mat = _mat("res://assets/textures/ceiling.png", 1.0, Color(0.34, 0.35, 0.31), true, 0.45)
 	_trim_mat = _mat("res://assets/textures/metal.png", 0.55, Color(0.24, 0.26, 0.24))
-	_door_mat = _mat("res://assets/textures/metal.png", 0.55, Color(0.88, 0.88, 0.78))
-	_door_mat.metallic = 0.25
-	_door_mat.emission_enabled = true
-	_door_mat.emission = Color(0.12, 0.12, 0.10)
-	_door_mat.emission_energy_multiplier = 0.55
+	_door_mat = _mat("res://assets/textures/door_metal.png", 0.62, Color(0.90, 0.92, 0.84))
+	_door_mat.metallic = 0.42
+	_door_mat.normal_enabled = true
+	_door_mat.normal_texture = load("res://assets/textures/door_metal_normal.png")
+	_door_mat.normal_scale = 0.9
 	_trim_mat.metallic = 0.55
 
 	var floor_st := SurfaceTool.new()
@@ -425,8 +425,8 @@ func _build_lights() -> void:
 		var light := OmniLight3D.new()
 		light.position = p
 		light.light_color = col
-		light.light_energy = 1.15
-		light.omni_range = 6.5
+		light.light_energy = 1.75
+		light.omni_range = 7.4
 		light.omni_attenuation = 2.0
 		light.shadow_enabled = used < 2
 		light.set_meta("flicker", _rng.randf_range(0.0, 6.28))
@@ -756,8 +756,8 @@ func _build_doors() -> void:
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0, 2.72, 0.65)
 		lamp.light_color = Color(0.95, 0.68, 0.40)
-		lamp.light_energy = 1.8
-		lamp.omni_range = 4.2
+		lamp.light_energy = 2.2
+		lamp.omni_range = 4.8
 		root.add_child(lamp)
 
 

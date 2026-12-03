@@ -27,6 +27,7 @@ var _fields: Array[LineEdit] = []
 var _open := false
 var _solved := false
 var _kind := "arquivo"
+var _safe_open := false
 
 var _wall_mat: StandardMaterial3D
 var _floor_mat: StandardMaterial3D
@@ -34,6 +35,7 @@ var _ceil_mat: StandardMaterial3D
 var _wood_mat: StandardMaterial3D
 var _metal_mat: StandardMaterial3D
 var _paper_mat: StandardMaterial3D
+var _door_mat: StandardMaterial3D
 var _accent := Color(0.72, 0.68, 0.52)
 
 
@@ -131,6 +133,10 @@ func _build_materials() -> void:
 	_wood_mat = _mat("res://assets/textures/wall_wood.png", 0.85, Color(0.55, 0.44, 0.30))
 	_metal_mat = _mat("res://assets/textures/metal.png", 0.5, Color(0.36, 0.38, 0.36))
 	_metal_mat.metallic = 0.7
+	_door_mat = _mat("res://assets/textures/door_wood.png", 0.78, Color(0.80, 0.70, 0.54))
+	_door_mat.normal_enabled = true
+	_door_mat.normal_texture = load("res://assets/textures/door_wood_normal.png")
+	_door_mat.normal_scale = 0.8
 	_paper_mat = StandardMaterial3D.new()
 	_paper_mat.albedo_color = Color(0.74, 0.70, 0.55)
 	_paper_mat.roughness = 1.0
@@ -190,8 +196,8 @@ func _build_lights() -> void:
 		var l := OmniLight3D.new()
 		l.position = positions[i]
 		l.light_color = _accent
-		l.light_energy = 1.7 if i < 2 else 1.2
-		l.omni_range = 7.0
+		l.light_energy = 2.1 if i < 2 else 1.6
+		l.omni_range = 7.6
 		l.omni_attenuation = 1.35
 		l.shadow_enabled = i == 0
 		l.set_meta("base_energy", l.light_energy)
@@ -210,6 +216,24 @@ func _build_lights() -> void:
 		fixture.position = positions[i] + Vector3(0, 0.08, 0)
 		add_child(fixture)
 
+	# preenchimento suave para o escritório não virar silhueta preta
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(0, H - 0.18, 0)
+	fill.light_color = _accent.lightened(0.18)
+	fill.light_energy = 4.5
+	fill.omni_range = 18.0
+	fill.omni_attenuation = 0.9
+	fill.shadow_enabled = false
+	add_child(fill)
+
+	# luz direcional fraca de preenchimento: o escritório precisa ser lido
+	var soft := DirectionalLight3D.new()
+	soft.rotation_degrees = Vector3(-72, -28, 0)
+	soft.light_color = _accent.lightened(0.30)
+	soft.light_energy = 1.1
+	soft.shadow_enabled = false
+	add_child(soft)
+
 
 func _build_props() -> void:
 	match _kind:
@@ -219,6 +243,10 @@ func _build_props() -> void:
 			_shelf(5.4, -3.4, PI)
 			_desk(2.8, -2.2)
 			_cabinet(-2.9, 0.8)
+			_safe(-3.25, -4.55, 0.0)
+			_chair(2.8, -1.15, 0.0)
+			_desk_lamp(2.2, -2.55)
+			_rug(0.4, 1.7)
 		"enfermaria":
 			_bed(-4.4, -2.0)
 			_bed(-4.4, 0.6)
@@ -327,6 +355,141 @@ func _cabinet(x: float, z: float) -> void:
 	_box_at(root, Vector3(1.2, 2.0, 0.55), Vector3(0, 1.0, 0), _metal_mat, true)
 	for i in 3:
 		_box_at(root, Vector3(0.05, 0.02, 0.5), Vector3(0.35, 1.1 + i * 0.42, 0.01), _paper_mat, false)
+
+
+func _safe(x: float, z: float, yaw: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	root.rotation.y = yaw
+	add_child(root)
+
+	var safe_mat := _metal_mat.duplicate() as StandardMaterial3D
+	safe_mat.albedo_color = Color(0.34, 0.38, 0.34)
+	safe_mat.metallic = 0.55
+	safe_mat.roughness = 0.42
+	_box_at(root, Vector3(1.25, 1.8, 0.75), Vector3(0, 0.9, 0), safe_mat, true)
+
+	# porta articulada no lado esquerdo
+	var pivot := Node3D.new()
+	pivot.position = Vector3(-0.55, 0.9, 0.40)
+	root.add_child(pivot)
+	_box_at(pivot, Vector3(1.05, 1.55, 0.07), Vector3(0.525, 0, 0), safe_mat, false)
+	var dial_mat := StandardMaterial3D.new()
+	dial_mat.albedo_color = Color(0.46, 0.38, 0.20)
+	dial_mat.metallic = 0.8
+	dial_mat.roughness = 0.28
+	var dial := MeshInstance3D.new()
+	var dc := CylinderMesh.new()
+	dc.top_radius = 0.18
+	dc.bottom_radius = 0.18
+	dc.height = 0.06
+	dc.radial_segments = 16
+	dial.mesh = dc
+	dial.material_override = dial_mat
+	dial.rotation.x = PI / 2.0
+	dial.position = Vector3(0.63, 0.18, 0.47)
+	pivot.add_child(dial)
+	_box_at(pivot, Vector3(0.09, 0.32, 0.08), Vector3(0.86, -0.02, 0.47), dial_mat, false)
+	for hy: float in [-0.62, 0.62]:
+		_box_at(pivot, Vector3(0.12, 0.16, 0.1), Vector3(-0.02, hy, 0.43), _metal_mat, false)
+
+	# documento dentro do cofre, visível quando abre
+	_box_at(root, Vector3(0.46, 0.56, 0.02), Vector3(0.48, 0.06, 0.10), _paper_mat, false)
+
+	var label := Label3D.new()
+	label.text = "COFRE 04"
+	label.font = UiFonts.mono()
+	label.font_size = 44
+	label.pixel_size = 0.0048
+	label.modulate = Color(1.0, 0.88, 0.52)
+	label.outline_modulate = Color(0, 0, 0, 1)
+	label.outline_size = 7
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position = Vector3(0.5, 1.68, 0.44)
+	root.add_child(label)
+
+	var area := Area3D.new()
+	area.collision_layer = 4
+	area.monitoring = false
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(1.7, 2.2, 1.1)
+	cs.shape = sh
+	cs.position = Vector3(0, 0.9, 0.6)
+	area.add_child(cs)
+	area.set_meta("interaction", {
+		"prompt": "ABRIR COFRE",
+		"on_use": func() -> void: _open_safe(pivot),
+	})
+	root.add_child(area)
+
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.95, 0.72, 0.44)
+	light.light_energy = 3.2
+	light.omni_range = 5.2
+	light.position = Vector3(0.2, 2.25, 0.75)
+	root.add_child(light)
+
+
+func _open_safe(pivot: Node3D) -> void:
+	if _safe_open:
+		return
+	_safe_open = true
+	var tw := create_tween()
+	tw.tween_property(pivot, "rotation:y", -1.2, 0.45)
+
+
+func _chair(x: float, z: float, yaw: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	root.rotation.y = yaw
+	add_child(root)
+	_box_at(root, Vector3(0.56, 0.1, 0.56), Vector3(0, 0.48, 0), _wood_mat, true)
+	_box_at(root, Vector3(0.56, 0.62, 0.08), Vector3(0, 0.78, -0.28), _wood_mat, true)
+	for sx: float in [-0.22, 0.22]:
+		for sz: float in [-0.22, 0.22]:
+			_box_at(root, Vector3(0.055, 0.46, 0.055), Vector3(sx, 0.23, sz), _metal_mat, false)
+
+
+func _desk_lamp(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	add_child(root)
+	var base := MeshInstance3D.new()
+	var bc := CylinderMesh.new()
+	bc.top_radius = 0.18
+	bc.bottom_radius = 0.22
+	bc.height = 0.05
+	base.mesh = bc
+	base.material_override = _metal_mat
+	base.position = Vector3(0, 0.84, 0)
+	root.add_child(base)
+	_box_at(root, Vector3(0.035, 0.55, 0.035), Vector3(0, 1.12, 0), _metal_mat, false)
+	_box_at(root, Vector3(0.42, 0.16, 0.32), Vector3(0, 1.4, 0.08), _paper_mat, false)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.78, 0.48)
+	light.light_energy = 1.8
+	light.omni_range = 4.2
+	light.omni_attenuation = 1.4
+	light.position = Vector3(0, 1.35, 0.18)
+	root.add_child(light)
+
+
+func _rug(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	add_child(root)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.24, 0.20, 0.15)
+	m.roughness = 1.0
+	_box_at(root, Vector3(3.4, 0.016, 2.3), Vector3(0, 0.015, 0), m, false)
+	var border := StandardMaterial3D.new()
+	border.albedo_color = Color(0.36, 0.28, 0.18)
+	border.roughness = 1.0
+	for sx: float in [-1.0, 1.0]:
+		_box_at(root, Vector3(0.06, 0.018, 2.3), Vector3(sx * 1.66, 0.018, 0), border, false)
+	for sz: float in [-1.0, 1.0]:
+		_box_at(root, Vector3(3.4, 0.018, 0.06), Vector3(0, 0.018, sz * 1.12), border, false)
 
 
 func _pew(x: float, z: float) -> void:
@@ -470,9 +633,13 @@ func _build_exit() -> void:
 	var sb := BoxMesh.new()
 	sb.size = Vector3(2.3, 2.6, 0.1)
 	slab.mesh = sb
-	slab.material_override = _wood_mat
+	slab.material_override = _door_mat
 	slab.position = Vector3(0, 1.3, 0.02)
 	root.add_child(slab)
+	# ferragens da porta de saída
+	for py: float in [0.6, 1.95]:
+		_box_at(root, Vector3(2.0, 0.045, 0.04), Vector3(0, py, 0.09), _metal_mat, false)
+	_box_at(root, Vector3(0.12, 0.05, 0.18), Vector3(0.82, 1.12, 0.11), _metal_mat, false)
 	var label := Label3D.new()
 	label.text = "SAÍDA"
 	label.font = UiFonts.mono()
