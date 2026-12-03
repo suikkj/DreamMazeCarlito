@@ -1,21 +1,25 @@
 class_name UiFonts
-## Fontes do jogo: monoespaçada para o HUD de câmera, serifada para ficção.
-## SystemFont evita baixar fontes e funciona no Windows com Consolas/Georgia.
+## Compatibilidade: as telas antigas continuam chamando mono/serif.
+## A fonte real vem do Theme único; não há mais SystemFont.
 
-static var _mono: SystemFont
-static var _serif: SystemFont
+static var _mono: Font
+static var _serif: Font
+static var _display: Font
 
 
-static func mono() -> SystemFont:
+static func mono() -> Font:
 	if _mono == null:
-		_mono = SystemFont.new()
-		_mono.font_names = PackedStringArray(["Cascadia Mono", "Consolas", "Lucida Console", "Courier New", "monospace"])
-		_mono.font_weight = 500
+		_mono = ArchiveTheme.theme().get_font("font", &"HudLabel")
 	return _mono
 
 
-static func serif() -> SystemFont:
+static func serif() -> Font:
 	if _serif == null:
-		_serif = SystemFont.new()
-		_serif.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+		_serif = ArchiveTheme.theme().get_font("font", &"DocLabel")
 	return _serif
+
+
+static func display() -> Font:
+	if _display == null:
+		_display = ArchiveTheme.theme().get_font("font", &"TitleLabel")
+	return _display

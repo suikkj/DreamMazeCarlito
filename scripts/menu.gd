@@ -136,21 +136,21 @@ func _build() -> void:
 		var gl := Label.new()
 		gl.text = "DREAMMAZE"
 		gl.position = ghost[0]
-		gl.add_theme_font_override("font", UiFonts.mono())
+		gl.add_theme_font_override("font", UiFonts.display())
 		gl.add_theme_font_size_override("font_size", 82)
 		gl.add_theme_color_override("font_color", ghost[1])
 		holder.add_child(gl)
 	var title := Label.new()
 	title.text = "DREAMMAZE"
-	title.add_theme_font_override("font", UiFonts.mono())
+	title.add_theme_font_override("font", UiFonts.display())
 	title.add_theme_font_size_override("font_size", 82)
 	title.add_theme_color_override("font_color", Color(0.90, 0.90, 0.82))
 	holder.add_child(title)
 
 	var sub := Label.new()
 	sub.text = "C A R L I T O"
-	sub.add_theme_font_override("font", UiFonts.mono())
-	sub.add_theme_font_size_override("font_size", 25)
+	sub.add_theme_font_override("font", UiFonts.display())
+	sub.add_theme_font_size_override("font_size", 28)
 	sub.add_theme_color_override("font_color", Color(0.76, 0.10, 0.10))
 	v.add_child(sub)
 
