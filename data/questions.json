@@ -1,0 +1,86 @@
+[
+  {
+    "room": 0,
+    "id": "RAM-019",
+    "title": "O campo que falta",
+    "brief": "Cinco campos de um registro de setor. Um deles foi comido pela corrupção. O terminal só aceita o número que o arquivo esqueceu.",
+    "fields": [
+      {"label": "SETORES", "answers": ["5", "cinco"]}
+    ],
+    "reward": "O registro fecha em cinco setores. O quinto não tem nome — só um número que o Arquivo repete."
+  },
+  {
+    "room": 1,
+    "id": "RAM-020",
+    "title": "Foto de registro",
+    "brief": "Uma fotografia de arquivo, digitalizada em 5871. O carimbo do ano está ilegível; o terminal espera o ano que a foto mostra.",
+    "fields": [
+      {"label": "ANO", "answers": ["5889"]}
+    ],
+    "reward": "A foto é de 5889. Atrás dela, a mesma letra de sempre: 'não há saída'."
+  },
+  {
+    "room": 2,
+    "id": "RAM-021",
+    "title": "Captura A / Captura B",
+    "brief": "Duas capturas do mesmo corredor, feitas com segundos de diferença. A princípio são idênticas. O terminal quer saber quantas capturas mostram a diferença.",
+    "fields": [
+      {"label": "CAPTURAS", "answers": ["2", "dois", "duas"]}
+    ],
+    "reward": "Duas capturas. Na segunda, a porta que devia estar fechada está aberta — e alguém está no corredor."
+  },
+  {
+    "room": 3,
+    "id": "RAM-022",
+    "title": "Quatro fragmentos",
+    "brief": "O leitor óptico do arquivo morreu. Sobraram quatro pedaços do mesmo código, em ordem embaralhada. O terminal espera o código inteiro.",
+    "fields": [
+      {"label": "CÓDIGO", "answers": ["7714"]}
+    ],
+    "reward": "7714. O código abre uma gaveta que não devia existir neste andar."
+  },
+  {
+    "room": 4,
+    "id": "RAM-023",
+    "title": "A foto limpa",
+    "brief": "A foto passou por quatro leitores diferentes e todos juraram que estava limpa. O terminal pergunta o nome que a imagem esconde.",
+    "fields": [
+      {"label": "NOME", "answers": ["profanidade"]}
+    ],
+    "reward": "PROFANIDADE. A palavra não estava na foto; a foto estava dentro da palavra."
+  },
+  {
+    "room": 5,
+    "id": "RAM-024",
+    "title": "Ficha de identificação",
+    "brief": "Uma estrutura fala. O terminal de levantamento abriu cinco campos e espera que você responda por ela.",
+    "fields": [
+      {"label": "AISHA", "answers": ["aisha"]},
+      {"label": "ISELIN", "answers": ["iselin"]},
+      {"label": "QUANTOS?", "answers": ["2", "dois", "duas"]},
+      {"label": "LUGAR", "answers": ["deserto", "o deserto", "deserto de cinzas"]},
+      {"label": "NÚMERO", "answers": ["3", "tres", "três"]}
+    ],
+    "reward": "A ficha se completa sozinha. O nome que falta no último campo é o seu."
+  },
+  {
+    "room": 6,
+    "id": "RAM-025",
+    "title": "Contagem dos andares",
+    "brief": "Um aviso de serviço manda conferir a contagem antes de descer. O terminal espera o número de andares do Arquivo.",
+    "fields": [
+      {"label": "ANDARES", "answers": ["10", "dez"]}
+    ],
+    "reward": "Dez andares. O mapa só mostra nove. O décimo é o que respira."
+  },
+  {
+    "room": 7,
+    "id": "RAM-026",
+    "title": "Nome do portador",
+    "brief": "O depósito exige o nome de quem carrega a câmera. Sem isso, a porta não reconhece a gravação.",
+    "fields": [
+      {"label": "NOME", "answers": ["carlito", "carlito pascoal"]}
+    ],
+    "reward": "CARLITO PASCOAL. A porta abre com um clique molhado."
+  }
+]

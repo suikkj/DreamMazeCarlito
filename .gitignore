@@ -1,0 +1,19 @@
+# Godot
+.godot/
+*.translation
+
+# Builds / exports
+exports/
+build/
+*.pck
+*.exe
+*.zip
+
+# Capturas de teste
+shots/
+shots_*/
+shot*.png
+
+# Sistema
+Thumbs.db
+desktop.ini

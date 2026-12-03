@@ -1,0 +1,225 @@
+extends Node
+## Estado persistente do DreamMaze: Carlito.
+##
+## Guarda a run (seed do labirinto, portas abertas, respostas, inventário),
+## configura o InputMap em runtime e grava/carrega `user://dreammaze_save.json`.
+## Nada de lógica de cena aqui: Main, Maze e Room cuidam disso.
+
+signal state_changed
+signal progress_changed
+signal died
+
+const SAVE_PATH := "user://dreammaze_save.json"
+const SAVE_VERSION := 2
+const START_SEED := 19740612
+
+## Ações criadas em runtime para o protótipo não depender de editar o InputMap
+## no editor. Teclas físicas (padrão ABNT/ISO continua funcionando).
+const ACTIONS := {
+	"move_forward": [KEY_W, KEY_UP],
+	"move_back": [KEY_S, KEY_DOWN],
+	"move_left": [KEY_A, KEY_LEFT],
+	"move_right": [KEY_D, KEY_RIGHT],
+	"sprint": [KEY_SHIFT],
+	"crouch": [KEY_CTRL],
+	"interact": [KEY_E, KEY_ENTER],
+	"camera_light": [KEY_F],
+	"journal": [KEY_J],
+	"pause": [KEY_ESCAPE],
+	"ui_cancel_alt": [KEY_BACKSPACE],
+}
+
+var run: Dictionary = {}
+var has_save := false
+var in_game := false
+var current_room := ""
+var current_door := ""
+
+var _last_save_msec := 0
+
+
+func _init() -> void:
+	_setup_input()
+
+
+func _ready() -> void:
+	has_save = FileAccess.file_exists(SAVE_PATH)
+	run = _fresh_run(START_SEED)
+
+
+func _setup_input() -> void:
+	for action: String in ACTIONS.keys():
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.2)
+		for key: int in ACTIONS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			InputMap.action_add_event(action, ev)
+
+
+func _fresh_run(seed_value: int) -> Dictionary:
+	return {
+		"version": SAVE_VERSION,
+		"seed": seed_value,
+		"started_at": Time.get_unix_time_from_system(),
+		"playtime": 0.0,
+		"doors": {},          # door_id -> true quando a sala já foi visitada
+		"answers": {},        # question_id -> resposta correta dada
+		"notes": [],          # ids de notas encontradas
+		"inventory": [],      # ids de itens
+		"flags": {},          # flags narrativas
+		"checkpoint": {},      # {door: id} ou {spawn: true}
+		"deaths": 0,
+	}
+
+
+func new_run(seed_value: int = -1) -> void:
+	var s := seed_value
+	if s < 0:
+		s = int(Time.get_unix_time_from_system()) & 0x7fffffff
+	run = _fresh_run(s)
+	in_game = true
+	current_room = ""
+	current_door = ""
+	has_save = false
+	save_game(true)
+	state_changed.emit()
+	progress_changed.emit()
+
+
+func load_run() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		has_save = false
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return false
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	var d: Dictionary = parsed
+	if int(d.get("version", 0)) != SAVE_VERSION:
+		# saves antigos são incompatíveis; começa limpo em vez de quebrar
+		has_save = false
+		return false
+	run = _fresh_run(int(d.get("seed", START_SEED)))
+	for k: String in run.keys():
+		if d.has(k):
+			run[k] = d[k]
+	in_game = true
+	has_save = true
+	state_changed.emit()
+	progress_changed.emit()
+	return true
+
+
+func save_game(force: bool = false) -> void:
+	if not in_game:
+		return
+	var now := Time.get_ticks_msec()
+	if not force and now - _last_save_msec < 1200:
+		return
+	_last_save_msec = now
+	run["saved_at"] = Time.get_unix_time_from_system()
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		push_warning("Não consegui abrir o save: %s" % SAVE_PATH)
+		return
+	f.store_string(JSON.stringify(run, "\t"))
+	f.close()
+	has_save = true
+
+
+func delete_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	has_save = false
+	in_game = false
+	run = _fresh_run(START_SEED)
+
+
+func add_playtime(delta: float) -> void:
+	if in_game:
+		run["playtime"] = float(run.get("playtime", 0.0)) + delta
+
+
+func mark_door(door_id: String) -> void:
+	var doors: Dictionary = run.get("doors", {})
+	doors[door_id] = true
+	run["doors"] = doors
+
+
+func door_seen(door_id: String) -> bool:
+	return bool(run.get("doors", {}).get(door_id, false))
+
+
+func register_answer(question_id: String, answer: String) -> void:
+	var answers: Dictionary = run.get("answers", {})
+	answers[question_id] = answer
+	run["answers"] = answers
+	save_game(true)
+	progress_changed.emit()
+
+
+func answered(question_id: String) -> bool:
+	return run.get("answers", {}).has(question_id)
+
+
+func add_note(note_id: String) -> bool:
+	var notes: Array = run.get("notes", [])
+	if note_id in notes:
+		return false
+	notes.append(note_id)
+	run["notes"] = notes
+	save_game(true)
+	progress_changed.emit()
+	return true
+
+
+func add_item(item_id: String) -> bool:
+	var inv: Array = run.get("inventory", [])
+	if item_id in inv:
+		return false
+	inv.append(item_id)
+	run["inventory"] = inv
+	save_game(true)
+	progress_changed.emit()
+	return true
+
+
+func has_item(item_id: String) -> bool:
+	return item_id in run.get("inventory", [])
+
+
+func set_flag(key: String, value: Variant = true) -> void:
+	var flags: Dictionary = run.get("flags", {})
+	flags[key] = value
+	run["flags"] = flags
+	save_game(true)
+
+
+func get_flag(key: String, default: Variant = false) -> Variant:
+	return run.get("flags", {}).get(key, default)
+
+
+func set_checkpoint(data: Dictionary) -> void:
+	run["checkpoint"] = data
+	save_game(true)
+
+
+func get_checkpoint() -> Dictionary:
+	return run.get("checkpoint", {})
+
+
+func die() -> void:
+	run["deaths"] = int(run.get("deaths", 0)) + 1
+	save_game(true)
+	died.emit()
+
+
+func playtime_text() -> String:
+	var t := float(run.get("playtime", 0.0))
+	var m := int(t / 60.0)
+	var s := int(t) % 60
+	return "%02d:%02d" % [m, s]

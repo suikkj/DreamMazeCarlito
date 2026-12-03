@@ -1,0 +1,270 @@
+class_name PlayerCharacter
+extends CharacterBody3D
+## Carlito: primeira pessoa, câmera na mão.
+##
+## - Olhar com mouse (yaw no corpo, pitch na cabeça).
+## - Andar/correr/agachar com aceleração e atrito.
+## - Câmera de vídeo com luz fraca, bateria e tremor de mão.
+## - Interação por raycast em Area3D (camada 4) com prompt no HUD.
+
+signal battery_empty
+signal caught
+
+const WALK_SPEED := 2.15
+const RUN_SPEED := 4.05
+const CROUCH_SPEED := 1.05
+const ACCEL := 13.0
+const FRICTION := 15.0
+const GRAVITY := 19.0
+const MOUSE_SENS := 0.0022
+
+const CAM_HEIGHT := 1.58
+const CAM_CROUCH_HEIGHT := 1.05
+
+var current_prompt := ""
+var battery := 100.0
+var camera_light_on := true
+var noise_level := 0.0
+var alive := true
+
+var _pitch := 0.0
+var _bob := 0.0
+var _sway := Vector3.ZERO
+var _step_timer := 0.0
+var _hurt_cooldown := 0.0
+
+var head: Node3D
+var camera: Camera3D
+var cam_light: SpotLight3D
+var ray: RayCast3D
+var _battery_label: Label
+
+var _step_sounds: Array[AudioStream] = []
+var _breath: AudioStreamPlayer
+var _step_player: AudioStreamPlayer3D
+var _light_hum: AudioStreamPlayer3D
+
+
+func _ready() -> void:
+	add_to_group("player")
+	collision_layer = 2
+	collision_mask = 1
+	var shape := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.72
+	shape.shape = cap
+	shape.position.y = 0.86
+	add_child(shape)
+
+	head = Node3D.new()
+	head.name = "Head"
+	head.position.y = CAM_HEIGHT
+	add_child(head)
+
+	camera = Camera3D.new()
+	camera.name = "Camera"
+	camera.current = true
+	camera.fov = 74.0
+	camera.near = 0.04
+	camera.far = 90.0
+	head.add_child(camera)
+
+	ray = RayCast3D.new()
+	ray.target_position = Vector3(0, 0, -2.6)
+	ray.collision_mask = 4
+	ray.collide_with_areas = true
+	ray.collide_with_bodies = false
+	camera.add_child(ray)
+
+	cam_light = SpotLight3D.new()
+	cam_light.name = "CameraLight"
+	cam_light.light_color = Color(0.92, 0.95, 0.84)
+	cam_light.light_energy = 24.0
+	cam_light.spot_range = 18.0
+	cam_light.spot_angle = 44.0
+	cam_light.spot_angle_attenuation = 1.4
+	cam_light.shadow_enabled = false
+	cam_light.position = Vector3(0.12, -0.08, -0.1)
+	camera.add_child(cam_light)
+
+	var fill := OmniLight3D.new()
+	fill.name = "CameraFill"
+	fill.light_color = Color(0.72, 0.78, 0.66)
+	fill.light_energy = 8.0
+	fill.omni_range = 12.0
+	fill.omni_attenuation = 1.6
+	fill.shadow_enabled = false
+	fill.position = Vector3(0, 0.1, 0)
+	camera.add_child(fill)
+
+	_step_player = AudioStreamPlayer3D.new()
+	_step_player.bus = &"SFX"
+	_step_player.unit_size = 4.0
+	add_child(_step_player)
+	_breath = AudioStreamPlayer.new()
+	_breath.bus = &"SFX"
+	_breath.volume_db = -16.0
+	add_child(_breath)
+	_light_hum = AudioStreamPlayer3D.new()
+	_light_hum.bus = &"SFX"
+	_light_hum.unit_size = 2.0
+	_light_hum.volume_db = -30.0
+	camera.add_child(_light_hum)
+
+	_load_audio()
+	randomize()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _load_audio() -> void:
+	for i in range(1, 5):
+		var p := "res://assets/audio/step_%d.wav" % i
+		if ResourceLoader.exists(p):
+			_step_sounds.append(load(p))
+	var b := "res://assets/audio/breath.wav"
+	if ResourceLoader.exists(b):
+		_breath.stream = load(b)
+		_breath.play()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var mm := event as InputEventMouseMotion
+		rotate_y(-mm.relative.x * MOUSE_SENS)
+		_pitch = clampf(_pitch - mm.relative.y * MOUSE_SENS, -1.35, 1.35)
+		head.rotation.x = _pitch
+	if event.is_action_pressed("camera_light"):
+		set_camera_light(not camera_light_on)
+	if event.is_action_pressed("interact"):
+		_try_interact()
+
+
+func _physics_process(delta: float) -> void:
+	if not alive:
+		velocity = Vector3.ZERO
+		return
+	_hurt_cooldown = maxf(0.0, _hurt_cooldown - delta)
+	_update_battery(delta)
+
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var wish := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
+	var running := Input.is_action_pressed("sprint") and Input.is_action_pressed("move_forward")
+	var crouching := Input.is_action_pressed("crouch")
+	var target_speed := WALK_SPEED
+	if crouching:
+		target_speed = CROUCH_SPEED
+	elif running:
+		target_speed = RUN_SPEED
+
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	if wish.length() > 0.01:
+		horizontal = horizontal.move_toward(wish * target_speed, ACCEL * delta)
+	else:
+		horizontal = horizontal.move_toward(Vector3.ZERO, FRICTION * delta)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	else:
+		velocity.y = -0.2
+
+	move_and_slide()
+
+	var speed := Vector2(velocity.x, velocity.z).length()
+	noise_level = clampf(speed / RUN_SPEED, 0.0, 1.0)
+	if running and speed > 1.0:
+		noise_level = 1.15
+	# passo
+	if is_on_floor() and speed > 0.35:
+		_step_timer -= delta
+		if _step_timer <= 0.0:
+			_step_timer = clampf(0.62 / maxf(speed, 0.6), 0.26, 0.75)
+			_play_step(speed)
+			if _step_sounds.size() > 0:
+				get_tree().call_group("entity", "hear_noise", global_position, noise_level)
+	# bob e tremor
+	_bob += delta * (6.0 + speed * 1.6)
+	var bob_amp := 0.028 if speed > 0.3 else 0.006
+	head.position.y = lerpf(head.position.y, (CAM_CROUCH_HEIGHT if crouching else CAM_HEIGHT) + sin(_bob) * bob_amp, 10.0 * delta)
+	var hand := Vector3(sin(_bob * 0.51) * 0.012, cos(_bob * 0.63) * 0.009, 0.0)
+	_sway = _sway.lerp(hand, 6.0 * delta)
+	camera.position = _sway
+	camera.rotation.z = lerpf(camera.rotation.z, sin(_bob * 0.37) * 0.006, 6.0 * delta)
+
+	_update_interaction()
+
+
+func _update_interaction() -> void:
+	current_prompt = ""
+	if ray.is_colliding():
+		var col := ray.get_collider()
+		if col is Area3D and col.has_meta("interaction"):
+			var data: Dictionary = col.get_meta("interaction")
+			current_prompt = str(data.get("prompt", "USAR"))
+
+
+func _try_interact() -> void:
+	if not ray.is_colliding():
+		return
+	var col := ray.get_collider()
+	if col is Area3D and col.has_meta("interaction"):
+		var data: Dictionary = col.get_meta("interaction")
+		var cb: Variant = data.get("on_use", null)
+		if cb is Callable and (cb as Callable).is_valid():
+			(cb as Callable).call()
+
+
+func _play_step(speed: float) -> void:
+	if _step_sounds.is_empty():
+		return
+	_step_player.stream = _step_sounds[randi() % _step_sounds.size()]
+	_step_player.pitch_scale = randf_range(0.92, 1.08)
+	_step_player.volume_db = linear_to_db(clampf(speed / RUN_SPEED, 0.25, 1.0) * 0.55)
+	_step_player.play()
+
+
+func _update_battery(delta: float) -> void:
+	if camera_light_on:
+		battery = maxf(0.0, battery - delta * 0.55)
+		cam_light.light_energy = 24.0 * (0.55 + 0.45 * (battery / 100.0))
+		if battery <= 0.0:
+			camera_light_on = false
+			cam_light.visible = false
+			battery_empty.emit()
+	else:
+		battery = minf(100.0, battery + delta * 0.06)
+
+
+func set_camera_light(on: bool) -> void:
+	camera_light_on = on and battery > 0.0
+	cam_light.visible = camera_light_on
+	if _light_hum.stream != null:
+		if camera_light_on and not _light_hum.playing:
+			_light_hum.play()
+		elif not camera_light_on:
+			_light_hum.stop()
+
+
+func battery_ratio() -> float:
+	return battery / 100.0
+
+
+func teleport(pos: Vector3, yaw: float) -> void:
+	global_position = pos
+	rotation.y = yaw
+	velocity = Vector3.ZERO
+	_pitch = 0.0
+	head.rotation.x = 0.0
+
+
+func die() -> void:
+	if not alive:
+		return
+	alive = false
+	caught.emit()
+	Game.die()
+
+
+func heal() -> void:
+	alive = true
