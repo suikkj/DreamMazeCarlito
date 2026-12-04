@@ -116,6 +116,7 @@ data/questions.json  registros e respostas
 assets/            texturas, áudio e models/ele.glb
 docs/              relatórios de documentação, asset library, marketplace e design
 assets_sourced/    modelos gratuitos baixados (tevy, Vinish, Poly Haven)
+docs/ASSET-MANIFEST.md  lista de todos os props e fontes de GUI
 ```
 
 ## Estado

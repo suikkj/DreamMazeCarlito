@@ -153,3 +153,6 @@ para `assets_sourced/`:
 - `assets_sourced/polyhaven/` — mesa, estante e armário CC0;
 - `CREDITS.md` e `assets_sourced/README.md` — licenças e instruções de importação.
 
+O inventário completo de props, UI, fontes e prioridades está em
+[`docs/ASSET-MANIFEST.md`](ASSET-MANIFEST.md).
+
