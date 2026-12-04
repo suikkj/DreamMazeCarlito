@@ -70,6 +70,12 @@ Para o DreamMaze, a combinação mais segura e realista é:
   que abre; CC0. <https://tevy.dev/models/interior-door-wall-2-m>
 - **tevy.dev — Hotel Corridor Door Wall**: parede de corredor com porta;
   CC0. <https://tevy.dev/models/hotel-corridor-door-wall>
+- **Sketchfab — Office Doors (Sousinho)**: duas portas de escritório
+  desgastadas, PBR 4K, licença **CC BY**; boa para close-up de porta de
+  escritório/arquivo. <https://sketchfab.com/3d-models/office-doors-6515d00b831b461695d01591a5b732fd>
+- **Sketchfab — Office Door (Jérémy Faivre)**: porta + batente, download
+  gratuito; conferir a licença na página.
+  <https://sketchfab.com/3d-models/office-door-18c91651e575451bb5548c563554be82>
 
 ### Paredes, piso e teto
 
