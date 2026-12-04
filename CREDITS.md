@@ -2,25 +2,84 @@
 
 ## Em uso no jogo
 
-- Nenhum asset externo integrado até a v0.5. O jogo usa texturas, modelos e
-  áudio procedurais gerados neste repositório.
+### Poly Haven — CC0
 
-## Starter pack em `assets_sourced/` (ainda não integrado)
+- Metal Office Desk — Ulan Cabanilla — <https://polyhaven.com/a/metal_office_desk>
+- Wooden Bookshelf Worn — Ulan Cabanilla — <https://polyhaven.com/a/wooden_bookshelf_worn>
+- Modern Wooden Cabinet — Patrik Pangerl — <https://polyhaven.com/a/modern_wooden_cabinet>
+- Office Notepads — <https://polyhaven.com/a/office_notepads>
+- Binder Notebook — <https://polyhaven.com/a/binder_notebook>
+- Book Encyclopedia Set 01 — <https://polyhaven.com/a/book_encyclopedia_set_01>
+- Clipboard — <https://polyhaven.com/a/clipboard>
+- Stationery Supplies — <https://polyhaven.com/a/stationery_supplies>
+- Cardboard Box 01 — <https://polyhaven.com/a/cardboard_box_01>
+- Desk Lamp Arm 01 — <https://polyhaven.com/a/desk_lamp_arm_01>
+- Wall Clock — <https://polyhaven.com/a/wall_clock>
+- Vintage Radio Transceiver — <https://polyhaven.com/a/vintage_radio_transceiver>
+- Security Camera 01 — <https://polyhaven.com/a/security_camera_01>
+- Television 02 — <https://polyhaven.com/a/television_02>
+- Potted Plant 01 — <https://polyhaven.com/a/potted_plant_01>
+- ArmChair 01 — <https://polyhaven.com/a/ArmChair_01>
+- Wooden Chair 01 — <https://polyhaven.com/a/WoodenChair_01>
+- Old Bed Frame — <https://polyhaven.com/a/old_bed_frame>
+- Barrel 01 — <https://polyhaven.com/a/Barrel_01>
+- Wooden Crate 01 — <https://polyhaven.com/a/wooden_crate_01>
+- Vintage Cabinet 01 — <https://polyhaven.com/a/vintage_cabinet_01>
+- Steel Frame Shelves 01 — <https://polyhaven.com/a/steel_frame_shelves_01>
+
+### ambientCG — CC0
+
+- Concrete034 — <https://ambientcg.com/view?id=Concrete034>
+- PaintedPlaster017 — <https://ambientcg.com/view?id=PaintedPlaster017>
+- WoodFloor051 — <https://ambientcg.com/view?id=WoodFloor051>
+- MetalPlates006 — <https://ambientcg.com/view?id=MetalPlates006>
+
+Texturas 2K (Color, NormalGL, Roughness, Metalness/AO quando disponíveis).
 
 ### Vinish.dev — CC BY 4.0
 
-> "Panel Door", "Steel Security Door", "Fire Exit Doors" and "Vault Door" by
-> vinish.dev (https://vinish.dev/free-3d-models/doors), CC BY 4.0.
+> "Panel Door" and "Fire Exit Doors" by vinish.dev
+> (<https://vinish.dev/free-3d-models/doors>), CC BY 4.0.
+> Alterações: materiais PBR próprios aplicados no Godot.
 
-### Poly Haven — CC0
-
-- Metal Office Desk — Ulan Cabanilla — https://polyhaven.com/a/metal_office_desk
-- Wooden Bookshelf Worn — Ulan Cabanilla — https://polyhaven.com/a/wooden_bookshelf_worn
-- Modern Wooden Cabinet — Patrik Pangerl — https://polyhaven.com/a/modern_wooden_cabinet
+Também incluídos no starter pack, mas não usados no Capítulo 1: "Steel
+Security Door" e "Vault Door", do mesmo autor e licença.
 
 ### tevy.dev — CC0
 
-- Double-Door Office Safe — https://tevy.dev/models/double-door-office-safe
-- Steel Security Door — https://tevy.dev/models/steel-security-door
-- Interior Door Wall 2 m — https://tevy.dev/models/interior-door-wall-2-m
-- Hotel Corridor Door Wall — https://tevy.dev/models/hotel-corridor-door-wall
+- Double-Door Office Safe — <https://tevy.dev/models/double-door-office-safe>
+- Interior Door Wall 2 m — <https://tevy.dev/models/interior-door-wall-2-m>
+
+Os GLBs originais usam meshopt + KTX2/Basis, que o Godot 4.7 não importa
+diretamente. As versões `*-final.glb` foram descomprimidas e têm as imagens KTX2
+removidas; a geometria permanece e recebe material PBR do jogo. Os originais
+foram mantidos em `assets_sourced/tevy/` para proveniência.
+
+Também disponíveis, mas não usados: Steel Security Door e Hotel Corridor Door
+Wall, do mesmo autor e licença.
+
+### Game-icons.net — CC BY 3.0
+
+Ícones usados no HUD e no terminal:
+
+- `video-camera.png`, `photo-camera.png`, `entry-door.png`, `exit-door.png`,
+  `open-book.png`, `files.png`, `keyboard.png`, `power-button.png`,
+  `hazard-sign.png`, `calendar.png`.
+
+> Icons by Delapouite, Lorc and contributors — <https://game-icons.net> — CC BY 3.0
+
+### Referências de GUI (não copiadas)
+
+Os packs abaixo foram usados como referência de direção visual; nenhum asset
+deles foi redistribuído no repositório:
+
+- **DEAD CHANNEL — VHS & CRT Horror UI** — Nite Critter FX —
+  <https://nitecritterfx.itch.io/dead-channel-ui>
+- **VHS UI Free** — heyheythere — <https://heyheythere.itch.io/vhs-ui-free>
+- **PSX Horror UI Free** — <https://godotengine.org/asset-library/asset/5560>
+
+## Starter pack em `assets_sourced/` (não todo integrado)
+
+Os modelos listados acima estão em `assets_sourced/`; os que não aparecem no
+jogo ficam disponíveis para as próximas salas. Consulte também
+`docs/ASSET-MANIFEST.md` e `docs/GUI-REFERENCES.md`.

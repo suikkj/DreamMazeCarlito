@@ -150,7 +150,7 @@ func _dev_lookmap() -> void:
 func _dev_lookoffice() -> void:
 	await get_tree().create_timer(4.0).timeout
 	if player != null:
-		player.teleport(Vector3(0.9, 0.05, 3.0), PI * 0.5)
+		player.teleport(Vector3(-0.2, 0.05, 3.0), PI * 0.5)
 		player.set_wake_pose(player.CAM_HEIGHT, 0.0)
 		print("[DEV] look at office")
 

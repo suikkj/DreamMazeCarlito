@@ -95,7 +95,7 @@ python3.12 tools/gen_map_board.py
 ```
 
 Texturas vão para `assets/textures/` (com normal maps e decalques RGBA) e áudio para `assets/audio/` (WAV 22050 Hz mono).
-Tudo é procedural e reproduzível por seed; nenhum asset de terceiros.
+A base do jogo continua procedural; os props, portas, cofre e GUI agora usam os assets gratuitos documentados em `CREDITS.md`.
 
 O modelo d'Ele é construído no Blender e exportado como GLB:
 
@@ -113,9 +113,10 @@ scenes/main.tscn   cena raiz (o resto é construído em código)
 scripts/           game (autoload), main, maze, room, player, entity, hud, menu, menu_backdrop
 shaders/           vhs, menu_bg, vignette
 data/questions.json  registros e respostas
-assets/            texturas, áudio e models/ele.glb
+assets/            texturas, áudio, ícones e models/ele.glb
+assets/sourced_materials/  texturas PBR CC0 do ambientCG
+assets_sourced/    modelos gratuitos integrados (tevy, Vinish, Poly Haven)
 docs/              relatórios de documentação, asset library, marketplace e design
-assets_sourced/    modelos gratuitos baixados (tevy, Vinish, Poly Haven)
 docs/ASSET-MANIFEST.md  lista de todos os props e fontes de GUI
 docs/GUI-REFERENCES.md  referências e packs de interface
 ```
@@ -136,7 +137,10 @@ v0.5 — “Capítulo 1: Carlito Pascoal”:
   câmera, papel, portas e cofre;
 - **trilha recomposta** em cinco estados, com motivo de terça menor e loops de
   44–76 s;
-- **31 controles de HUD** validados em três resoluções; 8 buses de áudio;
+- **32 controles de HUD** validados em três resoluções; 8 buses de áudio;
+- **assets externos integrados**: mesas, estantes, cadeiras, camas, cofres,
+  caixas, papéis, livros, relógio, rádio, CRT, planta, câmera de segurança,
+  portas de painel/emergência e texturas PBR;
 - menu renomeado para **DreamMaze**, com “Capítulo 1 · Carlito Pascoal”;
 - mapa completo do labirinto continua disponível depois do Escritório.
 

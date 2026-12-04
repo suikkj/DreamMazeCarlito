@@ -277,6 +277,9 @@ func _build_mesh() -> void:
 	_wall_mat = _mat("res://assets/textures/wall_wallpaper.png", 0.96, Color(0.86, 0.84, 0.74), true, 0.26)
 	_floor_mat = _mat("res://assets/textures/floor_concrete.png", 0.98, Color(0.42, 0.43, 0.38), true, 0.40)
 	_ceil_mat = _mat("res://assets/textures/ceiling.png", 1.0, Color(0.34, 0.35, 0.31), true, 0.45)
+	_wall_mat = AssetLibrary.pbr_material("wall", Color(0.66, 0.68, 0.60), 0.30, 0.95, 0.0, 0.9, true)
+	_floor_mat = AssetLibrary.pbr_material("concrete", Color(0.44, 0.46, 0.41), 0.40, 0.96, 0.0, 1.0, true)
+	_ceil_mat = AssetLibrary.pbr_material("wall", Color(0.34, 0.36, 0.32), 0.55, 0.98, 0.0, 0.7, true)
 	_trim_mat = _mat("res://assets/textures/metal_detail.png", 0.5, Color(0.42, 0.45, 0.42))
 	_trim_mat.metallic = 0.55
 	_prop_wood = _mat("res://assets/textures/wood_detail.png", 0.85, Color(0.64, 0.50, 0.34))
@@ -565,53 +568,16 @@ func _cell_near_door(c: Vector2i, d: int) -> bool:
 
 
 func _crate(pos: Vector3, size: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mi.mesh = box
-	mi.material_override = _prop_wood
-	mi.position = pos + Vector3(0, size.y / 2.0, 0)
-	mi.rotation.y = _rng.randf_range(-0.4, 0.4)
-	add_child(mi)
-	var body := StaticBody3D.new()
-	body.collision_layer = 1
-	var cs := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	cs.shape = shape
-	body.add_child(cs)
-	body.position = mi.position
-	body.rotation = mi.rotation
-	add_child(body)
+	AssetLibrary.place_fit(self, "wooden_crate", pos, _rng.randf_range(-0.4, 0.4), size.y, true, "Crate")
 
 
 func _barrel(pos: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.38
-	cyl.bottom_radius = 0.38
-	cyl.height = 1.1
-	cyl.radial_segments = 10
-	mi.mesh = cyl
-	mi.material_override = _prop_metal
-	mi.position = pos + Vector3(0, 0.55, 0)
-	add_child(mi)
+	AssetLibrary.place_fit(self, "barrel", pos, _rng.randf_range(-PI, PI), 1.1, false, "Barrel")
 
 
 func _papers(pos: Vector3) -> void:
-	for i in _rng.randi_range(2, 5):
-		var mi := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.28, 0.006, 0.36)
-		mi.mesh = box
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = _prop_paper.albedo_texture
-		m.albedo_color = Color(0.72, 0.68, 0.54)
-		m.roughness = 1.0
-		mi.material_override = m
-		mi.position = pos + Vector3(_rng.randf_range(-0.6, 0.6), 0.01 + i * 0.008, _rng.randf_range(-0.6, 0.6))
-		mi.rotation.y = _rng.randf_range(-PI, PI)
-		add_child(mi)
+	for i in _rng.randi_range(1, 2):
+		AssetLibrary.place_prop(self, "notepads", pos + Vector3(_rng.randf_range(-0.6, 0.6), 0.01, _rng.randf_range(-0.6, 0.6)), _rng.randf_range(-PI, PI), _rng.randf_range(0.55, 0.85), false, "Papers")
 
 
 func _pipe(pos: Vector3) -> void:
@@ -685,61 +651,10 @@ func _build_doors() -> void:
 		add_child(root)
 
 		var frame_mat := _trim_mat
-		# batentes
-		for sx: float in [-1.0, 1.0]:
-			var post := MeshInstance3D.new()
-			var pb := BoxMesh.new()
-			pb.size = Vector3(0.16, 2.7, 0.22)
-			post.mesh = pb
-			post.material_override = frame_mat
-			post.position = Vector3(sx * 0.95, 1.35, 0)
-			root.add_child(post)
-		var lintel := MeshInstance3D.new()
-		var lb := BoxMesh.new()
-		lb.size = Vector3(2.06, 0.18, 0.22)
-		lintel.mesh = lb
-		lintel.material_override = frame_mat
-		lintel.position = Vector3(0, 2.72, 0)
-		root.add_child(lintel)
-		# folha
-		var slab := MeshInstance3D.new()
-		var sb := BoxMesh.new()
-		sb.size = Vector3(1.75, 2.55, 0.12)
-		slab.mesh = sb
-		slab.material_override = _door_mat
-		slab.position = Vector3(0, 1.28, 0.03)
-		root.add_child(slab)
-		# painéis horizontais, para a porta ler como metal e não como um buraco
-		for py: float in [0.55, 1.9]:
-			var rib := MeshInstance3D.new()
-			var rb := BoxMesh.new()
-			rb.size = Vector3(1.55, 0.045, 0.035)
-			rib.mesh = rb
-			rib.material_override = _trim_mat
-			rib.position = Vector3(0, py, 0.11)
-			root.add_child(rib)
-			for rx: float in [-0.62, 0.62]:
-				var rivet := MeshInstance3D.new()
-				var vb := BoxMesh.new()
-				vb.size = Vector3(0.045, 0.045, 0.045)
-				rivet.mesh = vb
-				rivet.material_override = _trim_mat
-				rivet.position = Vector3(rx, py, 0.13)
-				root.add_child(rivet)
-		var handle := MeshInstance3D.new()
-		var hb := BoxMesh.new()
-		hb.size = Vector3(0.11, 0.045, 0.16)
-		handle.mesh = hb
-		handle.material_override = _trim_mat
-		handle.position = Vector3(0.62, 1.12, 0.14)
-		root.add_child(handle)
-		var plate := MeshInstance3D.new()
-		var pb2 := BoxMesh.new()
-		pb2.size = Vector3(0.24, 0.38, 0.02)
-		plate.mesh = pb2
-		plate.material_override = _trim_mat
-		plate.position = Vector3(0.62, 1.12, 0.095)
-		root.add_child(plate)
+		# módulo de porta/parede CC0 da tevy, com folha e batente próprios
+		var module := AssetLibrary.place_raw(root, "interior_door_wall", Vector3(0, 0, 0.0), 0.0, 0.96, "DoorModule")
+		if module != null:
+			AssetLibrary.apply_material(module, AssetLibrary.pbr_material("metal", Color(0.40, 0.43, 0.38), 1.10, 0.60, 0.45, 0.8))
 		# placa com nome
 		var label := Label3D.new()
 		label.text = str(door["title"]).to_upper()

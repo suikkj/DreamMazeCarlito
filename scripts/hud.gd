@@ -17,6 +17,7 @@ var _room_timer := 0.0
 var _room_tween: Tween
 var _prompt_root: VBoxContainer
 var _prompt_key: Keycap
+var _prompt_icon: TextureRect
 var _prompt_text: Label
 var _subtitle: Label
 var _date: Label
@@ -89,6 +90,17 @@ func _build() -> void:
 	top.add_theme_constant_override("separation", 9)
 	col.add_child(top)
 
+	# ícone de camcorder do pacote GUI do Game-icons.net (CC BY 3.0)
+	var cam_icon := TextureRect.new()
+	cam_icon.texture = load("res://assets/ui/icons/video-camera.png")
+	cam_icon.custom_minimum_size = Vector2(19, 19)
+	cam_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cam_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cam_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cam_icon.modulate = ArchiveTokens.BONE
+	cam_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(cam_icon)
+
 	_rec_dot = _label("●", &"HudAlert", 18)
 	_rec_dot.add_theme_color_override("font_color", ArchiveTokens.RECORD)
 	top.add_child(_rec_dot)
@@ -142,6 +154,14 @@ func _build() -> void:
 	prompt_line.alignment = BoxContainer.ALIGNMENT_CENTER
 	prompt_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_root.add_child(prompt_line)
+	_prompt_icon = TextureRect.new()
+	_prompt_icon.custom_minimum_size = Vector2(18, 18)
+	_prompt_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_prompt_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_prompt_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_prompt_icon.modulate = ArchiveTokens.AMBER
+	_prompt_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_line.add_child(_prompt_icon)
 	_prompt_key = Keycap.new()
 	_prompt_key.key_text = "E"
 	prompt_line.add_child(_prompt_key)
@@ -278,11 +298,29 @@ func set_battery(ratio: float) -> void:
 
 
 func set_prompt(text: String) -> void:
-	if text == "":
+	if text.is_empty():
 		_prompt_root.visible = false
 		return
 	_prompt_root.visible = true
 	_prompt_text.text = text
+	_prompt_icon.texture = _icon_for_prompt(text)
+
+
+func _icon_for_prompt(text: String) -> Texture2D:
+	var icon := "keyboard"
+	var upper := text.to_upper()
+	if upper.contains("SAÍDA") or upper.contains("VOLTAR"):
+		icon = "exit-door"
+	elif upper.contains("ENTRAR") or upper.contains("ABRIR"):
+		icon = "entry-door"
+	elif upper.contains("MAPA"):
+		icon = "files"
+	elif upper.contains("REGISTRO") or upper.contains("CONSULTAR"):
+		icon = "open-book"
+	var path := "res://assets/ui/icons/%s.png" % icon
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null
 
 
 func set_night_vision(on: bool) -> void:

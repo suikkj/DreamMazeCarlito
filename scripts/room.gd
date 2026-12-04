@@ -33,6 +33,7 @@ var _safe_open := false
 var _exit_locked := false
 var _exit_key := ""
 var _safe_pivot: Node3D
+var _safe_pivot2: Node3D
 var _safe_key: Node3D
 
 var _wall_mat: StandardMaterial3D
@@ -115,15 +116,24 @@ func _build_materials() -> void:
 	var wall_tex := "res://assets/textures/wall_concrete.png"
 	var floor_tex := "res://assets/textures/floor_concrete.png"
 	var ceil_tex := "res://assets/textures/ceiling.png"
+	var wall_kind := "wall"
+	var floor_kind := "concrete"
+	var wall_tint := Color(0.58, 0.60, 0.53)
+	var floor_tint := Color(0.52, 0.53, 0.48)
 	match _kind:
 		"enfermaria":
 			wall_tex = "res://assets/textures/wall_tile.png"
 			floor_tex = "res://assets/textures/floor_tile.png"
 			_accent = Color(0.55, 0.72, 0.60)
+			wall_tint = Color(0.70, 0.78, 0.70)
 		"livraria":
 			wall_tex = "res://assets/textures/wall_wood.png"
 			floor_tex = "res://assets/textures/floor_wood.png"
 			_accent = Color(0.78, 0.60, 0.34)
+			wall_kind = "wood"
+			floor_kind = "wood"
+			wall_tint = Color(0.68, 0.53, 0.38)
+			floor_tint = Color(0.62, 0.48, 0.32)
 		"arquivo":
 			wall_tex = "res://assets/textures/wall_archive.png"
 			floor_tex = "res://assets/textures/floor_tile.png"
@@ -132,10 +142,14 @@ func _build_materials() -> void:
 			wall_tex = "res://assets/textures/wall_wallpaper.png"
 			floor_tex = "res://assets/textures/floor_wood.png"
 			_accent = Color(0.72, 0.62, 0.44)
+			floor_kind = "wood"
+			wall_tint = Color(0.60, 0.56, 0.45)
+			floor_tint = Color(0.56, 0.44, 0.30)
 		"arquivos":
 			wall_tex = "res://assets/textures/wall_archive.png"
 			floor_tex = "res://assets/textures/floor_tile.png"
 			_accent = Color(0.52, 0.62, 0.58)
+			wall_tint = Color(0.62, 0.70, 0.64)
 		"saida":
 			wall_tex = "res://assets/textures/wall_concrete.png"
 			floor_tex = "res://assets/textures/floor_concrete.png"
@@ -144,23 +158,31 @@ func _build_materials() -> void:
 			wall_tex = "res://assets/textures/wall_plaster.png"
 			floor_tex = "res://assets/textures/floor_stone.png"
 			_accent = Color(0.82, 0.72, 0.45)
+			wall_tint = Color(0.64, 0.60, 0.50)
 		"caldeira":
 			wall_tex = "res://assets/textures/metal.png"
 			floor_tex = "res://assets/textures/metal_floor.png"
 			_accent = Color(0.80, 0.46, 0.24)
+			wall_kind = "metal"
+			floor_kind = "metal"
+			wall_tint = Color(0.55, 0.58, 0.52)
+			floor_tint = Color(0.48, 0.50, 0.46)
 		"quarto":
 			wall_tex = "res://assets/textures/wall_wood.png"
 			floor_tex = "res://assets/textures/floor_wood.png"
 			_accent = Color(0.62, 0.56, 0.44)
+			wall_kind = "wood"
+			floor_kind = "wood"
+			wall_tint = Color(0.58, 0.46, 0.34)
+			floor_tint = Color(0.56, 0.43, 0.30)
 		"manutencao":
 			_accent = Color(0.58, 0.62, 0.54)
 		_:
 			_accent = Color(0.60, 0.58, 0.50)
 
-	_wall_mat = _mat(wall_tex, 0.93, Color(0.72, 0.73, 0.66))
-	_floor_mat = _mat(floor_tex, 0.96, Color(0.62, 0.63, 0.57))
-	_ceil_mat = _mat(ceil_tex, 0.99, Color(0.50, 0.51, 0.46))
-	_ceil_mat.uv1_scale = Vector3(8, 8, 8)
+	_wall_mat = AssetLibrary.pbr_material(wall_kind, wall_tint, 0.42, 0.94, 0.0, 0.65, true)
+	_floor_mat = AssetLibrary.pbr_material(floor_kind, floor_tint, 0.50, 0.98, 0.0, 0.8, true)
+	_ceil_mat = AssetLibrary.pbr_material("wall", Color(0.30, 0.32, 0.28), 0.58, 0.98, 0.0, 0.55, true)
 	_wood_mat = _mat("res://assets/textures/wood_detail.png", 0.82, Color(0.72, 0.56, 0.38))
 	_metal_mat = _mat("res://assets/textures/metal_detail.png", 0.46, Color(0.58, 0.61, 0.57))
 	_metal_mat.metallic = 0.72
@@ -285,9 +307,9 @@ func _build_props() -> void:
 			_shelf(-5.4, -1.4, 0)
 			_shelf(5.4, -3.4, PI)
 			_desk(2.8, -2.2)
-			_cabinet(-2.9, 0.8)
-			_safe(-3.25, -4.55, 0.0)
-			_chair(2.8, -1.15, 0.0)
+			_cabinet(-5.2, 2.2)
+			_safe(-5.0, -2.2, 0.0)
+			_chair(2.8, -1.15, PI)
 			_desk_lamp(2.2, -2.55)
 		"arquivos":
 			_shelf(-5.5, -3.6, 0)
@@ -349,23 +371,66 @@ func _build_props() -> void:
 	mark.position = Vector3(0, 0.01, 1.8)
 	mark.visible = false
 	add_child(mark)
+	_decor()
+
+
+func _decor() -> void:
+	match _kind:
+		"escritorio":
+			AssetLibrary.place_fit(self, "wall_clock", Vector3(3.9, 2.0, -D / 2 + 0.04), 0.0, 0.36, false, "WallClock")
+			AssetLibrary.place_prop(self, "radio", Vector3(1.85, 0.80, -2.2), -0.35, 0.62, false, "Radio")
+			AssetLibrary.place_fit(self, "plant", Vector3(-1.55, 0, -4.35), 0.0, 1.15, false, "Plant")
+			_papers(Vector3(-1.1, 0.02, -2.0))
+			_papers(Vector3(2.0, 0.02, -0.6))
+			AssetLibrary.place_prop(self, "box", Vector3(-5.5, 0, -4.0), 0.4, 0.9, false, "Box")
+			AssetLibrary.place_prop(self, "books", Vector3(1.25, 0.02, -1.25), 0.4, 1.0, false, "FloorBooks")
+		"arquivo":
+			AssetLibrary.place_fit(self, "wall_clock", Vector3(-4.5, 2.1, -D / 2 + 0.04), 0.0, 0.36, false, "WallClock")
+			_papers(Vector3(-1.4, 0.02, 0.2))
+			AssetLibrary.place_prop(self, "box", Vector3(4.9, 0, 3.2), -0.5, 0.8, false, "Box")
+		"arquivos":
+			AssetLibrary.place_prop(self, "box", Vector3(-4.0, 0, 2.5), 0.2, 0.8, false, "Box")
+			AssetLibrary.place_prop(self, "box", Vector3(-3.4, 0, 3.0), -0.7, 0.55, false, "Box")
+			_papers(Vector3(1.2, 0.02, 2.0))
+		"enfermaria":
+			AssetLibrary.place_fit(self, "wall_clock", Vector3(0.0, 2.1, -D / 2 + 0.04), 0.0, 0.36, false, "WallClock")
+			AssetLibrary.place_fit(self, "plant", Vector3(5.7, 0, 3.2), 0.0, 1.0, false, "Plant")
+		"livraria":
+			AssetLibrary.place_fit(self, "wall_clock", Vector3(0.0, 2.1, -D / 2 + 0.04), 0.0, 0.36, false, "WallClock")
+			AssetLibrary.place_prop(self, "books", Vector3(-1.6, 0.02, 2.1), 0.4, 0.85, false, "Books")
+		"quarto":
+			AssetLibrary.place_fit(self, "wall_clock", Vector3(3.7, 2.1, -D / 2 + 0.04), 0.0, 0.36, false, "WallClock")
+			AssetLibrary.place_fit(self, "plant", Vector3(-5.5, 0, 2.8), 0.0, 1.0, false, "Plant")
+		"caldeira":
+			AssetLibrary.place_fit(self, "security_camera", Vector3(-5.8, 2.7, -3.8), PI * 0.5, 0.28, false, "SecurityCamera")
+			AssetLibrary.place_fit(self, "barrel", Vector3(4.7, 0, 2.8), 0.0, 0.95, false, "Barrel")
+		"manutencao":
+			AssetLibrary.place_fit(self, "barrel", Vector3(3.6, 0, 2.8), 0.0, 0.95, false, "Barrel")
+			AssetLibrary.place_prop(self, "box", Vector3(-1.8, 0, 2.6), 0.5, 0.7, false, "Box")
+		"saida":
+			AssetLibrary.place_fit(self, "plant", Vector3(-5.6, 0, 3.0), 0.0, 1.0, false, "Plant")
+		_:
+			_papers(Vector3(0.0, 0.02, 1.8))
+
+
+func _papers(pos: Vector3) -> void:
+	for i in 2:
+		AssetLibrary.place_prop(self, "notepads", pos + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), randf_range(-PI, PI), randf_range(0.55, 0.8), false, "FloorPapers")
 
 
 func _shelf(x: float, z: float, yaw: float) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(x, 0, z)
-	root.rotation.y = yaw
-	add_child(root)
-	_box_at(root, Vector3(1.6, 2.2, 0.45), Vector3(0, 1.1, 0), _wood_mat, false)
-	_box_at(root, Vector3(1.7, 0.06, 0.52), Vector3(0, 2.2, 0), _wood_mat, false)
-	for sx: float in [-1.0, 1.0]:
-		_box_at(root, Vector3(0.06, 2.2, 0.48), Vector3(sx * 0.8, 1.1, 0), _wood_mat, false)
-	for i in 5:
-		_box_at(root, Vector3(1.5, 0.04, 0.4), Vector3(0, 0.35 + i * 0.4, 0.02), _paper_mat, false)
-		for j in 6:
-			var book := _box_at(root, Vector3(0.08, 0.28, 0.3), Vector3(-0.62 + j * 0.2, 0.5 + i * 0.4, 0.02), _paper_mat, false)
-			book.rotation.z = 0.0
-			book.scale = Vector3(0.85 + (j % 3) * 0.08, 0.9 + (i % 2) * 0.12, 1.0)
+	var key := "bookshelf"
+	if _kind == "arquivos" or _kind == "manutencao" or _kind == "caldeira":
+		key = "steel_shelves"
+	var holder := AssetLibrary.place_fit(self, key, Vector3(x, 0, z), yaw, 2.2, true, "Shelf")
+	if holder == null:
+		return
+	# livros e fichários sobre as prateleiras
+	for i in 2:
+		var y := 0.48 + i * 0.62
+		AssetLibrary.place_prop(holder, "books", Vector3(-0.34 + i * 0.52, y, 0.12), randf_range(-0.2, 0.2), 1.0, false, "ShelfBooks")
+		if i == 1:
+			AssetLibrary.place_prop(holder, "binder", Vector3(0.32, y + 0.02, 0.05), randf_range(-0.3, 0.3), 1.0, false, "Binder")
 
 
 func _box_at(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, collide: bool) -> MeshInstance3D:
@@ -390,83 +455,49 @@ func _box_at(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, collide
 
 
 func _desk(x: float, z: float) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(x, 0, z)
-	add_child(root)
-	_box_at(root, Vector3(1.9, 0.1, 0.9), Vector3(0, 0.78, 0), _wood_mat, true)
-	_box_at(root, Vector3(0.1, 0.75, 0.8), Vector3(-0.85, 0.38, 0), _metal_mat, true)
-	_box_at(root, Vector3(0.1, 0.75, 0.8), Vector3(0.85, 0.38, 0), _metal_mat, true)
-	# gavetas e ferragens
-	for i in 3:
-		_box_at(root, Vector3(0.52, 0.19, 0.05), Vector3(-0.44 + i * 0.44, 0.57, 0.46), _wood_mat, false)
-		_box_at(root, Vector3(0.12, 0.028, 0.03), Vector3(-0.44 + i * 0.44, 0.61, 0.49), _metal_mat, false)
-	_box_at(root, Vector3(0.42, 0.26, 0.03), Vector3(0, 0.94, 0.2), _paper_mat, false)
+	var holder := AssetLibrary.place_fit(self, "desk", Vector3(x, 0, z), 0.0, 0.78, true, "OfficeDesk")
+	if holder == null:
+		return
+	AssetLibrary.place_prop(holder, "notepads", Vector3(0.25, 0.80, 0.10), randf_range(-0.2, 0.2), 0.45, false, "DeskPapers")
+	AssetLibrary.place_prop(holder, "clipboard", Vector3(-0.48, 0.80, 0.12), randf_range(-0.3, 0.3), 0.42, false, "Clipboard")
+	AssetLibrary.place_prop(holder, "stationery", Vector3(0.62, 0.80, -0.12), randf_range(-0.3, 0.3), 0.38, false, "Stationery")
+	AssetLibrary.place_prop(holder, "binder", Vector3(-0.55, 0.80, 0.18), 0.15, 0.8, false, "DeskBinder")
 
 
 func _bed(x: float, z: float) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(x, 0, z)
-	add_child(root)
-	_box_at(root, Vector3(1.0, 0.18, 2.2), Vector3(0, 0.55, 0), _metal_mat, true)
-	_box_at(root, Vector3(0.95, 0.16, 2.1), Vector3(0, 0.72, 0), _paper_mat, false)
-	_box_at(root, Vector3(0.42, 0.12, 0.4), Vector3(0, 0.82, -0.8), _paper_mat, false)
+	AssetLibrary.place_fit(self, "old_bed", Vector3(x, 0, z), 0.0, 0.92, true, "Bed")
 
 
 func _cabinet(x: float, z: float) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(x, 0, z)
-	add_child(root)
-	_box_at(root, Vector3(1.2, 2.0, 0.55), Vector3(0, 1.0, 0), _metal_mat, true)
-	for i in 3:
-		_box_at(root, Vector3(0.5, 0.42, 0.04), Vector3(-0.28 + (i % 2) * 0.56, 0.55 + i * 0.55, 0.29), _metal_mat, false)
-		_box_at(root, Vector3(0.12, 0.025, 0.03), Vector3(-0.28 + (i % 2) * 0.56, 0.58 + i * 0.55, 0.32), _paper_mat, false)
-	for i in 3:
-		_box_at(root, Vector3(0.05, 0.02, 0.5), Vector3(0.35, 1.1 + i * 0.42, 0.01), _paper_mat, false)
+	var key := "vintage_cabinet" if _kind != "arquivos" else "cabinet"
+	var holder := AssetLibrary.place_fit(self, key, Vector3(x, 0, z), 0.0, 1.9, true, "Cabinet")
+	if holder != null:
+		AssetLibrary.place_prop(holder, "box", Vector3(0.0, 1.92, 0.0), randf_range(-0.2, 0.2), 0.55, false, "CabinetBox")
 
 
 func _safe(x: float, z: float, yaw: float) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(x, 0, z)
-	root.rotation.y = yaw
-	add_child(root)
-
-	var safe_mat := _metal_mat.duplicate() as StandardMaterial3D
-	safe_mat.albedo_color = Color(0.34, 0.38, 0.34)
-	safe_mat.metallic = 0.55
-	safe_mat.roughness = 0.42
-	_box_at(root, Vector3(1.25, 1.8, 0.75), Vector3(0, 0.9, 0), safe_mat, true)
-
-	# porta articulada no lado esquerdo
-	var pivot := Node3D.new()
-	pivot.position = Vector3(-0.55, 0.9, 0.40)
-	root.add_child(pivot)
-	_box_at(pivot, Vector3(1.05, 1.55, 0.07), Vector3(0.525, 0, 0), safe_mat, false)
-	var dial_mat := StandardMaterial3D.new()
-	dial_mat.albedo_color = Color(0.46, 0.38, 0.20)
-	dial_mat.metallic = 0.8
-	dial_mat.roughness = 0.28
-	var dial := MeshInstance3D.new()
-	var dc := CylinderMesh.new()
-	dc.top_radius = 0.18
-	dc.bottom_radius = 0.18
-	dc.height = 0.06
-	dc.radial_segments = 16
-	dial.mesh = dc
-	dial.material_override = dial_mat
-	dial.rotation.x = PI / 2.0
-	dial.position = Vector3(0.63, 0.18, 0.47)
-	pivot.add_child(dial)
-	_box_at(pivot, Vector3(0.09, 0.32, 0.08), Vector3(0.86, -0.02, 0.47), dial_mat, false)
-	for hy: float in [-0.62, 0.62]:
-		_box_at(pivot, Vector3(0.12, 0.16, 0.1), Vector3(-0.02, hy, 0.43), _metal_mat, false)
+	var holder := AssetLibrary.place_prop(self, "office_safe", Vector3(x, 0, z), yaw, 0.85, true, "OfficeSafe")
+	if holder == null:
+		return
+	var safe_mat := AssetLibrary.pbr_material("metal", Color(0.54, 0.58, 0.52), 0.8, 0.50, 0.45, 0.8)
+	AssetLibrary.apply_material(holder, safe_mat)
+	var left := AssetLibrary.find_node(holder, "safe_door_left") as Node3D
+	var right := AssetLibrary.find_node(holder, "safe_door_right") as Node3D
+	if left != null:
+		left.rotation.y = 0.0
+		left.set_meta("open_y", -1.22)
+	if right != null:
+		right.rotation.y = 0.0
+		right.set_meta("open_y", 1.22)
+	_safe_pivot = left
+	_safe_pivot2 = right
 
 	# documento e chave dentro do cofre, visíveis quando abre
-	_box_at(root, Vector3(0.46, 0.56, 0.02), Vector3(0.48, 0.06, 0.10), _paper_mat, false)
+	AssetLibrary.place_prop(holder, "notepads", Vector3(0.0, 0.16, 0.18), 0.3, 0.62, false, "SafeDocument")
 	var key_root := Node3D.new()
-	key_root.position = Vector3(0.43, 0.35, 0.18)
+	key_root.position = Vector3(0.0, 0.32, 0.30)
 	key_root.visible = false
-	root.add_child(key_root)
-	_safe_pivot = pivot
+	holder.add_child(key_root)
 	_safe_key = key_root
 	var brass := StandardMaterial3D.new()
 	brass.albedo_color = Color(0.66, 0.48, 0.18)
@@ -488,7 +519,6 @@ func _safe(x: float, z: float, yaw: float) -> void:
 	_box_at(key_root, Vector3(0.09, 0.05, 0.035), Vector3(0.19, -0.11, 0), brass, false)
 
 	var label := Label3D.new()
-	_box_at(root, Vector3(1.12, 0.3, 0.035), Vector3(0.5, 1.68, 0.43), _metal_mat, false)
 	label.text = "COFRE 04"
 	label.font = UiFonts.mono()
 	label.font_size = 40
@@ -497,30 +527,36 @@ func _safe(x: float, z: float, yaw: float) -> void:
 	label.outline_modulate = Color(0, 0, 0, 1)
 	label.outline_size = 5
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0.5, 1.68, 0.455)
-	root.add_child(label)
+	label.position = Vector3(0, 1.35, 0.40)
+	holder.add_child(label)
 
 	var area := Area3D.new()
 	area.collision_layer = 4
 	area.monitoring = false
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
-	sh.size = Vector3(1.7, 2.2, 1.1)
+	sh.size = Vector3(1.5, 1.9, 1.0)
 	cs.shape = sh
-	cs.position = Vector3(0, 0.9, 0.6)
+	cs.position = Vector3(0, 0.8, 0.5)
 	area.add_child(cs)
 	area.set_meta("interaction", {
 		"prompt": "ABRIR COFRE",
-		"on_use": func() -> void: _open_safe(pivot, key_root),
+		"on_use": func() -> void: _open_safe(_safe_pivot, _safe_key),
 	})
-	root.add_child(area)
+	holder.add_child(area)
 
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.95, 0.72, 0.44)
 	light.light_energy = 3.2
 	light.omni_range = 5.2
-	light.position = Vector3(0.2, 2.25, 0.75)
-	root.add_child(light)
+	light.position = Vector3(0.2, 1.9, 0.70)
+	holder.add_child(light)
+	var fill := OmniLight3D.new()
+	fill.light_color = Color(1.0, 0.80, 0.52)
+	fill.light_energy = 1.4
+	fill.omni_range = 3.2
+	fill.position = Vector3(0.0, 1.15, 0.80)
+	holder.add_child(fill)
 
 
 func _open_safe(pivot: Node3D, key_root: Node3D) -> void:
@@ -530,7 +566,10 @@ func _open_safe(pivot: Node3D, key_root: Node3D) -> void:
 	_play_sfx("safe_open", -8.0)
 	key_root.visible = true
 	var tw := create_tween()
-	tw.tween_property(pivot, "rotation:y", -1.2, 0.45)
+	if pivot != null:
+		tw.tween_property(pivot, "rotation:y", float(pivot.get_meta("open_y", -1.22)), 0.45)
+	if _safe_pivot2 != null:
+		tw.parallel().tween_property(_safe_pivot2, "rotation:y", float(_safe_pivot2.get_meta("open_y", 1.22)), 0.45)
 	if Game.add_item("chave_arquivo"):
 		notice.emit("CHAVE DO ARQUIVO obtida. Ela abre a Sala dos Arquivos.")
 	else:
@@ -538,42 +577,21 @@ func _open_safe(pivot: Node3D, key_root: Node3D) -> void:
 
 
 func _chair(x: float, z: float, yaw: float) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(x, 0, z)
-	root.rotation.y = yaw
-	add_child(root)
-	_box_at(root, Vector3(0.56, 0.1, 0.56), Vector3(0, 0.48, 0), _wood_mat, true)
-	var cushion := _mat("res://assets/textures/fabric_detail.png", 0.98, Color(0.38, 0.34, 0.26))
-	_box_at(root, Vector3(0.5, 0.07, 0.5), Vector3(0, 0.53, 0), cushion, false)
-	_box_at(root, Vector3(0.56, 0.62, 0.08), Vector3(0, 0.78, -0.28), _wood_mat, true)
-	_box_at(root, Vector3(0.5, 0.5, 0.06), Vector3(0, 0.8, -0.23), cushion, false)
-	for sx: float in [-0.22, 0.22]:
-		for sz: float in [-0.22, 0.22]:
-			_box_at(root, Vector3(0.055, 0.46, 0.055), Vector3(sx, 0.23, sz), _metal_mat, false)
+	var key := "armchair" if _kind == "escritorio" else "wooden_chair"
+	AssetLibrary.place_fit(self, key, Vector3(x, 0, z), yaw, 0.95, true, "Chair")
 
 
 func _desk_lamp(x: float, z: float) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(x, 0, z)
-	add_child(root)
-	var base := MeshInstance3D.new()
-	var bc := CylinderMesh.new()
-	bc.top_radius = 0.18
-	bc.bottom_radius = 0.22
-	bc.height = 0.05
-	base.mesh = bc
-	base.material_override = _metal_mat
-	base.position = Vector3(0, 0.84, 0)
-	root.add_child(base)
-	_box_at(root, Vector3(0.035, 0.55, 0.035), Vector3(0, 1.12, 0), _metal_mat, false)
-	_box_at(root, Vector3(0.42, 0.16, 0.32), Vector3(0, 1.4, 0.08), _paper_mat, false)
+	var holder := AssetLibrary.place_fit(self, "desk_lamp", Vector3(x, 0.78, z), 0.0, 0.55, false, "DeskLamp")
+	if holder == null:
+		return
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.78, 0.48)
 	light.light_energy = 1.8
 	light.omni_range = 4.2
 	light.omni_attenuation = 1.4
-	light.position = Vector3(0, 1.35, 0.18)
-	root.add_child(light)
+	light.position = Vector3(0, 0.55, 0.18)
+	holder.add_child(light)
 
 
 func _rug(x: float, z: float) -> void:
@@ -677,55 +695,25 @@ func _pipes() -> void:
 
 
 func _wardrobe(x: float, z: float) -> void:
-	var root := Node3D.new()
-	root.position = Vector3(x, 0, z)
-	add_child(root)
-	_box_at(root, Vector3(1.6, 2.4, 0.7), Vector3(0, 1.2, 0), _wood_mat, true)
-	_box_at(root, Vector3(0.02, 2.2, 0.02), Vector3(0, 1.2, 0.36), _metal_mat, false)
+	AssetLibrary.place_fit(self, "vintage_cabinet", Vector3(x, 0, z), 0.0, 2.2, true, "Wardrobe")
 
 
 func _crates(x: float, z: float) -> void:
 	for i in 3:
 		var s := 0.7 + i * 0.15
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(s, s, s)
-		mi.mesh = bm
-		mi.material_override = _wood_mat
-		mi.position = Vector3(x + i * 0.5, s / 2.0, z + i * 0.3)
-		mi.rotation.y = i * 0.4
-		add_child(mi)
-		var body := StaticBody3D.new()
-		body.collision_layer = 1
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = Vector3(s, s, s)
-		cs.shape = sh
-		body.add_child(cs)
-		body.position = mi.position
-		body.rotation = mi.rotation
-		add_child(body)
+		var key := "wooden_crate" if i % 2 == 0 else "box"
+		AssetLibrary.place_fit(self, key, Vector3(x + i * 0.5, 0, z + i * 0.3), i * 0.4, s, true, "Crate")
 
 
 func _build_exit() -> void:
 	var root := Node3D.new()
 	root.position = Vector3(0, 0, D / 2 - 0.12)
 	add_child(root)
-	for sx: float in [-1.0, 1.0]:
-		var post := MeshInstance3D.new()
-		var pb := BoxMesh.new()
-		pb.size = Vector3(0.14, 2.7, 0.24)
-		post.mesh = pb
-		post.material_override = _metal_mat
-		post.position = Vector3(sx * 1.25, 1.35, 0)
-		root.add_child(post)
-	var lintel := MeshInstance3D.new()
-	var lb := BoxMesh.new()
-	lb.size = Vector3(2.6, 0.16, 0.24)
-	lintel.mesh = lb
-	lintel.material_override = _metal_mat
-	lintel.position = Vector3(0, 2.72, 0)
-	root.add_child(lintel)
+	# porta de emergência CC BY do Vinish (folhas duplas e barra antipânico)
+	var fire := AssetLibrary.place_raw(root, "fire_exit", Vector3(0, 0, 0.02), 0.0, 1.0, "FireExit")
+	if fire == null:
+		for sx: float in [-1.0, 1.0]:
+			_box_at(root, Vector3(0.14, 2.7, 0.24), Vector3(sx * 1.25, 1.35, 0), _metal_mat, false)
 	# placa de saída iluminada, acima da porta
 	var sign_mat := StandardMaterial3D.new()
 	sign_mat.albedo_color = Color(0.08, 0.22, 0.12)
@@ -756,17 +744,6 @@ func _build_exit() -> void:
 	sign_light.omni_range = 3.0
 	sign_light.position = Vector3(0, 2.8, 0.5)
 	root.add_child(sign_light)
-	var slab := MeshInstance3D.new()
-	var sb := BoxMesh.new()
-	sb.size = Vector3(2.3, 2.6, 0.1)
-	slab.mesh = sb
-	slab.material_override = _door_mat
-	slab.position = Vector3(0, 1.3, 0.02)
-	root.add_child(slab)
-	# ferragens da porta de saída
-	for py: float in [0.6, 1.95]:
-		_box_at(root, Vector3(2.0, 0.045, 0.04), Vector3(0, py, 0.09), _metal_mat, false)
-	_box_at(root, Vector3(0.12, 0.05, 0.18), Vector3(0.82, 1.12, 0.11), _metal_mat, false)
 	var label := Label3D.new()
 	label.text = "SAÍDA"
 	label.font = UiFonts.mono()
@@ -804,16 +781,21 @@ func _build_terminal() -> void:
 	var root := Node3D.new()
 	root.position = Vector3(0, 0, -D / 2 + 1.0)
 	add_child(root)
-	# estação de trabalho: mesa, monitor e teclado
-	_box_at(root, Vector3(2.1, 0.08, 0.95), Vector3(0, 0.88, 0), _wood_mat, true)
-	for sx: float in [-0.92, 0.92]:
-		_box_at(root, Vector3(0.09, 0.84, 0.84), Vector3(sx, 0.44, 0), _metal_mat, true)
-	_box_at(root, Vector3(1.34, 0.82, 0.32), Vector3(0, 1.36, -0.02), _metal_mat, true)
-	_box_at(root, Vector3(0.28, 0.12, 0.22), Vector3(0, 1.00, -0.02), _metal_mat, false)
-	_box_at(root, Vector3(0.9, 0.035, 0.3), Vector3(0, 0.94, 0.34), _paper_mat, false)
+	# mesa e monitor de tubo CC0 do Poly Haven
+	var desk := AssetLibrary.place_fit(root, "desk", Vector3(0, 0, 0), 0.0, 0.88, true, "TerminalDesk")
+	var crt := AssetLibrary.place_fit(root, "crt", Vector3(0, 0.89, 0.0), 0.0, 0.68, false, "TerminalCRT")
+	if desk == null:
+		_box_at(root, Vector3(2.1, 0.08, 0.95), Vector3(0, 0.88, 0), _wood_mat, true)
+		for sx: float in [-0.92, 0.92]:
+			_box_at(root, Vector3(0.09, 0.84, 0.84), Vector3(sx, 0.44, 0), _metal_mat, true)
+	if crt == null:
+		_box_at(root, Vector3(1.34, 0.82, 0.32), Vector3(0, 1.36, -0.02), _metal_mat, true)
+		_box_at(root, Vector3(0.28, 0.12, 0.22), Vector3(0, 1.00, -0.02), _metal_mat, false)
+	# teclado sobre a mesa
+	_box_at(root, Vector3(0.82, 0.035, 0.28), Vector3(0, 0.90, 0.36), _paper_mat, false)
 	var screen := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(1.08, 0.58, 0.03)
+	bm.size = Vector3(0.58, 0.42, 0.02)
 	screen.mesh = bm
 	var sm := StandardMaterial3D.new()
 	sm.albedo_color = Color(0.03, 0.06, 0.04)
@@ -821,15 +803,15 @@ func _build_terminal() -> void:
 	sm.emission = Color(0.26, 0.52, 0.28)
 	sm.emission_energy_multiplier = 0.42
 	screen.material_override = sm
-	screen.position = Vector3(0, 1.36, 0.15)
+	screen.position = Vector3(0, 1.02, 0.31)
 	root.add_child(screen)
 	var label := Label3D.new()
 	label.text = "REGISTRO\n%s" % str(_question.get("id", "RAM"))
 	label.font = UiFonts.mono()
-	label.font_size = 32
-	label.pixel_size = 0.0032
+	label.font_size = 22
+	label.pixel_size = 0.0028
 	label.modulate = Color(0.60, 0.92, 0.58)
-	label.position = Vector3(0, 1.36, 0.18)
+	label.position = Vector3(0, 1.02, 0.325)
 	root.add_child(label)
 	var area := Area3D.new()
 	area.collision_layer = 4
@@ -879,6 +861,14 @@ func _build_ui() -> void:
 
 	var header := HBoxContainer.new()
 	v.add_child(header)
+	var term_icon := TextureRect.new()
+	term_icon.texture = load("res://assets/ui/icons/files.png")
+	term_icon.custom_minimum_size = Vector2(16, 16)
+	term_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	term_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	term_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	term_icon.modulate = Color(0.56, 0.72, 0.52)
+	header.add_child(term_icon)
 	var tag := Label.new()
 	tag.text = "ARQUIVO // TERMINAL 04"
 	tag.add_theme_font_override("font", UiFonts.mono())

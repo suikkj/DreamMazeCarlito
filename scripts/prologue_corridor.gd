@@ -37,13 +37,10 @@ func build() -> void:
 
 
 func _materials() -> void:
-	_wall_mat = _mat("res://assets/textures/wall_concrete.png", 0.94, Color(0.68, 0.69, 0.61))
-	_floor_mat = _mat("res://assets/textures/floor_concrete.png", 0.96, Color(0.52, 0.54, 0.48))
-	_floor_mat.uv1_scale = Vector3(3.0, 3.0, 3.0)
-	_ceil_mat = _mat("res://assets/textures/ceiling.png", 0.98, Color(0.44, 0.46, 0.40))
-	_ceil_mat.uv1_scale = Vector3(8.0, 8.0, 8.0)
-	_metal_mat = _mat("res://assets/textures/metal_detail.png", 0.48, Color(0.47, 0.50, 0.45))
-	_metal_mat.metallic = 0.55
+	_wall_mat = AssetLibrary.pbr_material("wall", Color(0.56, 0.60, 0.52), 0.34, 0.94, 0.0, 0.65, true)
+	_floor_mat = AssetLibrary.pbr_material("concrete", Color(0.40, 0.42, 0.37), 0.42, 1.0, 0.0, 0.8, true)
+	_ceil_mat = AssetLibrary.pbr_material("wall", Color(0.28, 0.30, 0.26), 0.55, 0.98, 0.0, 0.55, true)
+	_metal_mat = AssetLibrary.pbr_material("metal", Color(0.46, 0.49, 0.45), 0.8, 0.52, 0.55, 0.8)
 	_wood_mat = _mat("res://assets/textures/wood_detail.png", 0.82, Color(0.58, 0.44, 0.30))
 	_paper_mat = _mat("res://assets/textures/paper_detail.png", 1.0, Color(0.82, 0.77, 0.61))
 
@@ -137,19 +134,14 @@ func _props() -> void:
 
 
 func _crate(pos: Vector3, size: Vector3) -> void:
-	_box_at(self, size, pos + Vector3(0, size.y * 0.5, 0), _wood_mat, true)
+	var s := clampf(size.y / 0.55, 0.65, 1.6)
+	AssetLibrary.place_prop(self, "box", pos, randf_range(-0.35, 0.35), s, true, "CardboardBox")
 
 
 func _papers(pos: Vector3) -> void:
-	for i in 3:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.3, 0.005, 0.4)
-		mi.mesh = bm
-		mi.material_override = _paper_mat
-		mi.position = pos + Vector3(randf_range(-0.4, 0.4), 0.01 + i * 0.008, randf_range(-0.5, 0.5))
-		mi.rotation.y = randf_range(-PI, PI)
-		add_child(mi)
+	for i in 2:
+		var p := pos + Vector3(randf_range(-0.35, 0.35), 0.0, randf_range(-0.35, 0.35))
+		AssetLibrary.place_prop(self, "notepads", p, randf_range(-PI, PI), randf_range(0.65, 0.9), false, "PaperStack")
 
 
 func _label_3d(text: String, pos: Vector3, yaw: float, pixel: float, color: Color, parent: Node3D = null) -> Label3D:
@@ -243,11 +235,13 @@ func _office_door() -> void:
 	root.position = Vector3(-W * 0.5 + 0.16, 0, 3.0)
 	root.rotation.y = PI * 0.5
 	add_child(root)
-	# batente
-	for sx: float in [-1.0, 1.0]:
-		_box_at(root, Vector3(0.14, 2.45, 0.16), Vector3(sx * 0.78, 1.22, 0), _metal_mat, false)
-	_box_at(root, Vector3(1.7, 0.14, 0.18), Vector3(0, 2.48, 0), _metal_mat, false)
-	_box_at(root, Vector3(1.44, 2.3, 0.08), Vector3(0, 1.16, 0.03), _mat("res://assets/textures/door_wood.png", 0.78, Color(0.72, 0.56, 0.38)), false)
+	# porta de painel CC BY do Vinish, com batente e maçaneta próprios
+	var panel := AssetLibrary.place_raw(root, "panel_door", Vector3(0, 0, 0.08), 0.0, 1.15, "PanelDoor")
+	if panel != null:
+		AssetLibrary.apply_material(panel, AssetLibrary.pbr_material("metal", Color(0.52, 0.58, 0.48), 1.2, 0.68, 0.25, 0.8))
+	if panel == null:
+		_box_at(root, Vector3(0.14, 2.45, 0.16), Vector3(-0.78, 1.22, 0), _metal_mat, false)
+		_box_at(root, Vector3(1.44, 2.3, 0.08), Vector3(0, 1.16, 0.03), _wood_mat, false)
 	# placa luminosa acima da porta
 	var sign_mat := StandardMaterial3D.new()
 	sign_mat.albedo_color = Color(0.015, 0.035, 0.018)
@@ -266,15 +260,18 @@ func _office_door() -> void:
 	slabel.outline_size = 4
 	slabel.outline_modulate = Color(0.01, 0.03, 0.01, 1)
 	slabel.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	# maçaneta e placa
-	_box_at(root, Vector3(0.08, 0.04, 0.14), Vector3(0.55, 1.05, 0.12), _metal_mat, false)
-	_box_at(root, Vector3(0.52, 0.24, 0.03), Vector3(0, 1.78, 0.1), _metal_mat, false)
 	var light := OmniLight3D.new()
-	light.position = Vector3(0, 2.45, 0.55)
-	light.light_color = Color(1.0, 0.70, 0.38)
-	light.light_energy = 1.5
-	light.omni_range = 4.2
+	light.position = Vector3(0, 2.35, 0.65)
+	light.light_color = Color(1.0, 0.72, 0.42)
+	light.light_energy = 2.6
+	light.omni_range = 4.6
 	root.add_child(light)
+	var door_fill := OmniLight3D.new()
+	door_fill.position = Vector3(0, 1.25, 0.75)
+	door_fill.light_color = Color(1.0, 0.82, 0.56)
+	door_fill.light_energy = 1.4
+	door_fill.omni_range = 3.0
+	root.add_child(door_fill)
 
 	var area := Area3D.new()
 	area.collision_layer = 4
