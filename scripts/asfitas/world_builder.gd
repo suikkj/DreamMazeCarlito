@@ -823,6 +823,20 @@ func _build_office() -> void:
 	var binder := prop("binder_notebook", -0.8, -0.1, 0.3, 0.06, 0.80)
 	_style_prop(binder, _mat_paper)
 	_desk_paper(-0.8, 0.805, -0.55, -0.4)
+	# nota amarela da senha: POEOERR + “tabela do Arquivo”
+	var yellow := MeshInstance3D.new()
+	var ym := PlaneMesh.new()
+	ym.size = Vector2(0.18, 0.12)
+	yellow.mesh = ym
+	yellow.rotation.x = -PI / 2.0
+	yellow.rotation.y = -0.35
+	yellow.position = Vector3(0.52, 0.812, -0.22)
+	var ymat := StandardMaterial3D.new()
+	ymat.albedo_color = Color(0.78, 0.64, 0.24)
+	ymat.roughness = 0.95
+	yellow.material_override = ymat
+	add_child(yellow)
+	interact("note_poeoerr", Vector3(0.52, 0.86, -0.22), Vector3(0.35, 0.18, 0.3), "LER A NOTA AMARELA", func() -> void: main.read_poeoerr())
 	# nota da Glados em cima da mesa
 	interact("glados_note", Vector3(0.65, 0.85, -0.2), Vector3(0.35, 0.15, 0.4), "LER O BILHETE", func() -> void: main.read_glados_note())
 	# armário baixo de metal no canto (não é cofre)
@@ -872,6 +886,7 @@ func _build_archive() -> void:
 	box(Vector3(2.9, 0.06, 1.12), Vector3(7.2, 0.86, 0.0), _mat_dark_metal, false)
 	prop("binder_notebook", 7.0, -0.1, 0.25, 0.06, 0.87)
 	_desk_paper(7.5, 0.90, 0.2, 0.15)
+	interact("crypto_table", Vector3(7.9, 0.95, 0.1), Vector3(0.7, 0.35, 0.55), "LER O MANUAL DE CRIPTOGRAFIA", func() -> void: main.read_crypto_table())
 	# projetor de microfilme e TV/VHS
 	box(Vector3(1.2, 1.3, 0.9), Vector3(7.7, 0.65, -4.4), _mat_dark_metal, true)
 	prop("television_02", 7.7, -4.1, 0.0, 0.85, 1.35, false)

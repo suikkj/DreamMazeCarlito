@@ -617,6 +617,23 @@ func read_corkboard() -> void:
 No canto, a foto de Linus com um peixe dourado. No verso, a caneta: “Piedade — 1998–2004”.""", "ESCRITÓRIO  ·  PAREDE NORTE")
 
 
+func read_poeoerr() -> void:
+	_show_note("NOTA AMARELA", """POEOERR
+
+(tabela do Arquivo)
+
+A letra é miúda e apressada. É a única coisa na mesa que não parece burocracia.""", "ESCRITÓRIO  ·  MESA DO LINUS")
+
+
+func read_crypto_table() -> void:
+	_show_note("MANUAL DE CRIPTOGRAFIA", """Tabela de Vigenère — exemplo de campo.
+
+Chave: AGALEON.
+Texto: POEOERR.
+
+A tabela não resolve a nota por você; ela só mostra o método. A primeira palavra da oração é a chave. A foto do peixe dá o ano.""", "ARQUIVO MORTO  ·  MESA DE LEITURA")
+
+
 func read_calendar() -> void:
 	Game.set_flag("saw_calendar", true)
 	_show_note("CALENDÁRIO", """Um calendário de 5913, preso com fita.
