@@ -154,5 +154,6 @@ para `assets_sourced/`:
 - `CREDITS.md` e `assets_sourced/README.md` — licenças e instruções de importação.
 
 O inventário completo de props, UI, fontes e prioridades está em
-[`docs/ASSET-MANIFEST.md`](ASSET-MANIFEST.md).
+[`docs/ASSET-MANIFEST.md`](ASSET-MANIFEST.md). A direção de interface e os
+links de referência estão em [`docs/GUI-REFERENCES.md`](GUI-REFERENCES.md).
 

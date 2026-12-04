@@ -29,6 +29,18 @@ CC0: uso pessoal/comercial, modificação e redistribuição, sem crédito.
 - `polyhaven/metal_office_desk/` — <https://polyhaven.com/a/metal_office_desk>
 - `polyhaven/wooden_bookshelf_worn/` — <https://polyhaven.com/a/wooden_bookshelf_worn>
 - `polyhaven/modern_wooden_cabinet/` — <https://polyhaven.com/a/modern_wooden_cabinet>
+- `polyhaven/office_notepads/` — papéis soltos
+- `polyhaven/binder_notebook/` — fichário
+- `polyhaven/book_encyclopedia_set_01/` — livros
+- `polyhaven/clipboard/` — prancheta
+- `polyhaven/stationery_supplies/` — material de escritório
+- `polyhaven/cardboard_box_01/` — caixa de papelão
+- `polyhaven/desk_lamp_arm_01/` — luminária de mesa
+- `polyhaven/wall_clock/` — relógio
+- `polyhaven/vintage_radio_transceiver/` — rádio/gravador
+- `polyhaven/security_camera_01/` — câmera de segurança
+- `polyhaven/television_02/` — TV/CRT
+- `polyhaven/potted_plant_01/` — planta
 
 Modelos de Ulan Cabanilla e Patrik Pangerl; CC0. Os arquivos são glTF 1K com
 texturas e `.bin` relativos; abra o `.gltf` no Godot ou no Blender, não mova
