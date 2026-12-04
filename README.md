@@ -114,8 +114,8 @@ scripts/           game (autoload), main, maze, room, player, entity, hud, menu,
 shaders/           vhs, menu_bg, vignette
 data/questions.json  registros e respostas
 assets/            texturas, áudio e models/ele.glb
-tools/             geradores de textura/áudio e build_ele.py (Blender)
 docs/              relatórios de documentação, asset library, marketplace e design
+assets_sourced/    modelos gratuitos baixados (tevy, Vinish, Poly Haven)
 ```
 
 ## Estado

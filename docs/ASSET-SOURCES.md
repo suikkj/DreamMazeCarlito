@@ -139,5 +139,11 @@ Para o DreamMaze, a combinação mais segura e realista é:
   superfícies e um eventual cofre/porta escaneado. O acervo é grande e o
   Standard License permite uso em Godot.
 
-Nenhum asset foi copiado para o projeto ainda; esta é a lista de fornecedores
-para a próxima etapa de substituição.
+Nenhum asset foi integrado ao jogo ainda, mas o **starter pack já foi baixado**
+para `assets_sourced/`:
+
+- `assets_sourced/tevy/` — cofre e portas CC0;
+- `assets_sourced/vinish/` — quatro portas CC BY;
+- `assets_sourced/polyhaven/` — mesa, estante e armário CC0;
+- `CREDITS.md` e `assets_sourced/README.md` — licenças e instruções de importação.
+
