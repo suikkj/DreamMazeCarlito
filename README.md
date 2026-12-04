@@ -1,7 +1,11 @@
-# DreamMaze: Carlito
+# DreamMaze
 
 Survival horror em primeira pessoa, found footage, feito em **Godot 4.7.2**.
 Projeto RAM / Setor 04 — o jogo que responde às perguntas do site.
+
+**Capítulo 1: Carlito Pascoal.** O jogo começa em uma tela preta com uma voz
+misteriosa e os pensamentos de Carlito; ele acorda, levanta o camcorder e
+procura o mapa do arquivo. O mapa inicial mostra apenas o Escritório.
 
 ## Rodar
 
@@ -48,6 +52,14 @@ Godot instalado em `C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.e
 ... --path <projeto> -- --auto --map
 ... --path <projeto> -- --flow
 
+# Capítulo 1: abertura, corredor, mapa e Escritório
+... --path <projeto> -- --chapter
+... --path <projeto> -- --chapter --skip-intro
+... --path <projeto> -- --flow-chapter --skip-intro
+... --path <projeto> -- --chapter --skip-intro --lookmap
+... --path <projeto> -- --chapter --skip-intro --lookoffice
+... --path <projeto> -- --chapter --skip-intro --prologue-map
+
 # liga a visão noturna / mostra o modelo d'Ele isolado
 ... --path <projeto> -- --auto --nv
 ... --path <projeto> -- --auto --ele
@@ -77,6 +89,9 @@ python3.12 tools/gen_textures.py
 python3.12 tools/gen_detail_textures.py
 python3.12 tools/gen_audio.py
 python3.12 tools/gen_music.py
+python3.12 tools/gen_chapter1_audio.py
+python3.12 tools/gen_chapter1_music.py
+python3.12 tools/gen_map_board.py
 ```
 
 Texturas vão para `assets/textures/` (com normal maps e decalques RGBA) e áudio para `assets/audio/` (WAV 22050 Hz mono).
@@ -105,21 +120,29 @@ docs/              relatórios de documentação, asset library, marketplace e d
 
 ## Estado
 
-v0.4 — “Fita 04”:
+v0.5 — “Capítulo 1: Carlito Pascoal”:
 
-- menu com corredor 3D ao fundo, ficha da fita, opções, aviso, UI com som e tipografia **Cinzel / Cormorant / IBM Plex Mono**;
-- labirinto braided **51×51** (célula 4,0 m) com paredes triplanar, normal maps automáticos, **10 portas** e props com madeira/metal/papel detalhados;
-- jogador FPS com corrida, agachar, **visão noturna** (sem lanterna), bateria, passos e interação;
-- **mapa de portas** desenhado como planta física (M), com corredores, jogador, portas e legenda;
-- salas: **Escritório** (cofre + chave do Arquivo), **Sala dos Arquivos** (trancada; terminal entrega a chave da Saída), **Saída** (placa verde e porta trancada) e as sete salas anteriores;
-- **música recomposta** em cinco estados (menu, exploração, sala segura, tensão, caçada) e direção musical por distância/estado d’Ele;
-- criatura com modelo GLB rigado, patrulha, escuta, caçada, morte e checkpoint;
-- HUD de camcorder, shader VHS, vinheta de ameaça, terminal CRT e pausa com duck de áudio;
-- save/load em JSON e configurações persistentes.
+- **abertura jogável**: tela preta, voz misteriosa em vermelho, pensamentos de
+  Carlito em itálico e skip por `ESPAÇO`;
+- despertar em primeira pessoa: câmera sobe do chão, camcorder entra em quadro
+  e o HUD/VHS só ligam quando a gravação começa;
+- **corredor de abertura** com mapa físico na parede; o mapa mostra somente o
+  **Escritório**, e o jogador precisa voltar até a porta lateral para entrar;
+- câmera com sway de mão, respiração, inclinação, amortecimento de mouse e FOV
+  que abre na corrida;
+- **foley recomposto**: 8 passos de concreto, 6 de madeira, respiração, corredor,
+  câmera, papel, portas e cofre;
+- **trilha recomposta** em cinco estados, com motivo de terça menor e loops de
+  44–76 s;
+- **31 controles de HUD** validados em três resoluções; 8 buses de áudio;
+- menu renomeado para **DreamMaze**, com “Capítulo 1 · Carlito Pascoal”;
+- mapa completo do labirinto continua disponível depois do Escritório.
 
-Verificação: `--flow` passa por menu → maze → sala → resposta → volta → caçada; `--flow-keys` valida a
-corrente cofre → Arquivos → Saída; `--walktest` mede deslocamento real; frames renderizados com
-`--write-movie` e inspecionados. O pause test mede o Master em -1,4 dB e -15,4 dB durante a pausa.
+Verificação: `--flow-chapter` valida corredor → mapa → Escritório → labirinto;
+`--flow` valida menu → maze → sala → resposta → volta → caçada; `--flow-keys`
+valida a corrente cofre → Arquivos → Saída; `--walktest` mede deslocamento real.
+Frames da abertura, do corredor, do mapa e da porta foram renderizados com
+`--write-movie` e inspecionados.
 
 ## Exportar (Windows)
 

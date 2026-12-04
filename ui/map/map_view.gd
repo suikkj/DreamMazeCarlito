@@ -42,6 +42,17 @@ func close() -> void:
 	visible = false
 
 
+func _visible_doors() -> Array:
+	var out: Array = []
+	if maze == null:
+		return out
+	var full := bool(Game.get_flag("reached_office", false))
+	for d: Dictionary in maze.doors:
+		if full or int(d["room_id"]) == 0:
+			out.append(d)
+	return out
+
+
 func _process(_delta: float) -> void:
 	if is_open:
 		queue_redraw()
@@ -85,7 +96,7 @@ func _draw() -> void:
 				draw_rect(r, wall_col, true)
 
 	# portas
-	for door: Dictionary in maze.doors:
+	for door: Dictionary in _visible_doors():
 		var c: Vector2i = door["cell"]
 		var p := origin + Vector2(c.x + 0.5, c.y + 0.5) * cell
 		var rad := maxf(5.0, cell * 0.42)
@@ -113,7 +124,7 @@ func _draw() -> void:
 	draw_string(_mono, Vector2(legend_x, map_rect.position.y + 6), "PORTAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.18, 0.15, 0.10))
 	draw_line(Vector2(legend_x, map_rect.position.y + 13), Vector2(legend_x + legend_w, map_rect.position.y + 13), Color(0.30, 0.25, 0.17, 0.7), 1.0)
 	var row_y := map_rect.position.y + 32
-	for door: Dictionary in maze.doors:
+	for door: Dictionary in _visible_doors():
 		var locked := bool(door.get("locked", false))
 		var col := Color(0.38, 0.20, 0.10) if locked else Color(0.22, 0.19, 0.13)
 		draw_string(_mono, Vector2(legend_x, row_y), "%s  %s" % [door["id"], str(door["title"])], HORIZONTAL_ALIGNMENT_LEFT, legend_w, 12, col)

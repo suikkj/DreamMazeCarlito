@@ -527,6 +527,7 @@ func _open_safe(pivot: Node3D, key_root: Node3D) -> void:
 	if _safe_open:
 		return
 	_safe_open = true
+	_play_sfx("safe_open", -8.0)
 	key_root.visible = true
 	var tw := create_tween()
 	tw.tween_property(pivot, "rotation:y", -1.2, 0.45)
@@ -787,6 +788,7 @@ func _build_exit() -> void:
 	area.set_meta("interaction", {
 		"prompt": "SAÍDA — TRANCADA" if _exit_locked else "VOLTAR AO CORREDOR",
 		"on_use": func() -> void:
+			_play_sfx("door_creak", -10.0)
 			if _exit_locked and not Game.has_item(_exit_key):
 				notice.emit("A SAÍDA ESTÁ TRANCADA. A chave de latão está na Sala dos Arquivos.")
 				return
@@ -1031,6 +1033,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open_terminal() -> void:
 	if _open:
 		return
+	_play_sfx("switch", -9.0)
 	_open = true
 	_ui.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1097,6 +1100,19 @@ func _norm(s: String) -> String:
 func show_reward(question_id: String) -> void:
 	if _reward != null:
 		_reward.text = "Registro %s anexado ao seu arquivo." % question_id
+
+
+func _play_sfx(name: String, db := -8.0) -> void:
+	var path := "res://assets/audio/%s.wav" % name
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer.new()
+	p.bus = &"SFX"
+	p.stream = load(path)
+	p.volume_db = db
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
 
 
 func _process(_delta: float) -> void:

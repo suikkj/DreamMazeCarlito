@@ -10,21 +10,27 @@ const ROOM_SCENE := preload("res://scripts/room.gd")
 const PLAYER_SCENE := preload("res://scripts/player.gd")
 const ENTITY_SCENE := preload("res://scripts/entity.gd")
 const MENU_BACKDROP := preload("res://scripts/menu_backdrop.gd")
+const PROLOGUE_SCENE := preload("res://scripts/prologue_corridor.gd")
+const CHAPTER_INTRO_SCENE := preload("res://scripts/chapter_intro.gd")
+const PROLOGUE_MAP_SCENE := preload("res://ui/map/prologue_map.gd")
 
 var world: Node3D
 var player: PlayerCharacter
 var maze: MazeBuilder
 var room: RoomBuilder
 var entity: Entity
+var prologue: PrologueCorridor
 var hud: Hud
 var menu: Menu
 var map_view: MapView
+var prologue_map: PrologueMapView
+var intro: ChapterIntro
 var fade: ColorRect
 var pause_layer: CanvasLayer
 var _pause_first: Button
 var vhs_layer: CanvasLayer
 
-var mode := "menu"  # menu | maze | room | dead | paused
+var mode := "menu"  # menu | prologue | maze | room | dead | paused
 var _respawn_token := 0
 var _amb: AudioStreamPlayer
 var _hiss: AudioStreamPlayer
@@ -51,6 +57,13 @@ func _ready() -> void:
 		if idx + 1 < args.size():
 			rid = int(args[idx + 1])
 		call_deferred("_dev_room", rid)
+	elif "--chapter" in args or "--prologue" in args:
+		Game.new_run(19740612)
+		call_deferred("_start_chapter1")
+	if "--flow-chapter" in args:
+		Game.new_run(19740612)
+		call_deferred("_start_chapter1")
+		call_deferred("_dev_flow_chapter")
 	if "--devlight" in args:
 		call_deferred("_dev_light")
 	if "--novhs" in args:
@@ -77,6 +90,12 @@ func _ready() -> void:
 		call_deferred("_dev_terminal")
 	if "--map" in args:
 		call_deferred("_dev_map")
+	if "--prologue-map" in args:
+		call_deferred("_dev_prologue_map")
+	if "--lookmap" in args:
+		call_deferred("_dev_lookmap")
+	if "--lookoffice" in args:
+		call_deferred("_dev_lookoffice")
 	if "--maptest" in args:
 		call_deferred("_dev_maptest")
 	if "--walktest" in args:
@@ -110,6 +129,30 @@ func _dev_map() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_open_map()
 	print("[DEV] map open")
+
+
+func _dev_prologue_map() -> void:
+	await get_tree().create_timer(4.0).timeout
+	if prologue != null:
+		prologue._take_map()
+		_open_prologue_map()
+		print("[DEV] prologue map open")
+
+
+func _dev_lookmap() -> void:
+	await get_tree().create_timer(4.0).timeout
+	if player != null:
+		player.teleport(Vector3(1.15, 0.05, -15.8), 0.0)
+		player.set_wake_pose(player.CAM_HEIGHT, 0.0)
+		print("[DEV] look at map")
+
+
+func _dev_lookoffice() -> void:
+	await get_tree().create_timer(4.0).timeout
+	if player != null:
+		player.teleport(Vector3(0.9, 0.05, 3.0), PI * 0.5)
+		player.set_wake_pose(player.CAM_HEIGHT, 0.0)
+		print("[DEV] look at office")
 
 
 func _dev_maptest() -> void:
@@ -343,6 +386,35 @@ func _dev_flow_safe() -> void:
 	get_tree().quit()
 
 
+func _dev_flow_chapter() -> void:
+	await get_tree().create_timer(6.0).timeout
+	if prologue == null:
+		print("[CHAPTER] no prologue mode=", mode)
+		get_tree().quit()
+		return
+	print("[CHAPTER] start mode=", mode, " map=", Game.get_flag("has_map", false), " hud=", hud.visible)
+	player.teleport(Vector3(1.15, 0.05, -15.8), 0.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	player._update_interaction()
+	print("[CHAPTER] board prompt=", player.current_prompt, " cinematic=", player.cinematic, " coll=", player.ray.get_collider())
+	player._try_interact()
+	await get_tree().create_timer(0.3).timeout
+	print("[CHAPTER] map=", Game.get_flag("has_map", false), " item=", Game.has_item("mapa"))
+	player.teleport(Vector3(-1.0, 0.05, 3.0), PI * 0.5)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	player._update_interaction()
+	print("[CHAPTER] office prompt=", player.current_prompt)
+	_on_prologue_office()
+	await get_tree().create_timer(0.8).timeout
+	print("[CHAPTER] office mode=", mode, " title=", room.title if room != null else "?", " reached=", Game.get_flag("reached_office", false))
+	_on_room_exit()
+	await get_tree().create_timer(0.8).timeout
+	print("[CHAPTER] maze mode=", mode, " pos=", player.global_position, " in_wall=", player.test_move(player.global_transform, Vector3.ZERO), " map=", Game.get_flag("has_map", false))
+	get_tree().quit()
+
+
 func _dev_flow_keys() -> void:
 	await get_tree().create_timer(1.2).timeout
 	if maze == null:
@@ -446,6 +518,19 @@ func _loop_stream(path: String) -> AudioStream:
 	return s
 
 
+func _play_sfx(name: String, db := -8.0) -> void:
+	var path := "res://assets/audio/%s.wav" % name
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer.new()
+	p.bus = &"SFX"
+	p.stream = load(path)
+	p.volume_db = db
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
 func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -511,6 +596,9 @@ func _build_ui() -> void:
 	map_view = MapView.new()
 	map_view.name = "MapView"
 	map_layer.add_child(map_view)
+	prologue_map = PROLOGUE_MAP_SCENE.new()
+	prologue_map.name = "PrologueMap"
+	map_layer.add_child(prologue_map)
 
 	menu = Menu.new()
 	menu.name = "Menu"
@@ -664,8 +752,11 @@ func _pause_slider(parent: Node, label: String, lo: float, hi: float, value: flo
 
 
 func _show_menu() -> void:
-	if map_view != null and map_view.is_open:
+	if _any_map_open():
 		_close_map()
+	if intro != null and is_instance_valid(intro):
+		intro.queue_free()
+		intro = null
 	mode = "menu"
 	if _amb != null and _amb.playing:
 		_amb.stop()
@@ -680,6 +771,8 @@ func _show_menu() -> void:
 	world.add_child(menu_backdrop)
 	if vhs_mat != null:
 		vhs_mat.set_shader_parameter("nv", 0.0)
+	if vhs_layer != null:
+		vhs_layer.visible = true
 	menu.open(Game.has_save)
 	hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -688,17 +781,121 @@ func _show_menu() -> void:
 
 func _on_new_game() -> void:
 	Game.new_run()
-	_start_run()
+	_start_chapter1()
 
 
 func _on_continue() -> void:
 	if not Game.load_run():
 		Game.new_run()
-	_start_run()
+		_start_chapter1()
+		return
+	if not bool(Game.get_flag("reached_office", false)) and not bool(Game.get_flag("escaped", false)):
+		_start_chapter1(true)
+	else:
+		_start_run()
 
 
 func _on_quit() -> void:
 	get_tree().quit()
+
+
+func _start_chapter1(from_save := false) -> void:
+	menu.close()
+	menu.visible = false
+	mode = "prologue"
+	Game.in_game = true
+	Game.set_flag("chapter", 1)
+	if not from_save:
+		Game.set_flag("intro_done", false)
+	hud.visible = false
+	vhs_layer.visible = false
+	fade.color = Color(0, 0, 0, 0)
+	_clear_world()
+	if _amb != null and _amb.playing:
+		_amb.stop()
+	if _hiss != null and _hiss.playing:
+		_hiss.stop()
+	Music.stop(0.4)
+
+	prologue = PROLOGUE_SCENE.new()
+	prologue.name = "Prologue"
+	prologue.map_taken.connect(_on_prologue_map_taken)
+	prologue.office_requested.connect(_on_prologue_office)
+	prologue.notice.connect(_on_room_notice)
+	world.add_child(prologue)
+	prologue.build()
+
+	_spawn_player(prologue.player_spawn, prologue.player_yaw)
+	player.set_cinematic(true)
+	player.set_wake_pose(0.34, -0.72)
+	player.camcorder.visible = false
+	prologue_map.set_context(player)
+	Game.save_game(true)
+
+	if "--camtest" in OS.get_cmdline_user_args():
+		player.set_wake_pose(player.CAM_HEIGHT, 0.0)
+		player.camcorder.visible = true
+		player.camcorder.position = Vector3(0.14, -0.12, 0.0)
+		return
+
+	var skip := "--skip-intro" in OS.get_cmdline_user_args()
+	if not skip and not bool(Game.get_flag("intro_done", false)):
+		intro = CHAPTER_INTRO_SCENE.new()
+		intro.name = "ChapterIntro"
+		add_child(intro)
+		await intro.start()
+		intro.queue_free()
+		intro = null
+	await _wake_into_camera(skip)
+
+
+func _wake_into_camera(skip: bool) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	fade.color = Color(0, 0, 0, 0)
+	var delay := 0.15 if skip else 0.5
+	await get_tree().create_timer(delay).timeout
+	if skip:
+		player.set_wake_pose(player.CAM_HEIGHT, 0.0)
+	else:
+		var rise := create_tween().set_parallel(true)
+		rise.tween_property(player.head, "position:y", player.CAM_HEIGHT, 3.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		rise.tween_property(player.head, "rotation:x", 0.0, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		player.set_wake_pose(0.34, -0.72)
+		await rise.finished
+
+	# levanta a câmera até o rosto, com o corpo do camcorder visível
+	player.camcorder.visible = true
+	player.camcorder.position = Vector3(0.42, -0.30, 0.0)
+	_play_sfx("camera_on", -10.0)
+	var lift := create_tween().set_parallel(true)
+	lift.tween_property(player.camcorder, "position", Vector3(0.14, -0.12, 0.0), 1.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	lift.tween_property(player.camcorder, "rotation:z", -0.12, 1.35)
+	await lift.finished
+	await get_tree().create_timer(0.25).timeout
+
+	# clique do viewfinder: pequeno blecaute e o VHS/HUD entram
+	fade.color = Color(0, 0, 0, 0)
+	var flash := create_tween()
+	flash.tween_property(fade, "color:a", 1.0, 0.08)
+	flash.tween_interval(0.08)
+	flash.tween_property(fade, "color:a", 0.0, 0.25)
+	await flash.finished
+	player.camcorder.visible = false
+	player.set_wake_pose(player.CAM_HEIGHT, 0.0)
+	player.set_cinematic(false)
+	hud.visible = true
+	vhs_layer.visible = true
+	Music.play("explore")
+	if _amb != null and _amb.stream != null and not _amb.playing:
+		_amb.play()
+	if _hiss != null and _hiss.stream != null and not _hiss.playing:
+		_hiss.play()
+	Game.set_flag("intro_done", true)
+	Game.save_game(true)
+	hud.visible = true
+	hud.subtitle("OBJETIVO: SIGA O CORREDOR. ENCONTRE O MAPA.", 7.0)
+	_fade_in()
 
 
 func _start_run() -> void:
@@ -753,6 +950,9 @@ func _load_maze() -> void:
 		_spawn_player(spawn, yaw)
 	else:
 		player.teleport(spawn, yaw)
+	player.set_surface("concrete")
+	prologue_map.close()
+	map_view.close()
 
 	entity = ENTITY_SCENE.new()
 	entity.name = "Ele"
@@ -783,13 +983,17 @@ func _on_door_requested(door_id: String, room_id: int, title: String) -> void:
 
 
 func _on_door_locked(title: String, key_id: String) -> void:
+	_play_sfx("door_locked", -8.0)
 	var key_name := "CHAVE DO ARQUIVO" if key_id == "chave_arquivo" else "CHAVE DA SAÍDA"
 	hud.subtitle("%s TRANCADA. Procure a %s." % [title.to_upper(), key_name], 4.0)
 
 
 func _enter_room(door_id: String, room_id: int, title: String) -> void:
 	mode = "room"
+	_play_sfx("door_creak", -10.0)
 	Music.play("safe")
+	if player != null:
+		player.set_surface("wood")
 	Game.save_game(true)
 	var return_pos := player.global_position
 	var return_yaw := player.rotation.y
@@ -836,6 +1040,19 @@ func _on_room_escaped() -> void:
 	_to_menu()
 
 
+func _on_prologue_map_taken() -> void:
+	Game.set_flag("map_taken", true)
+	prologue_map.set_context(player)
+	hud.subtitle("MAPA DO ARQUIVO. PRESSIONE M. SÓ O ESCRITÓRIO ESTÁ MARCADO.", 7.0)
+
+
+func _on_prologue_office() -> void:
+	Game.set_flag("reached_office", true)
+	Game.set_flag("prologue_done", true)
+	prologue_map.close()
+	_enter_room("D01", 0, "Escritório")
+
+
 func _on_room_exit() -> void:
 	if mode != "room":
 		return
@@ -844,16 +1061,31 @@ func _on_room_exit() -> void:
 	var yaw := float(Game.get_flag("last_return_yaw", 0.0))
 	room.queue_free()
 	room = null
-	mode = "maze"
 	_load_maze()
-	player.teleport(_to_vec3(ret), yaw)
+	_play_sfx("door_creak", -12.0)
+	if not bool(Game.get_flag("prologue_done", false)):
+		player.teleport(_to_vec3(ret), yaw)
+	else:
+		Game.set_flag("prologue_done", false)
+	player.set_surface("concrete")
+	Game.set_flag("reached_office", true)
 	Game.save_game(true)
+	hud.subtitle("A CÂMERA CONTINUA GRAVANDO. O ARQUIVO NÃO TERMINOU.", 5.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map"):
-		if map_view != null and map_view.is_open:
+		if _any_map_open():
 			_close_map()
+			get_viewport().set_input_as_handled()
+			return
+		if not bool(Game.get_flag("has_map", false)):
+			if mode == "prologue" or mode == "maze" or mode == "room":
+				hud.subtitle("VOCÊ AINDA NÃO TEM UM MAPA.", 3.0)
+			get_viewport().set_input_as_handled()
+			return
+		if mode == "prologue":
+			_open_prologue_map()
 			get_viewport().set_input_as_handled()
 			return
 		if mode == "maze" or mode == "room":
@@ -861,14 +1093,29 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed("pause"):
-		if map_view != null and map_view.is_open:
+		if _any_map_open():
 			_close_map()
 			get_viewport().set_input_as_handled()
 			return
-		if mode == "maze" or mode == "room":
+		if player != null and player.cinematic:
+			return
+		if mode == "maze" or mode == "room" or mode == "prologue":
 			_toggle_pause()
 		elif mode == "paused":
 			_toggle_pause()
+
+
+func _any_map_open() -> bool:
+	return (map_view != null and map_view.is_open) or (prologue_map != null and prologue_map.is_open)
+
+
+func _open_prologue_map() -> void:
+	if player == null or prologue == null:
+		return
+	hud.visible = false
+	prologue_map.open(player)
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _open_map() -> void:
@@ -883,21 +1130,23 @@ func _open_map() -> void:
 func _close_map() -> void:
 	if map_view != null:
 		map_view.close()
+	if prologue_map != null:
+		prologue_map.close()
 	get_tree().paused = false
-	if hud != null:
+	if hud != null and mode != "menu":
 		hud.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _toggle_pause() -> void:
 	if mode == "paused":
-		mode = "maze" if room == null else "room"
+		mode = "maze" if room == null and prologue == null else ("room" if room != null else "prologue")
 		pause_layer.visible = false
 		get_tree().paused = false
 		Game.duck_audio(false)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
-		if mode != "maze" and mode != "room":
+		if mode != "maze" and mode != "room" and mode != "prologue":
 			return
 		mode = "paused"
 		pause_layer.visible = true
@@ -943,7 +1192,7 @@ func _on_battery_empty() -> void:
 
 
 func _process(delta: float) -> void:
-	if Game.in_game and (mode == "maze" or mode == "room"):
+	if Game.in_game and (mode == "maze" or mode == "room" or mode == "prologue"):
 		Game.add_playtime(delta)
 	if vhs_mat != null and player != null and is_instance_valid(player):
 		vhs_mat.set_shader_parameter("nv", player.nv_blend)
@@ -975,6 +1224,7 @@ func _clear_world() -> void:
 	maze = null
 	room = null
 	entity = null
+	prologue = null
 	menu_backdrop = null
 
 

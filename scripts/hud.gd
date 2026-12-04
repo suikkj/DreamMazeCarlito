@@ -164,14 +164,29 @@ func _build() -> void:
 	var bottom := HBoxContainer.new()
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(bottom)
-	_date = _label("03/12/2026  02:14", &"HudDim")
-	bottom.add_child(_date)
+	var date := _label("03/12/2026  02:14", &"HudDim")
+	_date = date
+	bottom.add_child(date)
 	var bottom_spacer := Control.new()
 	bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(bottom_spacer)
 	var archive := _label("FITA 04  ·  ARQUIVO  ·  M MAPA", &"HudDim")
 	archive.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	bottom.add_child(archive)
+
+	# OSD físico do camcorder: HD / AUTO / abertura, como no viewfinder de referência
+	var osd := VBoxContainer.new()
+	osd.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	osd.offset_left = 32
+	osd.offset_top = -112
+	osd.offset_bottom = -54
+	osd.add_theme_constant_override("separation", 1)
+	osd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(osd)
+	for line: String in ["▣ HD", "AUTO", "F2.4"]:
+		var l := _label(line, &"HudLabel", 14 if line.begins_with("▣") else 13)
+		l.add_theme_color_override("font_color", Color(0.72, 0.70, 0.58, 0.82))
+		osd.add_child(l)
 
 	# Card de sala: aparece por 2,5 s ao entrar; não fica permanente.
 	var room_center := CenterContainer.new()

@@ -29,8 +29,12 @@ var nv_blend := 0.0
 var noise_level := 0.0
 var alive := true
 var mouse_sens := 0.0022
+var cinematic := false
+var footstep_surface := "concrete"
 
 var _pitch := 0.0
+var _target_yaw := 0.0
+var _target_pitch := 0.0
 var _bob := 0.0
 var _sway := Vector3.ZERO
 var _step_timer := 0.0
@@ -39,10 +43,12 @@ var _hurt_cooldown := 0.0
 var head: Node3D
 var camera: Camera3D
 var ray: RayCast3D
+var camcorder: Node3D
 var _nv_light: OmniLight3D
 var _battery_label: Label
 
 var _step_sounds: Array[AudioStream] = []
+var _step_wood: Array[AudioStream] = []
 var _breath: AudioStreamPlayer
 var _step_player: AudioStreamPlayer3D
 var _nv_player: AudioStreamPlayer
@@ -82,6 +88,70 @@ func _ready() -> void:
 	ray.collide_with_bodies = false
 	camera.add_child(ray)
 
+	# câmera física segurada nas mãos: só aparece na abertura, antes do viewfinder
+	camcorder = Node3D.new()
+	camcorder.name = "CamcorderProp"
+	camcorder.visible = false
+	camera.add_child(camcorder)
+	var body := MeshInstance3D.new()
+	var bb := BoxMesh.new()
+	bb.size = Vector3(0.17, 0.115, 0.21)
+	body.mesh = bb
+	var black := StandardMaterial3D.new()
+	black.albedo_color = Color(0.035, 0.038, 0.033)
+	black.roughness = 0.55
+	black.metallic = 0.25
+	body.material_override = black
+	body.position = Vector3(0.21, -0.17, -0.43)
+	camcorder.add_child(body)
+	var lens := MeshInstance3D.new()
+	var lc := CylinderMesh.new()
+	lc.top_radius = 0.06
+	lc.bottom_radius = 0.07
+	lc.height = 0.08
+	lc.radial_segments = 16
+	lens.mesh = lc
+	lens.material_override = black
+	lens.rotation.x = PI / 2.0
+	lens.position = Vector3(0.21, -0.16, -0.54)
+	camcorder.add_child(lens)
+	var rec := MeshInstance3D.new()
+	var rs := SphereMesh.new()
+	rs.radius = 0.014
+	rs.height = 0.028
+	rec.mesh = rs
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.65, 0.04, 0.03)
+	red.emission_enabled = true
+	red.emission = Color(0.9, 0.03, 0.02)
+	red.emission_energy_multiplier = 1.6
+	rec.material_override = red
+	rec.position = Vector3(0.28, -0.11, -0.44)
+	camcorder.add_child(rec)
+	# antebraço/mão segurando o corpo, para não parecer uma caixa flutuando
+	var arm := MeshInstance3D.new()
+	var ab := BoxMesh.new()
+	ab.size = Vector3(0.10, 0.10, 0.42)
+	arm.mesh = ab
+	var sleeve := StandardMaterial3D.new()
+	sleeve.albedo_color = Color(0.12, 0.13, 0.12)
+	sleeve.roughness = 0.94
+	arm.material_override = sleeve
+	arm.position = Vector3(0.30, -0.43, -0.18)
+	arm.rotation = Vector3(-0.42, 0.10, 0.0)
+	camcorder.add_child(arm)
+	var grip := MeshInstance3D.new()
+	var gb := BoxMesh.new()
+	gb.size = Vector3(0.08, 0.17, 0.10)
+	grip.mesh = gb
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.34, 0.25, 0.19)
+	skin.roughness = 0.86
+	grip.material_override = skin
+	grip.position = Vector3(0.26, -0.22, -0.32)
+	grip.rotation.z = -0.18
+	camcorder.add_child(grip)
+
 	# iluminador IR da visão noturna: invisível a olho nu, só acende no modo NV
 	_nv_light = OmniLight3D.new()
 	_nv_light.name = "NightVisionFill"
@@ -117,14 +187,25 @@ func _ready() -> void:
 
 	_load_audio()
 	randomize()
+	_target_yaw = rotation.y
+	_target_pitch = _pitch
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _load_audio() -> void:
-	for i in range(1, 5):
-		var p := "res://assets/audio/step_%d.wav" % i
+	for i in range(1, 9):
+		var p := "res://assets/audio/step_concrete_%d.wav" % i
 		if ResourceLoader.exists(p):
 			_step_sounds.append(load(p))
+	for i in range(1, 7):
+		var w := "res://assets/audio/step_wood_%d.wav" % i
+		if ResourceLoader.exists(w):
+			_step_wood.append(load(w))
+	if _step_sounds.is_empty():
+		for i in range(1, 5):
+			var p := "res://assets/audio/step_%d.wav" % i
+			if ResourceLoader.exists(p):
+				_step_sounds.append(load(p))
 	var b := "res://assets/audio/breath.wav"
 	if ResourceLoader.exists(b):
 		_breath.stream = load(b)
@@ -136,11 +217,12 @@ func _load_audio() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cinematic:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
-		rotate_y(-mm.relative.x * mouse_sens)
-		_pitch = clampf(_pitch - mm.relative.y * mouse_sens, -1.35, 1.35)
-		head.rotation.x = _pitch
+		_target_yaw -= mm.relative.x * mouse_sens
+		_target_pitch = clampf(_target_pitch - mm.relative.y * mouse_sens, -1.35, 1.35)
 	if event.is_action_pressed("night_vision"):
 		set_night_vision(not night_vision)
 	if event.is_action_pressed("interact"):
@@ -151,9 +233,18 @@ func _physics_process(delta: float) -> void:
 	if not alive:
 		velocity = Vector3.ZERO
 		return
+	if cinematic:
+		velocity = Vector3.ZERO
+		return
 	_hurt_cooldown = maxf(0.0, _hurt_cooldown - delta)
 	_update_battery(delta)
 	_update_night_vision(delta)
+
+	# olhar com amortecimento: a mão não é um eixo de FPS travado
+	var look_w := 1.0 - exp(-17.0 * delta)
+	rotation.y = lerp_angle(rotation.y, _target_yaw, look_w)
+	_pitch = lerpf(_pitch, _target_pitch, look_w)
+	head.rotation.x = _pitch
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
@@ -191,14 +282,20 @@ func _physics_process(delta: float) -> void:
 			_play_step(speed)
 			if _step_sounds.size() > 0:
 				get_tree().call_group("entity", "hear_noise", global_position, noise_level)
-	# bob e tremor
+	# bob, respiração e inclinação de câmera na mão
 	_bob += delta * (6.0 + speed * 1.6)
-	var bob_amp := 0.028 if speed > 0.3 else 0.006
+	var bob_amp := 0.032 if speed > 0.3 else 0.008
 	head.position.y = lerpf(head.position.y, (CAM_CROUCH_HEIGHT if crouching else CAM_HEIGHT) + sin(_bob) * bob_amp, 10.0 * delta)
-	var hand := Vector3(sin(_bob * 0.51) * 0.012, cos(_bob * 0.63) * 0.009, 0.0)
+	var hand := Vector3(sin(_bob * 0.51) * 0.014, cos(_bob * 0.63) * 0.010, 0.0)
 	_sway = _sway.lerp(hand, 6.0 * delta)
-	camera.position = _sway
-	camera.rotation.z = lerpf(camera.rotation.z, sin(_bob * 0.37) * 0.006, 6.0 * delta)
+	var breathe := sin(Time.get_ticks_msec() / 1000.0 * 1.1) * 0.0018
+	camera.position = _sway + Vector3(0, breathe, 0)
+	camera.rotation.x = lerpf(camera.rotation.x, sin(_bob * 0.63) * 0.004, 4.0 * delta)
+	var target_roll := -input_dir.x * 0.018 + sin(_bob * 0.37) * 0.007
+	camera.rotation.z = lerpf(camera.rotation.z, target_roll, 6.0 * delta)
+	camera.fov = lerpf(camera.fov, 74.0 + (4.0 if running and speed > 1.0 else 0.0), 3.0 * delta)
+	if _breath != null and _breath.playing:
+		_breath.volume_db = lerpf(_breath.volume_db, -25.0 + noise_level * 4.0, 2.0 * delta)
 
 	_update_interaction()
 
@@ -224,11 +321,14 @@ func _try_interact() -> void:
 
 
 func _play_step(speed: float) -> void:
-	if _step_sounds.is_empty():
+	var bank := _step_sounds
+	if footstep_surface == "wood" and not _step_wood.is_empty():
+		bank = _step_wood
+	if bank.is_empty():
 		return
-	_step_player.stream = _step_sounds[randi() % _step_sounds.size()]
-	_step_player.pitch_scale = randf_range(0.90, 1.06)
-	_step_player.volume_db = -34.0 + 5.0 * clampf(speed / RUN_SPEED, 0.0, 1.0)
+	_step_player.stream = bank[randi() % bank.size()]
+	_step_player.pitch_scale = randf_range(0.93, 1.05)
+	_step_player.volume_db = -29.0 + 4.0 * clampf(speed / RUN_SPEED, 0.0, 1.0)
 	_step_player.play()
 
 
@@ -270,7 +370,31 @@ func teleport(pos: Vector3, yaw: float) -> void:
 	rotation.y = yaw
 	velocity = Vector3.ZERO
 	_pitch = 0.0
+	_target_yaw = yaw
+	_target_pitch = 0.0
 	head.rotation.x = 0.0
+
+
+func set_cinematic(on: bool) -> void:
+	cinematic = on
+	velocity = Vector3.ZERO
+	if on:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		_target_yaw = rotation.y
+		_target_pitch = _pitch
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func set_wake_pose(eye_height: float, pitch: float) -> void:
+	head.position.y = eye_height
+	_pitch = pitch
+	_target_pitch = pitch
+	head.rotation.x = pitch
+
+
+func set_surface(surface: String) -> void:
+	footstep_surface = surface
 
 
 func die() -> void:

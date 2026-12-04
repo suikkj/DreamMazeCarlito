@@ -13,7 +13,7 @@ const TRACKS := {
 var state := ""
 var _player: AudioStreamPlayer
 var _fade: Tween
-var _target_db := -12.0
+var _target_db := -15.0
 var _streams: Dictionary = {}
 
 

@@ -136,14 +136,14 @@ func _build() -> void:
 	holder.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "C A R L I T O"
+	sub.text = "C A R L I T O   P A S C O A L"
 	sub.add_theme_font_override("font", UiFonts.serif())
 	sub.add_theme_font_size_override("font_size", 30)
 	sub.add_theme_color_override("font_color", Color(0.76, 0.10, 0.10))
 	v.add_child(sub)
 
 	var tag := Label.new()
-	tag.text = "ARQUIVO DE CARLITO  ·  PROJETO RAM / SETOR 04  ·  FITA 04"
+	tag.text = "CAPÍTULO 1  ·  PROJETO RAM / SETOR 04  ·  FITA 04"
 	tag.add_theme_font_override("font", UiFonts.mono())
 	tag.add_theme_font_size_override("font_size", 12)
 	tag.add_theme_color_override("font_color", Color(0.58, 0.60, 0.52))
@@ -170,7 +170,7 @@ func _build() -> void:
 	v.add_child(warn)
 
 	var foot := Label.new()
-	foot.text = "v0.4 · GODOT 4.7 · 03/12/2026"
+	foot.text = "v0.5 · GODOT 4.7 · 03/12/2026"
 	foot.add_theme_font_override("font", UiFonts.mono())
 	foot.add_theme_font_size_override("font_size", 11)
 	foot.add_theme_color_override("font_color", Color(0.36, 0.37, 0.32))
