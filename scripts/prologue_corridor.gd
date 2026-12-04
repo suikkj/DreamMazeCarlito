@@ -34,12 +34,13 @@ func build() -> void:
 	_props()
 	_map_board()
 	_office_door()
+	_depot_door()
 
 
 func _materials() -> void:
-	_wall_mat = AssetLibrary.pbr_material("wall", Color(0.56, 0.60, 0.52), 0.34, 0.94, 0.0, 0.65, true)
-	_floor_mat = AssetLibrary.pbr_material("concrete", Color(0.40, 0.42, 0.37), 0.42, 1.0, 0.0, 0.8, true)
-	_ceil_mat = AssetLibrary.pbr_material("wall", Color(0.28, 0.30, 0.26), 0.55, 0.98, 0.0, 0.55, true)
+	_wall_mat = AssetLibrary.pbr_material("wall", Color(0.48, 0.52, 0.47), 0.34, 0.94, 0.0, 0.65, true)
+	_floor_mat = AssetLibrary.pbr_material("concrete", Color(0.34, 0.35, 0.31), 0.42, 1.0, 0.0, 0.8, true)
+	_ceil_mat = AssetLibrary.pbr_material("wall", Color(0.10, 0.11, 0.10), 0.55, 1.0, 0.0, 0.4, true)
 	_metal_mat = AssetLibrary.pbr_material("metal", Color(0.46, 0.49, 0.45), 0.8, 0.52, 0.55, 0.8)
 	_wood_mat = _mat("res://assets/textures/wood_detail.png", 0.82, Color(0.58, 0.44, 0.30))
 	_paper_mat = _mat("res://assets/textures/paper_detail.png", 1.0, Color(0.82, 0.77, 0.61))
@@ -78,48 +79,63 @@ func _shell() -> void:
 func _lights() -> void:
 	for z: float in [-13.2, -7.0, -0.8, 5.4, 11.6]:
 		var l := OmniLight3D.new()
-		l.position = Vector3(0, H - 0.22, z)
-		l.light_color = Color(0.82, 0.78, 0.62)
-		l.light_energy = 1.9
-		l.omni_range = 6.6
-		l.omni_attenuation = 1.4
+		l.position = Vector3(0, H - 0.55, z)
+		l.light_color = Color(0.82, 0.84, 0.78)
+		l.light_energy = 2.2
+		l.omni_range = 6.8
+		l.omni_attenuation = 1.55
 		l.shadow_enabled = false
 		add_child(l)
-		var fixture := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(1.15, 0.045, 0.22)
-		fixture.mesh = bm
-		var fm := _mat("res://assets/textures/paper_detail.png", 1.0, Color(0.62, 0.58, 0.42))
-		fixture.material_override = fm
-		fixture.position = Vector3(0, H - 0.12, z)
-		add_child(fixture)
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.30
+		torus.outer_radius = 0.345
+		torus.rings = 36
+		torus.ring_segments = 12
+		ring.mesh = torus
+		var rm := StandardMaterial3D.new()
+		rm.albedo_color = Color(0.92, 0.94, 0.86)
+		rm.emission_enabled = true
+		rm.emission = Color(0.92, 0.94, 0.86)
+		rm.emission_energy_multiplier = 2.2
+		rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ring.material_override = rm
+		ring.position = Vector3(0, H - 0.18, z)
+		add_child(ring)
+		var stem := MeshInstance3D.new()
+		var stem_mesh := CylinderMesh.new()
+		stem_mesh.top_radius = 0.012
+		stem_mesh.bottom_radius = 0.012
+		stem_mesh.height = 0.18
+		stem_mesh.radial_segments = 6
+		stem.mesh = stem_mesh
+		stem.material_override = _metal_mat
+		stem.position = Vector3(0, H - 0.09, z)
+		add_child(stem)
+		var cap := MeshInstance3D.new()
+		var cap_mesh := CylinderMesh.new()
+		cap_mesh.top_radius = 0.09
+		cap_mesh.bottom_radius = 0.09
+		cap_mesh.height = 0.025
+		cap_mesh.radial_segments = 16
+		cap.mesh = cap_mesh
+		cap.material_override = _metal_mat
+		cap.position = Vector3(0, H - 0.01, z)
+		add_child(cap)
 		if z == -0.8:
 			_flicker = l
 	# luz quente do fundo, para o mapa e a porta lerem antes de chegar
 	var end_light := OmniLight3D.new()
 	end_light.position = Vector3(0.2, 2.55, END_Z + 1.1)
 	end_light.light_color = Color(1.0, 0.68, 0.36)
-	end_light.light_energy = 3.0
-	end_light.omni_range = 8.0
+	end_light.light_energy = 2.4
+	end_light.omni_range = 7.0
 	end_light.omni_attenuation = 1.2
 	end_light.shadow_enabled = false
 	add_child(end_light)
 
 
 func _props() -> void:
-	# canos no teto e na parede
-	for x: float in [-1.55, 1.55]:
-		var pipe := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.09
-		cyl.bottom_radius = 0.09
-		cyl.height = L - 1.0
-		cyl.radial_segments = 8
-		pipe.mesh = cyl
-		pipe.material_override = _metal_mat
-		pipe.rotation.z = PI / 2.0
-		pipe.position = Vector3(x, H - 0.28, 0)
-		add_child(pipe)
 	# caixas e papéis nas laterais
 	_crate(Vector3(-1.55, 0, 9.2), Vector3(0.85, 0.85, 0.85))
 	_crate(Vector3(-1.5, 0, 8.5), Vector3(0.55, 0.55, 0.55))
@@ -232,7 +248,7 @@ func _take_map() -> void:
 func _office_door() -> void:
 	var root := Node3D.new()
 	root.name = "OfficeDoor"
-	root.position = Vector3(-W * 0.5 + 0.16, 0, 3.0)
+	root.position = Vector3(-W * 0.5 + 0.34, 0, 3.0)
 	root.rotation.y = PI * 0.5
 	add_child(root)
 	# porta de painel CC BY do Vinish, com batente e maçaneta próprios
@@ -286,6 +302,65 @@ func _office_door() -> void:
 	area.set_meta("interaction", {
 		"prompt": "ENTRAR — ESCRITÓRIO",
 		"on_use": func() -> void: office_requested.emit(),
+	})
+	root.add_child(area)
+
+
+func _depot_door() -> void:
+	# porta espelhada do outro lado: o corredor é simétrico, mas cada sala
+	# tem sua própria placa e iluminação.
+	var root := Node3D.new()
+	root.name = "DepotDoor"
+	root.position = Vector3(W * 0.5 - 0.34, 0, 3.0)
+	root.rotation.y = -PI * 0.5
+	add_child(root)
+	var panel := AssetLibrary.place_raw(root, "panel_door", Vector3(0, 0, 0.08), 0.0, 1.15, "PanelDoor")
+	if panel != null:
+		AssetLibrary.apply_material(panel, AssetLibrary.pbr_material("metal", Color(0.24, 0.28, 0.25), 1.0, 0.62, 0.36, 0.8))
+	# batente escuro, para a porta não se dissolver na parede
+	var frame_mat := AssetLibrary.pbr_material("metal", Color(0.10, 0.12, 0.11), 1.0, 0.55, 0.55)
+	for sx: float in [-1.0, 1.0]:
+		_box_at(root, Vector3(0.12, 2.62, 0.18), Vector3(sx * 0.61, 1.31, 0.10), frame_mat, false)
+	_box_at(root, Vector3(1.34, 0.12, 0.18), Vector3(0, 2.62, 0.10), frame_mat, false)
+	_box_at(root, Vector3(0.30, 0.045, 0.045), Vector3(0.26, 1.02, 0.20), _metal_mat, false)
+	if panel == null:
+		_box_at(root, Vector3(1.44, 2.3, 0.08), Vector3(0, 1.16, 0.03), _wood_mat, false)
+	var sign_mat := StandardMaterial3D.new()
+	sign_mat.albedo_color = Color(0.045, 0.028, 0.012)
+	sign_mat.emission_enabled = true
+	sign_mat.emission = Color(0.50, 0.30, 0.10)
+	sign_mat.emission_energy_multiplier = 0.65
+	var sign := MeshInstance3D.new()
+	var sb := BoxMesh.new()
+	sb.size = Vector3(1.75, 0.36, 0.04)
+	sign.mesh = sb
+	sign.material_override = sign_mat
+	sign.position = Vector3(0, 2.55, 0.14)
+	root.add_child(sign)
+	var slabel := _label_3d("DEPÓSITO", Vector3(0, 2.55, 0.18), 0, 0.0046, Color(0.94, 0.72, 0.38), root)
+	slabel.font_size = 46
+	slabel.outline_size = 4
+	slabel.outline_modulate = Color(0.02, 0.01, 0.0, 1)
+	slabel.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	var light := OmniLight3D.new()
+	light.position = Vector3(0, 2.25, 0.55)
+	light.light_color = Color(0.94, 0.54, 0.24)
+	light.light_energy = 1.5
+	light.omni_range = 4.2
+	root.add_child(light)
+	var area := Area3D.new()
+	area.collision_layer = 4
+	area.collision_mask = 0
+	area.monitoring = false
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(1.7, 2.6, 0.8)
+	cs.shape = sh
+	cs.position = Vector3(0, 1.3, 0.22)
+	area.add_child(cs)
+	area.set_meta("interaction", {
+		"prompt": "TRANCADA — DEPÓSITO",
+		"on_use": func() -> void: _play_sfx("door_locked", -10.0),
 	})
 	root.add_child(area)
 

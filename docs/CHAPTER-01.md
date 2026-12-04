@@ -77,6 +77,8 @@ disponíveis.
 - `scripts/prologue_corridor.gd` — corredor, mapa físico, porta do Escritório.
 - `ui/map/prologue_map.gd` — planta que mostra só o Escritório.
 - `scripts/player.gd` — despertar, camcorder, câmera na mão, passos.
+- `assets/audio/music_office.wav` — ambiente próprio do Escritório, gerado por
+  `tools/gen_office_music.py` (zumbido de lâmpada, relógio e prédio).
 - `scripts/main.gd` — modos `prologue`, transição para `room` e depois `maze`.
 - `assets/textures/map_board.png` — arte física da planta.
 - `assets/audio/` — foley e trilha procedural do capítulo.

@@ -24,6 +24,12 @@ CC0: uso pessoal/comercial, modificação e redistribuição, sem crédito.
 > "Panel Door", "Steel Security Door", "Fire Exit Doors" and "Vault Door" by
 > vinish.dev (https://vinish.dev/free-3d-models/doors), CC BY 4.0.
 
+## Mint.gg — CC0
+
+- `mint/camcorder.glb` — camcorder de mão usado no HUD em primeira pessoa;
+  <https://mint.gg/free-3d-models> (modelo gratuito CC0). Texturas difusa/normal/ORM
+  acompanham o GLB.
+
 ## Poly Haven — CC0
 
 - `polyhaven/metal_office_desk/` — <https://polyhaven.com/a/metal_office_desk>

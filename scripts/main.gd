@@ -86,6 +86,8 @@ func _ready() -> void:
 		call_deferred("_dev_menubg")
 	if "--pausetest" in args:
 		call_deferred("_dev_pausetest")
+	if "--esctest" in args:
+		call_deferred("_dev_esctest")
 	if "--terminal" in args:
 		call_deferred("_dev_terminal")
 	if "--map" in args:
@@ -260,6 +262,40 @@ func _dev_pausetest() -> void:
 	await get_tree().create_timer(0.2).timeout
 	var after := AudioServer.get_bus_volume_db(0)
 	print("[DEV] master before=", snappedf(before, 0.1), " paused=", snappedf(ducked, 0.1), " after=", snappedf(after, 0.1))
+
+
+func _dev_esctest() -> void:
+	# Teste seguro do ESC: injeta o evento dentro do Godot, sem mexer no teclado
+	# real do Windows (keybd_event é bloqueado/arriscado em automação).
+	await get_tree().create_timer(1.2).timeout
+	var down := InputEventKey.new()
+	down.keycode = KEY_ESCAPE
+	down.physical_keycode = KEY_ESCAPE
+	down.pressed = true
+	Input.parse_input_event(down)
+	await get_tree().create_timer(0.35).timeout
+	print("[ESC] after_down mode=", mode, " paused=", get_tree().paused, " pause_visible=", pause_layer.visible)
+	var up := InputEventKey.new()
+	up.keycode = KEY_ESCAPE
+	up.physical_keycode = KEY_ESCAPE
+	up.pressed = false
+	Input.parse_input_event(up)
+	await get_tree().create_timer(0.2).timeout
+	print("[ESC] after_up mode=", mode, " paused=", get_tree().paused, " pause_visible=", pause_layer.visible)
+	# segundo toque: ESC também precisa retomar
+	var down2 := InputEventKey.new()
+	down2.keycode = KEY_ESCAPE
+	down2.physical_keycode = KEY_ESCAPE
+	down2.pressed = true
+	Input.parse_input_event(down2)
+	await get_tree().create_timer(0.25).timeout
+	var up2 := InputEventKey.new()
+	up2.keycode = KEY_ESCAPE
+	up2.physical_keycode = KEY_ESCAPE
+	up2.pressed = false
+	Input.parse_input_event(up2)
+	await get_tree().create_timer(0.2).timeout
+	print("[ESC] resumed mode=", mode, " paused=", get_tree().paused, " pause_visible=", pause_layer.visible)
 
 
 func _dev_menubg() -> void:
@@ -490,6 +526,8 @@ func _dev_light() -> void:
 func _build_root() -> void:
 	world = Node3D.new()
 	world.name = "World"
+	# Main is ALWAYS so ESC/pause still work; the world itself must pause.
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
 
 
@@ -538,21 +576,21 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.004, 0.005, 0.004)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.48, 0.52, 0.47)
-	env.ambient_light_energy = 0.60
+	env.ambient_light_color = Color(0.42, 0.47, 0.44)
+	env.ambient_light_energy = 0.44
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.40
+	env.tonemap_exposure = 1.22
 	env.glow_enabled = true
-	env.glow_intensity = 0.28
+	env.glow_intensity = 0.22
 	env.glow_strength = 0.7
-	env.glow_bloom = 0.06
+	env.glow_bloom = 0.05
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.035, 0.045, 0.040)
-	env.fog_light_energy = 0.34
-	env.fog_density = 0.016
+	env.fog_light_energy = 0.30
+	env.fog_density = 0.012
 	env.fog_sky_affect = 1.0
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.014
+	env.volumetric_fog_density = 0.010
 	env.volumetric_fog_albedo = Color(0.58, 0.60, 0.54)
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
@@ -835,7 +873,7 @@ func _start_chapter1(from_save := false) -> void:
 	if "--camtest" in OS.get_cmdline_user_args():
 		player.set_wake_pose(player.CAM_HEIGHT, 0.0)
 		player.camcorder.visible = true
-		player.camcorder.position = Vector3(0.14, -0.12, 0.0)
+		player.camcorder.position = Vector3(0.14, -0.08, 0.0)
 		return
 
 	var skip := "--skip-intro" in OS.get_cmdline_user_args()
@@ -869,7 +907,7 @@ func _wake_into_camera(skip: bool) -> void:
 	player.camcorder.position = Vector3(0.42, -0.30, 0.0)
 	_play_sfx("camera_on", -10.0)
 	var lift := create_tween().set_parallel(true)
-	lift.tween_property(player.camcorder, "position", Vector3(0.14, -0.12, 0.0), 1.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	lift.tween_property(player.camcorder, "position", Vector3(0.14, -0.08, 0.0), 1.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	lift.tween_property(player.camcorder, "rotation:z", -0.12, 1.35)
 	await lift.finished
 	await get_tree().create_timer(0.25).timeout
@@ -991,7 +1029,7 @@ func _on_door_locked(title: String, key_id: String) -> void:
 func _enter_room(door_id: String, room_id: int, title: String) -> void:
 	mode = "room"
 	_play_sfx("door_creak", -10.0)
-	Music.play("safe")
+	Music.play("office" if title == "Escritório" else "safe")
 	if player != null:
 		player.set_surface("wood")
 	Game.save_game(true)
@@ -1059,21 +1097,31 @@ func _on_room_exit() -> void:
 	Music.play("explore")
 	var ret: Array = Game.get_flag("last_return_pos", [0.0, 0.0, 0.0])
 	var yaw := float(Game.get_flag("last_return_yaw", 0.0))
+	var from_prologue := bool(Game.get_flag("prologue_done", false))
 	room.queue_free()
 	room = null
 	_load_maze()
 	_play_sfx("door_creak", -12.0)
-	if not bool(Game.get_flag("prologue_done", false)):
-		player.teleport(_to_vec3(ret), yaw)
-	else:
+	if from_prologue:
+		# O prólogo inteiro ficou para trás. Ao sair do Escritório, o jogador
+		# precisa reaparecer no corredor do Arquivo, em frente à porta D01.
+		var d: Dictionary = maze.door_by_id("D01") if maze != null else {}
+		if not d.is_empty():
+			var n: Vector3 = d.get("normal", Vector3.ZERO)
+			var p: Vector3 = d.get("position", maze.spawn_position) - n * 1.55
+			p.y = 0.05
+			var face_yaw := atan2(-n.x, -n.z)
+			player.teleport(p, face_yaw)
 		Game.set_flag("prologue_done", false)
+	else:
+		player.teleport(_to_vec3(ret), yaw)
 	player.set_surface("concrete")
 	Game.set_flag("reached_office", true)
 	Game.save_game(true)
 	hud.subtitle("A CÂMERA CONTINUA GRAVANDO. O ARQUIVO NÃO TERMINOU.", 5.0)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("map"):
 		if _any_map_open():
 			_close_map()
@@ -1093,16 +1141,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed("pause"):
+		if room != null and room._open:
+			return
 		if _any_map_open():
 			_close_map()
 			get_viewport().set_input_as_handled()
 			return
 		if player != null and player.cinematic:
+			get_viewport().set_input_as_handled()
 			return
 		if mode == "maze" or mode == "room" or mode == "prologue":
 			_toggle_pause()
+			get_viewport().set_input_as_handled()
 		elif mode == "paused":
 			_toggle_pause()
+			get_viewport().set_input_as_handled()
 
 
 func _any_map_open() -> bool:

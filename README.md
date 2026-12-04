@@ -123,7 +123,7 @@ docs/GUI-REFERENCES.md  referências e packs de interface
 
 ## Estado
 
-v0.5 — “Capítulo 1: Carlito Pascoal”:
+v0.6 — “Capítulo 1: Carlito Pascoal”:
 
 - **abertura jogável**: tela preta, voz misteriosa em vermelho, pensamentos de
   Carlito em itálico e skip por `ESPAÇO`;
@@ -135,12 +135,13 @@ v0.5 — “Capítulo 1: Carlito Pascoal”:
   que abre na corrida;
 - **foley recomposto**: 8 passos de concreto, 6 de madeira, respiração, corredor,
   câmera, papel, portas e cofre;
-- **trilha recomposta** em cinco estados, com motivo de terça menor e loops de
+- **trilha recomposta** em seis estados, com motivo de terça menor e loops de
   44–76 s;
 - **32 controles de HUD** validados em três resoluções; 8 buses de áudio;
-- **assets externos integrados**: mesas, estantes, cadeiras, camas, cofres,
-  caixas, papéis, livros, relógio, rádio, CRT, planta, câmera de segurança,
-  portas de painel/emergência e texturas PBR;
+- **assets externos integrados**: mesas, estações com monitores/teclados,
+  estantes, cadeiras, camas, cofres, caixas, papéis, livros, relógio, rádio,
+  CRT, planta, bebedouro, extintor, câmera de segurança, portas de
+  painel/emergência, camcorder de mão e texturas PBR;
 - menu renomeado para **DreamMaze**, com “Capítulo 1 · Carlito Pascoal”;
 - mapa completo do labirinto continua disponível depois do Escritório.
 

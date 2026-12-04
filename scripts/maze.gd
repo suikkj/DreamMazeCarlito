@@ -59,7 +59,6 @@ func build() -> void:
 	_build_lights()
 	_build_props()
 	_build_decals()
-	_build_dust()
 	_build_doors()
 	_build_nav()
 

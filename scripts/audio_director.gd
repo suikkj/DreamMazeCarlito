@@ -6,6 +6,7 @@ const TRACKS := {
 	"menu": "res://assets/audio/music_menu.wav",
 	"explore": "res://assets/audio/music_explore.wav",
 	"safe": "res://assets/audio/music_safe.wav",
+	"office": "res://assets/audio/music_office.wav",
 	"tension": "res://assets/audio/music_tension.wav",
 	"chase": "res://assets/audio/music_chase.wav",
 }

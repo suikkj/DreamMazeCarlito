@@ -27,6 +27,7 @@ const MODELS := {
 	"wooden_crate": "res://assets_sourced/polyhaven/wooden_crate/wooden_crate_1k.gltf",
 	"vintage_cabinet": "res://assets_sourced/polyhaven/vintage_cabinet/vintage_cabinet_1k.gltf",
 	"steel_shelves": "res://assets_sourced/polyhaven/steel_shelves/steel_shelves_1k.gltf",
+	"camcorder": "res://assets_sourced/mint/camcorder.glb",
 	"office_safe": "res://assets_sourced/tevy/double-door-office-safe-final.glb",
 	"steel_door": "res://assets_sourced/tevy/steel-security-door-final.glb",
 	"interior_door_wall": "res://assets_sourced/tevy/interior-door-wall-2-m-final.glb",

@@ -35,6 +35,7 @@ var _exit_key := ""
 var _safe_pivot: Node3D
 var _safe_pivot2: Node3D
 var _safe_key: Node3D
+var _safe_doc: Node3D
 
 var _wall_mat: StandardMaterial3D
 var _floor_mat: StandardMaterial3D
@@ -141,10 +142,10 @@ func _build_materials() -> void:
 		"escritorio":
 			wall_tex = "res://assets/textures/wall_wallpaper.png"
 			floor_tex = "res://assets/textures/floor_wood.png"
-			_accent = Color(0.72, 0.62, 0.44)
+			_accent = Color(0.66, 0.78, 0.82)
 			floor_kind = "wood"
-			wall_tint = Color(0.60, 0.56, 0.45)
-			floor_tint = Color(0.56, 0.44, 0.30)
+			wall_tint = Color(0.46, 0.54, 0.58)
+			floor_tint = Color(0.44, 0.39, 0.33)
 		"arquivos":
 			wall_tex = "res://assets/textures/wall_archive.png"
 			floor_tex = "res://assets/textures/floor_tile.png"
@@ -182,6 +183,7 @@ func _build_materials() -> void:
 
 	_wall_mat = AssetLibrary.pbr_material(wall_kind, wall_tint, 0.42, 0.94, 0.0, 0.65, true)
 	_floor_mat = AssetLibrary.pbr_material(floor_kind, floor_tint, 0.50, 0.98, 0.0, 0.8, true)
+	_floor_mat.roughness = 0.93
 	_ceil_mat = AssetLibrary.pbr_material("wall", Color(0.30, 0.32, 0.28), 0.58, 0.98, 0.0, 0.55, true)
 	_wood_mat = _mat("res://assets/textures/wood_detail.png", 0.82, Color(0.72, 0.56, 0.38))
 	_metal_mat = _mat("res://assets/textures/metal_detail.png", 0.46, Color(0.58, 0.61, 0.57))
@@ -247,46 +249,49 @@ func _box(size: Vector3, pos: Vector3, mat: Material, collide: bool) -> MeshInst
 
 
 func _build_lights() -> void:
+	var office := _kind == "escritorio"
 	var positions: Array[Vector3] = [Vector3(-3.6, H - 0.25, -2.0), Vector3(3.6, H - 0.25, 0.8), Vector3(0, H - 0.25, 3.0)]
+	if office:
+		positions = [Vector3(-4.2, H - 0.25, -2.6), Vector3(4.2, H - 0.25, -2.6), Vector3(-4.2, H - 0.25, 1.8), Vector3(4.2, H - 0.25, 1.8)]
 	for i in positions.size():
 		var l := OmniLight3D.new()
 		l.position = positions[i]
 		l.light_color = _accent
-		l.light_energy = 2.1 if i < 2 else 1.6
-		l.omni_range = 7.6
-		l.omni_attenuation = 1.35
+		l.light_energy = 2.85 if office else (2.1 if i < 2 else 1.6)
+		l.omni_range = 7.6 if office else 7.6
+		l.omni_attenuation = 1.45 if office else 1.35
 		l.shadow_enabled = i == 0
 		l.set_meta("base_energy", l.light_energy)
 		l.set_meta("flicker", i == 1)
 		add_child(l)
 		var fixture := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(1.3, 0.07, 0.28)
+		bm.size = Vector3(1.15, 0.045, 0.32) if office else Vector3(1.3, 0.07, 0.28)
 		fixture.mesh = bm
 		var fm := StandardMaterial3D.new()
 		fm.albedo_color = _accent.lightened(0.25)
 		fm.emission_enabled = true
 		fm.emission = _accent
-		fm.emission_energy_multiplier = 0.85
+		fm.emission_energy_multiplier = 0.65 if office else 0.85
 		fixture.material_override = fm
 		fixture.position = positions[i] + Vector3(0, 0.08, 0)
 		add_child(fixture)
 
 	# preenchimento suave para o escritório não virar silhueta preta
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, H - 0.18, 0)
+	fill.position = Vector3(0, 2.25, 0)
 	fill.light_color = _accent.lightened(0.18)
-	fill.light_energy = 4.5
-	fill.omni_range = 18.0
-	fill.omni_attenuation = 0.9
+	fill.light_energy = 4.4 if office else 4.5
+	fill.omni_range = 19.0 if office else 18.0
+	fill.omni_attenuation = 1.15 if office else 0.9
 	fill.shadow_enabled = false
 	add_child(fill)
 
-	# luz direcional fraca de preenchimento: o escritório precisa ser lido
+	# luz direcional fraca de preenchimento: o cômodo precisa ser lido
 	var soft := DirectionalLight3D.new()
 	soft.rotation_degrees = Vector3(-72, -28, 0)
 	soft.light_color = _accent.lightened(0.30)
-	soft.light_energy = 1.1
+	soft.light_energy = 0.80 if office else 1.1
 	soft.shadow_enabled = false
 	add_child(soft)
 	if _kind == "arquivos":
@@ -303,14 +308,29 @@ func _build_props() -> void:
 			_desk(2.8, -2.2)
 			_cabinet(-2.9, 0.8)
 		"escritorio":
-			_shelf(-5.4, -3.4, 0)
-			_shelf(-5.4, -1.4, 0)
-			_shelf(5.4, -3.4, PI)
-			_desk(2.8, -2.2)
-			_cabinet(-5.2, 2.2)
-			_safe(-5.0, -2.2, 0.0)
-			_chair(2.8, -1.15, PI)
-			_desk_lamp(2.2, -2.55)
+			_shelf(-4.3, -4.9, 0)
+			_shelf(4.3, -4.9, 0)
+			_desk(-2.9, -2.6)
+			_desk(2.9, -2.6)
+			_cabinet(-6.7, -4.0, 0.0)
+			_safe(6.35, -4.65, 0.0)
+			_chair(-2.9, -1.15, PI)
+			_chair(2.9, -1.15, PI)
+			_chair(0.0, -3.80, PI)
+			_desk_lamp(-3.55, -2.85)
+			_desk_lamp(3.55, -2.85)
+			_office_cubicle(-2.9, -3.55)
+			_office_cubicle(2.9, -3.55)
+			AssetLibrary.place_prop(self, "crt", Vector3(-2.9, 0.88, -2.72), 0.0, 0.50, false, "DeskCRT_L")
+			AssetLibrary.place_prop(self, "crt", Vector3(2.9, 0.88, -2.72), 0.0, 0.50, false, "DeskCRT_R")
+			_desk_screen(-2.9, -2.55)
+			_desk_screen(2.9, -2.55)
+			_desk_keyboard(-2.9, -2.25)
+			_desk_keyboard(2.9, -2.25)
+			_trash_bin(-4.7, -1.2)
+			_trash_bin(4.7, -1.2)
+			_water_cooler(6.25, 2.4)
+			_extinguisher(-6.82, 2.1)
 		"arquivos":
 			_shelf(-5.5, -3.6, 0)
 			_shelf(-5.5, -1.4, 0)
@@ -378,12 +398,9 @@ func _decor() -> void:
 	match _kind:
 		"escritorio":
 			AssetLibrary.place_fit(self, "wall_clock", Vector3(3.9, 2.0, -D / 2 + 0.04), 0.0, 0.36, false, "WallClock")
-			AssetLibrary.place_prop(self, "radio", Vector3(1.85, 0.80, -2.2), -0.35, 0.62, false, "Radio")
-			AssetLibrary.place_fit(self, "plant", Vector3(-1.55, 0, -4.35), 0.0, 1.15, false, "Plant")
-			_papers(Vector3(-1.1, 0.02, -2.0))
-			_papers(Vector3(2.0, 0.02, -0.6))
-			AssetLibrary.place_prop(self, "box", Vector3(-5.5, 0, -4.0), 0.4, 0.9, false, "Box")
-			AssetLibrary.place_prop(self, "books", Vector3(1.25, 0.02, -1.25), 0.4, 1.0, false, "FloorBooks")
+			AssetLibrary.place_prop(self, "radio", Vector3(3.35, 0.80, -2.4), -0.35, 0.62, false, "Radio")
+			AssetLibrary.place_fit(self, "plant", Vector3(-5.35, 0, -3.35), 0.0, 1.15, false, "Plant")
+			AssetLibrary.place_prop(self, "box", Vector3(-5.5, 0, -3.9), 0.4, 0.9, false, "Box")
 		"arquivo":
 			AssetLibrary.place_fit(self, "wall_clock", Vector3(-4.5, 2.1, -D / 2 + 0.04), 0.0, 0.36, false, "WallClock")
 			_papers(Vector3(-1.4, 0.02, 0.2))
@@ -468,15 +485,15 @@ func _bed(x: float, z: float) -> void:
 	AssetLibrary.place_fit(self, "old_bed", Vector3(x, 0, z), 0.0, 0.92, true, "Bed")
 
 
-func _cabinet(x: float, z: float) -> void:
+func _cabinet(x: float, z: float, yaw := 0.0) -> void:
 	var key := "vintage_cabinet" if _kind != "arquivos" else "cabinet"
-	var holder := AssetLibrary.place_fit(self, key, Vector3(x, 0, z), 0.0, 1.9, true, "Cabinet")
+	var holder := AssetLibrary.place_fit(self, key, Vector3(x, 0, z), yaw, 1.55, true, "Cabinet")
 	if holder != null:
-		AssetLibrary.place_prop(holder, "box", Vector3(0.0, 1.92, 0.0), randf_range(-0.2, 0.2), 0.55, false, "CabinetBox")
+		AssetLibrary.place_prop(holder, "box", Vector3(0.0, 1.57, 0.0), randf_range(-0.2, 0.2), 0.55, false, "CabinetBox")
 
 
 func _safe(x: float, z: float, yaw: float) -> void:
-	var holder := AssetLibrary.place_prop(self, "office_safe", Vector3(x, 0, z), yaw, 0.85, true, "OfficeSafe")
+	var holder := AssetLibrary.place_prop(self, "office_safe", Vector3(x, 0, z), yaw, 1.0, true, "OfficeSafe")
 	if holder == null:
 		return
 	var safe_mat := AssetLibrary.pbr_material("metal", Color(0.54, 0.58, 0.52), 0.8, 0.50, 0.45, 0.8)
@@ -493,7 +510,9 @@ func _safe(x: float, z: float, yaw: float) -> void:
 	_safe_pivot2 = right
 
 	# documento e chave dentro do cofre, visíveis quando abre
-	AssetLibrary.place_prop(holder, "notepads", Vector3(0.0, 0.16, 0.18), 0.3, 0.62, false, "SafeDocument")
+	_safe_doc = AssetLibrary.place_prop(holder, "notepads", Vector3(0.0, 0.16, 0.18), 0.3, 0.62, false, "SafeDocument")
+	if _safe_doc != null:
+		_safe_doc.visible = false
 	var key_root := Node3D.new()
 	key_root.position = Vector3(0.0, 0.32, 0.30)
 	key_root.visible = false
@@ -518,17 +537,33 @@ func _safe(x: float, z: float, yaw: float) -> void:
 	_box_at(key_root, Vector3(0.05, 0.13, 0.035), Vector3(0.15, -0.05, 0), brass, false)
 	_box_at(key_root, Vector3(0.09, 0.05, 0.035), Vector3(0.19, -0.11, 0), brass, false)
 
+	var label_plate := _box_at(holder, Vector3(0.62, 0.18, 0.025), Vector3(0, 0.76, 0.48), _metal_mat, false)
+	label_plate.rotation = Vector3.ZERO
 	var label := Label3D.new()
 	label.text = "COFRE 04"
 	label.font = UiFonts.mono()
-	label.font_size = 40
-	label.pixel_size = 0.0042
+	label.font_size = 30
+	label.pixel_size = 0.0037
 	label.modulate = Color(0.96, 0.78, 0.40)
 	label.outline_modulate = Color(0, 0, 0, 1)
-	label.outline_size = 5
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0, 1.35, 0.40)
+	label.outline_size = 4
+	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	label.position = Vector3(0, 0.76, 0.50)
 	holder.add_child(label)
+	# mostrador e maçaneta, para ler como cofre e não como armário
+	var dial := MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = 0.095
+	dm.bottom_radius = 0.095
+	dm.height = 0.035
+	dm.radial_segments = 20
+	dial.mesh = dm
+	dial.material_override = brass
+	dial.rotation.x = PI / 2.0
+	dial.position = Vector3(-0.12, 0.56, 0.51)
+	holder.add_child(dial)
+	var handle := _box_at(holder, Vector3(0.28, 0.035, 0.035), Vector3(0.20, 0.56, 0.53), brass, false)
+	handle.rotation.z = 0.18
 
 	var area := Area3D.new()
 	area.collision_layer = 4
@@ -565,6 +600,8 @@ func _open_safe(pivot: Node3D, key_root: Node3D) -> void:
 	_safe_open = true
 	_play_sfx("safe_open", -8.0)
 	key_root.visible = true
+	if _safe_doc != null:
+		_safe_doc.visible = true
 	var tw := create_tween()
 	if pivot != null:
 		tw.tween_property(pivot, "rotation:y", float(pivot.get_meta("open_y", -1.22)), 0.45)
@@ -705,6 +742,175 @@ func _crates(x: float, z: float) -> void:
 		AssetLibrary.place_fit(self, key, Vector3(x + i * 0.5, 0, z + i * 0.3), i * 0.4, s, true, "Crate")
 
 
+func _office_partition(x: float, z: float, width: float, yaw: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	root.rotation.y = yaw
+	add_child(root)
+	var fabric := _mat("res://assets/textures/fabric_detail.png", 0.96, Color(0.42, 0.48, 0.50))
+	_box_at(root, Vector3(width, 1.32, 0.07), Vector3(0, 0.76, 0), fabric, true)
+	_box_at(root, Vector3(width + 0.06, 0.045, 0.10), Vector3(0, 1.44, 0), _metal_mat, false)
+	_box_at(root, Vector3(width + 0.06, 0.045, 0.10), Vector3(0, 0.10, 0), _metal_mat, false)
+	for sx: float in [-1.0, 1.0]:
+		_box_at(root, Vector3(0.045, 1.40, 0.10), Vector3(sx * (width * 0.5 - 0.02), 0.76, 0), _metal_mat, false)
+
+
+func _office_cubicle(x: float, z: float) -> void:
+	_office_partition(x, z, 2.4, 0.0)
+	_office_partition(x - 1.25, z + 0.52, 1.05, PI * 0.5)
+	_office_partition(x + 1.25, z + 0.52, 1.05, PI * 0.5)
+
+
+func _trash_bin(x: float, z: float) -> void:
+	var bin := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.20
+	cyl.bottom_radius = 0.17
+	cyl.height = 0.56
+	cyl.radial_segments = 16
+	bin.mesh = cyl
+	var m := _mat("res://assets/textures/metal_detail.png", 0.75, Color(0.17, 0.19, 0.17))
+	m.metallic = 0.25
+	bin.material_override = m
+	bin.position = Vector3(x, 0.28, z)
+	add_child(bin)
+
+
+func _water_cooler(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	add_child(root)
+	var body := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.25
+	bm.bottom_radius = 0.27
+	bm.height = 1.0
+	bm.radial_segments = 16
+	body.mesh = bm
+	body.material_override = _metal_mat
+	body.position = Vector3(0, 0.52, 0)
+	root.add_child(body)
+	var bottle := MeshInstance3D.new()
+	var bm2 := CylinderMesh.new()
+	bm2.top_radius = 0.16
+	bm2.bottom_radius = 0.21
+	bm2.height = 0.52
+	bm2.radial_segments = 16
+	bottle.mesh = bm2
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color(0.22, 0.42, 0.58, 0.72)
+	blue.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	blue.roughness = 0.26
+	bottle.material_override = blue
+	bottle.position = Vector3(0, 1.28, 0)
+	root.add_child(bottle)
+	var tap := _box_at(root, Vector3(0.08, 0.05, 0.22), Vector3(0.0, 0.86, 0.30), _metal_mat, false)
+	tap.rotation.x = -0.35
+
+
+func _extinguisher(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0.55, z)
+	add_child(root)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.55, 0.055, 0.045)
+	red.roughness = 0.34
+	var tank := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.085
+	tm.bottom_radius = 0.085
+	tm.height = 0.52
+	tm.radial_segments = 14
+	tank.mesh = tm
+	tank.material_override = red
+	root.add_child(tank)
+	var neck := MeshInstance3D.new()
+	var nm := CylinderMesh.new()
+	nm.top_radius = 0.035
+	nm.bottom_radius = 0.045
+	nm.height = 0.10
+	nm.radial_segments = 10
+	neck.mesh = nm
+	neck.material_override = _metal_mat
+	neck.position = Vector3(0, 0.29, 0)
+	root.add_child(neck)
+	_box_at(root, Vector3(0.30, 0.035, 0.035), Vector3(0.02, 0.34, 0.04), _metal_mat, false)
+
+
+func _desk_keyboard(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	add_child(root)
+	var dark := _mat("res://assets/textures/metal_detail.png", 0.7, Color(0.12, 0.13, 0.12))
+	_box_at(root, Vector3(0.54, 0.035, 0.17), Vector3(0, 0.835, 0), dark, false)
+	for row: int in 3:
+		for col: int in 8:
+			_box_at(root, Vector3(0.045, 0.012, 0.028), Vector3(-0.23 + col * 0.065, 0.858, -0.04 + row * 0.04), _paper_mat, false)
+	var mouse := MeshInstance3D.new()
+	var mm := CapsuleMesh.new()
+	mm.radius = 0.032
+	mm.height = 0.075
+	mm.radial_segments = 8
+	mm.rings = 3
+	mouse.mesh = mm
+	mouse.material_override = dark
+	mouse.rotation_degrees = Vector3(0, 0, 90)
+	mouse.position = Vector3(0.34, 0.84, 0.0)
+	root.add_child(mouse)
+	var mug := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.038
+	cm.bottom_radius = 0.034
+	cm.height = 0.095
+	cm.radial_segments = 12
+	mug.mesh = cm
+	mug.material_override = _paper_mat
+	mug.position = Vector3(-0.36, 0.88, 0.02)
+	root.add_child(mug)
+
+
+func _desk_screen(x: float, z: float) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	add_child(root)
+	_box_at(root, Vector3(0.46, 0.34, 0.035), Vector3(0, 1.12, -0.01), _metal_mat, false)
+	var screen := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.38, 0.25)
+	screen.mesh = qm
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.12, 0.52, 0.30)
+	sm.emission_enabled = true
+	sm.emission = Color(0.28, 1.0, 0.52)
+	sm.emission_energy_multiplier = 0.9
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	screen.material_override = sm
+	screen.position = Vector3(0, 1.12, 0.012)
+	root.add_child(screen)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.30, 0.92, 0.52)
+	glow.light_energy = 0.34
+	glow.omni_range = 1.55
+	glow.omni_attenuation = 1.6
+	glow.position = Vector3(0, 1.02, 0.24)
+	glow.shadow_enabled = false
+	root.add_child(glow)
+	for i: int in 3:
+		var line := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.22 - i * 0.035, 0.012, 0.002)
+		line.mesh = lm
+		var lmat := StandardMaterial3D.new()
+		lmat.albedo_color = Color(0.62, 0.95, 0.68)
+		lmat.emission_enabled = true
+		lmat.emission = Color(0.36, 0.92, 0.50)
+		lmat.emission_energy_multiplier = 1.4
+		lmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		line.material_override = lmat
+		line.position = Vector3(-0.06, 1.16 - i * 0.045, 0.016)
+		root.add_child(line)
+
+
 func _build_exit() -> void:
 	var root := Node3D.new()
 	root.position = Vector3(0, 0, D / 2 - 0.12)
@@ -735,8 +941,9 @@ func _build_exit() -> void:
 	sign_label.modulate = Color(0.76, 1.0, 0.72)
 	sign_label.outline_size = 4
 	sign_label.outline_modulate = Color(0.01, 0.08, 0.03, 1.0)
-	sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign_label.position = Vector3(0, 2.98, 0.24)
+	sign_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	sign_label.rotation.y = PI
+	sign_label.position = Vector3(0, 2.98, 0.205)
 	root.add_child(sign_label)
 	var sign_light := OmniLight3D.new()
 	sign_light.light_color = Color(0.32, 1.0, 0.46)
@@ -744,15 +951,6 @@ func _build_exit() -> void:
 	sign_light.omni_range = 3.0
 	sign_light.position = Vector3(0, 2.8, 0.5)
 	root.add_child(sign_light)
-	var label := Label3D.new()
-	label.text = "SAÍDA"
-	label.font = UiFonts.mono()
-	label.font_size = 40
-	label.pixel_size = 0.004
-	label.modulate = Color(0.85, 0.70, 0.42)
-	label.position = Vector3(0, 2.4, -0.16)
-	label.rotation.y = PI
-	root.add_child(label)
 	var area := Area3D.new()
 	area.collision_layer = 4
 	area.monitoring = false

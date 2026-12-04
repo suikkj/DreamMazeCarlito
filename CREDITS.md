@@ -45,6 +45,12 @@ Texturas 2K (Color, NormalGL, Roughness, Metalness/AO quando disponíveis).
 Também incluídos no starter pack, mas não usados no Capítulo 1: "Steel
 Security Door" e "Vault Door", do mesmo autor e licença.
 
+### Mint.gg — CC0
+
+- Camcorder (modelo de mão em primeira pessoa) — <https://mint.gg/free-3d-models> — CC0.
+  Arquivo: `assets_sourced/mint/camcorder.glb`; material do visor e da luva
+  aplicado no Godot.
+
 ### tevy.dev — CC0
 
 - Double-Door Office Safe — <https://tevy.dev/models/double-door-office-safe>

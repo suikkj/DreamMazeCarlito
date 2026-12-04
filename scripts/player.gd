@@ -152,6 +152,60 @@ func _ready() -> void:
 	grip.rotation.z = -0.18
 	camcorder.add_child(grip)
 
+	# Modelo de camcorder CC0 da Mint: substitui a caixa procedural quando disponível.
+	var cam_model := AssetLibrary.instantiate("camcorder")
+	if cam_model != null:
+		cam_model.name = "HeldCamcorder"
+		cam_model.scale = Vector3.ONE * 0.115
+		cam_model.position = Vector3(0.08, -0.07, -0.36)
+		var cam_yaw := 315.0
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--camrot="):
+				cam_yaw = float(a.split("=")[1])
+		cam_model.rotation_degrees = Vector3(0, cam_yaw, 0)
+		camcorder.add_child(cam_model)
+		for child in camcorder.get_children():
+			if child != cam_model and child is MeshInstance3D:
+				child.visible = false
+
+		# luva e antebraço discretos, para a câmera não parecer flutuante
+		var glove_mat := StandardMaterial3D.new()
+		glove_mat.albedo_color = Color(0.20, 0.175, 0.145)
+		glove_mat.roughness = 0.72
+		var forearm := MeshInstance3D.new()
+		var sm := CapsuleMesh.new()
+		sm.radius = 0.042
+		sm.height = 0.34
+		sm.radial_segments = 10
+		sm.rings = 4
+		forearm.mesh = sm
+		forearm.material_override = glove_mat
+		forearm.position = Vector3(0.26, -0.27, -0.10)
+		forearm.rotation = Vector3(-0.85, 0.25, 0.12)
+		camcorder.add_child(forearm)
+		var glove := MeshInstance3D.new()
+		var gm := CapsuleMesh.new()
+		gm.radius = 0.056
+		gm.height = 0.15
+		gm.radial_segments = 10
+		gm.rings = 4
+		glove.mesh = gm
+		glove.material_override = glove_mat
+		glove.position = Vector3(0.16, -0.115, -0.31)
+		glove.rotation = Vector3(-1.05, 0.10, 0.35)
+		camcorder.add_child(glove)
+		var thumb := MeshInstance3D.new()
+		var tm := CapsuleMesh.new()
+		tm.radius = 0.026
+		tm.height = 0.095
+		tm.radial_segments = 8
+		tm.rings = 3
+		thumb.mesh = tm
+		thumb.material_override = glove_mat
+		thumb.position = Vector3(0.105, -0.095, -0.34)
+		thumb.rotation = Vector3(-1.25, 0.0, -0.30)
+		camcorder.add_child(thumb)
+
 	# iluminador IR da visão noturna: invisível a olho nu, só acende no modo NV
 	_nv_light = OmniLight3D.new()
 	_nv_light.name = "NightVisionFill"
