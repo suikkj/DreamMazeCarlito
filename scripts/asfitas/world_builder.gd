@@ -1,0 +1,1146 @@
+class_name AsFitasWorld
+extends Node3D
+## Construtor das salas do Capítulo 1.
+##
+## Cada local é uma cena pequena e fechada, com portas em moldura de verdade,
+## props pousados no chão e interações em Area3D. O Main troca a sala; esta
+## classe não guarda progresso — só geometria, luz e pontos de interação.
+
+var main: Node
+var location := ""
+var spawn_position := Vector3(0, 0.05, 3.0)
+var spawn_yaw := 0.0
+var title := ""
+var objective := ""
+
+var _mat_stone: StandardMaterial3D
+var _mat_stone_floor: StandardMaterial3D
+var _mat_concrete: StandardMaterial3D
+var _mat_concrete_floor: StandardMaterial3D
+var _mat_tile: StandardMaterial3D
+var _mat_green_tile: StandardMaterial3D
+var _mat_wood: StandardMaterial3D
+var _mat_wood_floor: StandardMaterial3D
+var _mat_metal: StandardMaterial3D
+var _mat_dark_metal: StandardMaterial3D
+var _mat_paper: StandardMaterial3D
+var _mat_glass: StandardMaterial3D
+var _flickers: Array[OmniLight3D] = []
+var _flicker_base: Array[float] = []
+var _tick := 0.0
+
+
+func build(loc: String, ctx: Node) -> void:
+	main = ctx
+	location = loc
+	_clear()
+	_make_materials()
+	match loc:
+		"corredor":
+			_build_corridor()
+		"labirinto":
+			_build_maze()
+		"escritorio":
+			_build_office()
+		"achados":
+			_build_lost_found()
+		"capela":
+			_build_chapel()
+		"arquivo":
+			_build_archive()
+		"enfermaria":
+			_build_nursery()
+		"maquinas":
+			_build_machine_room()
+		"quarto":
+			_build_quarto()
+		"crisalida":
+			_build_chrysalis()
+		_:
+			_build_office()
+	set_process(true)
+
+
+func _clear() -> void:
+	for c in get_children():
+		c.queue_free()
+	_flickers.clear()
+	_flicker_base.clear()
+	spawn_position = Vector3(0, 0.05, 3.0)
+	spawn_yaw = 0.0
+
+
+# ---------------------------------------------------------------- materiais
+
+func _make_materials() -> void:
+	_mat_stone = _pbr("res://assets/textures/wall_concrete.png", "res://assets/textures/wall_concrete_normal.png", Color(0.42, 0.46, 0.43), 0.94, 0.04, 0.34)
+	_mat_stone_floor = _pbr("res://assets/textures/floor_stone.png", "res://assets/textures/floor_stone_normal.png", Color(0.37, 0.39, 0.35), 0.72, 0.02, 0.45)
+	_mat_concrete = _pbr("res://assets/textures/wall_concrete.png", "res://assets/textures/wall_concrete_normal.png", Color(0.49, 0.50, 0.44), 0.95, 0.03, 0.30)
+	_mat_concrete_floor = _pbr("res://assets/textures/floor_concrete.png", "res://assets/textures/floor_concrete_normal.png", Color(0.35, 0.36, 0.32), 0.66, 0.02, 0.42)
+	_mat_tile = _pbr("res://assets/textures/floor_tile.png", "res://assets/textures/floor_tile_normal.png", Color(0.50, 0.56, 0.52), 0.55, 0.02, 0.50)
+	_mat_green_tile = _pbr("res://assets/textures/floor_tile.png", "res://assets/textures/floor_tile_normal.png", Color(0.43, 0.55, 0.45), 0.52, 0.02, 0.54)
+	_mat_wood = _pbr("res://assets/textures/door_wood.png", "res://assets/textures/door_wood_normal.png", Color(0.50, 0.39, 0.25), 0.64, 0.02, 0.28)
+	_mat_wood_floor = _pbr("res://assets/textures/floor_wood.png", "res://assets/textures/floor_wood_normal.png", Color(0.47, 0.37, 0.25), 0.55, 0.02, 0.35)
+	_mat_metal = _pbr("res://assets/textures/metal.png", "res://assets/textures/metal_normal.png", Color(0.39, 0.41, 0.38), 0.36, 0.78, 0.24)
+	_mat_dark_metal = _pbr("res://assets/textures/metal.png", "res://assets/textures/metal_normal.png", Color(0.20, 0.23, 0.22), 0.40, 0.62, 0.30)
+	_mat_paper = StandardMaterial3D.new()
+	_mat_paper.albedo_color = Color(0.78, 0.72, 0.58)
+	_mat_paper.roughness = 0.92
+	_mat_glass = StandardMaterial3D.new()
+	_mat_glass.albedo_color = Color(0.23, 0.33, 0.32, 0.35)
+	_mat_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_glass.metallic = 0.18
+	_mat_glass.roughness = 0.10
+
+
+func _pbr(tex_path: String, normal_path: String, tint: Color, rough: float, metal: float, scale: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = tint
+	m.roughness = rough
+	m.metallic = metal
+	if ResourceLoader.exists(tex_path):
+		m.albedo_texture = load(tex_path)
+	if ResourceLoader.exists(normal_path):
+		m.normal_enabled = true
+		m.normal_texture = load(normal_path)
+		m.normal_scale = 0.55
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(scale, scale, scale)
+	m.uv1_triplanar_sharpness = 2.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+# ---------------------------------------------------------------- geometria
+
+func box(size: Vector3, pos: Vector3, mat: Material, collide := true, parent: Node3D = self, rot_y := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation.y = rot_y
+	parent.add_child(mi)
+	if collide:
+		var body := StaticBody3D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		cs.shape = shape
+		body.add_child(cs)
+		body.position = pos
+		body.rotation.y = rot_y
+		parent.add_child(body)
+	return mi
+
+
+func prop(key: String, x: float, z: float, yaw := 0.0, height := 0.9, y := 0.0, collide := false) -> Node3D:
+	if main != null and bool(main.get("debug_noprops")):
+		return null
+	var holder := AssetLibrary.place_fit(self, key, Vector3(x, y, z), yaw, height, collide)
+	return holder
+
+
+func _style_prop(node: Node, mat: Material) -> void:
+	if node == null:
+		return
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = mat
+	for child in node.get_children():
+		_style_prop(child, mat)
+
+
+func prop_raw(key: String, pos: Vector3, yaw := 0.0, scale := 1.0) -> Node3D:
+	return AssetLibrary.place_raw(self, key, pos, yaw, scale)
+
+
+func floor_paper(x: float, z: float, yaw := 0.0, tint := Color(0.72, 0.68, 0.55)) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.21, 0.297)
+	mi.mesh = pm
+	mi.rotation.x = -PI / 2.0
+	mi.rotation.y = yaw
+	mi.position = Vector3(x, 0.016, z)
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/paper_detail.png"):
+		m.albedo_texture = load("res://assets/textures/paper_detail.png")
+	m.albedo_color = tint
+	m.roughness = 0.94
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	add_child(mi)
+	return mi
+
+
+func _desk_paper(x: float, y: float, z: float, yaw := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.24, 0.32)
+	mi.mesh = pm
+	mi.rotation.x = -PI / 2.0
+	mi.rotation.y = yaw
+	mi.position = Vector3(x, y, z)
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/paper_detail.png"):
+		m.albedo_texture = load("res://assets/textures/paper_detail.png")
+	m.albedo_color = Color(0.83, 0.78, 0.65)
+	m.roughness = 0.95
+	mi.material_override = m
+	add_child(mi)
+	return mi
+
+
+func _lamp(pos: Vector3, color: Color, energy: float, range_m: float, shadow := true, flicker := false) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position = pos
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = range_m
+	l.omni_attenuation = 1.35
+	l.shadow_enabled = shadow
+	add_child(l)
+	if flicker:
+		_flickers.append(l)
+		_flicker_base.append(energy)
+	return l
+
+
+func _fixture(pos: Vector3, size: Vector3, color: Color, mat: Material = null) -> MeshInstance3D:
+	var m := mat
+	if m == null:
+		var e := StandardMaterial3D.new()
+		e.albedo_color = color
+		e.emission_enabled = true
+		e.emission = color
+		e.emission_energy_multiplier = 2.2
+		e.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m = e
+	return box(size, pos, m, false)
+
+
+func _wall_with_openings(length: float, height: float, thickness: float, along_z: bool, fixed: float, mat: Material, openings: Array[float]) -> void:
+	# Abre vãos de porta de verdade: parede em segmentos + lintel em cada vão.
+	var half := length * 0.5
+	var door_w := 1.32
+	var door_h := 2.32
+	var xs := openings.duplicate()
+	xs.sort()
+	var cursor := -half
+	for cx: float in xs:
+		var left := cx - door_w * 0.5
+		if left > cursor + 0.01:
+			var seg_w := left - cursor
+			var mid := cursor + seg_w * 0.5
+			var size := Vector3(seg_w, height, thickness) if not along_z else Vector3(thickness, height, seg_w)
+			var pos := Vector3(mid, height * 0.5, fixed) if not along_z else Vector3(fixed, height * 0.5, mid)
+			box(size, pos, mat)
+		# lintel
+		var lsize := Vector3(door_w, height - door_h, thickness) if not along_z else Vector3(thickness, height - door_h, door_w)
+		var lpos := Vector3(cx, door_h + (height - door_h) * 0.5, fixed) if not along_z else Vector3(fixed, door_h + (height - door_h) * 0.5, cx)
+		box(lsize, lpos, mat)
+		cursor = cx + door_w * 0.5
+	if cursor < half - 0.01:
+		var seg_w := half - cursor
+		var mid := cursor + seg_w * 0.5
+		var size := Vector3(seg_w, height, thickness) if not along_z else Vector3(thickness, height, seg_w)
+		var pos := Vector3(mid, height * 0.5, fixed) if not along_z else Vector3(fixed, height * 0.5, mid)
+		box(size, pos, mat)
+
+
+func _shell(w: float, d: float, h: float, floor_mat: Material, wall_mat: Material, ceil_mat: Material, door_w := 1.28, door_h := 2.30) -> void:
+	box(Vector3(w, 0.20, d), Vector3(0, -0.10, 0), floor_mat)
+	box(Vector3(w, 0.18, d), Vector3(0, h + 0.09, 0), ceil_mat)
+	var t := 0.18
+	# paredes norte, oeste e leste
+	box(Vector3(w, h, t), Vector3(0, h * 0.5, -d * 0.5), wall_mat)
+	box(Vector3(t, h, d), Vector3(-w * 0.5, h * 0.5, 0), wall_mat)
+	box(Vector3(t, h, d), Vector3(w * 0.5, h * 0.5, 0), wall_mat)
+	# parede sul com vão de porta central
+	var side := maxf(0.0, (w - door_w) * 0.5)
+	if side > 0.01:
+		box(Vector3(side, h, t), Vector3(-(door_w * 0.5 + side * 0.5), h * 0.5, d * 0.5), wall_mat)
+		box(Vector3(side, h, t), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), wall_mat)
+	if h > door_h:
+		box(Vector3(door_w, h - door_h, t), Vector3(0, door_h + (h - door_h) * 0.5, d * 0.5), wall_mat)
+	# rodapé discreto
+	box(Vector3(w, 0.10, 0.045), Vector3(0, 0.05, -d * 0.5 + t * 0.52), _mat_dark_metal, false)
+	box(Vector3(w, 0.10, 0.045), Vector3(0, 0.05, d * 0.5 - t * 0.52), _mat_dark_metal, false)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+	spawn_yaw = 0.0
+
+
+func _door(target: String, label: String, prompt := "", locked := false, key_item := "", at := Vector3.ZERO, yaw := PI) -> void:
+	if at == Vector3.ZERO:
+		at = Vector3(0, 0, 0)
+	var frame := _mat_wood if location in ["escritorio", "capela", "quarto"] else _mat_dark_metal
+	if location in ["labirinto", "maquinas", "arquivo", "achados", "enfermaria"]:
+		frame = _mat_dark_metal
+	var door_mat := _mat_wood if location in ["escritorio", "capela", "quarto"] else _mat_metal
+	var panel := Node3D.new()
+	panel.position = at
+	panel.rotation.y = yaw
+	add_child(panel)
+	# moldura recuada, não um painel flutuando na frente da parede
+	box(Vector3(0.12, 2.36, 0.20), Vector3(-0.70, 1.18, 0.0), frame, true, panel)
+	box(Vector3(0.12, 2.36, 0.20), Vector3(0.70, 1.18, 0.0), frame, true, panel)
+	box(Vector3(1.52, 0.14, 0.20), Vector3(0, 2.36, 0.0), frame, true, panel)
+	box(Vector3(1.52, 0.045, 0.22), Vector3(0, 0.025, 0.0), frame, false, panel)
+	# folha da porta, recuada 7 cm na moldura
+	box(Vector3(1.16, 2.22, 0.065), Vector3(0, 1.11, -0.075), door_mat, true, panel)
+	box(Vector3(0.46, 0.035, 0.02), Vector3(-0.15, 1.78, -0.112), frame, false, panel)
+	box(Vector3(0.46, 0.035, 0.02), Vector3(-0.15, 0.56, -0.112), frame, false, panel)
+	var handle := MeshInstance3D.new()
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.035
+	hm.bottom_radius = 0.035
+	hm.height = 0.12
+	handle.mesh = hm
+	handle.material_override = _mat_metal
+	handle.rotation.x = PI / 2.0
+	handle.position = Vector3(0.42, 1.02, -0.12)
+	panel.add_child(handle)
+	# placa/label acima da porta, no plano da parede, deslocada para dentro
+	if label != "":
+		var inward := Vector3(0, 0, 0.12).rotated(Vector3.UP, yaw)
+		_sign(label, at + Vector3(0, 2.56, 0) + inward, Vector2(1.46, 0.25), yaw)
+	# área de interação ligeiramente à frente da folha
+	var use_prompt := prompt
+	if use_prompt == "":
+		use_prompt = "ABRIR — " + label.to_upper()
+	var cb := func() -> void: _door_use(target, label, locked, key_item)
+	var inward_area := Vector3(0, 0, 0.24).rotated(Vector3.UP, yaw)
+	var area_pos := at + Vector3(0, 1.12, 0) + inward_area
+	interact("door_" + target + "_" + label, area_pos, Vector3(1.32, 2.1, 0.5), use_prompt, cb)
+
+
+func _door_use(target: String, label: String, locked: bool, key_item: String) -> void:
+	if target == "arquivo" and location == "achados" and not bool(Game.get_flag("archive_open", false)):
+		main.open_archive_lock()
+		return
+	if target == "maquinas" and location == "enfermaria" and not bool(Game.get_flag("music_box_open", false)):
+		main.notify("A porta está emperrada. A caixa de música ainda não foi aberta.")
+		return
+	if target == "quarto" and location == "maquinas" and not bool(Game.get_flag("valves_done", false)):
+		main.notify("O elevador de carga não responde. Feche a válvula principal primeiro.")
+		return
+	if target == "crisalida" and location == "quarto" and not bool(Game.get_flag("memory_done", false)):
+		main.notify("A parede está fechada. A bancada espera uma resposta.")
+		return
+	if locked:
+		if key_item != "" and main.has_item(key_item):
+			main.notify("A fechadura cede. " + label.to_upper() + ".")
+			main.goto_location(target)
+			return
+		main.notify("Trancada. " + ("A chave não está aqui." if key_item != "" else "Não cede."))
+		Audio.play_sfx("door_locked", -10.0)
+		return
+	Audio.play_sfx("door_creak", -12.0)
+	main.goto_location(target)
+
+
+func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := ArchiveTokens.BONE) -> void:
+	# Placa física com Label3D. Nada de SubViewport: uma textura de viewport
+	# que ainda não renderizou aparece como checkerboard no jogo.
+	var plate := box(Vector3(size.x, size.y, 0.035), pos, _mat_dark_metal, false)
+	var lbl := Label3D.new()
+	lbl.text = text
+	lbl.font = UiFonts.mono()
+	var fs := clampi(70 - text.length() * 2, 30, 64)
+	lbl.font_size = fs
+	lbl.pixel_size = size.y / 92.0
+	lbl.modulate = color
+	lbl.outline_size = 6
+	lbl.outline_modulate = Color(0.01, 0.015, 0.012, 0.9)
+	lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	lbl.double_sided = true
+	lbl.no_depth_test = false
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.width = int(size.x / lbl.pixel_size)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lbl.position = pos + Vector3(0, 0, 0.022 if yaw == 0.0 else -0.022)
+	lbl.rotation.y = yaw
+	add_child(lbl)
+
+
+func _map_board(pos: Vector3, yaw := PI) -> void:
+	var board := box(Vector3(1.24, 0.88, 0.035), pos, _mat_paper, false)
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(1.12, 0.78)
+	mi.mesh = qm
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/map_board.png"):
+		m.albedo_texture = load("res://assets/textures/map_board.png")
+	m.albedo_color = Color(0.82, 0.78, 0.62)
+	m.roughness = 0.82
+	m.emission_enabled = true
+	m.emission = Color(0.22, 0.20, 0.12)
+	m.emission_energy_multiplier = 0.35
+	mi.material_override = m
+	mi.position = pos + Vector3(0, 0, -0.024 if yaw == PI else 0.024)
+	mi.rotation.y = yaw
+	add_child(mi)
+	if location == "corredor":
+		_lamp(pos + Vector3(0, 0.15, -0.7 if yaw == PI else 0.7), Color(0.86, 0.78, 0.52), 1.15, 3.2, false)
+	interact("map_board", pos + Vector3(0, 0, -0.3 if yaw == PI else 0.3), Vector3(1.3, 0.95, 0.35), "RETIRAR MAPA", func() -> void: main.take_map())
+
+
+func interact(id: String, pos: Vector3, size: Vector3, prompt: String, cb: Callable, enabled := true) -> Area3D:
+	var area := Area3D.new()
+	area.name = "hit_" + id
+	area.position = pos
+	area.collision_layer = 4
+	area.collision_mask = 0
+	area.monitoring = false
+	area.monitorable = true
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(maxf(size.x, 0.05), maxf(size.y, 0.05), maxf(size.z, 0.05))
+	cs.shape = sh
+	area.add_child(cs)
+	area.set_meta("interaction", {"prompt": prompt, "on_use": cb, "enabled": enabled})
+	add_child(area)
+	return area
+
+
+func set_prompt(id: String, prompt: String, enabled := true) -> void:
+	var a := find_child("hit_" + id, true, false) as Area3D
+	if a == null:
+		return
+	var d: Dictionary = a.get_meta("interaction")
+	d["prompt"] = prompt
+	d["enabled"] = enabled
+	a.set_meta("interaction", d)
+
+
+func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
+	var root := Node3D.new()
+	root.position = Vector3(x, 0, z)
+	root.rotation.y = yaw
+	add_child(root)
+	box(Vector3(1.06, 0.92, 0.54), Vector3(0, 0.46, 0), _mat_dark_metal, true, root)
+	box(Vector3(0.49, 0.78, 0.035), Vector3(-0.265, 0.49, 0.285), _mat_metal, false, root)
+	box(Vector3(0.49, 0.78, 0.035), Vector3(0.265, 0.49, 0.285), _mat_metal, false, root)
+	box(Vector3(0.014, 0.13, 0.035), Vector3(-0.07, 0.49, 0.305), _mat_metal, false, root)
+	box(Vector3(0.014, 0.13, 0.035), Vector3(0.07, 0.49, 0.305), _mat_metal, false, root)
+	box(Vector3(0.16, 0.13, 0.02), Vector3(0, 0.78, 0.315), _mat_metal, false, root)
+	_sign(label, Vector3(x, 1.10, z + (0.29 if yaw == 0.0 else -0.29)), Vector2(0.82, 0.18), 0.0 if yaw == 0.0 else PI, ArchiveTokens.AMBER)
+	interact("cabinet", Vector3(x, 0.75, z), Vector3(1.25, 1.35, 0.9), "EXAMINAR — " + label, func() -> void: main.open_cabinet())
+
+
+func _papers_on_floor(x: float, z: float, count := 3) -> void:
+	for i in range(count):
+		var ox := randf_range(-0.45, 0.45)
+		var oz := randf_range(-0.35, 0.35)
+		floor_paper(x + ox, z + oz, randf_range(-PI, PI))
+
+
+func _process(delta: float) -> void:
+	_tick += delta
+	for i in range(_flickers.size()):
+		if i >= _flicker_base.size():
+			continue
+		var base := _flicker_base[i]
+		var n := sin(_tick * 13.0 + i * 7.0) * 0.5 + sin(_tick * 2.3 + i) * 0.5
+		_flickers[i].light_energy = maxf(0.05, base * (0.68 + 0.32 * (0.5 + 0.5 * n)))
+
+
+# ---------------------------------------------------------------- locais
+
+func _build_corridor() -> void:
+	title = "CORREDOR DE PEDRA"
+	objective = "PROCURAR UMA SAÍDA"
+	var w := 4.4
+	var d := 24.0
+	var h := 3.2
+	box(Vector3(w, 0.24, d), Vector3(0, -0.12, 0), _mat_stone_floor)
+	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_stone)
+	box(Vector3(0.24, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_stone)
+	box(Vector3(0.24, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_stone)
+	box(Vector3(w, h, 0.24), Vector3(0, h * 0.5, d * 0.5), _mat_stone)
+	box(Vector3(w, h, 0.24), Vector3(0, h * 0.5, -d * 0.5), _mat_stone)
+	# blocos de pedra salientes: dão escala e irregularidade sem asset solto
+	for side in [-1, 1]:
+		for i in range(9):
+			var z := -d * 0.5 + 2.0 + i * 2.65
+			var y := 0.55 + (i % 3) * 0.42
+			box(Vector3(0.07, 0.24, 1.45), Vector3(side * (w * 0.5 - 0.15), y, z), _mat_stone, false)
+	# chão molhado: poças finas, sem colisão
+	for i in range(7):
+		var z := -9.0 + i * 2.8
+		var p := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(randf_range(0.45, 1.2), randf_range(0.3, 0.8))
+		p.mesh = pm
+		p.rotation.x = -PI / 2.0
+		p.position = Vector3(randf_range(-1.4, 1.4), 0.012, z)
+		var wm := StandardMaterial3D.new()
+		wm.albedo_color = Color(0.08, 0.11, 0.11, 0.55)
+		wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wm.roughness = 0.08
+		wm.metallic = 0.2
+		p.material_override = wm
+		add_child(p)
+	# lâmpada industrial pendurada no fim, balançando devagar
+	var wire := box(Vector3(0.018, 0.9, 0.018), Vector3(0, h - 0.45, -7.8), _mat_dark_metal, false)
+	var shade := box(Vector3(0.62, 0.08, 0.62), Vector3(0, h - 0.92, -7.8), _mat_dark_metal, false)
+	var bulb := _fixture(Vector3(0, h - 1.0, -7.8), Vector3(0.16, 0.06, 0.16), Color(1.0, 0.72, 0.38))
+	_lamp(Vector3(0, h - 1.05, -7.8), Color(1.0, 0.66, 0.34), 2.4, 12.0, true)
+	# luz de porta: separa o elevador da parede sem virar lanterna
+	_lamp(Vector3(0, 2.2, -10.8), Color(0.62, 0.70, 0.56), 2.8, 5.6, false)
+	_fixture(Vector3(0, 2.35, -11.0), Vector3(0.9, 0.05, 0.08), Color(0.64, 0.78, 0.62))
+	# duas práticas no meio do corredor: escuridão legível, não breu absoluto
+	for z in [0.8, 7.0]:
+		box(Vector3(0.42, 0.06, 0.28), Vector3(0, h - 0.10, z), _mat_dark_metal, false)
+		_fixture(Vector3(0, h - 0.14, z), Vector3(0.30, 0.04, 0.19), Color(0.94, 0.82, 0.58))
+		_lamp(Vector3(0, h - 0.22, z), Color(0.94, 0.78, 0.54), 1.15, 6.2, false)
+	# praticáveis de apoio: frio, escasso
+	_lamp(Vector3(0, 2.0, 5.8), Color(0.35, 0.45, 0.55), 0.55, 7.0, false)
+	spawn_position = Vector3(0, 0.05, 10.6)
+	spawn_yaw = 0.0
+	# elevador de aço no fim: porta dupla, painel morto, moldura na parede
+	var ez := -d * 0.5 + 0.15
+	box(Vector3(1.9, 2.55, 0.12), Vector3(0, 1.28, ez + 0.02), _mat_dark_metal, false)
+	box(Vector3(0.83, 2.18, 0.08), Vector3(-0.44, 1.10, ez - 0.06), _mat_metal, false)
+	box(Vector3(0.83, 2.18, 0.08), Vector3(0.44, 1.10, ez - 0.06), _mat_metal, false)
+	box(Vector3(0.03, 0.34, 0.02), Vector3(-0.04, 1.10, ez - 0.11), _mat_dark_metal, false)
+	box(Vector3(0.03, 0.34, 0.02), Vector3(0.04, 1.10, ez - 0.11), _mat_dark_metal, false)
+	_sign("ELEVADOR", Vector3(0, 2.62, ez - 0.16), Vector2(1.35, 0.23), 0.0, ArchiveTokens.COLD)
+	interact("elevator", Vector3(0, 1.1, ez - 0.3), Vector3(1.8, 2.2, 0.5), "CHAMAR ELEVADOR", func() -> void: main.elevator_dead())
+	interact("elevator_panel", Vector3(1.12, 1.2, ez - 0.18), Vector3(0.35, 0.45, 0.3), "APERTAR O PAINEL", func() -> void: main.elevator_dead())
+	# mapa na parede ao lado, com acrílico sujo
+	_map_board(Vector3(-1.82, 1.55, -7.0), PI / 2.0)
+	_sign("MAPA DO ARQUIVO", Vector3(-1.98, 2.10, -7.0), Vector2(1.05, 0.19), -PI / 2.0, ArchiveTokens.AMBER)
+	# caixas encostadas e papéis rasgados: nada de props de escritório no corredor
+	for p in [Vector3(1.35, 0.0, 5.2), Vector3(-1.42, 0.0, 3.2), Vector3(1.28, 0.0, -1.8)]:
+		prop("wooden_crate", p.x, p.z, randf_range(-0.3, 0.3), randf_range(0.45, 0.65))
+	_papers_on_floor(-0.7, 6.2, 2)
+	_papers_on_floor(0.8, -2.0, 2)
+	# fios no teto
+	for i in range(3):
+		box(Vector3(0.025, 0.025, 9.0), Vector3(-0.9 + i * 0.9, h - 0.18, -2.0), _mat_dark_metal, false)
+
+
+func _build_maze() -> void:
+	title = "LABIRINTO"
+	objective = "VÁ PARA O ESCRITÓRIO"
+	var w := 32.0
+	var d := 25.0
+	var h := 3.3
+	box(Vector3(w, 0.24, d), Vector3(0, -0.12, 0), _mat_concrete_floor)
+	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_concrete)
+	box(Vector3(0.24, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_concrete)
+	box(Vector3(0.24, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_concrete)
+	_wall_with_openings(w, h, 0.24, false, d * 0.5, _mat_concrete, [-11.0, -5.5, 0.0, 5.5, 11.0])
+	_wall_with_openings(w, h, 0.24, false, -d * 0.5, _mat_concrete, [-8.0])
+	# divisórias de arquivo: formam um hub com voltas, sem aleatoriedade injogável
+	for z in [-7.0, -1.5, 4.0]:
+		box(Vector3(9.0, h, 0.22), Vector3(-8.8, h * 0.5, z), _mat_concrete)
+		box(Vector3(0.22, h, 5.6), Vector3(-4.3, h * 0.5, z + 2.8), _mat_concrete)
+	for z in [-8.0, -2.0, 5.0]:
+		box(Vector3(7.0, h, 0.22), Vector3(9.0, h * 0.5, z), _mat_concrete)
+		box(Vector3(0.22, h, 5.2), Vector3(5.5, h * 0.5, z - 2.6), _mat_concrete)
+	# passagem central
+	box(Vector3(7.0, h, 0.22), Vector3(0, h * 0.5, -9.0), _mat_concrete)
+	# portas para as salas, todas no mesmo sistema de moldura
+	var exits := [
+		["escritorio", "ESCRITÓRIO", -11.0, d * 0.5],
+		["achados", "ACHADOS E PERDIDOS", -5.5, d * 0.5],
+		["capela", "CAPELA", 0.0, d * 0.5],
+		["arquivo", "ARQUIVO MORTO", 5.5, d * 0.5],
+		["enfermaria", "ENFERMARIA", 11.0, d * 0.5],
+		["maquinas", "SALA DE MÁQUINAS", -8.0, -d * 0.5],
+	]
+	for e in exits:
+		_door(str(e[0]), str(e[1]), "ENTRAR — " + str(e[1]), false, "", Vector3(float(e[2]), 0, float(e[3])), PI if float(e[3]) > 0 else 0.0)
+	# elevador que some: parede ao fundo, sem porta; a primeira vista ainda é uma promessa
+	var lift := box(Vector3(1.6, 2.3, 0.08), Vector3(0, 1.15, -d * 0.5 + 0.18), _mat_dark_metal, false)
+	lift.set_meta("elevator_visual", true)
+	# mapas/placas de navegação
+	_map_board(Vector3(3.6, 1.5, -d * 0.5 + 0.16), PI)
+	_sign("VOCÊ ESTÁ AQUI", Vector3(3.6, 2.02, -d * 0.5 + 0.13), Vector2(1.25, 0.18), PI, ArchiveTokens.AMBER)
+	# cadeira giratória, rádio e caixas: cenário, não loot
+	prop("wooden_chair", 2.0, -3.0, 1.2, 0.92)
+	prop("radio", -2.4, 3.0, -0.4, 0.32)
+	prop("cardboard_box_01", -2.8, -5.2, 0.2, 0.7)
+	prop("cardboard_box_01", -3.4, -5.7, -0.5, 0.52)
+	_papers_on_floor(0.8, 0.5, 3)
+	_papers_on_floor(-1.2, 6.0, 2)
+	# luzes fluorescentes: uma acesa, outra falhando
+	for z in [-8.0, -2.0, 4.0, 9.0]:
+		var x := -3.0 if z < 0 else 3.0
+		_fixture(Vector3(x, h - 0.06, z), Vector3(1.8, 0.06, 0.22), Color(0.76, 0.86, 0.72))
+		_lamp(Vector3(x, h - 0.16, z), Color(0.62, 0.77, 0.66), 1.25, 8.0, true, z != -2.0)
+	# vulto no fundo — só silhueta, sem IA ainda
+	var shadow := Node3D.new()
+	shadow.name = "ScriptedShadow"
+	shadow.position = Vector3(8.0, 0.0, -7.0)
+	add_child(shadow)
+	var s := box(Vector3(0.48, 1.88, 0.35), Vector3(0, 0.94, 0), _mat_dark_metal, false, shadow)
+	s.material_override = _dark_silhouette()
+	_dark_silhouette_apply(s)
+	interact("radio_scene", Vector3(-2.4, 0.35, 3.0), Vector3(0.7, 0.6, 0.5), "ESCUTAR O RÁDIO", func() -> void:
+		main.notify("O rádio chia. Uma voz muito baixa: “...não olhe...”"))
+	interact("shadow_scene", Vector3(8.0, 1.0, -7.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
+		main.notify("A silhueta não se move enquanto você filma. A voz: “Não olhe. Prossiga.”"))
+	spawn_position = Vector3(0, 0.05, 10.8)
+	spawn_yaw = 0.0
+
+
+func _dark_silhouette() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.012, 0.014, 0.013)
+	m.roughness = 1.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+
+func _dark_silhouette_apply(_n: Node) -> void:
+	pass
+
+
+func _build_lost_found() -> void:
+	title = "ACHADOS E PERDIDOS"
+	objective = "ENCONTRAR A CHAVE DO ARMÁRIO"
+	var w := 18.0
+	var d := 12.0
+	var h := 3.4
+	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_tile)
+	box(Vector3(w, 0.18, d), Vector3(0, h + 0.09, 0), _mat_concrete)
+	box(Vector3(0.18, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_concrete)
+	box(Vector3(0.18, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_concrete)
+	box(Vector3(w, h, 0.18), Vector3(0, h * 0.5, -d * 0.5), _mat_concrete)
+	_wall_with_openings(w, h, 0.18, false, d * 0.5, _mat_concrete, [-4.4, 4.4])
+	# corredores de prateleiras: três ilhas, com corredores de 1,7 m
+	for x in [-5.2, 0.0, 5.2]:
+		prop("steel_shelves", x, -1.2, 0.0, 2.2, 0.0, true)
+		prop("steel_shelves", x, -4.6, 0.0, 2.2, 0.0, true)
+	# balcão de atendimento e sino
+	box(Vector3(4.2, 0.95, 0.72), Vector3(0.0, 0.475, 4.4), _mat_wood, true)
+	box(Vector3(4.3, 0.08, 0.86), Vector3(0.0, 0.99, 4.4), _mat_dark_metal, false)
+	var bell := MeshInstance3D.new()
+	var bm := SphereMesh.new()
+	bm.radius = 0.09
+	bm.height = 0.14
+	bell.mesh = bm
+	bell.material_override = _mat_metal
+	bell.position = Vector3(1.35, 1.04, 4.4)
+	add_child(bell)
+	interact("bell", Vector3(1.35, 1.0, 4.4), Vector3(0.3, 0.3, 0.3), "TOCAR O SINO", func() -> void:
+		main.notify("O sino toca sozinho. A luz pisca. Alguma coisa parou na porta.")
+		Audio.play_sfx("stinger_low", -10.0)
+		Game.set_flag("bell_rang", true))
+	# caderno de registro no balcão
+	_desk_paper(-0.6, 1.03, 4.3, 0.2)
+	interact("ledger", Vector3(-0.6, 1.05, 4.3), Vector3(0.45, 0.18, 0.4), "LER O CADERNO", func() -> void: main.read_ledger())
+	# gaveta com cadeado 0712
+	box(Vector3(0.9, 0.22, 0.62), Vector3(2.1, 1.12, 4.1), _mat_metal, false)
+	box(Vector3(0.12, 0.04, 0.02), Vector3(2.1, 1.15, 3.77), _mat_dark_metal, false)
+	interact("drawer", Vector3(2.1, 1.05, 3.98), Vector3(0.9, 0.5, 0.4), "ABRIR A GAVETA", func() -> void: main.open_drawer())
+	# portas: voltar ao labirinto e tentar o Arquivo; ambas na parede sul, com vão real
+	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(-4.4, 0, d * 0.5), PI)
+	_door("arquivo", "ARQUIVO MORTO", "TENTAR A FECHADURA", false, "", Vector3(4.4, 0, d * 0.5), PI)
+	# roupas penduradas, caixas, urso e objetos perdidos: cena, não loot
+	for i in range(4):
+		box(Vector3(1.3, 0.04, 0.04), Vector3(-7.2 + i * 0.62, 1.9, -4.8), _mat_dark_metal, false)
+		box(Vector3(0.45, 0.8, 0.04), Vector3(-7.2 + i * 0.62, 1.45, -4.8), _mat_wood, false)
+	prop("cardboard_box_01", 7.0, 3.8, 0.3, 0.7)
+	prop("cardboard_box_01", 6.4, 3.6, -0.2, 0.5)
+	interact("teddy", Vector3(4.2, 0.35, -4.8), Vector3(0.55, 0.6, 0.45), "EXAMINAR O URSO", func() -> void:
+		main.notify("Um urso de pelúcia com etiqueta C-09. A criança não está aqui."))
+	# luz industrial, metade dos reatores mortos
+	_fixture(Vector3(0, h - 0.08, 1.8), Vector3(2.6, 0.06, 0.22), Color(0.88, 0.83, 0.63))
+	_lamp(Vector3(0, h - 0.2, 1.8), Color(0.86, 0.75, 0.54), 2.8, 12.0, true)
+	_lamp(Vector3(-5.8, 2.1, 2.2), Color(0.62, 0.70, 0.52), 1.1, 6.0, false)
+	_lamp(Vector3(-6.0, 2.5, -3.8), Color(0.34, 0.55, 0.42), 0.55, 5.0, false)
+	# vulto scriptado na porta: só aparece depois da gaveta
+	var s := Node3D.new()
+	s.name = "LostShadow"
+	s.position = Vector3(-8.2, 0, 5.2)
+	add_child(s)
+	var sm := box(Vector3(0.45, 1.9, 0.35), Vector3(0, 0.95, 0), _dark_silhouette(), false, s)
+	sm.visible = bool(Game.get_flag("drawer_open", false))
+	interact("lost_shadow", Vector3(-8.2, 1.0, 5.2), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
+		main.notify("Ele não atravessa o selo da capela. A voz: “Ele gosta de pessoas.”"))
+	spawn_position = Vector3(0, 0.05, 2.8)
+
+
+func _build_chapel() -> void:
+	title = "CAPELA DE AGALEON"
+	objective = "LEIA O MISSAL"
+	var w := 12.0
+	var d := 10.0
+	var h := 4.2
+	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_tile)
+	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_stone)
+	box(Vector3(0.22, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_stone)
+	box(Vector3(0.22, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_stone)
+	box(Vector3(w, h, 0.22), Vector3(0, h * 0.5, -d * 0.5), _mat_stone)
+	var door_w := 1.3
+	var side := (w - door_w) * 0.5
+	box(Vector3(side, h, 0.22), Vector3(-(door_w * 0.5 + side * 0.5), h * 0.5, d * 0.5), _mat_stone)
+	box(Vector3(side, h, 0.22), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), _mat_stone)
+	box(Vector3(door_w, h - 2.3, 0.22), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_stone)
+	_door("labirinto", "CAPELA", "VOLTAR AO LABIRINTO", false)
+	# altar, estátua e mural: blocos com proporção, sem asset genérico
+	box(Vector3(3.0, 0.92, 1.0), Vector3(0, 0.46, -3.55), _mat_stone, true)
+	box(Vector3(3.2, 0.10, 1.15), Vector3(0, 0.97, -3.55), _mat_wood, false)
+	prop("wooden_chair", -3.9, 1.5, PI / 2, 0.92)
+	prop("wooden_chair", 3.9, 1.5, -PI / 2, 0.92)
+	for x in [-2.8, 2.8]:
+		prop("wooden_chair", x, 3.2, PI, 0.92)
+	# estátua de Agaleon: homem de olhos fechados com triângulo
+	var st := Node3D.new()
+	st.position = Vector3(0, 0, -3.5)
+	add_child(st)
+	box(Vector3(0.75, 1.7, 0.55), Vector3(0, 0.85, 0), _mat_stone, false, st)
+	var head := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.22
+	sph.height = 0.44
+	head.mesh = sph
+	head.material_override = _mat_stone
+	head.position = Vector3(0, 1.92, 0)
+	st.add_child(head)
+	var tri := MeshInstance3D.new()
+	var pm := PrismMesh.new()
+	pm.size = Vector3(0.42, 0.54, 0.06)
+	tri.mesh = pm
+	tri.material_override = _gold_material()
+	tri.position = Vector3(0, 1.12, 0.32)
+	st.add_child(tri)
+	interact("agaleon", Vector3(0, 1.1, -2.8), Vector3(1.2, 2.0, 0.7), "EXAMINAR AGALEON", func() -> void:
+		main.notify("Um olho fechado dentro de um triângulo. A pedra está morna."))
+	# missal no altar
+	box(Vector3(0.55, 0.08, 0.40), Vector3(0, 1.07, -3.55), _mat_wood, false)
+	interact("missal", Vector3(0, 1.12, -3.55), Vector3(0.6, 0.3, 0.45), "LER O MISSAL", func() -> void: main.read_missal())
+	# confessionário e cabo de válvula
+	box(Vector3(1.5, 2.25, 0.9), Vector3(-4.6, 1.12, -1.8), _mat_wood, true)
+	box(Vector3(0.62, 1.5, 0.05), Vector3(-4.6, 1.15, -2.28), _mat_dark_metal, false)
+	interact("confessional", Vector3(-4.6, 1.0, -2.3), Vector3(1.0, 1.9, 0.5), "ENTRAR NO CONFESSIONÁRIO", func() -> void: main.take_valve_handle())
+	# velas: três interações, ordem Agaleon → Piedade → Perdição
+	for i in range(3):
+		var candle_name: String = str(["agaleon", "piedade", "perdicao"][i])
+		var x := -1.15 + i * 1.15
+		box(Vector3(0.28, 0.06, 0.28), Vector3(x, 1.03, -3.0), _mat_metal, false)
+		var candle := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.045
+		cm.bottom_radius = 0.055
+		cm.height = 0.28
+		candle.mesh = cm
+		candle.material_override = _wax_material()
+		candle.position = Vector3(x, 1.20, -3.0)
+		add_child(candle)
+		var flame := _fixture(Vector3(x, 1.37, -3.0), Vector3(0.035, 0.08, 0.035), Color(1.0, 0.58, 0.20))
+		flame.visible = false
+		interact("candle_" + candle_name, Vector3(x, 1.2, -2.9), Vector3(0.42, 0.6, 0.42), "ACENDER " + candle_name.to_upper(), func() -> void:
+			flame.visible = true
+			main.candle_step(candle_name))
+	# sino na parede, sem uso — a corda quebra
+	interact("chapel_bell", Vector3(4.7, 2.0, 3.7), Vector3(0.5, 0.8, 0.4), "TOCAR O SINO", func() -> void:
+		main.notify("O sino ecoa por toda a estação. A corda quebra. O corredor escuta."))
+	# janela falsa e luz de claraboia
+	box(Vector3(1.9, 1.3, 0.04), Vector3(2.8, 2.8, -4.75), _mat_glass, false)
+	_fixture(Vector3(0, h - 0.08, 0.0), Vector3(1.2, 0.06, 3.0), Color(0.72, 0.74, 0.58))
+	_lamp(Vector3(0, h - 0.5, 0.0), Color(0.72, 0.64, 0.44), 1.7, 8.0, true)
+	for i in range(6):
+		var x := -4.6 + i * 1.8
+		_lamp(Vector3(x, 1.35, -2.9), Color(1.0, 0.52, 0.18), 0.45, 2.4, false)
+	# bancos
+	for z in [0.4, 1.8, 3.2]:
+		box(Vector3(6.8, 0.10, 0.42), Vector3(0, 0.55, z), _mat_wood, true)
+		box(Vector3(6.8, 0.55, 0.10), Vector3(0, 0.28, z - 0.24), _mat_wood, true)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+
+
+func _gold_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.58, 0.43, 0.13)
+	m.metallic = 0.80
+	m.roughness = 0.34
+	m.emission_enabled = true
+	m.emission = Color(0.28, 0.18, 0.04)
+	m.emission_energy_multiplier = 0.3
+	return m
+
+
+func _wax_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.78, 0.72, 0.55)
+	m.roughness = 0.85
+	return m
+
+
+func _build_office() -> void:
+	title = "ESCRITÓRIO DO DR. LINUS"
+	objective = "PROCURAR A CHAVE DO ARMÁRIO"
+	var w := 8.6
+	var d := 7.4
+	var h := 3.2
+	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_wood_floor)
+	box(Vector3(w, 0.18, d), Vector3(0, h + 0.09, 0), _mat_concrete)
+	box(Vector3(0.18, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_concrete)
+	box(Vector3(0.18, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_concrete)
+	box(Vector3(w, h, 0.18), Vector3(0, h * 0.5, -d * 0.5), _mat_concrete)
+	var door_w := 1.3
+	var side := (w - door_w) * 0.5
+	box(Vector3(side, h, 0.18), Vector3(-(door_w * 0.5 + side * 0.5), h * 0.5, d * 0.5), _mat_concrete)
+	box(Vector3(side, h, 0.18), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), _mat_concrete)
+	box(Vector3(door_w, h - 2.3, 0.18), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_concrete)
+	# porta de madeira com vidro fosco; selo de Agaleon discreto
+	_door("labirinto", "ESCRITÓRIO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
+	# mesa central, laptop, telefone, luminária
+	var desk := prop("metal_office_desk", 0.0, -0.3, 0.0, 0.78, 0.0, true)
+	_style_prop(desk, _mat_metal)
+	var chair := prop("wooden_chair", 0.0, 1.0, PI, 0.92, 0.0, false)
+	_style_prop(chair, _mat_wood)
+	_style_prop(prop("desk_lamp_arm_01", 1.45, -0.65, -0.7, 0.62), _mat_metal)
+	_style_prop(prop("wall_clock", -4.14, -1.4, PI / 2, 0.42, 0.0, false), _mat_dark_metal)
+	# laptop cenográfico + interação
+	box(Vector3(0.52, 0.035, 0.36), Vector3(-0.15, 0.80, -0.32), _mat_dark_metal, false)
+	var screen := box(Vector3(0.52, 0.34, 0.025), Vector3(-0.15, 0.98, -0.48), _mat_dark_metal, false)
+	var scr := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.46, 0.28)
+	scr.mesh = qm
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.07, 0.12, 0.14)
+	sm.emission_enabled = true
+	sm.emission = Color(0.18, 0.42, 0.40)
+	sm.emission_energy_multiplier = 0.7
+	scr.material_override = sm
+	scr.position = Vector3(-0.15, 0.98, -0.466)
+	scr.rotation.y = PI
+	add_child(scr)
+	interact("laptop", Vector3(-0.15, 1.02, -0.35), Vector3(0.65, 0.5, 0.5), "USAR O LAPTOP", func() -> void: main.open_laptop())
+	var binder := prop("binder_notebook", -0.8, -0.1, 0.3, 0.06, 0.80)
+	_style_prop(binder, _mat_paper)
+	_desk_paper(-0.8, 0.805, -0.55, -0.4)
+	# nota da Glados em cima da mesa
+	interact("glados_note", Vector3(0.65, 0.85, -0.2), Vector3(0.35, 0.15, 0.4), "LER O BILHETE", func() -> void: main.read_glados_note())
+	# armário baixo de metal no canto (não é cofre)
+	_metal_cabinet(-3.3, -2.55, 0.0, "ARMÁRIO")
+	# estante, sofá, cortiça, janela falsa
+	var shelf := prop("wooden_bookshelf_worn", -3.9, 0.0, PI / 2, 2.05, 0.0, true)
+	_style_prop(shelf, _mat_wood)
+	var sofa := prop("armchair", 3.1, -2.45, -PI / 2, 0.82, 0.0, true)
+	_style_prop(sofa, _mat_wood)
+	_style_prop(prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, false), _mat_wood)
+	box(Vector3(2.4, 1.65, 0.06), Vector3(-1.1, 1.68, -3.62), _mat_dark_metal, false)
+	# quadro de cortiça: um painel só, sem miniaturas soltas
+	box(Vector3(1.9, 1.15, 0.025), Vector3(-1.1, 1.72, -3.56), _mat_wood, false)
+	interact("corkboard", Vector3(-1.1, 1.65, -3.4), Vector3(2.0, 1.2, 0.4), "EXAMINAR O QUADRO", func() -> void: main.read_corkboard())
+	# calendário e foto do peixe
+	interact("calendar", Vector3(2.5, 1.55, 3.58), Vector3(0.5, 0.55, 0.35), "EXAMINAR O CALENDÁRIO", func() -> void: main.read_calendar())
+	interact("fish_photo", Vector3(1.85, 1.55, 3.58), Vector3(0.45, 0.45, 0.35), "EXAMINAR A FOTO", func() -> void: main.read_fish_photo())
+	# telefone de discar
+	_style_prop(prop("vintage_radio_transceiver", 1.35, 1.9, -PI / 2, 0.32, 0.0, false), _mat_dark_metal)
+	interact("phone", Vector3(1.35, 0.93, 1.9), Vector3(0.55, 0.5, 0.55), "ATENDER / DISCURAR", func() -> void: main.use_phone())
+	# luz de mesa quente e teto frio
+	_lamp(Vector3(1.4, 1.55, -0.65), Color(1.0, 0.68, 0.36), 2.6, 5.5, true)
+	_fixture(Vector3(0.0, h - 0.10, 0.0), Vector3(2.2, 0.06, 0.28), Color(0.90, 0.82, 0.64))
+	_lamp(Vector3(0, h - 0.25, 0), Color(0.82, 0.78, 0.64), 2.0, 10.0, true)
+	_lamp(Vector3(-2.4, 2.0, 2.2), Color(0.58, 0.54, 0.42), 0.85, 4.5, false)
+	# papéis no chão: planos, não cadernos
+	_papers_on_floor(1.9, -1.0, 2)
+	_papers_on_floor(-1.1, 1.3, 1)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+	spawn_yaw = 0.0
+
+
+# As salas abaixo serão preenchidas na segunda passada do capítulo.
+func _build_archive() -> void:
+	title = "ARQUIVO MORTO"
+	objective = "ENCONTRE A CAIXA 13"
+	var w := 20.0
+	var d := 14.0
+	var h := 3.8
+	_shell(w, d, h, _mat_concrete_floor, _mat_concrete, _mat_concrete)
+	# estantes compactas: quatro corredores, sem asset de porta no meio
+	for z in [-4.8, -1.6, 1.6, 4.8]:
+		for x in [-6.4, -1.0, 4.4]:
+			prop("steel_shelves", x, z, 0.0, 2.6, 0.0, true)
+	# mesa de leitura
+	box(Vector3(2.8, 0.82, 1.0), Vector3(7.2, 0.41, 0.0), _mat_wood, true)
+	box(Vector3(2.9, 0.06, 1.12), Vector3(7.2, 0.86, 0.0), _mat_dark_metal, false)
+	prop("binder_notebook", 7.0, -0.1, 0.25, 0.06, 0.87)
+	_desk_paper(7.5, 0.90, 0.2, 0.15)
+	# projetor de microfilme e TV/VHS
+	box(Vector3(1.2, 1.3, 0.9), Vector3(7.7, 0.65, -4.4), _mat_dark_metal, true)
+	prop("television_02", 7.7, -4.1, 0.0, 0.85, 1.35, false)
+	box(Vector3(0.75, 0.22, 0.50), Vector3(6.6, 1.42, -4.2), _mat_dark_metal, false)
+	interact("vhs_player", Vector3(6.6, 1.3, -4.2), Vector3(0.9, 0.5, 0.6), "COLOCAR UMA FITA", func() -> void: main.play_archive_tape())
+	# caixa 13 no fundo, com selo de cera
+	var box13 := Node3D.new()
+	box13.position = Vector3(-7.6, 0, -5.4)
+	add_child(box13)
+	box(Vector3(1.5, 0.95, 1.1), Vector3(0, 0.475, 0), _mat_dark_metal, true, box13)
+	box(Vector3(1.52, 0.05, 1.12), Vector3(0, 0.98, 0), _mat_metal, false, box13)
+	box(Vector3(0.20, 0.16, 0.03), Vector3(0, 0.60, 0.565), _gold_material(), false, box13)
+	_sign("13", Vector3(-7.6, 1.18, -5.95), Vector2(0.42, 0.18), 0.0, ArchiveTokens.AMBER)
+	interact("box13", Vector3(-7.6, 0.65, -5.0), Vector3(1.7, 1.2, 1.4), "ABRIR A CAIXA 13", func() -> void: main.open_archive_box())
+	# documentos de lore: fichas, logs e memorando
+	box(Vector3(2.2, 2.1, 0.06), Vector3(2.0, 1.65, -d * 0.5 + 0.12), _mat_dark_metal, false)
+	for i in range(5):
+		box(Vector3(0.36, 0.52, 0.012), Vector3(1.2 + i * 0.38, 1.62, -d * 0.5 + 0.16), _mat_paper, false)
+	interact("archive_docs", Vector3(2.0, 1.55, -6.5), Vector3(2.2, 1.4, 0.5), "LER OS DOCUMENTOS", func() -> void: main.read_archive_docs())
+	# ficha C-13 e C-12 em suportes separados
+	box(Vector3(0.8, 0.05, 0.55), Vector3(5.8, 1.45, -4.8), _mat_dark_metal, false)
+	interact("ficha_c13", Vector3(5.8, 1.5, -4.8), Vector3(0.9, 0.4, 0.6), "LER A FICHA C-13", func() -> void: main.read_subject_file("C-13"))
+	box(Vector3(0.8, 0.05, 0.55), Vector3(3.5, 1.45, -4.8), _mat_dark_metal, false)
+	interact("ficha_c12", Vector3(3.5, 1.5, -4.8), Vector3(0.9, 0.4, 0.6), "LER A FICHA C-12", func() -> void: main.read_subject_file("C-12"))
+	# porta de saída: mesmas molduras do resto da estação
+	_door("labirinto", "ARQUIVO MORTO", "VOLTAR AO LABIRINTO", false)
+	# iluminação fluorescente com uma fileira queimada
+	for z in [-4.5, 0.0, 4.5]:
+		_fixture(Vector3(0, h - 0.06, z), Vector3(2.4, 0.05, 0.18), Color(0.68, 0.86, 0.70) if z != 0.0 else Color(0.30, 0.34, 0.29))
+		if z != 0.0:
+			_lamp(Vector3(0, h - 0.16, z), Color(0.62, 0.80, 0.66), 1.35, 9.0, true, z == 4.5)
+	_lamp(Vector3(7.0, 2.2, 0.0), Color(0.82, 0.70, 0.48), 0.85, 4.5, false)
+	# vulto no fundo: uma presença, não um jumpscare
+	var s := Node3D.new()
+	s.position = Vector3(-2.0, 0, -6.2)
+	add_child(s)
+	var sm := box(Vector3(0.45, 1.95, 0.35), Vector3(0, 0.98, 0), _dark_silhouette(), false, s)
+	sm.visible = bool(Game.get_flag("archive_open", false))
+	interact("archive_shadow", Vector3(-2.0, 1.0, -6.2), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
+		main.notify("O vulto está entre as estantes. Quando a câmera sobe, ele já não está."))
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+
+
+func _build_nursery() -> void:
+	title = "ENFERMARIA"
+	objective = "RESTAURE A ENERGIA"
+	var w := 20.0
+	var d := 10.0
+	var h := 3.4
+	_shell(w, d, h, _mat_green_tile, _mat_tile, _mat_concrete)
+	# camas de ferro e biombos
+	for x in [-7.0, -3.6, 0.0, 3.6]:
+		prop("old_bed_frame", x, -3.2, 0.0, 1.15, 0.0, false)
+		box(Vector3(0.06, 1.35, 1.7), Vector3(x + 1.2, 0.68, -3.2), _mat_glass, false)
+	# berçário ao fundo, 13 berços
+	for i in range(13):
+		var x := -7.2 + (i % 7) * 2.4
+		var z := -0.2 if i < 7 else 1.6
+		box(Vector3(0.86, 0.55, 0.62), Vector3(x, 0.28, z), _mat_metal, true)
+		box(Vector3(0.80, 0.06, 0.56), Vector3(x, 0.60, z), _mat_paper, false)
+	# cortina de observação e vidro escuro
+	box(Vector3(5.4, 2.4, 0.10), Vector3(5.4, 1.2, -d * 0.5 + 0.12), _mat_glass, false)
+	box(Vector3(5.5, 0.12, 0.35), Vector3(5.4, 2.42, -d * 0.5 + 0.20), _mat_dark_metal, false)
+	# caixa de música em uma mesa
+	box(Vector3(1.6, 0.75, 0.8), Vector3(6.8, 0.38, 1.4), _mat_wood, true)
+	box(Vector3(0.56, 0.20, 0.40), Vector3(6.8, 0.85, 1.4), _mat_wood, false)
+	for i in range(5):
+		var kb := box(Vector3(0.055, 0.025, 0.09), Vector3(6.58 + i * 0.11, 0.96, 1.4), _mat_metal, false)
+	interact("music_box", Vector3(6.8, 0.95, 1.4), Vector3(0.7, 0.5, 0.5), "TOCAR A CAIXA DE MÚSICA", func() -> void: main.nursery_music_box())
+	# móbile de papel: duas notas finais
+	for i in range(5):
+		box(Vector3(0.18, 0.24, 0.015), Vector3(5.6 + i * 0.22, 1.55 + sin(i) * 0.15, 0.0), _mat_paper, false)
+	# posto de enfermagem
+	box(Vector3(3.0, 0.95, 0.7), Vector3(-6.2, 0.47, 3.4), _mat_wood, true)
+	box(Vector3(3.1, 0.08, 0.8), Vector3(-6.2, 0.99, 3.4), _mat_dark_metal, false)
+	interact("med_chart", Vector3(-6.2, 1.05, 3.4), Vector3(3.0, 0.4, 0.6), "LER O QUADRO DE MEDICAÇÃO", func() -> void:
+		main.notify("C-13 está riscado. C-12 tem uma flor desenhada ao lado. Os outros nomes foram apagados."))
+	# urso com etiqueta C-09
+	interact("nursery_bear", Vector3(-1.6, 0.35, -3.2), Vector3(0.55, 0.6, 0.45), "EXAMINAR O URSO", func() -> void:
+		main.notify("Urso de pelúcia com etiqueta C-09. O pelo está úmido."))
+	# porta para a Sala de Máquinas
+	_door("maquinas", "SALA DE MÁQUINAS", "ENTRAR NA SALA DE MÁQUINAS", false)
+	# luz fluorescente piscando
+	_fixture(Vector3(0, h - 0.06, 0.0), Vector3(2.0, 0.05, 0.20), Color(0.66, 0.88, 0.68))
+	_lamp(Vector3(0, h - 0.16, 0.0), Color(0.64, 0.85, 0.66), 1.6, 10.0, true, true)
+	_lamp(Vector3(-7.0, 2.3, -3.4), Color(0.46, 0.60, 0.52), 0.6, 5.0, false)
+	# vulto atrás do vidro
+	var s := Node3D.new()
+	s.position = Vector3(5.4, 0, -d * 0.5 + 0.45)
+	add_child(s)
+	var sm := box(Vector3(0.45, 1.9, 0.30), Vector3(0, 0.95, 0), _dark_silhouette(), false, s)
+	interact("nursery_shadow", Vector3(5.4, 1.0, -4.4), Vector3(3.0, 2.0, 0.6), "OLHAR PELO VIDRO", func() -> void:
+		main.notify("O vulto está atrás do vidro. Você levanta a câmera. Ele recua."))
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+
+
+func _build_machine_room() -> void:
+	title = "SALA DE MÁQUINAS"
+	objective = "RESTAURE A ENERGIA"
+	var w := 18.0
+	var d := 14.0
+	var h := 4.4
+	_shell(w, d, h, _mat_concrete_floor, _mat_concrete, _mat_concrete)
+	# caldeiras e tubos: volume industrial, sem props soltos
+	for x in [-6.0, -2.8, 5.4]:
+		box(Vector3(2.2, 2.6, 2.0), Vector3(x, 1.3, -3.8), _mat_dark_metal, true)
+		box(Vector3(2.3, 0.12, 2.1), Vector3(x, 2.68, -3.8), _mat_metal, false)
+		for j in range(3):
+			box(Vector3(0.10, 0.10, 5.6), Vector3(x - 0.7 + j * 0.7, 2.9, -0.8), _mat_metal, false)
+	# passarela
+	box(Vector3(13.0, 0.12, 1.6), Vector3(-1.0, 2.45, 1.6), _mat_metal, true)
+	for x in [-7.0, -3.5, 0.0, 3.5, 6.5]:
+		box(Vector3(0.12, 2.45, 1.6), Vector3(x, 1.22, 1.6), _mat_dark_metal, true)
+	# painel de fusíveis
+	box(Vector3(2.0, 1.6, 0.22), Vector3(7.5, 1.55, -2.6), _mat_dark_metal, true)
+	for i in range(3):
+		box(Vector3(0.30, 0.42, 0.06), Vector3(7.1 + i * 0.4, 1.55, -2.45), _mat_metal, false)
+	interact("fuse_panel", Vector3(7.5, 1.5, -2.3), Vector3(2.2, 1.7, 0.6), "INSERIR OS FUSÍVEIS", func() -> void: main.machine_panel())
+	# três válvulas: C vermelha, A azul, B amarela
+	for spec in [[-6.5, -1.5, "C", Color(0.62, 0.12, 0.08)], [-3.8, -1.5, "A", Color(0.10, 0.26, 0.48)], [-1.1, -1.5, "B", Color(0.58, 0.45, 0.10)]]:
+		var x: float = spec[0]
+		var z: float = spec[1]
+		var nm: String = spec[2]
+		box(Vector3(0.9, 1.2, 0.7), Vector3(x, 0.6, z), _mat_dark_metal, true)
+		var wheel := MeshInstance3D.new()
+		var wm := TorusMesh.new()
+		wm.inner_radius = 0.22
+		wm.outer_radius = 0.36
+		wm.rings = 24
+		wheel.mesh = wm
+		var wmat := StandardMaterial3D.new()
+		wmat.albedo_color = spec[3]
+		wmat.metallic = 0.6
+		wmat.roughness = 0.4
+		wheel.material_override = wmat
+		wheel.position = Vector3(x, 1.45, z + 0.38)
+		wheel.rotation.x = PI / 2.0
+		add_child(wheel)
+		_sign(nm, Vector3(x, 1.95, z + 0.38), Vector2(0.30, 0.16), 0.0, ArchiveTokens.BONE)
+		interact("valve_" + nm, Vector3(x, 1.2, z + 0.38), Vector3(0.7, 0.9, 0.45), "GIRAR VÁLVULA " + nm, func() -> void: main.valve_step(nm))
+	# elevador de carga no fundo: grade, sem porta de sala flutuando
+	var ez := -d * 0.5 + 0.18
+	box(Vector3(2.4, 2.8, 0.10), Vector3(0, 1.4, ez), _mat_dark_metal, false)
+	for i in range(6):
+		box(Vector3(2.2, 0.035, 0.035), Vector3(0, 0.25 + i * 0.44, ez + 0.08), _mat_metal, false)
+	box(Vector3(0.06, 2.8, 0.06), Vector3(-1.05, 1.4, ez + 0.08), _mat_metal, false)
+	box(Vector3(0.06, 2.8, 0.06), Vector3(1.05, 1.4, ez + 0.08), _mat_metal, false)
+	interact("freight", Vector3(0, 1.2, ez + 0.4), Vector3(2.2, 2.2, 0.8), "ENTRAR NO ELEVADOR DE CARGA", func() -> void: main.freight_elevator())
+	# chão/fosso e vapor
+	for i in range(4):
+		var p := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(randf_range(0.4, 1.3), randf_range(0.4, 1.0))
+		p.mesh = pm
+		p.rotation.x = -PI / 2.0
+		p.position = Vector3(randf_range(-6, 6), 0.012, randf_range(-4, 5))
+		var steam := StandardMaterial3D.new()
+		steam.albedo_color = Color(0.30, 0.37, 0.35, 0.25)
+		steam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		steam.emission_enabled = true
+		steam.emission = Color(0.22, 0.28, 0.26)
+		steam.emission_energy_multiplier = 0.2
+		p.material_override = steam
+		add_child(p)
+	# luz vermelha de emergência
+	_lamp(Vector3(0, h - 0.7, 0), Color(0.82, 0.18, 0.10), 2.2, 12.0, true, true)
+	_lamp(Vector3(5.4, 1.0, -3.8), Color(0.60, 0.20, 0.12), 0.9, 5.0, false)
+	_lamp(Vector3(-4.0, 3.3, 1.6), Color(0.45, 0.58, 0.62), 0.7, 6.0, false)
+	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+
+
+func _build_quarto() -> void:
+	title = "QUARTO?"
+	objective = "SEPARE O QUE É SEU"
+	var w := 8.0
+	var d := 8.0
+	var h := 3.0
+	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_wood_floor)
+	box(Vector3(w, 0.18, d), Vector3(0, h + 0.09, 0), _mat_concrete)
+	box(Vector3(0.18, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_wood)
+	box(Vector3(0.18, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_wood)
+	box(Vector3(w, h, 0.18), Vector3(0, h * 0.5, -d * 0.5), _mat_wood)
+	var door_w := 1.3
+	var side := (w - door_w) * 0.5
+	box(Vector3(side, h, 0.18), Vector3(-(door_w * 0.5 + side * 0.5), h * 0.5, d * 0.5), _mat_wood)
+	box(Vector3(side, h, 0.18), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), _mat_wood)
+	box(Vector3(door_w, h - 2.3, 0.18), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_wood)
+	_door("maquinas", "QUARTO?", "VOLTAR ÀS MÁQUINAS", false)
+	# casa sem escadas: degraus que terminam no teto
+	for i in range(8):
+		box(Vector3(1.1 - i * 0.08, 0.18, 0.72), Vector3(-3.0 + i * 0.36, 0.09 + i * 0.30, -2.1), _mat_wood, true)
+	# bancada de revelação
+	box(Vector3(3.4, 0.9, 0.75), Vector3(0.0, 0.45, -2.5), _mat_wood, true)
+	box(Vector3(3.5, 0.06, 0.85), Vector3(0.0, 0.93, -2.5), _mat_dark_metal, false)
+	for i in range(3):
+		box(Vector3(0.6, 0.15, 0.45), Vector3(-0.8 + i * 0.8, 1.00, -2.5), _mat_dark_metal, false)
+	interact("memory_bench", Vector3(0.0, 1.0, -2.0), Vector3(3.4, 0.6, 0.9), "EXAMINAR A BANCADA", func() -> void: main.open_quarto_memory())
+	# parede de câmeras antigas
+	for i in range(5):
+		box(Vector3(0.45, 0.30, 0.25), Vector3(-3.4 + i * 0.48, 1.85 + (i % 2) * 0.22, -3.8), _mat_dark_metal, false)
+	# luz vermelha de darkroom
+	_lamp(Vector3(0.0, 2.7, 0.0), Color(0.80, 0.12, 0.08), 1.9, 7.0, true)
+	_lamp(Vector3(0.0, 1.9, -2.6), Color(0.92, 0.30, 0.12), 1.0, 3.5, false)
+	# parede secreta atrás da bancada: painel, não porta de sala
+	var secret := box(Vector3(2.4, 2.2, 0.12), Vector3(0, 1.1, -d * 0.5 + 0.12), _mat_metal, false)
+	secret.set_meta("secret_wall", true)
+	interact("secret_wall", Vector3(0, 1.1, -3.5), Vector3(2.6, 2.2, 0.5), "ATRAVESSAR A PAREDE", func() -> void: main.enter_chrysalis())
+	# fotos na parede
+	for i in range(4):
+		box(Vector3(0.38, 0.28, 0.012), Vector3(-1.4 + i * 0.46, 1.75, -4.0), _mat_paper, false)
+	_papers_on_floor(1.8, 1.1, 2)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+
+
+func _build_chrysalis() -> void:
+	title = "CRISÁLIDA"
+	objective = "OLHE OU FECHE OS OLHOS"
+	var w := 12.0
+	var d := 12.0
+	var h := 5.0
+	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_dark_metal)
+	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_dark_metal)
+	box(Vector3(0.22, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_stone)
+	box(Vector3(0.22, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_stone)
+	box(Vector3(w, h, 0.22), Vector3(0, h * 0.5, -d * 0.5), _mat_stone)
+	box(Vector3(w, h, 0.22), Vector3(0, h * 0.5, d * 0.5), _mat_stone)
+	# crisálida central
+	box(Vector3(1.2, 2.5, 1.2), Vector3(0, 1.25, 0), _mat_dark_metal, false)
+	var pods := Node3D.new()
+	pods.position = Vector3(0, 0, 0)
+	add_child(pods)
+	for i in range(12):
+		var ang := TAU * i / 12.0
+		var px := cos(ang) * 4.2
+		var pz := sin(ang) * 4.2
+		box(Vector3(0.8, 1.8, 0.8), Vector3(px, 0.9, pz), _mat_dark_metal, false, pods)
+	# o Ele, de costas, com o rosto do Carlito
+	var ele := Node3D.new()
+	ele.position = Vector3(0, 0, -2.4)
+	ele.rotation.y = 0.0
+	add_child(ele)
+	box(Vector3(0.55, 1.9, 0.40), Vector3(0, 0.95, 0), _mat_dark_metal, false, ele)
+	var head := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.19
+	sph.height = 0.38
+	head.mesh = sph
+	head.material_override = _skin_material()
+	head.position = Vector3(0, 2.0, 0)
+	ele.add_child(head)
+	# corredor de metal e ouro: chão de grade
+	var grate := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/metal_floor.png"):
+		grate.albedo_texture = load("res://assets/textures/metal_floor.png")
+	grate.albedo_color = Color(0.34, 0.30, 0.20)
+	grate.metallic = 0.7
+	grate.roughness = 0.45
+	box(Vector3(5.0, 0.06, 8.0), Vector3(0, 0.02, 2.0), grate, false)
+	# luz dourada doente
+	_lamp(Vector3(0, 4.2, 0), Color(0.82, 0.60, 0.22), 2.8, 12.0, true)
+	_lamp(Vector3(0, 1.8, 0), Color(0.46, 0.32, 0.10), 1.0, 5.0, false)
+	interact("chrysalis", Vector3(0, 1.3, 1.1), Vector3(1.6, 2.4, 1.2), "ENCARAR A CRISÁLIDA", func() -> void: main.start_final())
+	spawn_position = Vector3(0, 0.05, 5.0)
+	spawn_yaw = 0.0
+
+
+func _skin_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.58, 0.43, 0.34)
+	m.roughness = 0.78
+	return m

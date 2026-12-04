@@ -48,12 +48,29 @@ Security Door" e "Vault Door", do mesmo autor e licença.
 ### Mint.gg — CC0
 
 - Camcorder (modelo de mão em primeira pessoa) — <https://mint.gg/free-3d-models> — CC0.
-  Arquivo: `assets_sourced/mint/camcorder.glb`; material do visor e da luva
-  aplicado no Godot.
+  Arquivo: `assets_sourced/mint/camcorder.glb`; o corpo é recolorido com plástico
+  escuro no Godot e a tela quebrada do GLB não é usada.
+
+### OpenGameArt — CC0
+
+- **FPS Arms (rigged only)** — por **para**, <https://opengameart.org/content/fps-arms-rigged-only>, CC0 1.0.
+  Modelo de braços/mãos em primeira pessoa; pose estática extraída da cena de teste
+  e exportada como `assets_sourced/oga/fps_arms_viewmodel.glb`. Pele aplicada com
+  material próprio para remover o checker de UV do GLB.
+- **Low Poly Arms Rigged** — avaliado como alternativa; não é usado no viewmodel
+  atual. CC0.
+
+### Innerscene — CC0
+
+- Mãos estilizadas de biblioteca (`hand_grip`, `hand_open`), CC0 1.0.
+  Foram avaliadas como alternativa; a build atual usa os braços do FPS Arms.
+  <https://www.innerscene.com/tools/library/3d-parts/tag/people>
 
 ### tevy.dev — CC0
 
 - Double-Door Office Safe — <https://tevy.dev/models/double-door-office-safe>
+  — **não usado**: o cofre foi removido; o Escritório usa um armário construído
+  em geometria própria.
 - Interior Door Wall 2 m — <https://tevy.dev/models/interior-door-wall-2-m>
 
 Os GLBs originais usam meshopt + KTX2/Basis, que o Godot 4.7 não importa

@@ -1,0 +1,380 @@
+class_name AsFitasLock
+extends CanvasLayer
+## Fechaduras, senhas e login do Linus.
+## Um único CRT para todos os teclados: o input é o mesmo; o que muda é o texto.
+
+signal accepted(value: String)
+signal rejected(attempts: int)
+signal cancelled
+signal lockout_started
+
+var _active := false
+var _mode := "keypad"
+var _code := ""
+var _expected := ""
+var _expected_user := "linus"
+var _expected_pass := "PIEDADE2004"
+var _title: Label
+var _hint: Label
+var _input_text := ""
+var _attempts := 0
+var _max_attempts := 3
+var _locked_until := 0.0
+var _status_text := ""
+var _user_field: LineEdit
+var _pass_field: LineEdit
+var _display: Label
+var _status: Label
+var _root: Control
+var _panel: Panel
+var _lock_note: Label
+
+
+func _ready() -> void:
+	layer = 150
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build()
+	visible = false
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.theme = ArchiveTheme.theme()
+	add_child(_root)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0, 0, 0, 0.76)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(center)
+
+	_panel = Panel.new()
+	_panel.custom_minimum_size = Vector2(660, 600)
+	_panel.size = Vector2(660, 600)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.015, 0.028, 0.022, 0.98)
+	style.border_color = Color(0.30, 0.44, 0.32, 0.8)
+	style.set_border_width_all(1)
+	style.shadow_color = Color(0, 0, 0, 0.7)
+	style.shadow_size = 24
+	_panel.add_theme_stylebox_override("panel", style)
+	center.add_child(_panel)
+
+	var top := Label.new()
+	top.position = Vector2(28, 24)
+	top.size = Vector2(604, 24)
+	top.add_theme_font_override("font", UiFonts.mono())
+	top.add_theme_font_size_override("font_size", 11)
+	top.add_theme_color_override("font_color", Color(0.48, 0.67, 0.50))
+	top.text = "T.U.R. // TERMINAL DE CAMPO"
+	_panel.add_child(top)
+
+	_title = Label.new()
+	_title.position = Vector2(28, 58)
+	_title.size = Vector2(604, 40)
+	_title.add_theme_font_override("font", UiFonts.mono())
+	_title.add_theme_font_size_override("font_size", 25)
+	_title.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	_panel.add_child(_title)
+
+	var rule := ColorRect.new()
+	rule.position = Vector2(28, 104)
+	rule.size = Vector2(604, 1)
+	rule.color = Color(0.28, 0.40, 0.30, 0.8)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(rule)
+
+	_hint = Label.new()
+	_hint.position = Vector2(28, 118)
+	_hint.size = Vector2(604, 42)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.add_theme_font_override("font", UiFonts.mono())
+	_hint.add_theme_font_size_override("font_size", 13)
+	_hint.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	_panel.add_child(_hint)
+
+	_display = Label.new()
+	_display.position = Vector2(28, 176)
+	_display.size = Vector2(604, 54)
+	_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_display.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_display.add_theme_font_override("font", UiFonts.mono())
+	_display.add_theme_font_size_override("font_size", 40)
+	_display.add_theme_color_override("font_color", Color(0.58, 0.84, 0.60))
+	_panel.add_child(_display)
+
+	_status = Label.new()
+	_status.position = Vector2(28, 246)
+	_status.size = Vector2(604, 24)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.add_theme_font_override("font", UiFonts.mono())
+	_status.add_theme_font_size_override("font_size", 12)
+	_status.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	_panel.add_child(_status)
+
+	_lock_note = Label.new()
+	_lock_note.position = Vector2(28, 270)
+	_lock_note.size = Vector2(604, 20)
+	_lock_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lock_note.add_theme_font_override("font", UiFonts.mono())
+	_lock_note.add_theme_font_size_override("font_size", 10)
+	_lock_note.add_theme_color_override("font_color", ArchiveTokens.RECORD)
+	_lock_note.visible = false
+	_panel.add_child(_lock_note)
+
+	_user_field = LineEdit.new()
+	_user_field.position = Vector2(28, 190)
+	_user_field.size = Vector2(604, 42)
+	_user_field.placeholder_text = "USUÁRIO"
+	_user_field.add_theme_font_override("font", UiFonts.mono())
+	_user_field.add_theme_font_size_override("font_size", 19)
+	_user_field.visible = false
+	_panel.add_child(_user_field)
+
+	_pass_field = LineEdit.new()
+	_pass_field.position = Vector2(28, 244)
+	_pass_field.size = Vector2(604, 42)
+	_pass_field.placeholder_text = "SENHA"
+	_pass_field.secret = true
+	_pass_field.add_theme_font_override("font", UiFonts.mono())
+	_pass_field.add_theme_font_size_override("font_size", 19)
+	_pass_field.visible = false
+	_pass_field.text_submitted.connect(func(_t: String) -> void: _submit())
+	_panel.add_child(_pass_field)
+
+	_build_keypad()
+
+	var close := Button.new()
+	close.text = "[ESC] CANCELAR"
+	close.position = Vector2(28, 540)
+	close.size = Vector2(180, 34)
+	close.add_theme_font_override("font", UiFonts.mono())
+	close.add_theme_font_size_override("font_size", 11)
+	close.pressed.connect(cancel)
+	_panel.add_child(close)
+
+	var enter := Button.new()
+	enter.text = "CONFIRMAR"
+	enter.position = Vector2(470, 540)
+	enter.size = Vector2(162, 34)
+	enter.add_theme_font_override("font", UiFonts.mono())
+	enter.add_theme_font_size_override("font_size", 12)
+	enter.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	enter.pressed.connect(_submit)
+	_panel.add_child(enter)
+
+
+func _build_keypad() -> void:
+	var labels := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
+	for i in range(12):
+		var b := Button.new()
+		b.text = labels[i]
+		b.position = Vector2(154 + (i % 3) * 118, 306 + int(i / 3) * 52)
+		b.size = Vector2(102, 42)
+		b.add_theme_font_override("font", UiFonts.mono())
+		b.add_theme_font_size_override("font_size", 22)
+		b.add_theme_color_override("font_color", Color(0.64, 0.80, 0.60))
+		b.add_theme_stylebox_override("normal", _key_style(Color(0.03, 0.06, 0.045, 0.9), Color(0.20, 0.32, 0.23, 0.7)))
+		b.add_theme_stylebox_override("hover", _key_style(Color(0.06, 0.10, 0.07, 1.0), ArchiveTokens.AMBER))
+		b.pressed.connect(_key_pressed.bind(labels[i]))
+		_panel.add_child(b)
+
+
+func open_keypad(title: String, hint: String, code: String, max_attempts := 3) -> void:
+	_mode = "keypad"
+	_title.text = title
+	_hint.text = hint
+	_code = code.strip_edges()
+	_expected = ""
+	_input_text = ""
+	_attempts = 0
+	_max_attempts = max_attempts
+	_locked_until = 0.0
+	_set_keypad_visible(true)
+	_display.text = "----"
+	_status.text = "DIGITE O CÓDIGO"
+	_lock_note.visible = false
+	visible = true
+	_active = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func open_text(title: String, hint: String, expected: String, max_attempts := 3) -> void:
+	_mode = "text"
+	_title.text = title
+	_hint.text = hint
+	_expected = expected.strip_edges().to_upper()
+	_code = ""
+	_input_text = ""
+	_attempts = 0
+	_max_attempts = max_attempts
+	_locked_until = 0.0
+	_set_keypad_visible(false)
+	_display.text = "_".repeat(_expected.length())
+	_status.text = "DIGITE A PALAVRA"
+	_input_text = ""
+	visible = true
+	_active = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func open_login() -> void:
+	_mode = "login"
+	_title.text = "L. LYNNUS // ACESSO"
+	_hint.text = "Usuário e senha. A senha não está escrita; a nota amarela e a tabela do Arquivo explicam."
+	_expected = "PIEDADE2004"
+	_attempts = 0
+	_max_attempts = 3
+	_locked_until = 0.0
+	_set_keypad_visible(false)
+	_user_field.visible = true
+	_pass_field.visible = true
+	_display.visible = false
+	_display.text = ""
+	_status.text = "AGUARDANDO CREDENCIAIS"
+	_user_field.text = ""
+	_pass_field.text = ""
+	_user_field.grab_focus()
+	visible = true
+	_active = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _set_keypad_visible(on: bool) -> void:
+	for child in _panel.get_children():
+		if child is Button and (child as Button).text.length() == 1:
+			child.visible = on
+
+
+func _key_pressed(key: String) -> void:
+	if not _active or _mode != "keypad":
+		return
+	if key == "*":
+		_input_text = ""
+	elif key == "#":
+		_submit()
+		return
+	elif _input_text.length() < 4:
+		_input_text += key
+	_display.text = _input_text.rpad(4, "-")
+
+
+func _submit() -> void:
+	if not _active:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _locked_until:
+		_status.text = "BLOQUEADO POR %d s" % int(ceil(_locked_until - now))
+		return
+	if _mode == "keypad":
+		if _input_text == _code:
+			_accepted()
+		else:
+			_reject("CÓDIGO INCORRETO")
+	elif _mode == "text":
+		var value := _input_text.strip_edges().to_upper()
+		if value == _expected:
+			_accepted()
+		else:
+			_reject("A PALAVRA NÃO FECHA")
+	elif _mode == "login":
+		var user := _user_field.text.strip_edges().to_lower()
+		var password := _pass_field.text.strip_edges().to_upper()
+		if user == _expected_user and password == _expected_pass:
+			_accepted()
+		else:
+			_reject("ACESSO NEGADO")
+
+
+func _accepted() -> void:
+	_active = false
+	visible = false
+	_status.text = ""
+	Audio.play_sfx("switch", -8.0)
+	accepted.emit(_input_text.strip_edges() if _mode != "login" else "linus")
+
+
+func _reject(msg: String) -> void:
+	_attempts += 1
+	_status.text = msg + "  ·  TENTATIVA %d/%d" % [_attempts, _max_attempts]
+	Audio.play_sfx("door_locked", -14.0)
+	rejected.emit(_attempts)
+	if _attempts >= _max_attempts:
+		_attempts = 0
+		_locked_until = Time.get_ticks_msec() / 1000.0 + 30.0
+		_lock_note.visible = true
+		_lock_note.text = "TRAVA DE SEGURANÇA  ·  30 s  ·  ALGO SE APROXIMA"
+		lockout_started.emit()
+		_status.text = "BLOQUEADO"
+	else:
+		_lock_note.visible = false
+	if _mode == "keypad":
+		_input_text = ""
+		_display.text = "----"
+	elif _mode == "text":
+		_input_text = ""
+		_display.text = "_".repeat(_expected.length())
+
+
+func cancel() -> void:
+	if not _active:
+		return
+	_active = false
+	visible = false
+	cancelled.emit()
+
+
+func _input(event: InputEvent) -> void:
+	if not _active:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := (event as InputEventKey).keycode
+		if k == KEY_ESCAPE:
+			cancel()
+			get_viewport().set_input_as_handled()
+			return
+		if _mode == "keypad":
+			if k >= KEY_0 and k <= KEY_9:
+				_key_pressed(str(k - KEY_0))
+				get_viewport().set_input_as_handled()
+			elif k == KEY_ENTER:
+				_submit()
+				get_viewport().set_input_as_handled()
+			elif k == KEY_BACKSPACE:
+				_input_text = _input_text.substr(0, max(0, _input_text.length() - 1))
+				_display.text = _input_text.rpad(4, "-")
+				get_viewport().set_input_as_handled()
+		elif _mode == "text":
+			if k >= KEY_A and k <= KEY_Z:
+				if _input_text.length() < 12:
+					_input_text += char(k)
+					_display.text = _input_text.rpad(_expected.length(), "_")
+				get_viewport().set_input_as_handled()
+			elif k >= KEY_0 and k <= KEY_9:
+				if _input_text.length() < 12:
+					_input_text += str(k - KEY_0)
+					_display.text = _input_text.rpad(_expected.length(), "_")
+				get_viewport().set_input_as_handled()
+			elif k == KEY_BACKSPACE:
+				_input_text = _input_text.substr(0, max(0, _input_text.length() - 1))
+				_display.text = _input_text.rpad(_expected.length(), "_")
+				get_viewport().set_input_as_handled()
+			elif k == KEY_ENTER:
+				_submit()
+				get_viewport().set_input_as_handled()
+
+
+func _key_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(1)
+	s.content_margin_left = 8
+	s.content_margin_right = 8
+	return s

@@ -164,47 +164,27 @@ func _ready() -> void:
 				cam_yaw = float(a.split("=")[1])
 		cam_model.rotation_degrees = Vector3(0, cam_yaw, 0)
 		camcorder.add_child(cam_model)
+		_style_camcorder(cam_model)
 		for child in camcorder.get_children():
 			if child != cam_model and child is MeshInstance3D:
 				child.visible = false
 
-		# luva e antebraço discretos, para a câmera não parecer flutuante
-		var glove_mat := StandardMaterial3D.new()
-		glove_mat.albedo_color = Color(0.20, 0.175, 0.145)
-		glove_mat.roughness = 0.72
-		var forearm := MeshInstance3D.new()
-		var sm := CapsuleMesh.new()
-		sm.radius = 0.042
-		sm.height = 0.34
-		sm.radial_segments = 10
-		sm.rings = 4
-		forearm.mesh = sm
-		forearm.material_override = glove_mat
-		forearm.position = Vector3(0.26, -0.27, -0.10)
-		forearm.rotation = Vector3(-0.85, 0.25, 0.12)
-		camcorder.add_child(forearm)
-		var glove := MeshInstance3D.new()
-		var gm := CapsuleMesh.new()
-		gm.radius = 0.056
-		gm.height = 0.15
-		gm.radial_segments = 10
-		gm.rings = 4
-		glove.mesh = gm
-		glove.material_override = glove_mat
-		glove.position = Vector3(0.16, -0.115, -0.31)
-		glove.rotation = Vector3(-1.05, 0.10, 0.35)
-		camcorder.add_child(glove)
-		var thumb := MeshInstance3D.new()
-		var tm := CapsuleMesh.new()
-		tm.radius = 0.026
-		tm.height = 0.095
-		tm.radial_segments = 8
-		tm.rings = 3
-		thumb.mesh = tm
-		thumb.material_override = glove_mat
-		thumb.position = Vector3(0.105, -0.095, -0.34)
-		thumb.rotation = Vector3(-1.25, 0.0, -0.30)
-		camcorder.add_child(thumb)
+		# Braços em primeira pessoa (OpenGameArt CC0, pose estática):
+		# antebraços e mãos reais, com a filmadora apoiada entre eles.
+		var arms := _load_gltf("res://assets_sourced/oga/fps_arms_viewmodel.glb")
+		if arms != null:
+			arms.name = "FpsArms"
+			arms.scale = Vector3.ONE * 0.78
+			arms.position = Vector3(0.05, -0.37, -1.0)
+			arms.rotation_degrees = Vector3(-4, 0, 0)
+			_apply_arm_material(arms)
+			camera.add_child(arms)
+			arms.visible = true
+			if OS.get_cmdline_user_args().has("--noarms"):
+				arms.visible = false
+		# o conjunto fica entre as mãos, na altura do peito; não no canto solto.
+		camcorder.scale = Vector3(0.46, 0.46, 0.46)
+		camcorder.position = Vector3(0.10, -0.22, -0.24)
 
 	# iluminador IR da visão noturna: invisível a olho nu, só acende no modo NV
 	_nv_light = OmniLight3D.new()
@@ -220,11 +200,23 @@ func _ready() -> void:
 	var cam_fill := OmniLight3D.new()
 	cam_fill.name = "CameraExposureFill"
 	cam_fill.light_color = Color(0.52, 0.64, 0.56)
-	cam_fill.light_energy = 0.40
+	cam_fill.light_energy = 0.0
 	cam_fill.omni_range = 7.0
 	cam_fill.omni_attenuation = 1.6
 	cam_fill.shadow_enabled = false
 	camera.add_child(cam_fill)
+
+	# luz só do viewmodel: ilumina a pele das mãos, não o cenário.
+	var vm_fill := OmniLight3D.new()
+	vm_fill.name = "ViewModelFill"
+	vm_fill.position = Vector3(0.0, -0.22, -0.55)
+	vm_fill.light_color = Color(0.90, 0.66, 0.48)
+	vm_fill.light_energy = 0.75
+	vm_fill.omni_range = 1.5
+	vm_fill.omni_attenuation = 1.4
+	vm_fill.shadow_enabled = false
+	vm_fill.light_cull_mask = 2
+	camera.add_child(vm_fill)
 
 	_step_player = AudioStreamPlayer3D.new()
 	_step_player.bus = &"SFX"
@@ -244,6 +236,75 @@ func _ready() -> void:
 	_target_yaw = rotation.y
 	_target_pitch = _pitch
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _style_camcorder(root: Node) -> void:
+	var plastic := StandardMaterial3D.new()
+	plastic.albedo_color = Color(0.055, 0.060, 0.052)
+	plastic.roughness = 0.42
+	plastic.metallic = 0.25
+	plastic.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for child in root.get_children():
+		if child is MeshInstance3D:
+			(child as MeshInstance3D).material_override = plastic
+			(child as MeshInstance3D).layers = 2
+			(child as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_style_camcorder(child)
+
+
+func _hide_plinth(root: Node) -> void:
+	for child in root.get_children():
+		if child.name.to_lower().contains("plinth"):
+			child.visible = false
+		_hide_plinth(child)
+
+
+func _load_gltf(path: String) -> Node3D:
+	if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
+		return null
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file(path, state)
+	if err != OK:
+		push_warning("GLTF load failed: %s (%s)" % [path, err])
+		return null
+	var root := doc.generate_scene(state)
+	return root as Node3D
+
+
+func _apply_arm_material(root: Node) -> void:
+	if root is MeshInstance3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.58, 0.42, 0.32)
+		m.roughness = 0.82
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.emission_enabled = true
+		m.emission = Color(0.07, 0.045, 0.03)
+		m.emission_energy_multiplier = 0.35
+		(root as MeshInstance3D).material_override = m
+		(root as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in root.get_children():
+		if child is MeshInstance3D:
+			var cm := StandardMaterial3D.new()
+			cm.albedo_color = Color(0.58, 0.42, 0.32)
+			cm.roughness = 0.82
+			cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			cm.emission_enabled = true
+			cm.emission = Color(0.07, 0.045, 0.03)
+			cm.emission_energy_multiplier = 0.35
+			(child as MeshInstance3D).material_override = cm
+			(child as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(child as MeshInstance3D).layers = 2
+			(child as MeshInstance3D).visible = true
+		_apply_arm_material(child)
+
+func _dump_node(root: Node, depth: int) -> void:
+	if depth > 3:
+		return
+	for child in root.get_children():
+		var vis := (child as CanvasItem).visible if child is CanvasItem else (child as Node3D).visible if child is Node3D else true
+		print("  ".repeat(depth), child.name, " ", child.get_class(), " vis=", vis)
+		_dump_node(child, depth + 1)
 
 
 func _load_audio() -> void:
@@ -406,8 +467,6 @@ func set_night_vision(on: bool) -> void:
 	if wants == night_vision:
 		return
 	night_vision = wants
-	if _nv_light != null:
-		_nv_light.light_energy = 0.62 if night_vision else 0.0
 	if _nv_player != null:
 		_nv_player.stream = _nv_on_sound if night_vision else _nv_off_sound
 		if _nv_player.stream != null:
@@ -427,6 +486,11 @@ func teleport(pos: Vector3, yaw: float) -> void:
 	_target_yaw = yaw
 	_target_pitch = 0.0
 	head.rotation.x = 0.0
+
+
+func set_viewmodel_visible(on: bool) -> void:
+	if camcorder != null:
+		camcorder.visible = on
 
 
 func set_cinematic(on: bool) -> void:

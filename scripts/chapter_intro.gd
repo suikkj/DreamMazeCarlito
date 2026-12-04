@@ -6,14 +6,20 @@ extends CanvasLayer
 signal finished
 
 const LINES := [
-	{"who": "VOZ MISTERIOSA", "text": "Não olhe. Prossiga.", "kind": "voice", "hold": 2.8},
-	{"who": "CARLITO", "text": "Eu vou morrer. Que merda. Qual é o ponto de me deixar vivo por todo esse tempo se eu vou morrer?", "kind": "thought", "hold": 4.4},
-	{"who": "", "text": "...", "kind": "ellipsis", "hold": 1.2},
-	{"who": "CARLITO", "text": "Tem alguém atrás de mim.", "kind": "thought", "hold": 2.6},
-	{"who": "VOZ MISTERIOSA", "text": "Não há nada atrás de você. Prossiga.", "kind": "voice", "hold": 3.0},
-	{"who": "CARLITO", "text": "Merda.... Eu vou morrer.", "kind": "thought", "hold": 2.4},
-	{"who": "", "text": "...", "kind": "ellipsis", "hold": 1.2},
-	{"who": "VOZ MISTERIOSA", "text": "Obrigado pelo seu trabalho, Carlito.", "kind": "voice", "hold": 3.6},
+	{"who": "VOZ MISTERIOSA", "text": "Não olhe. Prossiga.", "kind": "voice", "hold": 2.6},
+	{"who": "", "text": "...", "kind": "silence", "hold": 1.6},
+	{"who": "VOZ MISTERIOSA", "text": "Você trilhou um caminho cosmicamente perfeito.", "kind": "voice", "hold": 3.3},
+	{"who": "VOZ MISTERIOSA", "text": "As pessoas que você sacrificou foram de grande ajuda.", "kind": "voice", "hold": 3.4},
+	{"who": "VOZ MISTERIOSA", "text": "Mas creio que você guarda certo remorso, não é?", "kind": "voice", "hold": 3.4},
+	{"who": "", "text": "...", "kind": "silence", "hold": 1.8},
+	{"who": "VOZ MISTERIOSA", "text": "Pensei que teria algo a dizer dessa vez.", "kind": "voice", "hold": 3.1},
+	{"who": "", "text": "...", "kind": "silence", "hold": 1.8},
+	{"who": "VOZ MISTERIOSA", "text": "Não há nada atrás de você. Prossiga.", "kind": "voice", "hold": 3.1},
+	{"who": "", "text": "...", "kind": "silence", "hold": 1.6},
+	{"who": "VOZ MISTERIOSA", "text": "Você serviu um bom trabalho.", "kind": "voice", "hold": 3.0},
+	{"who": "VOZ MISTERIOSA", "text": "Seu fim servindo a um grande propósito será de grande ajuda.", "kind": "voice", "hold": 3.8},
+	{"who": "VOZ MISTERIOSA", "text": "Obrigado pelo seu trabalho, Carlito.", "kind": "voice", "hold": 3.4},
+	{"who": "VOZ MISTERIOSA", "text": "Nos vemos em sua crisálida.", "kind": "voice", "hold": 4.2},
 ]
 
 var _black: ColorRect
@@ -46,7 +52,7 @@ func _build() -> void:
 	root.add_child(_black)
 
 	_chapter = Label.new()
-	_chapter.text = "DREAMMAZE\nCAPÍTULO 1 · CARLITO PASCOAL"
+	_chapter.text = "ENTRE MONSTROS E MÁQUINAS\nFITA 01 — CARLITO PASCOAL"
 	_chapter.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_chapter.offset_top = 38
 	_chapter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -81,7 +87,8 @@ func _build() -> void:
 	_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.custom_minimum_size = Vector2(840, 130)
-	_body.add_theme_font_size_override("font_size", 30)
+	_body.add_theme_font_override("font", _special_elite())
+	_body.add_theme_font_size_override("font_size", 31)
 	_body.modulate.a = 0.0
 	col.add_child(_body)
 
@@ -157,7 +164,7 @@ func _show_line(line: Dictionary) -> void:
 	match kind:
 		"voice":
 			_speaker.add_theme_color_override("font_color", Color(0.72, 0.15, 0.12))
-			_body.add_theme_font_override("font", UiFonts.serif())
+			_body.add_theme_font_override("font", _special_elite())
 			_body.add_theme_color_override("font_color", Color(0.88, 0.18, 0.14))
 			_body.add_theme_font_size_override("font_size", 31)
 			if _voice.stream != null:
@@ -170,9 +177,15 @@ func _show_line(line: Dictionary) -> void:
 			_body.add_theme_font_size_override("font_size", 33)
 		"ellipsis":
 			_speaker.text = ""
-			_body.add_theme_font_override("font", UiFonts.serif())
+			_body.add_theme_font_override("font", _special_elite())
 			_body.add_theme_color_override("font_color", Color(0.43, 0.40, 0.32))
 			_body.add_theme_font_size_override("font_size", 30)
+		"silence":
+			_speaker.text = ""
+			_body.text = "..."
+			_body.add_theme_font_override("font", _special_elite())
+			_body.add_theme_color_override("font_color", Color(0.34, 0.31, 0.25))
+			_body.add_theme_font_size_override("font_size", 25)
 
 	var fade := create_tween().set_parallel(true)
 	fade.tween_property(_speaker, "modulate:a", 1.0, 0.35)
@@ -197,8 +210,15 @@ func _end() -> void:
 	out.tween_property(_hint, "modulate:a", 0.0, 0.4)
 	out.tween_property(_speaker, "modulate:a", 0.0, 0.2)
 	out.tween_property(_body, "modulate:a", 0.0, 0.2)
-	out.tween_property(_black, "color:a", 0.0, 1.1)
 	await out.finished
+	_black.color.a = 1.0
+
+
+func _special_elite() -> Font:
+	var path := "res://assets/fonts/SpecialElite-Regular.ttf"
+	if ResourceLoader.exists(path):
+		return load(path)
+	return UiFonts.serif()
 
 
 func _input(event: InputEvent) -> void:

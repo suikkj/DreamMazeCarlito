@@ -1,21 +1,16 @@
-# DreamMaze
+# Entre Monstros e Máquinas — As Fitas
 
-Survival horror em primeira pessoa, found footage, feito em **Godot 4.7.2**.
-Projeto RAM / Setor 04 — o jogo que responde às perguntas do site.
+Survival horror found-footage em primeira pessoa, **Godot 4.7.2**.
+Esta build é o **Capítulo 1, Fita 01: Carlito Pascoal**, reconstruído a partir de
+`ROTEIRO-CAP1.md`, `TECNICO-CAP1.md` e `ENIGMAS-CRUZADOS.md`.
 
-**Capítulo 1: Carlito Pascoal.** O jogo começa em uma tela preta com uma voz
-misteriosa e os pensamentos de Carlito; ele acorda, levanta o camcorder e
-procura o mapa do arquivo. O mapa inicial mostra apenas o Escritório.
+O jogo não começa com um menu de jogo. Começa no **laptop do Kali**, um SO antigo
+com 13% de bateria, a pasta `FITAS`, o `LEIA-ME.txt` aberto e a `FITA_03` ainda
+gravando. Só quando `FITA_01` é aberta a gravação entra no corredor de pedra.
 
 ## Rodar
 
-Godot instalado em `C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.exe`.
-
 ```bash
-# abrir no editor
-"C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.exe" --path "C:/Users/lucas/Documents/Projetos programação/DreamMazeCarlito"
-
-# rodar direto
 "C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.exe" --path "C:/Users/lucas/Documents/Projetos programação/DreamMazeCarlito"
 ```
 
@@ -24,144 +19,127 @@ Godot instalado em `C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.e
 | Tecla | Ação |
 |---|---|
 | W A S D | andar |
-| Mouse | olhar |
-| Shift | correr (faz barulho e denuncia a posição) |
+| Mouse | olhar (a câmera tem sway de mão e amortecimento) |
+| Shift | correr (faz barulho) |
 | Ctrl | agachar |
-| E | interagir (porta / terminal) |
-| F | visão noturna (a câmera não tem lanterna; gasta bateria) |
-| M | mapa de portas (pausa a gravação enquanto está aberto) |
-| Esc | pausa (abaixa o áudio e abre volume/sensibilidade) |
+| E | interagir / fechar nota |
+| F | visão noturna (gasta bateria; não é lanterna) |
+| M | planta de papel |
+| Esc | pausa / fechar modal |
+| Espaço | acelerar/pular a abertura (durante o intro) |
+
+## Fluxo do capítulo
+
+1. **Desktop do Kali** — LEIA-ME, FITAS, PLAYER, SISTEMA, LIXEIRA, DESLIGAR.
+2. **Abertura** — tela preta, Voz Misteriosa em vermelho; somente as falas do
+   roteiro. A câmera ainda está desligada.
+3. **Corredor de pedra** — desperta no chão, levanta a filmadora, encontra a
+   planta do arquivo na parede e chama o elevador. O mapa mostra o Escritório.
+4. **Labirinto** — hub com portas para Escritório, Achados e Perdidos, Capela,
+   Arquivo Morto, Enfermaria e Sala de Máquinas. O elevador de chegada some.
+5. **Escritório do Dr. Linus** — bilhete da Glados, laptop com login, armário de
+   metal, cortiça, calendário e foto do peixe. O cofre antigo virou **armário
+   baixo de metal**, montado com geometria própria.
+6. **Achados e Perdidos** — gaveta com cadeado `0712`, caderno de transferências,
+   sino e o primeiro vulto.
+7. **Capela de Agaleon** — missal, confessionário, cabo de válvula e velas na
+   ordem `AGALEON → PIEDADE → PERDIÇÃO`.
+8. **Arquivo Morto** — caixa 13 selada, fichas C-13/C-12, fitas e documentos.
+9. **Enfermaria** — berçário de 13 berços, caixa de música `31425`, fusível 2 e
+   a fita da Oribela.
+10. **Sala de Máquinas** — três fusíveis, painel e válvulas `C → A → B`; elevador
+    de carga para o “Quarto?”.
+11. **Quarto?** — bancada de revelação, parede secreta e o corredor de metal.
+12. **Crisálida** — a escolha final: fechar os olhos ou filmar o “Ele”; a Fita 02
+    é desbloqueada no desktop.
 
 ## Flags de desenvolvimento
 
 ```bash
-# começa direto no labirinto (sem menu)
-... --path <projeto> -- --auto
+# abre uma sala diretamente (sem desktop/intro)
+... -- --loc=corredor
+... -- --loc=labirinto
+... -- --loc=escritorio
+... -- --loc=achados
+... -- --loc=capela
+... -- --loc=arquivo
+... -- --loc=enfermaria
+... -- --loc=maquinas
+... -- --loc=quarto
+... -- --loc=crisalida
 
-# abre uma sala específica (0..9)
-... --path <projeto> -- --room 0
+# testa modais
+... -- --ui=note --loc=escritorio
+... -- --ui=keypad --loc=achados
+... -- --ui=text --loc=achados
+... -- --ui=login --loc=escritorio
+... -- --ui=map --loc=labirinto
+... -- --ui=pause --loc=escritorio
+... -- --ui=choice --loc=crisalida
 
-# teste de progressão: chave do cofre -> Sala dos Arquivos -> chave da saída -> Saída
-... --path <projeto> -- --flow-safe
-... --path <projeto> -- --flow-keys
-
-# testa o movimento do jogador (WASD via Input)
-... --path <projeto> -- --auto --walktest
-
-# abre o mapa de portas / testa o fluxo
-... --path <projeto> -- --auto --map
-... --path <projeto> -- --flow
-
-# Capítulo 1: abertura, corredor, mapa e Escritório
-... --path <projeto> -- --chapter
-... --path <projeto> -- --chapter --skip-intro
-... --path <projeto> -- --flow-chapter --skip-intro
-... --path <projeto> -- --chapter --skip-intro --lookmap
-... --path <projeto> -- --chapter --skip-intro --lookoffice
-... --path <projeto> -- --chapter --skip-intro --prologue-map
-
-# liga a visão noturna / mostra o modelo d'Ele isolado
-... --path <projeto> -- --auto --nv
-... --path <projeto> -- --auto --ele
-
-# inspeciona uma porta, abre um terminal ou a pausa
-... --path <projeto> -- --auto --door
-... --path <projeto> -- --room 0 --terminal
-... --path <projeto> -- --auto --pause
-
-# desliga o VHS / adiciona luz de debug
-... --path <projeto> -- --auto --novhs
-... --path <projeto> -- --auto --devlight
+# QA visual
+... -- --devlight --loc=escritorio
+... -- --topdown --devlight --loc=escritorio
+... -- --noprops --loc=escritorio
 ```
 
-`--flow` imprime no console o resultado de cada etapa e grava o save. Use `--headless` para rodar sem janela:
+`--tape01` pula o desktop e roda a abertura. `--skip-intro` cai direto no
+corredor. `--write-movie shots/x.png --fixed-fps 2 --quit-after 4` gera frames
+para inspeção.
 
-```bash
-Godot_v4.7.2-stable_win64_console.exe --headless --path <projeto> --quit-after 700 -- --flow
-```
+## O que foi corrigido nesta reconstrução
 
-## Regenerar texturas e áudio
-
-Requer Python 3.12 com numpy e Pillow:
-
-```bash
-python3.12 tools/gen_textures.py
-python3.12 tools/gen_detail_textures.py
-python3.12 tools/gen_audio.py
-python3.12 tools/gen_music.py
-python3.12 tools/gen_chapter1_audio.py
-python3.12 tools/gen_chapter1_music_v2.py
-python3.12 tools/gen_map_board.py
-```
-
-Texturas vão para `assets/textures/` (com normal maps e decalques RGBA) e áudio para `assets/audio/` (WAV 22050 Hz mono).
-A base do jogo continua procedural; os props, portas, cofre e GUI agora usam os assets gratuitos documentados em `CREDITS.md`.
-
-O modelo d'Ele é construído no Blender e exportado como GLB:
-
-```bash
-"C:/Program Files/Blender Foundation/Blender 5.0/blender.exe" -b --python tools/build_ele.py
-```
-
-O script cria malha low-poly, armature e as animações `idle`, `walk`, `hunt`, `attack` e `listen`.
-`tools/render_ele_preview.py` renderiza um preview em `docs/img/ele_preview.png`.
+- **Portas**: todas usam o mesmo sistema de moldura recuada, com vão aberto na
+  parede; o labirinto tem cinco vãos na parede sul e um na norte. Não há mais
+  painel de porta flutuando na frente da parede.
+- **Placas**: trocado o `SubViewport` (que aparecia como checkerboard) por
+  `Label3D` com largura e tamanho de fonte calculados pelo comprimento do texto.
+- **Mão/camcorder**: substituídos os blocos/cápsulas por braços em primeira
+  pessoa com pele (pose estática exportada do FPS Arms, CC0) e filmadora
+  apoiada entre as mãos; luz dedicada ao viewmodel, sem lanterna no cenário.
+- **Papel no chão**: planos de papel com textura, sem `notepads` GLB e sem
+  colisão; não são mais props bugados.
+- **Cofre**: removido. O Escritório agora tem um armário de metal construído com
+  caixa, portas, puxadores e fechadura próprios.
+- **Placa de saída**: removida; não há “SAÍDA” genérica. As saídas são as portas
+  rotuladas da estação e o elevador.
+- **Assets do corredor**: corredor de pedra construído com blocos, poças, fios,
+  lâmpadas práticas e caixas apoiadas no chão; a planta é um painel de parede.
+- **GUI**: desktop KALI-OS com moldura/teclado, notas de papel, teclados CRT,
+  planta de papel que preenche a página, pausa em barra de mídia e escolha final
+  sem HUD.
 
 ## Estrutura
 
 ```
-scenes/main.tscn   cena raiz (o resto é construído em código)
-scripts/           game (autoload), main, maze, room, player, entity, hud, menu, menu_backdrop
-shaders/           vhs, menu_bg, vignette
-data/questions.json  registros e respostas
-assets/            texturas, áudio, ícones e models/ele.glb
-assets/sourced_materials/  texturas PBR CC0 do ambientCG
-assets_sourced/    modelos gratuitos integrados (tevy, Vinish, Poly Haven)
-docs/              relatórios de documentação, asset library, marketplace e design
-docs/ASSET-MANIFEST.md  lista de todos os props e fontes de GUI
-docs/GUI-REFERENCES.md  referências e packs de interface
+scenes/asfitas.tscn       cena raiz
+scripts/asfitas_main.gd   fluxo, salas, puzzles, VHS, pausa, mapa
+scripts/asfitas/          desktop_ui, note_reader, lock_ui, pause_ui,
+                          map_ui, choice_ui, world_builder
+scripts/player.gd         movimento, câmera, bateria, visão noturna, viewmodel
+scripts/chapter_intro.gd  abertura preta com as falas da Voz
+scripts/hud.gd            viewfinder/HUD
+assets_sourced/           FPS Arms (CC0), fontes e materiais de apoio
+assets/                   texturas, áudio, fontes, modelos
+docs/                     AUDIO-DIRECTION, CHAPTER-01, GUI-REFERENCES, ASSET-MANIFEST
+CREDITS.md                fontes e licenças
 ```
 
-## Estado
+## Estado desta build
 
-v0.7 — “Capítulo 1: Carlito Pascoal”:
+É uma **fatia completa e jogável** do Capítulo 1: desktop → abertura → corredor →
+labirinto → seis salas → crisálida → final → Fita 02 desbloqueada. Os puzzles
+principais e as senhas do roteiro estão implementados (`0712`, `PERDICAO`,
+`AGALEON/PIEDADE/PERDIÇÃO`, `31425`, `C → A → B`).
 
-- **abertura jogável**: tela preta, voz misteriosa em vermelho, pensamentos de
-  Carlito em itálico e skip por `ESPAÇO`;
-- despertar em primeira pessoa: câmera sobe do chão, camcorder entra em quadro
-  e o HUD/VHS só ligam quando a gravação começa;
-- **corredor de abertura** com mapa físico na parede; o mapa mostra somente o
-  **Escritório**, e o jogador precisa voltar até a porta lateral para entrar;
-- câmera com sway de mão, respiração, inclinação, amortecimento de mouse e FOV
-  que abre na corrida;
-- **foley recomposto**: 8 passos de concreto, 6 de madeira, respiração, corredor,
-  câmera, papel, portas e cofre;
-- **trilha recomposta v2** em seis estados (menu, exploração, Escritório, sala
-  segura, tensão e caçada), com crossfade real entre faixas, motivo D–F–E–C,
-  loops sem estalo e mix próprio;
-- **GUI de fita**: menu sem painel lateral, cassete desenhada, HUD com moldura
-  de viewfinder, pausa em painel lateral VCR, planta com dobras/carimbo e
-  opções de escala de interface, intensidade de VHS, legendas e
-  fotossensibilidade;
-- **33 controles de HUD** validados em três resoluções; 8 buses de áudio;
-- **assets externos integrados**: mesas, estações com monitores/teclados,
-  estantes, cadeiras, camas, cofres, caixas, papéis, livros, relógio, rádio,
-  CRT, planta, bebedouro, extintor, câmera de segurança, portas de
-  painel/emergência, camcorder de mão e texturas PBR;
-- menu renomeado para **DreamMaze**, com “Capítulo 1 · Carlito Pascoal”;
-- mapa completo do labirinto continua disponível depois do Escritório.
+Ainda não estão no nível do roteiro completo: a IA de perseguição da Enfermaria
+e da Sala de Máquinas é uma **presença scriptada** (sem pathfinding avançado), os
+diálogos da Voz são texto/subtítulo e não locução completa, e alguns documentos
+opcionais foram condensados. O roteiro completo continua sendo a fonte de
+verdade para a próxima passada.
 
-Verificação: `--flow-chapter` valida corredor → mapa → Escritório → labirinto;
-`--flow` valida menu → maze → sala → resposta → volta → caçada; `--flow-keys`
-valida a corrente cofre → Arquivos → Saída; `--walktest` mede deslocamento real.
-Frames da abertura, do corredor, do mapa e da porta foram renderizados com
-`--write-movie` e inspecionados.
+## Créditos
 
-## Exportar (Windows)
-
-Ainda não há export templates instalados. No editor: **Editor → Manage Export Templates → Download and Install**,
-depois **Project → Export → Windows Desktop**. O `.pck` + executável sai em `exports/`.
-
-## Licença / créditos
-
-Código e assets gerados neste repositório são do projeto. As referências de ambientação (Bad Parenting,
-IMSCARED, ROAM) são apenas inspiração de ritmo e mecânica; nenhum asset original foi copiado.
+Ver `CREDITS.md`. Assets CC0/CC BY mantêm suas licenças; os modelos de mão e
+braços são CC0 (Innerscene / OpenGameArt). Música e foley são gerados pelos
+scripts em `tools/`.

@@ -11,6 +11,8 @@ var _timecode: Label
 var _battery: BatteryGauge
 var _battery_label: Label
 var _nv: Label
+var _date: Label
+var _archive: Label
 var _room_box: VBoxContainer
 var _room_label: Label
 var _room_timer := 0.0
@@ -20,7 +22,6 @@ var _prompt_key: Keycap
 var _prompt_icon: TextureRect
 var _prompt_text: Label
 var _subtitle: Label
-var _date: Label
 var _threat_rect: ColorRect
 var _death: ColorRect
 var _death_label: Label
@@ -109,7 +110,7 @@ func _build() -> void:
 	top.add_child(_rec_dot)
 	_rec_text = _label("REC", &"HudLabel")
 	top.add_child(_rec_text)
-	_tape = _label("FITA 04", &"HudDim")
+	_tape = _label("FITA 01", &"HudDim")
 	top.add_child(_tape)
 
 	var top_spacer := Control.new()
@@ -193,8 +194,9 @@ func _build() -> void:
 	var bottom_spacer := Control.new()
 	bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(bottom_spacer)
-	var archive := _label("FITA 04  ·  ARQUIVO  ·  M MAPA", &"HudDim")
+	var archive := _label("FITA 01  ·  ARQUIVO  ·  M MAPA", &"HudDim")
 	archive.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_archive = archive
 	bottom.add_child(archive)
 
 	# OSD físico do camcorder: HD / AUTO / abertura, como no viewfinder de referência
@@ -290,6 +292,21 @@ func _gradient(tint: Color, flip := false) -> TextureRect:
 
 func set_time(t: String) -> void:
 	_timecode.text = "SP " + t
+
+
+func set_tape(t: String) -> void:
+	if _tape != null:
+		_tape.text = t
+
+
+func set_date(t: String) -> void:
+	if _date != null:
+		_date.text = t
+
+
+func set_archive(t: String) -> void:
+	if _archive != null:
+		_archive.text = t
 
 
 func set_battery(ratio: float) -> void:

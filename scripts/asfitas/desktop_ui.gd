@@ -1,0 +1,726 @@
+class_name AsFitasDesktop
+extends CanvasLayer
+## O desktop do laptop do Kali — a moldura do jogo.
+##
+## Não é um "menu de jogo": é um sistema operacional antigo, com o LEIA-ME
+## aberto na primeira vez, a pasta FITAS, a bateria caindo e a FITA_03 ainda
+## gravando. A tela é cercada pela moldura física do laptop.
+
+signal tape_selected(index: int)
+signal close_requested
+signal quit_requested
+signal settings_changed
+
+const LEIA_ME := """Eris,
+
+Só você teria o acesso pra ler isso então... Você estar aqui e ler isso é porque deu muita merda, não é? Não vou me precipitar e pensar que você veio parar aqui. Então vou ser rápido.
+
+Basicamente, eu achei duas fitas aqui. Uma do Carlito e uma da Oribela. Não sei se você já sabe sobre mas Carlito era uma pessoa que eu achei uns vídeos a um tempo atrás. Tava tudo no server da base. Os da Oribela também. Provavelmente se você já saiu você já leu mas ok ta bom. Enfim, tem fitas.
+
+Eu vou sair do 4 andar e tentar concluir uma teoria minha. Vou deixar uma câmera no peito gravando minha visão e deixar aqui a gravação. Se der bosta então você vai ver o porquê.
+
+— Kali"""
+
+var _screen_off := false
+var _leia_open := true
+var _fitas_open := false
+var _settings_open := false
+var _selected := 0
+var _battery := 13.0
+var _file_size := 184.0
+var _tick := 0.0
+var _tape01_done := false
+var _toast_timer := 0.0
+var _toast_text := ""
+
+var _root: Control
+var _screen: Control
+var _leia_window: Panel
+var _fitas_window: Panel
+var _settings_window: Panel
+var _tape_rows: Array[Button] = []
+var _status: Label
+var _battery_label: Label
+var _file_size_label: Label
+var _off_overlay: ColorRect
+var _off_hint: Label
+
+
+func _ready() -> void:
+	layer = 210
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_tape01_done = bool(Game.get_flag("tape01_done", false))
+	_build()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	set_process(true)
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.theme = ArchiveTheme.theme()
+	add_child(_root)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.008, 0.010, 0.009, 1.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(bg)
+
+	# A moldura física do laptop: apenas o suficiente para a tela não flutuar.
+	var deck := LaptopDeck.new()
+	deck.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(deck)
+
+	_screen = Control.new()
+	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.mouse_filter = Control.MOUSE_FILTER_PASS
+	_root.add_child(_screen)
+
+	var desktop := DesktopWallpaper.new()
+	desktop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	desktop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(desktop)
+
+	var scan := ScanlineOverlay.new()
+	scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(scan)
+
+	_build_topbar()
+	_build_icons()
+	_build_menubar()
+	_build_leia()
+	_build_fitas()
+	_build_settings()
+	_build_status()
+	_build_off_overlay()
+	var bezel := LaptopBezel.new()
+	bezel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bezel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bezel.z_index = 40
+	_root.add_child(bezel)
+	var base := LaptopBase.new()
+	base.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	base.offset_top = -92
+	base.offset_bottom = 0
+	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	base.z_index = 41
+	_root.add_child(base)
+
+
+func _build_topbar() -> void:
+	var bar := Panel.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = 54
+	bar.offset_right = -54
+	bar.offset_top = 40
+	bar.offset_bottom = 78
+	bar.add_theme_stylebox_override("panel", _flat(Color(0.015, 0.030, 0.028, 0.92), Color(0.22, 0.31, 0.28, 0.55), 1))
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(bar)
+
+	var left := Label.new()
+	left.text = "KALI-OS  //  ARQUIVO PESSOAL"
+	left.add_theme_font_override("font", UiFonts.mono())
+	left.add_theme_font_size_override("font_size", 14)
+	left.add_theme_color_override("font_color", Color(0.68, 0.83, 0.72))
+	left.position = Vector2(16, 8)
+	bar.add_child(left)
+
+	var clock := Label.new()
+	clock.text = "03:13"
+	clock.add_theme_font_override("font", UiFonts.mono())
+	clock.add_theme_font_size_override("font_size", 14)
+	clock.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	clock.offset_left = -174
+	clock.offset_top = 8
+	bar.add_child(clock)
+
+	_battery_label = Label.new()
+	_battery_label.text = "BAT 13%"
+	_battery_label.add_theme_font_override("font", UiFonts.mono())
+	_battery_label.add_theme_font_size_override("font_size", 13)
+	_battery_label.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	_battery_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_battery_label.offset_left = -278
+	_battery_label.offset_top = 9
+	bar.add_child(_battery_label)
+
+	var net := Label.new()
+	net.text = "⊘ SEM REDE"
+	net.add_theme_font_override("font", UiFonts.mono())
+	net.add_theme_font_size_override("font_size", 12)
+	net.add_theme_color_override("font_color", Color(0.58, 0.30, 0.25))
+	net.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	net.offset_left = -404
+	net.offset_top = 10
+	bar.add_child(net)
+
+
+func _build_icons() -> void:
+	var x := 92.0
+	var y := 124.0
+	_icon("▣", "FITAS", Vector2(x, y), func() -> void: _open_fitas())
+	_icon("▤", "LEIA-ME.txt", Vector2(x, y + 104), func() -> void: _open_leia())
+	_icon("▶", "PLAYER", Vector2(x, y + 208), func() -> void: _open_player())
+	_icon("⚙", "SISTEMA", Vector2(x, y + 312), func() -> void: _open_settings())
+	_icon("▧", "LIXEIRA", Vector2(x, y + 416), func() -> void: _toast("A lixeira contém 1 arquivo: nao_abra.txt"))
+	_icon("⏻", "DESLIGAR", Vector2(x, y + 520), func() -> void: _power_off())
+
+
+func _icon(glyph: String, label_text: String, pos: Vector2, action: Callable) -> void:
+	var holder := VBoxContainer.new()
+	holder.position = pos
+	holder.custom_minimum_size = Vector2(132, 88)
+	holder.add_theme_constant_override("separation", 2)
+	_screen.add_child(holder)
+
+	var b := Button.new()
+	b.text = glyph
+	b.custom_minimum_size = Vector2(58, 58)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_theme_font_override("font", UiFonts.mono())
+	b.add_theme_font_size_override("font_size", 31)
+	b.add_theme_color_override("font_color", Color(0.76, 0.88, 0.76))
+	b.add_theme_color_override("font_hover_color", ArchiveTokens.AMBER)
+	b.add_theme_stylebox_override("normal", _flat(Color(0.03, 0.07, 0.06, 0.55), Color(0.28, 0.39, 0.34, 0.38), 1))
+	b.add_theme_stylebox_override("hover", _flat(Color(0.06, 0.10, 0.08, 0.9), ArchiveTokens.AMBER, 1))
+	b.add_theme_stylebox_override("pressed", _flat(Color(0.16, 0.05, 0.03, 0.9), ArchiveTokens.RECORD, 1))
+	b.add_theme_stylebox_override("focus", _flat(Color(0.06, 0.10, 0.08, 0.9), ArchiveTokens.AMBER, 2))
+	b.pressed.connect(action)
+	holder.add_child(b)
+
+	var l := Label.new()
+	l.text = label_text
+	l.add_theme_font_override("font", UiFonts.mono())
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	l.custom_minimum_size.x = 118
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	holder.add_child(l)
+
+
+func _build_menubar() -> void:
+	var bar := Panel.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_left = 54
+	bar.offset_right = -54
+	bar.offset_top = -148
+	bar.offset_bottom = -112
+	bar.add_theme_stylebox_override("panel", _flat(Color(0.012, 0.022, 0.020, 0.94), Color(0.22, 0.31, 0.28, 0.45), 1))
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(bar)
+
+	var task := Label.new()
+	task.text = "FITAS   ·   LEIA-ME.txt   ·   PLAYER"
+	task.add_theme_font_override("font", UiFonts.mono())
+	task.add_theme_font_size_override("font_size", 11)
+	task.add_theme_color_override("font_color", Color(0.66, 0.74, 0.62))
+	task.position = Vector2(16, 7)
+	bar.add_child(task)
+
+	var stamp := Label.new()
+	stamp.text = "4º ANDAR  //  LABIRINTO"
+	stamp.add_theme_font_override("font", UiFonts.mono())
+	stamp.add_theme_font_size_override("font_size", 10)
+	stamp.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	stamp.offset_left = -300
+	stamp.offset_top = 8
+	bar.add_child(stamp)
+
+
+func _build_leia() -> void:
+	_leia_window = _window("LEIA-ME.txt", Vector2(650, 570), func() -> void:
+		_leia_open = false
+		_leia_window.visible = false
+		_status.text = "LEIA-ME FECHADO  ·  FITAS DISPONÍVEIS")
+	_leia_window.set_anchors_preset(Control.PRESET_CENTER)
+	_leia_window.position = Vector2(-325, -285)
+	_screen.add_child(_leia_window)
+
+	var body := Label.new()
+	body.text = LEIA_ME
+	body.add_theme_font_override("font", _special())
+	body.add_theme_font_size_override("font_size", 17)
+	body.add_theme_color_override("font_color", Color(0.16, 0.14, 0.10))
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	body.position = Vector2(36, 54)
+	body.size = Vector2(578, 470)
+	_leia_window.add_child(body)
+
+	var hint := Label.new()
+	hint.text = "ARQUIVO ABERTO NA INICIALIZAÇÃO  ·  [ESC] FECHA"
+	hint.add_theme_font_override("font", UiFonts.mono())
+	hint.add_theme_font_size_override("font_size", 10)
+	hint.add_theme_color_override("font_color", Color(0.34, 0.30, 0.22))
+	hint.position = Vector2(36, 532)
+	_leia_window.add_child(hint)
+
+
+func _build_fitas() -> void:
+	_fitas_window = _window("FITAS", Vector2(720, 390), func() -> void:
+		_fitas_open = false
+		_fitas_window.visible = false)
+	_fitas_window.set_anchors_preset(Control.PRESET_CENTER)
+	_fitas_window.position = Vector2(-360, -195)
+	_fitas_window.visible = false
+	_screen.add_child(_fitas_window)
+
+	var intro := Label.new()
+	intro.text = "3 ARQUIVOS  ·  1 BLOQUEADO  ·  1 EM GRAVAÇÃO"
+	intro.add_theme_font_override("font", UiFonts.mono())
+	intro.add_theme_font_size_override("font_size", 10)
+	intro.add_theme_color_override("font_color", Color(0.56, 0.63, 0.52))
+	intro.position = Vector2(34, 42)
+	_fitas_window.add_child(intro)
+
+	for i in range(3):
+		var b := Button.new()
+		b.position = Vector2(34, 78 + i * 76)
+		b.size = Vector2(650, 58)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_override("font", UiFonts.mono())
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_stylebox_override("normal", _flat(Color(0.02, 0.035, 0.030, 0.55), Color(0.23, 0.30, 0.25, 0.5), 0))
+		b.add_theme_stylebox_override("hover", _flat(Color(0.05, 0.09, 0.07, 0.9), ArchiveTokens.AMBER, 1))
+		b.add_theme_stylebox_override("focus", _flat(Color(0.05, 0.09, 0.07, 0.9), ArchiveTokens.RECORD, 2))
+		b.pressed.connect(_on_tape_pressed.bind(i))
+		_fitas_window.add_child(b)
+		_tape_rows.append(b)
+	_update_tape_rows()
+
+
+func _build_settings() -> void:
+	_settings_window = _window("SISTEMA > CONFIGURAÇÕES", Vector2(760, 600), func() -> void:
+		_settings_open = false
+		_settings_window.visible = false)
+	_settings_window.set_anchors_preset(Control.PRESET_CENTER)
+	_settings_window.position = Vector2(-380, -300)
+	_settings_window.visible = false
+	_screen.add_child(_settings_window)
+
+	var y := 50.0
+	_slider_row("VOLUME GERAL", y, float(Game.settings.get("master", 0.85)), func(v: float) -> void:
+		Game.settings["master"] = v
+		Game.apply_settings()
+		Game.save_settings())
+	y += 48
+	_slider_row("MÚSICA", y, float(Game.settings.get("music", 0.65)), func(v: float) -> void:
+		Game.settings["music"] = v
+		Game.apply_settings()
+		Game.save_settings())
+	y += 48
+	_slider_row("INTENSIDADE VHS", y, float(Game.settings.get("vhs_intensity", 1.0)), func(v: float) -> void:
+		Game.settings["vhs_intensity"] = v
+		Game.save_settings())
+	y += 56
+	_toggle_row("LEGENDAS", y, bool(Game.settings.get("subtitles", true)), func(on: bool) -> void:
+		Game.settings["subtitles"] = on
+		Game.save_settings())
+	y += 42
+	_toggle_row("FOTOSSENSIBILIDADE", y, bool(Game.settings.get("photosensitivity", false)), func(on: bool) -> void:
+		Game.settings["photosensitivity"] = on
+		Game.save_settings())
+	y += 58
+
+	var quit := Button.new()
+	quit.text = "SAIR DO JOGO"
+	quit.position = Vector2(38, y)
+	quit.size = Vector2(220, 38)
+	quit.add_theme_font_override("font", UiFonts.mono())
+	quit.add_theme_font_size_override("font_size", 12)
+	quit.pressed.connect(func() -> void: quit_requested.emit())
+	_settings_window.add_child(quit)
+
+	var note := Label.new()
+	note.text = "A gravação da FITA_03 continua em segundo plano.\nA bateria cai enquanto a tela está ligada."
+	note.add_theme_font_override("font", UiFonts.mono())
+	note.add_theme_font_size_override("font_size", 10)
+	note.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	note.position = Vector2(38, y + 58)
+	_settings_window.add_child(note)
+
+
+func _build_status() -> void:
+	_status = Label.new()
+	_status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_status.offset_left = 76
+	_status.offset_right = -76
+	_status.offset_top = -198
+	_status.offset_bottom = -174
+	_status.add_theme_font_override("font", UiFonts.mono())
+	_status.add_theme_font_size_override("font_size", 11)
+	_status.add_theme_color_override("font_color", Color(0.62, 0.70, 0.58))
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(_status)
+	_status.text = "LEIA-ME ABERTO  ·  [ESC] FECHA"
+
+	_file_size_label = Label.new()
+	_file_size_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_file_size_label.offset_left = -360
+	_file_size_label.offset_top = -198
+	_file_size_label.offset_right = -76
+	_file_size_label.add_theme_font_override("font", UiFonts.mono())
+	_file_size_label.add_theme_font_size_override("font_size", 10)
+	_file_size_label.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	_file_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_file_size_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(_file_size_label)
+
+
+func _build_off_overlay() -> void:
+	_off_overlay = ColorRect.new()
+	_off_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_off_overlay.color = Color(0, 0, 0, 0)
+	_off_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_off_overlay.visible = false
+	_root.add_child(_off_overlay)
+	_off_hint = Label.new()
+	_off_hint.text = "A TELA APAGOU.\n\nALGO SE MOVE FORA DO CÍRCULO DE LUZ.\n\nCLIQUE PARA ACENDER."
+	_off_hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_off_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_off_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_off_hint.add_theme_font_override("font", UiFonts.mono())
+	_off_hint.add_theme_font_size_override("font_size", 14)
+	_off_hint.add_theme_color_override("font_color", Color(0.54, 0.10, 0.08))
+	_off_hint.visible = false
+	_root.add_child(_off_hint)
+	_off_overlay.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed:
+			_wake_screen())
+
+
+func _window(title: String, size: Vector2, close_cb: Callable) -> Panel:
+	var panel := Panel.new()
+	panel.custom_minimum_size = size
+	panel.size = size
+	panel.add_theme_stylebox_override("panel", _window_style())
+	panel.z_index = 5
+
+	var head := Panel.new()
+	head.position = Vector2(0, 0)
+	head.size = Vector2(size.x, 34)
+	head.add_theme_stylebox_override("panel", _flat(Color(0.10, 0.16, 0.13, 0.98), Color(0.30, 0.40, 0.32, 0.7), 0))
+	panel.add_child(head)
+
+	var t := Label.new()
+	t.text = title
+	t.position = Vector2(12, 8)
+	t.add_theme_font_override("font", UiFonts.mono())
+	t.add_theme_font_size_override("font_size", 12)
+	t.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	head.add_child(t)
+
+	var close := Button.new()
+	close.text = "×"
+	close.position = Vector2(size.x - 34, 3)
+	close.size = Vector2(28, 28)
+	close.add_theme_font_override("font", UiFonts.mono())
+	close.add_theme_font_size_override("font_size", 18)
+	close.add_theme_color_override("font_color", ArchiveTokens.RECORD)
+	close.pressed.connect(close_cb)
+	head.add_child(close)
+	return panel
+
+
+func _window_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.91, 0.87, 0.75, 0.98)
+	style.border_color = Color(0.18, 0.20, 0.16, 1)
+	style.set_border_width_all(2)
+	style.shadow_color = Color(0, 0, 0, 0.55)
+	style.shadow_size = 18
+	return style
+
+
+func _open_leia() -> void:
+	_leia_open = true
+	_leia_window.visible = true
+	_status.text = "LEIA-ME.txt  ·  [ESC] FECHA"
+
+
+func _open_fitas() -> void:
+	_fitas_open = true
+	_fitas_window.visible = true
+	_update_tape_rows()
+	_status.text = "FITAS  ·  SELECIONE UM ARQUIVO"
+
+
+func _open_player() -> void:
+	_status.text = "PLAYER DE MÍDIA  ·  NENHUM ARQUIVO ABERTO"
+
+
+func show_epilogue() -> void:
+	_tape01_done = true
+	_battery = 9.0
+	_update_tape_rows()
+	_open_fitas()
+	_status.text = "FITA_01 — VISTO  ·  FITA_02 — DISPONÍVEL  ·  A BATERIA CAIU"
+	_toast("O arquivo terminou. A FITA_02 está disponível.")
+
+
+func _open_settings() -> void:
+	_settings_open = true
+	_settings_window.visible = true
+	_status.text = "SISTEMA  ·  CONFIGURAÇÕES"
+
+
+func _on_tape_pressed(index: int) -> void:
+	if index == 0:
+		if _tape01_done:
+			_status.text = "FITA_01 — C. PASCOAL  ·  VISTO"
+		tape_selected.emit(1)
+		return
+	if index == 1:
+		if not _tape01_done:
+			_toast("O arquivo está bloqueado até a FITA_01 terminar.")
+			return
+		_toast("FITA_02 — O. NARCISO  ·  CAPÍTULO 2 AINDA NÃO GRAVADO.")
+		return
+	_toast("O arquivo está em uso. Não é possível reproduzir\nenquanto a gravação não terminar.")
+
+
+func _update_tape_rows() -> void:
+	if _tape_rows.size() < 3:
+		return
+	_tape_rows[0].text = "  ▶  FITA_01 — C. PASCOAL             " + ("[VISTO]" if _tape01_done else "[ABRIR]")
+	_tape_rows[0].add_theme_color_override("font_color", ArchiveTokens.BONE)
+	if _tape01_done:
+		_tape_rows[1].text = "  ▶  FITA_02 — O. NARCISO            [DISPONÍVEL]"
+		_tape_rows[1].add_theme_color_override("font_color", ArchiveTokens.BONE)
+	else:
+		_tape_rows[1].text = "  ▣  FITA_02 — O. NARCISO            [BLOQUEADA]"
+		_tape_rows[1].add_theme_color_override("font_color", Color(0.35, 0.34, 0.28))
+	_tape_rows[2].text = "  ●  FITA_03 — K. MINERVA             [GRAVANDO]  " + "%.1f MB" % _file_size
+	_tape_rows[2].add_theme_color_override("font_color", ArchiveTokens.RECORD)
+
+
+func _power_off() -> void:
+	_screen_off = true
+	_off_overlay.visible = true
+	_off_hint.visible = true
+	_off_overlay.color = Color(0, 0, 0, 1)
+	_off_hint.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_off_hint, "modulate:a", 1.0, 0.8)
+	Audio.play_sfx("switch", -16.0)
+
+
+func _wake_screen() -> void:
+	if not _screen_off:
+		return
+	_screen_off = false
+	_off_hint.visible = false
+	_off_overlay.visible = false
+	_status.text = "SISTEMA REINICIADO  ·  A BATERIA CAIU"
+	_battery = maxf(3.0, _battery - 0.4)
+	Audio.play_sfx("switch", -16.0)
+
+
+func _toast(text: String) -> void:
+	_toast_text = text
+	_toast_timer = 3.2
+	_status.text = text
+
+
+func _slider_row(label_text: String, y: float, value: float, cb: Callable) -> void:
+	var l := Label.new()
+	l.text = label_text
+	l.position = Vector2(40, y)
+	l.add_theme_font_override("font", UiFonts.mono())
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", Color(0.18, 0.18, 0.14))
+	_settings_window.add_child(l)
+	var s := HSlider.new()
+	s.min_value = 0
+	s.max_value = 100
+	s.step = 1
+	s.value = value * 100.0
+	s.position = Vector2(300, y - 2)
+	s.size = Vector2(380, 18)
+	s.value_changed.connect(func(v: float) -> void: cb.call(v / 100.0))
+	_settings_window.add_child(s)
+
+
+func _toggle_row(label_text: String, y: float, on: bool, cb: Callable) -> void:
+	var b := Button.new()
+	b.text = ("[X] " if on else "[ ] ") + label_text
+	b.position = Vector2(40, y)
+	b.size = Vector2(360, 28)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_override("font", UiFonts.mono())
+	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_color_override("font_color", Color(0.18, 0.18, 0.14))
+	b.pressed.connect(func() -> void:
+		on = not on
+		b.text = ("[X] " if on else "[ ] ") + label_text
+		cb.call(on))
+	_settings_window.add_child(b)
+
+
+func _special() -> Font:
+	var path := "res://assets/fonts/SpecialElite-Regular.ttf"
+	if ResourceLoader.exists(path):
+		return load(path)
+	return UiFonts.serif()
+
+
+func _flat(bg: Color, border: Color, width: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(width)
+	return s
+
+
+func _process(delta: float) -> void:
+	if _screen_off:
+		return
+	_tick += delta
+	_battery = maxf(0.0, _battery - delta * 0.012)
+	_battery_label.text = "BAT %d%%" % int(round(_battery))
+	_file_size += delta * 2.4
+	_file_size_label.text = "FITA_03  GRAVANDO  ·  %.1f MB" % _file_size
+	_update_tape_rows()
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0:
+			_status.text = "FITAS  ·  SELECIONE UM ARQUIVO" if _fitas_open else "LEIA-ME ABERTO  ·  [ESC] FECHA"
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := (event as InputEventKey).keycode
+		if k == KEY_ESCAPE:
+			if _settings_open:
+				_settings_open = false
+				_settings_window.visible = false
+			elif _fitas_open:
+				_fitas_open = false
+				_fitas_window.visible = false
+			elif _leia_open:
+				_leia_open = false
+				_leia_window.visible = false
+			get_viewport().set_input_as_handled()
+		if k == KEY_1:
+			_on_tape_pressed(0)
+
+
+# ------------------------------------------------------------------ desenho
+
+class DesktopWallpaper extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := get_rect()
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.020, 0.035, 0.032), Color(0.012, 0.018, 0.017), Color(0.030, 0.043, 0.038)])
+		g.offsets = PackedFloat32Array([0.0, 0.58, 1.0])
+		draw_rect(r, Color(0.012, 0.020, 0.018))
+		# corredor de laboratório ao fundo — geometria simples, sem foto externa
+		var vanishing := Vector2(r.size.x * 0.58, r.size.y * 0.42)
+		for i in range(7):
+			var x := r.size.x * (0.10 + i * 0.13)
+			draw_line(Vector2(x, r.size.y), vanishing, Color(0.08, 0.13, 0.11, 0.55), 1.0)
+			draw_line(Vector2(x, 0), vanishing, Color(0.06, 0.10, 0.09, 0.35), 1.0)
+		for i in range(4):
+			var y := r.size.y * (0.30 + i * 0.16)
+			draw_line(Vector2(0, y), Vector2(r.size.x, y + 22), Color(0.08, 0.13, 0.11, 0.22), 1.0)
+		# duas silhuetas na “foto”: Kali e Eris, sem rostos
+		draw_circle(Vector2(r.size.x * 0.46, r.size.y * 0.48), 24, Color(0.08, 0.11, 0.09, 0.9))
+		draw_rect(Rect2(Vector2(r.size.x * 0.46 - 38, r.size.y * 0.51), Vector2(76, 150)), Color(0.07, 0.10, 0.08, 0.9))
+		draw_circle(Vector2(r.size.x * 0.53, r.size.y * 0.50), 21, Color(0.10, 0.13, 0.10, 0.9))
+		draw_rect(Rect2(Vector2(r.size.x * 0.53 - 34, r.size.y * 0.53), Vector2(68, 132)), Color(0.09, 0.12, 0.09, 0.9))
+		draw_string(UiFonts.mono(), Vector2(r.size.x * 0.46 - 58, r.size.y * 0.72), "KALI + ERIS  ·  4º ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.45, 0.58, 0.47, 0.7))
+		draw_string(UiFonts.mono(), Vector2(72, r.size.y - 124), "ARQUIVO PESSOAL  //  NÃO REDIMENSIONAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.35, 0.45, 0.37, 0.55))
+
+
+class ScanlineOverlay extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := get_rect()
+		var y := 0.0
+		while y < r.size.y:
+			draw_line(Vector2(0, y), Vector2(r.size.x, y), Color(0, 0, 0, 0.10), 1.0)
+			y += 3.0
+		# vinheta de tubo
+		draw_rect(Rect2(Vector2.ZERO, r.size), Color(0.01, 0.02, 0.015, 0.10))
+		draw_line(Vector2(0, r.size.y * 0.5), Vector2(r.size.x, r.size.y * 0.5), Color(0.6, 0.8, 0.65, 0.025), 2.0)
+
+
+class LaptopBezel extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := get_rect()
+		var b := 16.0
+		# moldura preta do monitor
+		draw_rect(Rect2(Vector2.ZERO, Vector2(r.size.x, b)), Color(0.015, 0.017, 0.015))
+		draw_rect(Rect2(Vector2(0, r.size.y - b), Vector2(r.size.x, b)), Color(0.015, 0.017, 0.015))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(b, r.size.y)), Color(0.015, 0.017, 0.015))
+		draw_rect(Rect2(Vector2(r.size.x - b, 0), Vector2(b, r.size.y)), Color(0.015, 0.017, 0.015))
+		# bisel interno e parafusos
+		draw_rect(Rect2(Vector2(b, b), r.size - Vector2(b * 2, b * 2)), Color(0.12, 0.12, 0.10), false, 1.0)
+		draw_circle(Vector2(r.size.x * 0.5, b * 0.5), 2.2, Color(0.32, 0.10, 0.07))
+		draw_circle(Vector2(b * 0.55, r.size.y - b * 0.55), 1.8, Color(0.24, 0.23, 0.19))
+		draw_circle(Vector2(r.size.x - b * 0.55, r.size.y - b * 0.55), 1.8, Color(0.24, 0.23, 0.19))
+		# reflexo de vidro no canto
+		draw_line(Vector2(b, r.size.y * 0.16), Vector2(r.size.x * 0.16, b), Color(0.7, 0.85, 0.72, 0.035), 2.0)
+
+
+class LaptopBase extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := get_rect()
+		# dobradiça e espessura da base
+		draw_rect(Rect2(Vector2(0, 0), Vector2(r.size.x, 18)), Color(0.020, 0.022, 0.020))
+		draw_rect(Rect2(Vector2(0, 9), Vector2(r.size.x, 3)), Color(0.16, 0.15, 0.13))
+		draw_rect(Rect2(Vector2(0, 18), r.size), Color(0.030, 0.032, 0.029))
+		var left := r.size.x * 0.06
+		var right := r.size.x * 0.94
+		var top := 24.0
+		var width := right - left
+		# teclas em perspectiva baixa
+		for row in range(3):
+			for col in range(18):
+				var kw := width / 20.0
+				var x := left + 16 + col * kw + row * 8
+				var y := top + row * 15
+				if x + kw - 8 > right:
+					continue
+				draw_rect(Rect2(Vector2(x, y), Vector2(kw - 8, 10)), Color(0.075, 0.078, 0.068))
+				draw_line(Vector2(x, y + 10), Vector2(x + kw - 8, y + 10), Color(0.012, 0.013, 0.011), 1.0)
+		draw_rect(Rect2(Vector2(r.size.x * 0.35, 68), Vector2(r.size.x * 0.30, 12)), Color(0.055, 0.058, 0.050))
+
+
+class LaptopDeck extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := get_rect()
+		var screen := Rect2(r.size * Vector2(0.055, 0.045), r.size * Vector2(0.89, 0.84))
+		# moldura do monitor
+		draw_rect(screen.grow(18), Color(0.025, 0.028, 0.026))
+		draw_rect(screen.grow(10), Color(0.09, 0.10, 0.09))
+		draw_rect(screen.grow(4), Color(0.015, 0.018, 0.016))
+		# teclado/base inclinada
+		var base := Rect2(Vector2(r.size.x * 0.08, r.size.y * 0.88), Vector2(r.size.x * 0.84, r.size.y * 0.11))
+		draw_rect(base, Color(0.035, 0.037, 0.034))
+		draw_line(base.position, base.position + Vector2(base.size.x, 0), Color(0.16, 0.17, 0.15), 2.0)
+		for row in range(4):
+			for col in range(16):
+				var p := base.position + Vector2(46 + col * 48, 9 + row * 12)
+				draw_rect(Rect2(p, Vector2(34, 7)), Color(0.07, 0.073, 0.064))

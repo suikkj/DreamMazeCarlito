@@ -1,0 +1,1057 @@
+extends Node
+## Entre Monstros e Máquinas — As Fitas
+## Capítulo 1, Fita 01: Carlito Pascoal.
+##
+## O jogo começa no laptop do Kali. A fita 01 é uma cena linear de salas
+## pequenas: corredor, labirinto, escritório, achados, capela, arquivo,
+## enfermaria, máquinas, "Quarto?" e crisálida. Esta classe troca as salas e
+## guarda apenas o estado de apresentação; flags/itens ficam no autoload Game.
+
+const WORLD := preload("res://scripts/asfitas/world_builder.gd")
+const PLAYER := preload("res://scripts/player.gd")
+const HUD_SCENE := preload("res://scripts/hud.gd")
+const INTRO_SCENE := preload("res://scripts/chapter_intro.gd")
+
+var world: AsFitasWorld
+var player: PlayerCharacter
+var hud: Hud
+var desktop: AsFitasDesktop
+var intro: ChapterIntro
+var note: NoteReader
+var lock: AsFitasLock
+var pause: AsFitasPause
+var map: AsFitasMap
+var choice: AsFitasChoice
+var fade: ColorRect
+var vhs: ColorRect
+var vhs_mat: ShaderMaterial
+var env_node: WorldEnvironment
+var backdrop: MenuBackdrop
+
+var mode := "frame"
+var current_location := ""
+var visited: Array[String] = []
+var lock_context := ""
+var _modal := false
+var _elevator_attempts := 0
+var _candle_input: Array[String] = []
+var _music_state := ""
+var _has_started := false
+var _devlight := false
+var _topdown := false
+var debug_noprops := false
+var _debug_ui_mode := ""
+var _smoke := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_setup_environment()
+	_build_vhs()
+	_build_fade()
+	hud = HUD_SCENE.new()
+	add_child(hud)
+	hud.visible = false
+	hud.set_tape("FITA 01")
+	hud.set_date("03/12/2026  03:13")
+	hud.set_archive("FITA 01  ·  ARQUIVO  ·  M MAPA")
+	note = NoteReader.new()
+	add_child(note)
+	lock = AsFitasLock.new()
+	add_child(lock)
+	lock.accepted.connect(_on_lock_accepted)
+	lock.rejected.connect(_on_lock_rejected)
+	lock.cancelled.connect(_on_lock_cancelled)
+	lock.lockout_started.connect(func() -> void: notify("A fechadura travou. Algo se aproxima do corredor."))
+	pause = AsFitasPause.new()
+	add_child(pause)
+	pause.resumed.connect(_on_pause_resumed)
+	pause.quit_to_desktop.connect(_to_desktop)
+	map = AsFitasMap.new()
+	add_child(map)
+	map.closed.connect(_on_map_closed)
+	choice = AsFitasChoice.new()
+	add_child(choice)
+	intro = INTRO_SCENE.new()
+	add_child(intro)
+	intro.visible = false
+	intro.finished.connect(_start_corridor)
+	desktop = AsFitasDesktop.new()
+	add_child(desktop)
+	desktop.tape_selected.connect(_on_tape_selected)
+	desktop.quit_requested.connect(func() -> void: get_tree().quit())
+	desktop.close_requested.connect(_to_desktop)
+	backdrop = MenuBackdrop.new()
+	add_child(backdrop)
+	backdrop.visible = false
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--devlight":
+			_devlight = true
+		if arg == "--topdown":
+			_topdown = true
+		if arg == "--noprops":
+			debug_noprops = true
+		if arg.begins_with("--ui="):
+			_debug_ui_mode = arg.split("=", true, 1)[1]
+		if arg == "--smoke":
+			_smoke = true
+		if arg == "--tape01":
+			_start_chapter()
+			return
+		if arg.begins_with("--loc="):
+			_start_immediate(arg.split("=", true, 1)[1])
+			return
+		if arg == "--skip-intro":
+			_start_immediate("corredor")
+			return
+		if arg == "--desktop":
+			_show_desktop()
+			return
+	_show_desktop()
+
+
+# ---------------------------------------------------------------- ambiente
+
+func _setup_environment() -> void:
+	env_node = WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.005, 0.007, 0.006)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.50, 0.54, 0.46)
+	env.ambient_light_energy = 1.25
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.24
+	env.glow_enabled = true
+	env.glow_intensity = 0.20
+	env.glow_bloom = 0.25
+	env.ssao_enabled = true
+	env.ssil_enabled = true
+	env.sdfgi_enabled = false
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.018
+	env.fog_light_color = Color(0.08, 0.10, 0.09)
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.78
+	env.adjustment_contrast = 1.08
+	env_node.environment = env
+	add_child(env_node)
+	# luz de preenchimento global muito baixa: dá volume às paredes sem lanterna
+	var fill := DirectionalLight3D.new()
+	fill.name = "GlobalFill"
+	fill.light_color = Color(0.56, 0.62, 0.55)
+	fill.light_energy = 0.18
+	fill.shadow_enabled = false
+	fill.rotation_degrees = Vector3(-38, 142, 0)
+	add_child(fill)
+
+
+func _build_vhs() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 60
+	add_child(layer)
+	vhs = ColorRect.new()
+	vhs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vhs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vhs_mat = ShaderMaterial.new()
+	if ResourceLoader.exists("res://shaders/vhs.gdshader"):
+		vhs_mat.shader = load("res://shaders/vhs.gdshader")
+	vhs.material = vhs_mat
+	layer.add_child(vhs)
+	_apply_vhs_settings()
+
+
+func _apply_vhs_settings() -> void:
+	if vhs_mat == null:
+		return
+	var intensity := clampf(float(Game.settings.get("vhs_intensity", 1.0)), 0.0, 1.5)
+	var photo := bool(Game.settings.get("photosensitivity", false))
+	vhs_mat.set_shader_parameter("intensity", intensity)
+	vhs_mat.set_shader_parameter("fx_strength", 0.18 if photo else 1.0)
+	vhs_mat.set_shader_parameter("noise_amount", 0.008 if photo else 0.030)
+	vhs_mat.set_shader_parameter("tracking", 0.05 if photo else 0.40)
+	vhs_mat.set_shader_parameter("vignette_strength", 0.24 if photo else 0.26)
+
+
+func _build_fade() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	fade = ColorRect.new()
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.color = Color(0, 0, 0, 1)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(fade)
+
+
+# ---------------------------------------------------------------- moldura
+
+func _show_desktop() -> void:
+	_clear_game()
+	Game.in_game = false
+	_has_started = false
+	mode = "frame"
+	desktop.visible = true
+	desktop.set_process(true)
+	backdrop.visible = false
+	hud.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Music.play("menu", 1.2)
+	_fade_to(0.0, 0.7)
+
+
+func _on_tape_selected(index: int) -> void:
+	if index != 1:
+		return
+	desktop.visible = false
+	_start_chapter()
+
+
+func _start_chapter() -> void:
+	if _has_started:
+		return
+	_has_started = true
+	Game.new_run()
+	_clear_game()
+	desktop.visible = false
+	mode = "intro"
+	Music.stop(0.6)
+	intro.visible = true
+	intro.start()
+
+
+func _start_immediate(loc: String) -> void:
+	_has_started = true
+	Game.new_run()
+	_clear_game()
+	Game.in_game = true
+	desktop.visible = false
+	mode = "game"
+	_ensure_player()
+	player.set_viewmodel_visible(true)
+	_load_location(loc)
+	_fade_to(0.0, 0.3)
+	_hud_on()
+	Music.play("explore", 0.5)
+	if _debug_ui_mode != "":
+		call_deferred("_debug_open_ui")
+	if _smoke:
+		call_deferred("_run_smoke")
+
+
+func _run_smoke() -> void:
+	await get_tree().create_timer(0.5).timeout
+	for loc in ["corredor", "labirinto", "escritorio", "achados", "capela", "arquivo", "enfermaria", "maquinas", "quarto", "crisalida"]:
+		_load_location(loc)
+		await get_tree().create_timer(0.15).timeout
+	print("[SMOKE] locations ok")
+	Game.add_item("mapa")
+	map.open("labirinto", ["labirinto", "escritorio"], "TESTE")
+	await get_tree().create_timer(0.1).timeout
+	map.close()
+	_show_note("TESTE", "Uma nota de fumaça.", "SMOKE")
+	await get_tree().create_timer(0.1).timeout
+	note.close()
+	lock.open_keypad("TESTE", "0000", "0000")
+	await get_tree().create_timer(0.1).timeout
+	lock.cancel()
+	pause.open()
+	await get_tree().create_timer(0.1).timeout
+	pause.resume()
+	choice.open("TESTE", "Escolha de fumaça.", ["A", "B"])
+	await get_tree().create_timer(0.1).timeout
+	choice.chosen.emit(0)
+	print("[SMOKE] UI ok")
+	get_tree().quit(0)
+
+
+func _debug_open_ui() -> void:
+	await get_tree().create_timer(0.4).timeout
+	match _debug_ui_mode:
+		"note":
+			_show_note("BILHETE — TESTE", """Uma nota de teste.
+
+O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é de máquina.""", "TESTE  ·  UI")
+		"keypad":
+			lock_context = "drawer"
+			_set_modal(true)
+			hud.visible = false
+			lock.open_keypad("GAVETA — TESTE", "Quatro dígitos. A etiqueta pede MMDD.", "0712", 3)
+		"text":
+			lock_context = "archive"
+			_set_modal(true)
+			hud.visible = false
+			lock.open_text("PORTA — TESTE", "Oito discos. A terceira palavra da oração.", "PERDICAO", 3)
+		"login":
+			lock_context = "laptop"
+			_set_modal(true)
+			hud.visible = false
+			lock.open_login()
+		"map":
+			_set_modal(true)
+			hud.visible = false
+			map.open(current_location, visited, str(Game.get_flag("objective", "")))
+		"pause":
+			_set_modal(true)
+			hud.visible = false
+			pause.set_time("00:13")
+			pause.open()
+		"choice":
+			start_final()
+
+
+func _start_corridor() -> void:
+	intro.visible = false
+	mode = "game"
+	_ensure_player()
+	player.set_viewmodel_visible(false)
+	_load_location("corredor")
+	player.set_cinematic(true)
+	player.set_wake_pose(0.45, -0.62)
+	hud.visible = false
+	_fade_to(0.0, 0.6)
+	Music.play("explore", 2.0)
+	await get_tree().create_timer(0.9).timeout
+	if player == null:
+		return
+	var wake := create_tween().set_parallel(true)
+	wake.tween_property(player.head, "position:y", 1.58, 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	wake.tween_property(player.head, "rotation:x", 0.0, 3.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await wake.finished
+	player.set_wake_pose(1.58, 0.0)
+	player.set_cinematic(false)
+	player.set_viewmodel_visible(true)
+	_hud_on()
+	hud.subtitle("Ainda funciona, velha.", 3.0)
+	await get_tree().create_timer(3.2).timeout
+	if mode == "game":
+		hud.subtitle("...Ótimo.", 2.2)
+
+
+func _ensure_player() -> void:
+	if player != null:
+		return
+	player = PLAYER.new()
+	add_child(player)
+	player.night_vision_changed.connect(_on_nv_changed)
+	player.caught.connect(_on_caught)
+	player.battery_empty.connect(func() -> void: notify("A bateria da câmera morreu."))
+	hud.set_battery(player.battery_ratio())
+
+
+func _hud_on() -> void:
+	hud.visible = true
+	hud.set_tape("FITA 01")
+	hud.set_date("03/12/2026  03:13")
+	hud.set_archive("FITA 01  ·  ARQUIVO  ·  M MAPA")
+
+
+# ---------------------------------------------------------------- salas
+
+func _load_location(loc: String, entry_from := "") -> void:
+	if player == null:
+		_ensure_player()
+	if world != null:
+		world.queue_free()
+		world = null
+	world = WORLD.new()
+	world.name = "World"
+	add_child(world)
+	world.build(loc, self)
+	if _devlight:
+		var dl := OmniLight3D.new()
+		dl.name = "DevLight"
+		dl.light_color = Color(0.90, 0.88, 0.78)
+		dl.light_energy = 5.0
+		dl.omni_range = 30.0
+		dl.omni_attenuation = 1.0
+		dl.position = Vector3(0, 2.8, 0)
+		world.add_child(dl)
+	if _topdown:
+		var cam := Camera3D.new()
+		cam.position = Vector3(0, 3.0, 0.01)
+		cam.rotation_degrees = Vector3(90, 0, 0)
+		cam.fov = 65
+		cam.current = true
+		world.add_child(cam)
+	current_location = loc
+	if not visited.has(loc):
+		visited.append(loc)
+	Game.set_flag("location", loc)
+	var pos: Vector3 = world.spawn_position
+	var yaw: float = world.spawn_yaw
+	if loc == "labirinto" and entry_from != "":
+		pos = _maze_entry_for(entry_from)
+		yaw = 0.0
+	player.teleport(pos, yaw)
+	player.set_cinematic(false)
+	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
+	hud.set_room(world.title)
+	hud.subtitle("OBJETIVO: " + world.objective, 4.0)
+	Game.set_flag("objective", world.objective)
+	Game.save_game(true)
+	Music.play("safe" if loc in ["escritorio", "capela"] else ("office" if loc == "arquivo" else "explore"), 1.8)
+	if loc == "maquinas":
+		Music.play("tension", 1.8)
+	if loc == "quarto" or loc == "crisalida":
+		Music.play("tension", 1.8)
+	_fade_to(0.0, 0.45)
+
+
+func _maze_entry_for(from_loc: String) -> Vector3:
+	var x := 0.0
+	match from_loc:
+		"escritorio":
+			x = -11.0
+		"achados":
+			x = -5.5
+		"capela":
+			x = 0.0
+		"arquivo":
+			x = 5.5
+		"enfermaria":
+			x = 11.0
+		"maquinas":
+			x = -8.0
+	return Vector3(x, 0.05, 10.7)
+
+
+func goto_location(target: String) -> void:
+	if target == "":
+		return
+	_set_modal(false)
+	var from := current_location
+	mode = "game"
+	_fade_to(1.0, 0.25)
+	await get_tree().create_timer(0.27).timeout
+	_load_location(target, from)
+	if target == "labirinto":
+		hud.subtitle("A porta atrás de você não está mais lá.", 4.2)
+		Game.set_flag("elevator_disappeared", true)
+		Music.play("explore", 1.5)
+
+
+func _clear_game() -> void:
+	if world != null:
+		world.queue_free()
+		world = null
+	if player != null:
+		player.queue_free()
+		player = null
+	current_location = ""
+	visited.clear()
+	hud.visible = false
+	_set_modal(false)
+
+
+# ---------------------------------------------------------------- modais
+
+func _set_modal(on: bool) -> void:
+	_modal = on
+	get_tree().paused = on
+	if player != null and is_instance_valid(player):
+		player.set_cinematic(on and player.visible)
+
+
+func _on_modal_closed() -> void:
+	if note.visible:
+		return
+	_set_modal(false)
+	hud.visible = mode == "game"
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mode == "game" else Input.MOUSE_MODE_VISIBLE
+
+
+func _show_note(note_title: String, body: String, meta := "ARQUIVO CONFIDENCIAL  ·  T.U.R.") -> void:
+	_set_modal(true)
+	hud.visible = false
+	note.closed.connect(_on_modal_closed, CONNECT_ONE_SHOT)
+	note.open(note_title, body, meta)
+
+
+func _on_pause_resumed() -> void:
+	_set_modal(false)
+	if mode == "game":
+		hud.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_map_closed() -> void:
+	_set_modal(false)
+	if mode == "game":
+		hud.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func toggle_pause() -> void:
+	if mode != "game" or _modal:
+		return
+	_set_modal(true)
+	hud.visible = false
+	pause.set_time(Game.playtime_text())
+	pause.open()
+
+
+func toggle_map() -> void:
+	if mode != "game" or _modal:
+		return
+	if not Game.has_item("mapa"):
+		notify("Você ainda não tem um mapa.")
+		return
+	_set_modal(true)
+	hud.visible = false
+	map.open(current_location, visited, str(Game.get_flag("objective", "")))
+
+
+func notify(text: String) -> void:
+	if hud != null:
+		hud.subtitle(text, 4.5)
+	print("[ASFITAS] ", text)
+
+
+func has_item(id: String) -> bool:
+	return Game.has_item(id)
+
+
+func read_ledger() -> void:
+	_show_note("CADERNO DE REGISTRO", """Etiquetas dos sujeitos. Datas borradas.
+
+A única linha legível:
+“VOLTORN, G. — sem número. Chave recebida em 12/07. Destino: Arquivo Morto, caixa 13.”
+
+A gaveta ao lado tem um cadeado de quatro dígitos. O adesivo diz MMDD.""", "ACHADOS E PERDIDOS  ·  BALCÃO")
+
+
+func read_archive_docs() -> void:
+	_show_note("ARQUIVO MORTO — DOCUMENTOS", """FICHA C-13: “Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim.”
+
+FICHA C-12: “Nome: Oribela Narciso. Idade: 29. Função: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
+
+LOG DO LINUS: “A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.”
+
+MEMORANDO T.U.R.: “EXPEDIÇÃO DE RECUPERAÇÃO. Objetivo: reconhecimento do Nível -3. Pagamento: 45 dias.”""", "ARQUIVO MORTO  ·  MESA DE LEITURA")
+
+
+func read_subject_file(code: String) -> void:
+	if code == "C-13":
+		_show_note("FICHA C-13", """PASCOAL, CARLITO.
+Idade: 34. Função: guia. Estado: cooperativo.
+Memória recente: 87% intacta.
+Remorso: sim.
+Observação: a forma alegre ainda tenta. Sedar se necessário.""", "ARQUIVO MORTO  ·  FICHA")
+	else:
+		_show_note("FICHA C-12", """NARCISO, ORIBELA.
+Idade: 29. Função: vaso. Estado: estável.
+Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.""", "ARQUIVO MORTO  ·  FICHA")
+
+
+func play_archive_tape() -> void:
+	if Game.has_item("fita_cassete_oribela"):
+		_show_note("TOCADOR DE FITAS", """A fita da Oribela gira.
+
+“Eles não são crianças. Eles são o que sobra depois que a crisálida termina.”
+
+A voz não está com raiva. É pior: está cansada.""", "ARQUIVO MORTO  ·  VHS")
+	elif Game.has_item("fita_02"):
+		_show_note("TOCADOR DE FITAS", """A fita FITA 02 — O. NARCISO não deve ser reproduzida.
+
+Você insere mesmo assim. A tela mostra a Oribela de costas, olhando para uma parede de metal.
+
+“Carlito, eu confiei em você.”""", "ARQUIVO MORTO  ·  VHS")
+	else:
+		notify("O tocador está vazio. O cabo da TV ainda está quente.")
+
+
+# ---------------------------------------------------------------- interações do mundo
+
+func take_map() -> void:
+	if Game.has_item("mapa"):
+		toggle_map()
+		return
+	Game.add_item("mapa")
+	Game.set_flag("map_taken", true)
+	Game.set_flag("objective", "IR PARA O ESCRITÓRIO")
+	notify("Mapa de arquivo. Escala de merda, mas dá pra ler.")
+	Music.play("tension", 1.4)
+	player.set_cinematic(true)
+	hud.visible = false
+	var start := player.global_position
+	var end := Vector3(0, 0.05, -10.55)
+	var tw := create_tween()
+	tw.tween_property(player, "global_position", end, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	Audio.play_sfx("door_creak", -10.0)
+	await get_tree().create_timer(1.2).timeout
+	_fade_to(1.0, 1.2)
+	await get_tree().create_timer(1.3).timeout
+	_load_location("labirinto", "corredor")
+	hud.visible = true
+	player.set_cinematic(false)
+	_fade_to(0.0, 0.8)
+	hud.subtitle("A câmera continua gravando. O arquivo não terminou.", 4.5)
+
+
+func elevator_dead() -> void:
+	_elevator_attempts += 1
+	if _elevator_attempts == 1:
+		notify("Não responde.")
+	else:
+		notify("O painel está morto. O mapa na parede é a única coisa que resta.")
+	Audio.play_sfx("door_locked", -10.0)
+
+
+func read_glados_note() -> void:
+	Game.add_note("glados_note")
+	Game.set_flag("office_note_read", true)
+	Game.set_flag("objective", "VÁ ATÉ OS ACHADOS E PERDIDOS")
+	_show_note("BILHETE — G. VOLTORN", """Sr. Linus,
+
+Encontrei a chave do seu armário nos corredores. Creio que tenha caído de seu jaleco. Irei levá-la a sala de achados e perdidos, pois não é seguro deixar ela apenas em sua sala.
+
+Encarecidamente,
+Glados Voltorn""", "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO")
+
+
+func read_corkboard() -> void:
+	_show_note("QUADRO DE CORTIÇA", """Fotos da equipe. Um mapa da estação com o nível -3 riscado. Um recorte de jornal: “DESAPARECIMENTOS NO SUBTERRÂNEO — T.U.R. NÃO COMENTA”.
+
+No canto, a foto de Linus com um peixe dourado. No verso, a caneta: “Piedade — 1998–2004”.""", "ESCRITÓRIO  ·  PAREDE NORTE")
+
+
+func read_calendar() -> void:
+	Game.set_flag("saw_calendar", true)
+	_show_note("CALENDÁRIO", """Um calendário de 5913, preso com fita.
+
+Dia 12 de julho circulado a caneta. Ao lado, a anotação: “ENTREGA”.
+
+O resto dos dias está borrado. A única data legível é 12/07.""", "ESCRITÓRIO  ·  PAREDE SUL")
+
+
+func read_fish_photo() -> void:
+	Game.set_flag("saw_photo_year", true)
+	_show_note("FOTO DO PEIXE", """Linus e um peixe dourado, num aquário pequeno demais.
+
+No verso, em tinta azul: “Piedade — 1998–2004”.
+
+O peixe é a única coisa na foto que parece feliz.""", "ESCRITÓRIO  ·  QUADRO DE CORTIÇA")
+
+
+func use_phone() -> void:
+	notify("Não há linha externa. A voz do outro lado é a sua.")
+	Audio.play_sfx("door_locked", -18.0)
+
+
+func open_laptop() -> void:
+	if bool(Game.get_flag("laptop_open", false)):
+		_show_note("DESKTOP DO LINUS", """CHRYSALIS_PROTOCOL.txt
+SUBJECTS.csv
+FITA_01.log
+CARTA_GLADOS.txt
+FE-009.txt
+
+O diagrama das válvulas está aberto no canto da tela.""", "L. LYNNUS  ·  SESSÃO ATIVA")
+		return
+	lock_context = "laptop"
+	_set_modal(true)
+	hud.visible = false
+	lock.open_login()
+
+
+func open_cabinet() -> void:
+	if not Game.has_item("armario_key"):
+		Game.set_flag("objective", "ENCONTRE A CHAVE DO ARMÁRIO NO ARQUIVO")
+		notify("Trancado. A chave não está aqui. O bilhete fala dos Achados; o caderno dos Achados corrige: Arquivo, caixa 13.")
+		return
+	Game.add_item("fusivel_1")
+	Game.add_item("foto_polaroid")
+	Game.add_item("cartao_hino")
+	Game.add_item("fita_vhs_sem_etiqueta")
+	Game.set_flag("cabinet_open", true)
+	_show_note("ARMÁRIO DO DR. LINUS", """Um fusível de porcelana.
+Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
+Uma fita VHS sem etiqueta.
+Um cartão de oração: AGALEON → PIEDADE → PERDIÇÃO.""", "ARMÁRIO  ·  ESCRITÓRIO")
+
+
+func open_drawer() -> void:
+	if bool(Game.get_flag("drawer_open", false)):
+		notify("A gaveta está vazia. Só o cheiro de metal.")
+		return
+	lock_context = "drawer"
+	_set_modal(true)
+	hud.visible = false
+	lock.open_keypad("GAVETA — VOLTORN, G.", "A etiqueta pede MMDD. O calendário do Escritório está em 12/07.", "0712", 3)
+
+
+func open_archive_lock() -> void:
+	if bool(Game.get_flag("archive_open", false)):
+		goto_location("arquivo")
+		return
+	if not bool(Game.get_flag("knows_perdicao", false)):
+		notify("Oito discos. A palavra não está aqui. A capela é o único lugar onde ele não entra.")
+		return
+	lock_context = "archive"
+	_set_modal(true)
+	hud.visible = false
+	lock.open_text("PORTA DO ARQUIVO", "Oito discos. A terceira palavra da oração abre a boca.", "PERDICAO", 3)
+
+
+func read_missal() -> void:
+	Game.set_flag("knows_perdicao", true)
+	Game.add_note("missal")
+	Game.set_flag("objective", "ABRA O ARQUIVO")
+	_show_note("MISSAL DE AGALEON", """Agaleon, que sela o ninho;
+Piedade, que fecha os olhos;
+Perdição, que abre a boca.
+
+Que o que está dentro não saia; que o que está fora não entre; que a crisálida se lembre de nós.
+
+A terceira palavra está sublinhada a lápis: PERDICAO.""", "CAPELA  ·  ALTAR")
+
+
+func take_valve_handle() -> void:
+	if Game.has_item("cabo_valvula"):
+		notify("O confessionário está vazio.")
+		return
+	Game.add_item("cabo_valvula")
+	_show_note("CONFESSIONÁRIO", """Um cabo de válvula, ainda com graxa.
+
+Uma nota do Linus, presa na madeira: “Eu não sou religioso. Mas essa capela é o único lugar onde ele não entra. Se você chegou até aqui, pegue o cabo. A máquina precisa dele. E não confie na Piedade.”""", "CAPELA  ·  CONFESSIONÁRIO")
+
+
+func candle_step(name: String) -> void:
+	if bool(Game.get_flag("candles_done", false)):
+		notify("As velas já estão acesas.")
+		return
+	_candle_input.append(name)
+	var order := ["agaleon", "piedade", "perdicao"]
+	var ok := true
+	for i in range(_candle_input.size()):
+		if i >= order.size() or _candle_input[i] != order[i]:
+			ok = false
+			break
+	if not ok:
+		_candle_input.clear()
+		notify("As velas apagam. Um coro invertido vem da porta. Ele espera.")
+		Audio.play_sfx("stinger_low", -10.0)
+		Game.set_flag("shadow_near", true)
+		return
+	Audio.play_sfx("switch", -8.0)
+	if _candle_input.size() == 3:
+		_candle_input.clear()
+		Game.set_flag("candles_done", true)
+		Game.add_item("chave_fenda")
+		Game.set_flag("objective", "ABRA A CAIXA 13 NO ARQUIVO")
+		_show_note("ALTAR DE AGALEON", """As três velas acendem na ordem.
+
+O compartimento sob o altar abre com um clique seco. Dentro, uma chave de fenda, ainda fria.
+
+Atrás de você, a porta da capela range. Ninguém entra.""", "CAPELA  ·  ALTAR")
+	else:
+		notify("A vela de " + name.capitalize() + " acende. A ordem continua.")
+
+
+func open_archive_box() -> void:
+	if bool(Game.get_flag("archive_box_open", false)):
+		notify("A caixa 13 está vazia.")
+		return
+	if not Game.has_item("chave_fenda"):
+		notify("O selo de Agaleon está intacto. A chave de fenda está na capela.")
+		return
+	Game.set_flag("archive_box_open", true)
+	Game.add_item("armario_key")
+	Game.add_item("fusivel_3")
+	Game.add_item("recibo_jerico")
+	Game.set_flag("objective", "VOLTE AO ESCRITÓRIO E ABRA O ARMÁRIO")
+	_show_note("CAIXA 13", """O selo racha e a caixa abre.
+
+Dentro:
+— a chave do armário do Dr. Linus;
+— um fusível de porcelana;
+— um recibo de Jericó, com a data da última entrega.
+
+No fundo, uma etiqueta: C-13 — PASCOAL, CARLITO.""", "ARQUIVO MORTO  ·  FUNDO")
+
+
+func nursery_music_box() -> void:
+	if bool(Game.get_flag("music_box_open", false)):
+		notify("A caixa de música está aberta. O fusível já foi levado.")
+		return
+	lock_context = "musicbox"
+	_set_modal(true)
+	hud.visible = false
+	lock.open_text("CAIXA DE MÚSICA", "Cinco teclas. As três primeiras notas vieram da partitura; as duas últimas, do móbile. Digite os números na ordem.", "31425", 3)
+
+
+func machine_panel() -> void:
+	var fuses := 0
+	for i in [1, 2, 3]:
+		if Game.has_item("fusivel_%d" % i):
+			fuses += 1
+	if fuses < 3:
+		notify("Faltam fusíveis. O painel tem três slots; você tem %d." % fuses)
+		return
+	Game.set_flag("fuses_inserted", true)
+	notify("Os três fusíveis entram. O painel ainda está apagado. A válvula principal precisa ser fechada.")
+	Game.set_flag("objective", "FECHE A VÁLVULA: C → A → B")
+
+
+func valve_step(name: String) -> void:
+	if bool(Game.get_flag("valves_done", false)):
+		return
+	if not Game.has_item("cabo_valvula"):
+		notify("A válvula não gira. Falta o cabo do confessionário.")
+		return
+	if not bool(Game.get_flag("fuses_inserted", false)):
+		notify("O painel está morto. Três fusíveis primeiro.")
+		return
+	_candle_input.append(name)
+	var order := ["C", "A", "B"]
+	for i in range(_candle_input.size()):
+		if i >= order.size() or _candle_input[i] != order[i]:
+			_candle_input.clear()
+			notify("Vapor. A ordem está errada. Os manômetros dizem A=2, B=3, C=1.")
+			Audio.play_sfx("stinger_low", -10.0)
+			return
+	if _candle_input.size() == 3:
+		_candle_input.clear()
+		Game.set_flag("valves_done", true)
+		Game.set_flag("objective", "ENTRE NO ELEVADOR DE CARGA")
+		notify("O vapor para. O gerador liga. O elevador de carga abre.")
+		Music.play("chase", 1.0)
+
+
+func open_quarto_memory() -> void:
+	_show_note("BANCADA DE REVELAÇÃO", """Três slots gravados na madeira: MEU, DELES, O QUE NÃO É MEU.
+
+A câmera pertence a Carlito.
+A foto pertence a Jericó e Oribela.
+O recibo e o grampo não pertencem a ele.
+
+Quando a combinação se encaixa, a parede atrás da bancada se abre.""", "QUARTO?  ·  ESTÚDIO")
+	Game.set_flag("memory_done", true)
+	Game.set_flag("objective", "ATRAVESSE A PAREDE")
+	notify("A parede se abre. O corredor de metal e ouro espera.")
+
+
+func freight_elevator() -> void:
+	if not bool(Game.get_flag("valves_done", false)):
+		notify("O elevador de carga está morto. A válvula principal ainda não foi fechada.")
+		return
+	goto_location("quarto")
+
+
+func enter_chrysalis() -> void:
+	if not bool(Game.get_flag("memory_done", false)):
+		notify("A parede ainda está fechada. A bancada espera uma resposta.")
+		return
+	goto_location("crisalida")
+
+
+func start_final() -> void:
+	if mode != "game" or _modal:
+		return
+	_set_modal(true)
+	hud.visible = false
+	player.set_cinematic(true)
+	choice.open("A CRISÁLIDA", """O rosto do “Ele” é o seu, mais velho, com os olhos fechados.
+
+“Você chegou. Eu sabia.”
+“A porta não abre para quem entra. A porta abre para quem fica.”
+“Você pode olhar. Ou pode fechar os olhos. Os dois funcionam. Um dói menos.”
+
+A forma alegre espera dentro da crisálida.""", [
+		"FECHAR OS OLHOS E ACEITAR A FORMA ALEGRE",
+		"FILMAR O “ELE” DE FRENTE",
+	])
+	choice.chosen.connect(_on_ending_choice, CONNECT_ONE_SHOT)
+
+
+func _on_ending_choice(index: int) -> void:
+	_set_modal(false)
+	chrysalis_choice(index == 1)
+
+
+func chrysalis_choice(look: bool) -> void:
+	Game.set_flag("ending_look", look)
+	Game.set_flag("tape01_done", true)
+	if player != null:
+		player.set_cinematic(true)
+	Music.play("tension", 2.0)
+	if look:
+		_show_ending("FINAL — RESISTIR", """Você levanta a câmera e filma o rosto dele de frente.
+
+A forma alegre grita. O Carlito frio diz: “Eu não sou mais ele.”
+
+A crisálida se abre. A fita queima. A tela vai a estática.
+
+A Voz falha: “Obrigado pelo seu trabalho, Carlito. Nos vemos em sua crisálida.”
+
+A câmera cai. Uma mão a pega. “Agora eu vou falar.”""")
+	else:
+		_show_ending("FINAL — PIEDADE", """Você fecha os olhos e deixa a forma alegre voltar.
+
+O Carlito sorri. A crisálida se fecha. A última imagem é ele rindo, como antes, enquanto o “Ele” veste o corpo frio.
+
+A Voz é gentil: “Obrigado pelo seu trabalho, Carlito. Nos vemos em sua crisálida.”""")
+
+
+func _show_ending(title_text: String, body: String) -> void:
+	_set_modal(true)
+	hud.visible = false
+	var e := NoteReader.new()
+	add_child(e)
+	e.open(title_text, body, "FITA 01  ·  FIM DO ARQUIVO")
+	e.closed.connect(func() -> void:
+		e.queue_free()
+		_finish_chapter(), CONNECT_ONE_SHOT)
+
+
+func _finish_chapter() -> void:
+	_set_modal(false)
+	_fade_to(1.0, 1.6)
+	await get_tree().create_timer(1.7).timeout
+	_to_desktop_with_progress()
+
+
+func _to_desktop_with_progress() -> void:
+	Game.set_flag("tape01_done", true)
+	Game.set_flag("tape02_unlocked", true)
+	_clear_game()
+	_has_started = false
+	mode = "frame"
+	desktop.visible = true
+	desktop.set_process(true)
+	hud.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Music.play("menu", 1.6)
+	_fade_to(0.0, 1.2)
+	await get_tree().create_timer(1.5).timeout
+	if desktop.has_method("show_epilogue"):
+		desktop.call("show_epilogue")
+
+
+func _to_desktop() -> void:
+	if mode == "frame":
+		return
+	_clear_game()
+	_show_desktop()
+
+
+# ---------------------------------------------------------------- locks
+
+func _on_lock_accepted(value: String) -> void:
+	var ctx := lock_context
+	lock_context = ""
+	_set_modal(false)
+	hud.visible = mode == "game"
+	if ctx == "laptop":
+		Game.set_flag("laptop_open", true)
+		Game.add_item("diagrama_valvulas")
+		_show_note("DESKTOP DO LINUS", """CHRYSALIS_PROTOCOL.txt
+SUBJECTS.csv
+FITA_01.log
+CARTA_GLADOS.txt
+FE-009.txt
+
+O diagrama das válvulas está aberto no canto da tela.
+
+C-13 — PASCOAL, CARLITO.
+C-12 — NARCISO, ORIBELA.""", "L. LYNNUS  ·  SESSÃO ATIVA")
+	elif ctx == "drawer":
+		Game.set_flag("drawer_open", true)
+		Game.add_item("caderno_achados")
+		Game.add_item("grampo_oribela")
+		Game.add_item("fita_02")
+		Game.set_flag("objective", "VÁ À CAPELA E LEIA O MISSAL")
+		_show_note("GAVETA — VOLTORN, G.", """Dentro não está a chave. Está um caderno de transferências:
+
+“Chave do armário do Dr. Linus — recebida em 12/07; transferida para o Arquivo Morto, caixa 13. A porta do Arquivo abre com a terceira palavra da oração de Agaleon.”
+
+Também: um grampo de cabelo da Oribela e uma fita VHS: FITA 02 — O. NARCISO — NÃO REPRODUZIR.""", "ACHADOS E PERDIDOS  ·  GAVETA")
+	elif ctx == "archive":
+		Game.set_flag("archive_open", true)
+		_show_note("PORTA DO ARQUIVO", """Os oito discos giram. A palavra PERDICAO abre a boca.
+
+A porta cede com um clique hidráulico. O corredor de estantes se abre no escuro.""", "ARQUIVO MORTO  ·  PORTA")
+	elif ctx == "musicbox":
+		Game.set_flag("music_box_open", true)
+		Game.add_item("fusivel_2")
+		Game.add_item("fita_cassete_oribela")
+		Game.set_flag("objective", "LEVE OS TRÊS FUSÍVEIS À SALA DE MÁQUINAS")
+		_show_note("CAIXA DE MÚSICA", """A melodia 3-1-4-2-5 toca uma última vez.
+
+A caixa abre: um fusível de porcelana e uma fita cassete.
+
+A voz da Oribela, baixa: “Eles não são crianças. Eles são o que sobra depois que a crisálida termina.”""", "ENFERMARIA  ·  BERÇÁRIO")
+
+
+func _on_lock_rejected(attempts: int) -> void:
+	notify("A fechadura recusa. Tentativa %d. O corredor parece mais perto." % attempts)
+
+
+func _on_lock_cancelled() -> void:
+	lock_context = ""
+	_set_modal(false)
+	hud.visible = mode == "game"
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# ---------------------------------------------------------------- loop
+
+func _on_nv_changed(on: bool) -> void:
+	hud.set_night_vision(on)
+
+
+func _on_caught() -> void:
+	if mode != "game":
+		return
+	hud.death_flash()
+	player.set_cinematic(true)
+	await get_tree().create_timer(1.5).timeout
+	_load_location(current_location)
+	player.heal()
+	player.set_cinematic(false)
+	hud.visible = true
+
+
+func _fade_to(alpha: float, seconds: float) -> void:
+	if fade == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", alpha, seconds)
+	await tw.finished
+
+
+func _process(delta: float) -> void:
+	if _devlight:
+		env_node.environment.ambient_light_energy = 2.5
+		env_node.environment.volumetric_fog_enabled = false
+		if vhs != null:
+			vhs.visible = false
+	if mode == "game":
+		Game.add_playtime(delta)
+	if hud != null and player != null and mode == "game":
+		hud.set_time(Game.playtime_text())
+		hud.set_battery(player.battery_ratio())
+	if vhs_mat != null:
+		var nv := 0.0
+		if player != null:
+			nv = player.nv_blend
+		vhs_mat.set_shader_parameter("nv", nv)
+	if mode == "frame" and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := (event as InputEventKey).keycode
+		if k == KEY_ESCAPE:
+			if _modal:
+				return
+			if mode == "game":
+				toggle_pause()
+				get_viewport().set_input_as_handled()
+		elif k == KEY_M:
+			if mode == "game" and not _modal:
+				toggle_map()
+				get_viewport().set_input_as_handled()
