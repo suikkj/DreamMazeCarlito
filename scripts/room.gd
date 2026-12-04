@@ -32,6 +32,8 @@ var _kind := "arquivo"
 var _safe_open := false
 var _exit_locked := false
 var _exit_key := ""
+var _safe_pivot: Node3D
+var _safe_key: Node3D
 
 var _wall_mat: StandardMaterial3D
 var _floor_mat: StandardMaterial3D
@@ -464,6 +466,8 @@ func _safe(x: float, z: float, yaw: float) -> void:
 	key_root.position = Vector3(0.43, 0.35, 0.18)
 	key_root.visible = false
 	root.add_child(key_root)
+	_safe_pivot = pivot
+	_safe_key = key_root
 	var brass := StandardMaterial3D.new()
 	brass.albedo_color = Color(0.66, 0.48, 0.18)
 	brass.metallic = 0.85

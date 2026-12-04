@@ -61,6 +61,10 @@ func _ready() -> void:
 		Game.new_run(19740612)
 		call_deferred("_start_run")
 		call_deferred("_dev_flow_keys")
+	if "--flow-safe" in args:
+		Game.new_run(19740612)
+		call_deferred("_start_run")
+		call_deferred("_dev_flow_safe")
 	if "--nv" in args:
 		call_deferred("_dev_nv")
 	if "--ele" in args:
@@ -323,6 +327,20 @@ func _use_door(d: Dictionary) -> void:
 	var cb: Variant = area.get_meta("interaction").get("on_use")
 	if cb is Callable and (cb as Callable).is_valid():
 		(cb as Callable).call()
+
+
+func _dev_flow_safe() -> void:
+	await get_tree().create_timer(1.2).timeout
+	_enter_room("D01", 0, "Escritório")
+	await get_tree().create_timer(0.8).timeout
+	if room == null:
+		print("[SAFE] no room")
+		get_tree().quit()
+		return
+	room._open_safe(room._safe_pivot, room._safe_key)
+	await get_tree().create_timer(0.4).timeout
+	print("[SAFE] key=", Game.has_item("chave_arquivo"), " kind=", room._kind)
+	get_tree().quit()
 
 
 func _dev_flow_keys() -> void:

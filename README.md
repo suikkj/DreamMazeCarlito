@@ -38,6 +38,7 @@ Godot instalado em `C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.e
 ... --path <projeto> -- --room 0
 
 # teste de progressão: chave do cofre -> Sala dos Arquivos -> chave da saída -> Saída
+... --path <projeto> -- --flow-safe
 ... --path <projeto> -- --flow-keys
 
 # testa o movimento do jogador (WASD via Input)
