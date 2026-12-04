@@ -90,7 +90,7 @@ python3.12 tools/gen_detail_textures.py
 python3.12 tools/gen_audio.py
 python3.12 tools/gen_music.py
 python3.12 tools/gen_chapter1_audio.py
-python3.12 tools/gen_chapter1_music.py
+python3.12 tools/gen_chapter1_music_v2.py
 python3.12 tools/gen_map_board.py
 ```
 
@@ -123,7 +123,7 @@ docs/GUI-REFERENCES.md  referências e packs de interface
 
 ## Estado
 
-v0.6 — “Capítulo 1: Carlito Pascoal”:
+v0.7 — “Capítulo 1: Carlito Pascoal”:
 
 - **abertura jogável**: tela preta, voz misteriosa em vermelho, pensamentos de
   Carlito em itálico e skip por `ESPAÇO`;
@@ -135,9 +135,14 @@ v0.6 — “Capítulo 1: Carlito Pascoal”:
   que abre na corrida;
 - **foley recomposto**: 8 passos de concreto, 6 de madeira, respiração, corredor,
   câmera, papel, portas e cofre;
-- **trilha recomposta** em seis estados, com motivo de terça menor e loops de
-  44–76 s;
-- **32 controles de HUD** validados em três resoluções; 8 buses de áudio;
+- **trilha recomposta v2** em seis estados (menu, exploração, Escritório, sala
+  segura, tensão e caçada), com crossfade real entre faixas, motivo D–F–E–C,
+  loops sem estalo e mix próprio;
+- **GUI de fita**: menu sem painel lateral, cassete desenhada, HUD com moldura
+  de viewfinder, pausa em painel lateral VCR, planta com dobras/carimbo e
+  opções de escala de interface, intensidade de VHS, legendas e
+  fotossensibilidade;
+- **33 controles de HUD** validados em três resoluções; 8 buses de áudio;
 - **assets externos integrados**: mesas, estações com monitores/teclados,
   estantes, cadeiras, camas, cofres, caixas, papéis, livros, relógio, rádio,
   CRT, planta, bebedouro, extintor, câmera de segurança, portas de

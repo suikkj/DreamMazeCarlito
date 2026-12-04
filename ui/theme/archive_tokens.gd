@@ -18,10 +18,10 @@ const FONT_DISPLAY := "res://assets/fonts/Cinzel.ttf"
 const FONT_DOC := "res://assets/fonts/CormorantGaramond.ttf"
 const FONT_UI := "res://assets/fonts/Oswald.ttf"
 
-const SIZE_HUD := 15
-const SIZE_HUD_SMALL := 12
-const SIZE_HUD_LARGE := 18
-const SIZE_SUBTITLE := 21
+const SIZE_HUD := 16
+const SIZE_HUD_SMALL := 13
+const SIZE_HUD_LARGE := 19
+const SIZE_SUBTITLE := 22
 const SIZE_TITLE := 76
 const SIZE_ROOM := 32
 const SIZE_MENU := 24

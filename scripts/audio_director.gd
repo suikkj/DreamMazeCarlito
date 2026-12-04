@@ -12,18 +12,23 @@ const TRACKS := {
 }
 
 var state := ""
-var _player: AudioStreamPlayer
+var _players: Array[AudioStreamPlayer] = []
+var _active := 0
 var _fade: Tween
+var _stop_tween: Tween
 var _target_db := -15.0
 var _streams: Dictionary = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_player = AudioStreamPlayer.new()
-	_player.bus = "MusicDuck"
-	_player.volume_db = -80.0
-	add_child(_player)
+	for i in 2:
+		var p := AudioStreamPlayer.new()
+		p.bus = "MusicDuck"
+		p.volume_db = -80.0
+		p.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(p)
+		_players.append(p)
 	for key: String in TRACKS:
 		var path: String = TRACKS[key]
 		if ResourceLoader.exists(path):
@@ -39,28 +44,44 @@ func _ready() -> void:
 func play(next: String, fade := 1.6) -> void:
 	if next == state:
 		return
-	if not _streams.has(next):
+	if not _streams.has(next) or _players.is_empty():
 		return
 	if _fade != null and _fade.is_valid():
 		_fade.kill()
+	if _stop_tween != null and _stop_tween.is_valid():
+		_stop_tween.kill()
+	var old := _players[_active]
+	var nxt := _players[1 - _active]
+	_active = 1 - _active
 	state = next
-	_player.stream = _streams[next]
-	_player.volume_db = -80.0
-	_player.play()
+	nxt.stream = _streams[next]
+	nxt.volume_db = -80.0
+	nxt.play()
 	_fade = create_tween().set_parallel(true)
-	_fade.tween_property(_player, "volume_db", _target_db, fade)
+	_fade.tween_property(old, "volume_db", -80.0, maxf(0.12, fade * 0.9))
+	_fade.tween_property(nxt, "volume_db", _target_db, fade)
+	_stop_tween = create_tween()
+	_stop_tween.tween_interval(fade + 0.06)
+	_stop_tween.tween_callback(old.stop)
 
 
 func stop(fade := 0.8) -> void:
 	if _fade != null and _fade.is_valid():
 		_fade.kill()
+	if _stop_tween != null and _stop_tween.is_valid():
+		_stop_tween.kill()
 	state = ""
-	_fade = create_tween()
-	_fade.tween_property(_player, "volume_db", -80.0, fade)
-	_fade.tween_callback(_player.stop)
+	_fade = create_tween().set_parallel(true)
+	for p in _players:
+		_fade.tween_property(p, "volume_db", -80.0, fade)
+	_stop_tween = create_tween()
+	_stop_tween.tween_interval(fade + 0.06)
+	_stop_tween.tween_callback(func() -> void:
+		for p in _players:
+			p.stop())
 
 
 func set_volume(db: float) -> void:
 	_target_db = clampf(db, -40.0, 0.0)
-	if _player != null and state != "":
-		_player.volume_db = _target_db
+	if not _players.is_empty():
+		_players[_active].volume_db = _target_db

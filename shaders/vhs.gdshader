@@ -5,6 +5,7 @@ shader_type canvas_item;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 
 uniform float intensity : hint_range(0.0, 1.5) = 1.0;
+uniform float fx_strength : hint_range(0.0, 1.0) = 1.0;
 uniform float noise_amount : hint_range(0.0, 0.3) = 0.030;
 uniform float scanline : hint_range(0.0, 1.0) = 0.18;
 uniform float chroma : hint_range(0.0, 0.01) = 0.0010;
@@ -27,30 +28,30 @@ void fragment() {
 
 	float band_y = fract(t * 0.045);
 	float band = smoothstep(0.0, 0.09, abs(uv.y - band_y));
-	uv.x += (1.0 - band) * (hash(vec2(uv.y * 71.0, t)) - 0.5) * 0.010 * tracking;
-	uv.x += sin(uv.y * 120.0 + t * 7.0) * 0.00045 * intensity;
+	uv.x += (1.0 - band) * (hash(vec2(uv.y * 71.0, t)) - 0.5) * 0.010 * tracking * fx_strength;
+	uv.x += sin(uv.y * 120.0 + t * 7.0) * 0.00045 * intensity * fx_strength;
 
-	float ca = chroma * (0.65 + 0.35 * sin(t * 0.7));
+	float ca = chroma * fx_strength * (0.65 + 0.35 * sin(t * 0.7));
 	vec3 col;
 	col.r = texture(screen_texture, uv + vec2(ca, 0.0)).r;
 	col.g = texture(screen_texture, uv).g;
 	col.b = texture(screen_texture, uv - vec2(ca, 0.0)).b;
 
 	float sl = 0.88 + 0.12 * sin(uv.y * 940.0);
-	col *= mix(1.0, sl, scanline);
+	col *= mix(1.0, sl, scanline * fx_strength);
 
 	float n = hash(uv * vec2(1920.0, 1080.0) + t * 61.0);
-	col += (n - 0.5) * noise_amount;
-	col += (hash(uv * 830.0 + t * 13.0) - 0.5) * grain;
+	col += (n - 0.5) * noise_amount * fx_strength;
+	col += (hash(uv * 830.0 + t * 13.0) - 0.5) * grain * fx_strength;
 
 	float line = smoothstep(0.0, 0.03, abs(fract(uv.y - t * 0.09) - 0.5));
-	col *= 1.0 - tracking * 0.08 * (1.0 - line);
+	col *= 1.0 - tracking * 0.08 * fx_strength * (1.0 - line);
 
 	// sujeira de fita: poeira e riscos verticais ocasionais
 	float dust = step(0.9998, hash(floor(uv * vec2(320.0, 180.0)) + floor(t * 2.5)));
-	col = mix(col, vec3(0.06, 0.05, 0.04), dust * 0.30);
+	col = mix(col, vec3(0.06, 0.05, 0.04), dust * 0.30 * fx_strength);
 	float scratch = step(0.9999, hash(vec2(floor(uv.x * 420.0), floor(t * 7.0))));
-	col *= 1.0 - scratch * 0.12;
+	col *= 1.0 - scratch * 0.12 * fx_strength;
 
 	// leve puxada química para o âmbar (fita gasta)
 	if (nv < 0.5) {

@@ -71,6 +71,17 @@ func _draw() -> void:
 		draw_rect(panel, Color(0.52, 0.47, 0.36, 0.98), true)
 	draw_rect(panel, Color(0.67, 0.56, 0.34, 0.9), false, 2.0)
 	draw_rect(panel.grow(-7), Color(0.22, 0.19, 0.13, 0.48), false, 1.0)
+	# dobras do papel e carimbo de setor: o mapa é um objeto físico
+	var fold := Color(0.28, 0.23, 0.15, 0.16)
+	for fx: float in [0.33, 0.66]:
+		draw_line(Vector2(panel.position.x + panel.size.x * fx, panel.position.y + 10),
+			Vector2(panel.position.x + panel.size.x * fx, panel.end.y - 10), fold, 1.0)
+	for fy: float in [0.38, 0.68]:
+		draw_line(Vector2(panel.position.x + 10, panel.position.y + panel.size.y * fy),
+			Vector2(panel.end.x - 10, panel.position.y + panel.size.y * fy), fold, 1.0)
+	draw_rect(Rect2(panel.end.x - 222, panel.position.y + 30, 174, 28), Color(0.55, 0.12, 0.08, 0.14), true)
+	draw_rect(Rect2(panel.end.x - 222, panel.position.y + 30, 174, 28), Color(0.46, 0.10, 0.07, 0.5), false, 1.0)
+	draw_string(_mono, Vector2(panel.end.x - 214, panel.position.y + 49), "CONFIDENCIAL  //  SETOR 04", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.42, 0.09, 0.06, 0.72))
 
 	draw_string(_title_font, panel.position + Vector2(34, 48), "PLANTA DO ARQUIVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.10, 0.09, 0.07))
 	draw_string(_mono, panel.position + Vector2(36, 70), "SETOR 04  //  FITA 04  //  MAPA DE CAMPO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.25, 0.22, 0.16))

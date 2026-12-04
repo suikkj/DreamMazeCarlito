@@ -59,6 +59,9 @@ func _build() -> void:
 	bottom_grad.offset_top = -128
 	_root.add_child(bottom_grad)
 
+	var viewfinder := ViewfinderFrame.new()
+	_root.add_child(viewfinder)
+
 	# Moldura física do viewfinder: cantos, riscos e scanlines.
 	var frame_path := "res://assets/textures/hud_frame.png"
 	if ResourceLoader.exists(frame_path):

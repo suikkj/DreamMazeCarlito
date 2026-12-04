@@ -28,6 +28,7 @@ var intro: ChapterIntro
 var fade: ColorRect
 var pause_layer: CanvasLayer
 var _pause_first: Button
+var _pause_tape: Label
 var vhs_layer: CanvasLayer
 
 var mode := "menu"  # menu | prologue | maze | room | dead | paused
@@ -610,6 +611,10 @@ func _build_ui() -> void:
 	vhs_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/vhs.gdshader")
+	var fx := clampf(float(Game.settings.get("vhs_intensity", 1.0)), 0.0, 1.0)
+	if bool(Game.settings.get("photosensitivity", false)):
+		fx = minf(fx, 0.22)
+	mat.set_shader_parameter("fx_strength", fx)
 	vhs_mat = mat
 	vhs_rect.material = mat
 	vhs_layer.add_child(vhs_rect)
@@ -668,14 +673,22 @@ func _build_pause() -> void:
 	pause_layer.add_child(bg)
 
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.anchor_left = 0.0
+	panel.anchor_right = 0.0
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = 72.0
+	panel.offset_right = 562.0
+	panel.offset_top = -224.0
+	panel.offset_bottom = 224.0
+	panel.grow_horizontal = Control.GROW_DIRECTION_END
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(430, 0)
+	panel.custom_minimum_size = Vector2(490, 0)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.018, 0.023, 0.018, 0.97)
-	st.border_color = Color(0.32, 0.36, 0.29)
+	st.bg_color = Color(0.014, 0.019, 0.014, 0.965)
+	st.border_color = Color(0.34, 0.38, 0.30)
 	st.set_border_width_all(1)
+	st.border_width_left = 5
 	st.border_width_top = 2
 	st.set_content_margin_all(26)
 	panel.add_theme_stylebox_override("panel", st)
@@ -685,18 +698,37 @@ func _build_pause() -> void:
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
 
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+	box.add_child(header)
+	var pause_mark := Label.new()
+	pause_mark.text = "||"
+	pause_mark.add_theme_font_override("font", UiFonts.serif())
+	pause_mark.add_theme_font_size_override("font_size", 38)
+	pause_mark.add_theme_color_override("font_color", ArchiveTokens.RECORD)
+	header.add_child(pause_mark)
+	var header_col := VBoxContainer.new()
+	header_col.add_theme_constant_override("separation", 0)
+	header.add_child(header_col)
 	var tag := Label.new()
-	tag.text = "SISTEMA // PAUSA"
+	tag.text = "FITA 04  //  PAUSA"
 	tag.add_theme_font_override("font", UiFonts.mono())
-	tag.add_theme_font_size_override("font_size", 10)
-	tag.add_theme_color_override("font_color", Color(0.48, 0.54, 0.44))
-	box.add_child(tag)
+	tag.add_theme_font_size_override("font_size", 11)
+	tag.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	header_col.add_child(tag)
+	var tape := Label.new()
+	tape.text = "ARQUIVO  ·  03/12/2026  ·  SP"
+	_pause_tape = tape
+	tape.add_theme_font_override("font", UiFonts.mono())
+	tape.add_theme_font_size_override("font_size", 10)
+	tape.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	header_col.add_child(tape)
 
 	var title := Label.new()
 	title.text = "GRAVAÇÃO SUSPENSA"
-	title.add_theme_font_override("font", UiFonts.mono())
-	title.add_theme_font_size_override("font_size", 21)
-	title.add_theme_color_override("font_color", Color(0.88, 0.84, 0.70))
+	title.add_theme_font_override("font", UiFonts.display())
+	title.add_theme_font_size_override("font_size", 27)
+	title.add_theme_color_override("font_color", Color(0.90, 0.86, 0.73))
 	box.add_child(title)
 
 	var rule := ColorRect.new()
@@ -740,21 +772,24 @@ func _pause_button(parent: Node, text: String, cb: Callable) -> Button:
 	b.add_theme_color_override("font_color", Color(0.72, 0.75, 0.66))
 	b.add_theme_color_override("font_hover_color", Color(0.96, 0.90, 0.74))
 	b.add_theme_color_override("font_pressed_color", Color(0.86, 0.24, 0.18))
-	b.add_theme_stylebox_override("normal", _pause_style(Color(0.02, 0.026, 0.02, 0.75), Color(0.20, 0.23, 0.18)))
-	b.add_theme_stylebox_override("hover", _pause_style(Color(0.08, 0.07, 0.05, 0.9), Color(0.62, 0.16, 0.12)))
-	b.add_theme_stylebox_override("focus", _pause_style(Color(0.08, 0.07, 0.05, 0.9), Color(0.62, 0.16, 0.12)))
+	b.add_theme_stylebox_override("normal", _pause_style(Color(0, 0, 0, 0), ArchiveTokens.LINE))
+	b.add_theme_stylebox_override("hover", _pause_style(Color(0.09, 0.075, 0.05, 0.76), ArchiveTokens.AMBER, 3))
+	b.add_theme_stylebox_override("focus", _pause_style(Color(0.075, 0.065, 0.045, 0.82), ArchiveTokens.RECORD, 4))
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
 
 
-func _pause_style(bg: Color, border: Color) -> StyleBoxFlat:
+func _pause_style(bg: Color, border: Color, left_width := 1) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
-	s.set_border_width_all(1)
+	s.set_border_width_all(0)
+	s.border_width_bottom = 1
+	if left_width > 1:
+		s.border_width_left = left_width
 	s.set_content_margin_all(7)
-	s.content_margin_left = 12
+	s.content_margin_left = 14
 	return s
 
 
@@ -1265,6 +1300,8 @@ func _process(delta: float) -> void:
 			hud.set_night_vision(player.night_vision)
 		if entity != null and is_instance_valid(entity):
 			hud.set_threat(entity.threat_level())
+	if mode == "paused" and _pause_tape != null:
+		_pause_tape.text = "ARQUIVO  ·  03/12/2026  ·  SP " + Game.playtime_text()
 
 
 func _clear_world() -> void:

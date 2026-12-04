@@ -44,21 +44,24 @@ ritmo, camadas e mixagem.
 O motivo do capítulo é uma queda de terça menor (D–F–E–C) que nunca resolve.
 Cada faixa usa o mesmo motivo em uma densidade diferente:
 
-- `music_menu` — cordas graves, piano preparado e fita;
-- `music_explore` — drone, respiração do prédio e passos distantes;
-- `music_safe` — sala abafada, piano escasso;
-- `music_tension` — pulso e cluster dissonante;
-- `music_chase` — 142 BPM, bumbo seco, cordas sem resolução.
+- `music_menu` — cordas graves, piano de feltro e fita, 78 s;
+- `music_explore` — drone, respiração do prédio e passos distantes, 92 s;
+- `music_office` — zumbido de lâmpada, relógio e rádio abafado, 80 s;
+- `music_safe` — sala abafada, piano escasso e cordas, 68 s;
+- `music_tension` — pulso cardíaco e cluster dissonante, 58 s;
+- `music_chase` — 146 BPM, bumbo seco, baixo distorcido e cordas sem
+  resolução, 52 s.
 
-Os loops têm 44–76 s e são crossfaded pelo autoload `Music` conforme o estado
-da criatura e a distância. A mixagem de referência fica em **−15 dB** para a
-música, deixando o foley e a respiração à frente.
+Os loops têm 52–92 s, micro-fades nas bordas e são crossfaded por dois players
+no autoload `Music`, para a faixa antiga não ser cortada. A mixagem de
+referência fica em **−15 dB** para a música, deixando o foley e a respiração à
+frente.
 
 ## Geradores
 
 ```bash
 python3.12 tools/gen_chapter1_audio.py
-python3.12 tools/gen_chapter1_music.py
+python3.12 tools/gen_chapter1_music_v2.py
 ```
 
 Tudo é procedural, reproduzível e sem samples de terceiros. Para regerar todos
