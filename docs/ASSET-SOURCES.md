@@ -34,7 +34,7 @@ Para o DreamMaze, a combinação mais segura e realista é:
 | [Mint](https://mint.gg/free-3d-models) | 3.600+ GLB realistas | **CC0** | Não | Média | Arquivos, cadeiras, props |
 | [Grab3D](https://grab3d.com/kits/) | Kits modulares, móveis, portas | **CC0** | Não | Estilizada/média | Blockout, corredor, porta barricada |
 | [Quixel Megascans/Fab](https://www.fab.com/sellers/Quixel%20Megascans?ui_filter_price=1&is_free=1) | 23.000 scans (arquitetura, props, superfícies) | Fab Standard License | Sim (Epic) | Muito alta | Paredes, pisos e props de herói |
-| [Greanapple Interior Kit](https://greanapple.itch.io/interior-kit) | 20 peças realistas, GLB/FBX, colisão, LOD | Royalty-free (sem revenda) | Não | Alta | Kit completo de escritório |
+| [Greanapple Interior Kit](https://greanapple.itch.io/interior-kit) | 20 peças semi-realistas, GLB/FBX, colisão, LOD | Royalty-free (sem revenda) | Não | Média (estilizada) | Kit coeso de sala/escritório; não é herói AAA |
 | [Sketchfab CC0](https://sketchfab.com/tags/cc0) | Milhares de modelos | Varia por modelo | Sim | Muito variável | Portas/cofres específicos |
 | [itch.io — horror 3D](https://itch.io/game-assets/free/tag-horror/tag-3d) | Kits de horror | Varia | Não | Variável | Kits de sala, props |
 | [Kenney](https://kenney.nl/assets) | Kits low-poly | **CC0** | Não | Baixa | Só blockout/protótipo |
@@ -82,8 +82,8 @@ Para o DreamMaze, a combinação mais segura e realista é:
 - **tevy.dev — Yellow Office Maze Wall/Doorway**: paredes modulares CC0 de
   2,4 m; úteis como blockout ou labirinto liminal, mas não são hero assets.
 - **Greanapple Interior Kit** — paredes modulares de gesso (lisa, vão, janela)
-  em grid de 2 m, colisão e LOD; a opção mais rápida para trocar o corredor
-  inteiro.
+  em grid de 2 m, colisão e LOD; um kit coeso semi-realista para blockout ou
+  cena secundária, não para close-up de herói.
 
 ### Móveis do Escritório
 
