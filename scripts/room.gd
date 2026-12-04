@@ -7,6 +7,8 @@ extends Node3D
 
 signal answered(question_id: String, answer: String)
 signal exit_requested
+signal escaped
+signal notice(text: String)
 
 const W := 15.0
 const D := 11.0
@@ -28,6 +30,8 @@ var _open := false
 var _solved := false
 var _kind := "arquivo"
 var _safe_open := false
+var _exit_locked := false
+var _exit_key := ""
 
 var _wall_mat: StandardMaterial3D
 var _floor_mat: StandardMaterial3D
@@ -41,18 +45,30 @@ var _accent := Color(0.72, 0.68, 0.52)
 
 func build() -> void:
 	_kind = _kind_for_title(title)
+	if _kind == "saida":
+		_exit_locked = true
+		_exit_key = "chave_saida"
+		player_spawn = Vector3(0, 0.05, -3.7)
+		player_yaw = PI
 	_pick_question()
 	_build_materials()
 	_build_shell()
 	_build_lights()
 	_build_props()
 	_build_exit()
-	_build_terminal()
-	_build_ui()
+	if _kind != "saida":
+		_build_terminal()
+		_build_ui()
 
 
 func _kind_for_title(t: String) -> String:
 	match t:
+		"Escritório":
+			return "escritorio"
+		"Sala dos Arquivos":
+			return "arquivos"
+		"Saída":
+			return "saida"
 		"Arquivo Morto":
 			return "arquivo"
 		"Enfermaria":
@@ -110,6 +126,18 @@ func _build_materials() -> void:
 			wall_tex = "res://assets/textures/wall_archive.png"
 			floor_tex = "res://assets/textures/floor_tile.png"
 			_accent = Color(0.62, 0.72, 0.52)
+		"escritorio":
+			wall_tex = "res://assets/textures/wall_wallpaper.png"
+			floor_tex = "res://assets/textures/floor_wood.png"
+			_accent = Color(0.72, 0.62, 0.44)
+		"arquivos":
+			wall_tex = "res://assets/textures/wall_archive.png"
+			floor_tex = "res://assets/textures/floor_tile.png"
+			_accent = Color(0.52, 0.62, 0.58)
+		"saida":
+			wall_tex = "res://assets/textures/wall_concrete.png"
+			floor_tex = "res://assets/textures/floor_concrete.png"
+			_accent = Color(0.56, 0.68, 0.52)
 		"capela":
 			wall_tex = "res://assets/textures/wall_plaster.png"
 			floor_tex = "res://assets/textures/floor_stone.png"
@@ -130,16 +158,15 @@ func _build_materials() -> void:
 	_wall_mat = _mat(wall_tex, 0.93, Color(0.72, 0.73, 0.66))
 	_floor_mat = _mat(floor_tex, 0.96, Color(0.62, 0.63, 0.57))
 	_ceil_mat = _mat(ceil_tex, 0.99, Color(0.50, 0.51, 0.46))
-	_wood_mat = _mat("res://assets/textures/wall_wood.png", 0.85, Color(0.55, 0.44, 0.30))
-	_metal_mat = _mat("res://assets/textures/metal.png", 0.5, Color(0.36, 0.38, 0.36))
-	_metal_mat.metallic = 0.7
+	_ceil_mat.uv1_scale = Vector3(8, 8, 8)
+	_wood_mat = _mat("res://assets/textures/wood_detail.png", 0.82, Color(0.72, 0.56, 0.38))
+	_metal_mat = _mat("res://assets/textures/metal_detail.png", 0.46, Color(0.58, 0.61, 0.57))
+	_metal_mat.metallic = 0.72
 	_door_mat = _mat("res://assets/textures/door_wood.png", 0.78, Color(0.80, 0.70, 0.54))
 	_door_mat.normal_enabled = true
 	_door_mat.normal_texture = load("res://assets/textures/door_wood_normal.png")
 	_door_mat.normal_scale = 0.8
-	_paper_mat = StandardMaterial3D.new()
-	_paper_mat.albedo_color = Color(0.74, 0.70, 0.55)
-	_paper_mat.roughness = 1.0
+	_paper_mat = _mat("res://assets/textures/paper_detail.png", 1.0, Color(0.88, 0.83, 0.68))
 
 
 func _mat(path: String, rough: float, tint: Color) -> StandardMaterial3D:
@@ -150,6 +177,11 @@ func _mat(path: String, rough: float, tint: Color) -> StandardMaterial3D:
 	m.roughness = rough
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var normal_path := path.replace(".png", "_normal.png")
+	if ResourceLoader.exists(normal_path):
+		m.normal_enabled = true
+		m.normal_texture = load(normal_path)
+		m.normal_scale = 0.65
 	return m
 
 
@@ -211,7 +243,7 @@ func _build_lights() -> void:
 		fm.albedo_color = _accent.lightened(0.25)
 		fm.emission_enabled = true
 		fm.emission = _accent
-		fm.emission_energy_multiplier = 1.4
+		fm.emission_energy_multiplier = 0.85
 		fixture.material_override = fm
 		fixture.position = positions[i] + Vector3(0, 0.08, 0)
 		add_child(fixture)
@@ -233,6 +265,9 @@ func _build_lights() -> void:
 	soft.light_energy = 1.1
 	soft.shadow_enabled = false
 	add_child(soft)
+	if _kind == "arquivos":
+		fill.light_energy = 6.2
+		soft.light_energy = 1.4
 
 
 func _build_props() -> void:
@@ -243,10 +278,28 @@ func _build_props() -> void:
 			_shelf(5.4, -3.4, PI)
 			_desk(2.8, -2.2)
 			_cabinet(-2.9, 0.8)
+		"escritorio":
+			_shelf(-5.4, -3.4, 0)
+			_shelf(-5.4, -1.4, 0)
+			_shelf(5.4, -3.4, PI)
+			_desk(2.8, -2.2)
+			_cabinet(-2.9, 0.8)
 			_safe(-3.25, -4.55, 0.0)
 			_chair(2.8, -1.15, 0.0)
 			_desk_lamp(2.2, -2.55)
-			_rug(0.4, 1.7)
+		"arquivos":
+			_shelf(-5.5, -3.6, 0)
+			_shelf(-5.5, -1.4, 0)
+			_shelf(-5.5, 0.8, 0)
+			_shelf(5.5, -3.6, PI)
+			_shelf(5.5, -1.4, PI)
+			_cabinet(-1.9, 0.6)
+			_crates(2.8, 1.2)
+			_desk(3.2, -2.8)
+		"saida":
+			_crates(-4.2, -2.0)
+			_crates(4.0, -1.4)
+			_cabinet(4.7, 1.8)
 		"enfermaria":
 			_bed(-4.4, -2.0)
 			_bed(-4.4, 0.6)
@@ -292,6 +345,7 @@ func _build_props() -> void:
 	mm.albedo_color = Color(0.22, 0.24, 0.20)
 	mark.material_override = mm
 	mark.position = Vector3(0, 0.01, 1.8)
+	mark.visible = false
 	add_child(mark)
 
 
@@ -301,11 +355,15 @@ func _shelf(x: float, z: float, yaw: float) -> void:
 	root.rotation.y = yaw
 	add_child(root)
 	_box_at(root, Vector3(1.6, 2.2, 0.45), Vector3(0, 1.1, 0), _wood_mat, false)
+	_box_at(root, Vector3(1.7, 0.06, 0.52), Vector3(0, 2.2, 0), _wood_mat, false)
+	for sx: float in [-1.0, 1.0]:
+		_box_at(root, Vector3(0.06, 2.2, 0.48), Vector3(sx * 0.8, 1.1, 0), _wood_mat, false)
 	for i in 5:
 		_box_at(root, Vector3(1.5, 0.04, 0.4), Vector3(0, 0.35 + i * 0.4, 0.02), _paper_mat, false)
 		for j in 6:
 			var book := _box_at(root, Vector3(0.08, 0.28, 0.3), Vector3(-0.62 + j * 0.2, 0.5 + i * 0.4, 0.02), _paper_mat, false)
 			book.rotation.z = 0.0
+			book.scale = Vector3(0.85 + (j % 3) * 0.08, 0.9 + (i % 2) * 0.12, 1.0)
 
 
 func _box_at(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, collide: bool) -> MeshInstance3D:
@@ -336,6 +394,10 @@ func _desk(x: float, z: float) -> void:
 	_box_at(root, Vector3(1.9, 0.1, 0.9), Vector3(0, 0.78, 0), _wood_mat, true)
 	_box_at(root, Vector3(0.1, 0.75, 0.8), Vector3(-0.85, 0.38, 0), _metal_mat, true)
 	_box_at(root, Vector3(0.1, 0.75, 0.8), Vector3(0.85, 0.38, 0), _metal_mat, true)
+	# gavetas e ferragens
+	for i in 3:
+		_box_at(root, Vector3(0.52, 0.19, 0.05), Vector3(-0.44 + i * 0.44, 0.57, 0.46), _wood_mat, false)
+		_box_at(root, Vector3(0.12, 0.028, 0.03), Vector3(-0.44 + i * 0.44, 0.61, 0.49), _metal_mat, false)
 	_box_at(root, Vector3(0.42, 0.26, 0.03), Vector3(0, 0.94, 0.2), _paper_mat, false)
 
 
@@ -353,6 +415,9 @@ func _cabinet(x: float, z: float) -> void:
 	root.position = Vector3(x, 0, z)
 	add_child(root)
 	_box_at(root, Vector3(1.2, 2.0, 0.55), Vector3(0, 1.0, 0), _metal_mat, true)
+	for i in 3:
+		_box_at(root, Vector3(0.5, 0.42, 0.04), Vector3(-0.28 + (i % 2) * 0.56, 0.55 + i * 0.55, 0.29), _metal_mat, false)
+		_box_at(root, Vector3(0.12, 0.025, 0.03), Vector3(-0.28 + (i % 2) * 0.56, 0.58 + i * 0.55, 0.32), _paper_mat, false)
 	for i in 3:
 		_box_at(root, Vector3(0.05, 0.02, 0.5), Vector3(0.35, 1.1 + i * 0.42, 0.01), _paper_mat, false)
 
@@ -393,19 +458,42 @@ func _safe(x: float, z: float, yaw: float) -> void:
 	for hy: float in [-0.62, 0.62]:
 		_box_at(pivot, Vector3(0.12, 0.16, 0.1), Vector3(-0.02, hy, 0.43), _metal_mat, false)
 
-	# documento dentro do cofre, visível quando abre
+	# documento e chave dentro do cofre, visíveis quando abre
 	_box_at(root, Vector3(0.46, 0.56, 0.02), Vector3(0.48, 0.06, 0.10), _paper_mat, false)
+	var key_root := Node3D.new()
+	key_root.position = Vector3(0.43, 0.35, 0.18)
+	key_root.visible = false
+	root.add_child(key_root)
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.66, 0.48, 0.18)
+	brass.metallic = 0.85
+	brass.roughness = 0.3
+	_box_at(key_root, Vector3(0.34, 0.035, 0.035), Vector3(0, 0, 0), brass, false)
+	var bow := MeshInstance3D.new()
+	var bow_mesh := CylinderMesh.new()
+	bow_mesh.top_radius = 0.1
+	bow_mesh.bottom_radius = 0.1
+	bow_mesh.height = 0.04
+	bow_mesh.radial_segments = 14
+	bow.mesh = bow_mesh
+	bow.material_override = brass
+	bow.rotation.x = PI / 2.0
+	bow.position = Vector3(-0.18, 0, 0)
+	key_root.add_child(bow)
+	_box_at(key_root, Vector3(0.05, 0.13, 0.035), Vector3(0.15, -0.05, 0), brass, false)
+	_box_at(key_root, Vector3(0.09, 0.05, 0.035), Vector3(0.19, -0.11, 0), brass, false)
 
 	var label := Label3D.new()
+	_box_at(root, Vector3(1.12, 0.3, 0.035), Vector3(0.5, 1.68, 0.43), _metal_mat, false)
 	label.text = "COFRE 04"
 	label.font = UiFonts.mono()
-	label.font_size = 44
-	label.pixel_size = 0.0048
-	label.modulate = Color(1.0, 0.88, 0.52)
+	label.font_size = 40
+	label.pixel_size = 0.0042
+	label.modulate = Color(0.96, 0.78, 0.40)
 	label.outline_modulate = Color(0, 0, 0, 1)
-	label.outline_size = 7
+	label.outline_size = 5
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0.5, 1.68, 0.44)
+	label.position = Vector3(0.5, 1.68, 0.455)
 	root.add_child(label)
 
 	var area := Area3D.new()
@@ -419,7 +507,7 @@ func _safe(x: float, z: float, yaw: float) -> void:
 	area.add_child(cs)
 	area.set_meta("interaction", {
 		"prompt": "ABRIR COFRE",
-		"on_use": func() -> void: _open_safe(pivot),
+		"on_use": func() -> void: _open_safe(pivot, key_root),
 	})
 	root.add_child(area)
 
@@ -431,12 +519,17 @@ func _safe(x: float, z: float, yaw: float) -> void:
 	root.add_child(light)
 
 
-func _open_safe(pivot: Node3D) -> void:
+func _open_safe(pivot: Node3D, key_root: Node3D) -> void:
 	if _safe_open:
 		return
 	_safe_open = true
+	key_root.visible = true
 	var tw := create_tween()
 	tw.tween_property(pivot, "rotation:y", -1.2, 0.45)
+	if Game.add_item("chave_arquivo"):
+		notice.emit("CHAVE DO ARQUIVO obtida. Ela abre a Sala dos Arquivos.")
+	else:
+		notice.emit("O cofre está aberto. A chave do Arquivo já está com você.")
 
 
 func _chair(x: float, z: float, yaw: float) -> void:
@@ -445,7 +538,10 @@ func _chair(x: float, z: float, yaw: float) -> void:
 	root.rotation.y = yaw
 	add_child(root)
 	_box_at(root, Vector3(0.56, 0.1, 0.56), Vector3(0, 0.48, 0), _wood_mat, true)
+	var cushion := _mat("res://assets/textures/fabric_detail.png", 0.98, Color(0.38, 0.34, 0.26))
+	_box_at(root, Vector3(0.5, 0.07, 0.5), Vector3(0, 0.53, 0), cushion, false)
 	_box_at(root, Vector3(0.56, 0.62, 0.08), Vector3(0, 0.78, -0.28), _wood_mat, true)
+	_box_at(root, Vector3(0.5, 0.5, 0.06), Vector3(0, 0.8, -0.23), cushion, false)
 	for sx: float in [-0.22, 0.22]:
 		for sz: float in [-0.22, 0.22]:
 			_box_at(root, Vector3(0.055, 0.46, 0.055), Vector3(sx, 0.23, sz), _metal_mat, false)
@@ -479,13 +575,9 @@ func _rug(x: float, z: float) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(x, 0, z)
 	add_child(root)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.24, 0.20, 0.15)
-	m.roughness = 1.0
+	var m := _mat("res://assets/textures/fabric_detail.png", 1.0, Color(0.30, 0.26, 0.20))
 	_box_at(root, Vector3(3.4, 0.016, 2.3), Vector3(0, 0.015, 0), m, false)
-	var border := StandardMaterial3D.new()
-	border.albedo_color = Color(0.36, 0.28, 0.18)
-	border.roughness = 1.0
+	var border := _mat("res://assets/textures/paper_detail.png", 1.0, Color(0.48, 0.38, 0.24))
 	for sx: float in [-1.0, 1.0]:
 		_box_at(root, Vector3(0.06, 0.018, 2.3), Vector3(sx * 1.66, 0.018, 0), border, false)
 	for sz: float in [-1.0, 1.0]:
@@ -629,6 +721,36 @@ func _build_exit() -> void:
 	lintel.material_override = _metal_mat
 	lintel.position = Vector3(0, 2.72, 0)
 	root.add_child(lintel)
+	# placa de saída iluminada, acima da porta
+	var sign_mat := StandardMaterial3D.new()
+	sign_mat.albedo_color = Color(0.08, 0.22, 0.12)
+	sign_mat.emission_enabled = true
+	sign_mat.emission = Color(0.28, 0.92, 0.42)
+	sign_mat.emission_energy_multiplier = 2.0
+	var sign := MeshInstance3D.new()
+	var sg := BoxMesh.new()
+	sg.size = Vector3(2.05, 0.34, 0.07)
+	sign.mesh = sg
+	sign.material_override = sign_mat
+	sign.position = Vector3(0, 2.98, 0.16)
+	root.add_child(sign)
+	var sign_label := Label3D.new()
+	sign_label.text = "SAÍDA"
+	sign_label.font = UiFonts.mono()
+	sign_label.font_size = 48
+	sign_label.pixel_size = 0.004
+	sign_label.modulate = Color(0.76, 1.0, 0.72)
+	sign_label.outline_size = 4
+	sign_label.outline_modulate = Color(0.01, 0.08, 0.03, 1.0)
+	sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign_label.position = Vector3(0, 2.98, 0.24)
+	root.add_child(sign_label)
+	var sign_light := OmniLight3D.new()
+	sign_light.light_color = Color(0.32, 1.0, 0.46)
+	sign_light.light_energy = 0.8
+	sign_light.omni_range = 3.0
+	sign_light.position = Vector3(0, 2.8, 0.5)
+	root.add_child(sign_light)
 	var slab := MeshInstance3D.new()
 	var sb := BoxMesh.new()
 	sb.size = Vector3(2.3, 2.6, 0.1)
@@ -659,38 +781,49 @@ func _build_exit() -> void:
 	cs.position = Vector3(0, 1.4, 0)
 	area.add_child(cs)
 	area.set_meta("interaction", {
-		"prompt": "VOLTAR AO CORREDOR",
-		"on_use": func() -> void: exit_requested.emit(),
+		"prompt": "SAÍDA — TRANCADA" if _exit_locked else "VOLTAR AO CORREDOR",
+		"on_use": func() -> void:
+			if _exit_locked and not Game.has_item(_exit_key):
+				notice.emit("A SAÍDA ESTÁ TRANCADA. A chave de latão está na Sala dos Arquivos.")
+				return
+			if _kind == "saida":
+				escaped.emit()
+			else:
+				exit_requested.emit(),
 	})
 	root.add_child(area)
 
 
 func _build_terminal() -> void:
 	var root := Node3D.new()
-	root.position = Vector3(0, 0, -D / 2 + 0.75)
+	root.position = Vector3(0, 0, -D / 2 + 1.0)
 	add_child(root)
-	_box_at(root, Vector3(1.6, 0.9, 0.8), Vector3(0, 0.45, 0), _metal_mat, true)
+	# estação de trabalho: mesa, monitor e teclado
+	_box_at(root, Vector3(2.1, 0.08, 0.95), Vector3(0, 0.88, 0), _wood_mat, true)
+	for sx: float in [-0.92, 0.92]:
+		_box_at(root, Vector3(0.09, 0.84, 0.84), Vector3(sx, 0.44, 0), _metal_mat, true)
+	_box_at(root, Vector3(1.34, 0.82, 0.32), Vector3(0, 1.36, -0.02), _metal_mat, true)
+	_box_at(root, Vector3(0.28, 0.12, 0.22), Vector3(0, 1.00, -0.02), _metal_mat, false)
+	_box_at(root, Vector3(0.9, 0.035, 0.3), Vector3(0, 0.94, 0.34), _paper_mat, false)
 	var screen := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(1.1, 0.62, 0.06)
+	bm.size = Vector3(1.08, 0.58, 0.03)
 	screen.mesh = bm
 	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.08, 0.12, 0.08)
+	sm.albedo_color = Color(0.03, 0.06, 0.04)
 	sm.emission_enabled = true
-	sm.emission = Color(0.35, 0.62, 0.32)
-	sm.emission_energy_multiplier = 0.9
+	sm.emission = Color(0.26, 0.52, 0.28)
+	sm.emission_energy_multiplier = 0.42
 	screen.material_override = sm
-	screen.position = Vector3(0, 1.16, 0.02)
-	screen.rotation.x = -0.18
+	screen.position = Vector3(0, 1.36, 0.15)
 	root.add_child(screen)
 	var label := Label3D.new()
 	label.text = "REGISTRO\n%s" % str(_question.get("id", "RAM"))
 	label.font = UiFonts.mono()
 	label.font_size = 32
-	label.pixel_size = 0.0035
-	label.modulate = Color(0.72, 0.95, 0.65)
-	label.position = Vector3(0, 1.16, 0.06)
-	label.rotation.x = -0.18
+	label.pixel_size = 0.0032
+	label.modulate = Color(0.60, 0.92, 0.58)
+	label.position = Vector3(0, 1.36, 0.18)
 	root.add_child(label)
 	var area := Area3D.new()
 	area.collision_layer = 4
@@ -939,6 +1072,8 @@ func _submit() -> void:
 	var joined := " · ".join(parts)
 	answered.emit(str(_question.get("id", "RAM")), joined)
 	Game.add_item("registro:%s" % str(_question.get("id", "RAM")))
+	if _kind == "arquivos" and Game.add_item("chave_saida"):
+		notice.emit("CHAVE DA SAÍDA obtida. A placa verde está no fim do corredor.")
 
 
 func _shake() -> void:

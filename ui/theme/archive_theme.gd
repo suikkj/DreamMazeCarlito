@@ -18,6 +18,7 @@ static func build() -> Theme:
 	var mono_medium := _font(ArchiveTokens.FONT_MONO_MEDIUM)
 	var display := _font(ArchiveTokens.FONT_DISPLAY)
 	var doc := _font(ArchiveTokens.FONT_DOC)
+	var ui := _font(ArchiveTokens.FONT_UI)
 	if mono != null:
 		t.default_font = mono
 	t.default_font_size = ArchiveTokens.SIZE_HUD
@@ -33,7 +34,8 @@ static func build() -> Theme:
 	_label(t, "SubtitleLabel", doc, ArchiveTokens.SIZE_SUBTITLE, ArchiveTokens.BONE)
 	_label(t, "DocLabel", doc, ArchiveTokens.SIZE_SUBTITLE, ArchiveTokens.BONE)
 	_label(t, "TerminalLabel", mono, ArchiveTokens.SIZE_HUD, ArchiveTokens.PHOSPHOR)
-	_label(t, "MenuAction", display, ArchiveTokens.SIZE_MENU, ArchiveTokens.BONE)
+	_label(t, "MenuAction", doc, ArchiveTokens.SIZE_MENU, ArchiveTokens.BONE)
+	_label(t, "UiLabel", ui, 14, ArchiveTokens.MUTED)
 
 	t.set_constant("outline_size", "SubtitleLabel", 4)
 	t.set_color("font_outline_color", "SubtitleLabel", Color(0, 0, 0, 0.9))
@@ -41,7 +43,7 @@ static func build() -> Theme:
 	t.set_constant("shadow_offset_y", "SubtitleLabel", 2)
 	t.set_color("font_shadow_color", "SubtitleLabel", Color(0, 0, 0, 0.8))
 
-	_button(t, mono, display)
+	_button(t, mono, doc)
 	_line_edit(t, mono)
 	_slider(t)
 	_panel(t)

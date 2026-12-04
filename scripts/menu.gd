@@ -15,7 +15,6 @@ var _clock := 0.0
 var _rec: Label
 var _timecode: Label
 var _save_info: Label
-var _music: AudioStreamPlayer
 var _ui: AudioStreamPlayer
 var _hover_sound: AudioStream = null
 var _click_sound: AudioStream = null
@@ -34,18 +33,7 @@ func _ready() -> void:
 
 
 func _build_audio() -> void:
-	_music = AudioStreamPlayer.new()
-	_music.bus = &"Music"
-	_music.volume_db = -12.0
-	if ResourceLoader.exists("res://assets/audio/music_menu.wav"):
-		var s: AudioStream = load("res://assets/audio/music_menu.wav")
-		if s is AudioStreamWAV:
-			var w := s as AudioStreamWAV
-			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			w.loop_begin = 0
-			w.loop_end = int(w.get_length() * w.mix_rate)
-		_music.stream = s
-	add_child(_music)
+	Music.play("menu", 1.2)
 	_ui = AudioStreamPlayer.new()
 	_ui.bus = &"UI"
 	_ui.volume_db = -14.0
@@ -149,8 +137,8 @@ func _build() -> void:
 
 	var sub := Label.new()
 	sub.text = "C A R L I T O"
-	sub.add_theme_font_override("font", UiFonts.display())
-	sub.add_theme_font_size_override("font_size", 28)
+	sub.add_theme_font_override("font", UiFonts.serif())
+	sub.add_theme_font_size_override("font_size", 30)
 	sub.add_theme_color_override("font_color", Color(0.76, 0.10, 0.10))
 	v.add_child(sub)
 
@@ -182,7 +170,7 @@ func _build() -> void:
 	v.add_child(warn)
 
 	var foot := Label.new()
-	foot.text = "v0.3 · GODOT 4.7 · 03/12/2026"
+	foot.text = "v0.4 · GODOT 4.7 · 03/12/2026"
 	foot.add_theme_font_override("font", UiFonts.mono())
 	foot.add_theme_font_size_override("font_size", 11)
 	foot.add_theme_color_override("font_color", Color(0.36, 0.37, 0.32))
@@ -235,7 +223,7 @@ func _build_file_panel() -> void:
 	v.add_child(rule)
 
 	var help := Label.new()
-	help.text = "WASD  mover\nMOUSE  olhar\nSHIFT  correr\nCTRL   agachar\nE      interagir\nF      visão noturna\nESC    pausa"
+	help.text = "WASD  mover\nMOUSE  olhar\nSHIFT  correr\nCTRL   agachar\nE      interagir\nF      visão noturna\nM      mapa de portas\nESC    pausa"
 	help.add_theme_font_override("font", UiFonts.mono())
 	help.add_theme_font_size_override("font_size", 11)
 	help.add_theme_color_override("font_color", Color(0.55, 0.57, 0.50))
@@ -246,9 +234,9 @@ func _make_button(parent: Node, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = "  " + text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(400, 44)
-	b.add_theme_font_override("font", UiFonts.mono())
-	b.add_theme_font_size_override("font_size", 17)
+	b.custom_minimum_size = Vector2(430, 46)
+	b.add_theme_font_override("font", UiFonts.serif())
+	b.add_theme_font_size_override("font_size", 22)
 	b.add_theme_color_override("font_color", Color(0.80, 0.82, 0.74))
 	b.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.80))
 	b.add_theme_color_override("font_pressed_color", Color(0.9, 0.2, 0.2))
@@ -472,14 +460,13 @@ func open(has_save: bool) -> void:
 	visible = true
 	_options.visible = false
 	_warning.visible = false
-	if _music.stream != null and not _music.playing:
-		_music.play()
+	Music.play("menu", 1.2)
 	_continue_button.disabled = not has_save
 	_continue_button.modulate.a = 1.0 if has_save else 0.35
 	if has_save:
 		var doors: Dictionary = Game.run.get("doors", {})
 		var deaths := int(Game.run.get("deaths", 0))
-		_save_info.text = "TEMPO  %s\nMORTES  %d\nSALAS  %d / 8\nSEED  %d" % [Game.playtime_text(), deaths, doors.size(), int(Game.run.get("seed", 0))]
+		_save_info.text = "TEMPO  %s\nMORTES  %d\nSALAS  %d / 10\nSEED  %d" % [Game.playtime_text(), deaths, doors.size(), int(Game.run.get("seed", 0))]
 		_continue_button.grab_focus()
 	else:
 		_save_info.text = "SEM GRAVAÇÃO\n\nNenhuma fita anterior.\nA primeira gravação começa do zero."
@@ -488,8 +475,6 @@ func open(has_save: bool) -> void:
 
 func close() -> void:
 	visible = false
-	if _music.playing:
-		_music.stop()
 
 
 func _process(delta: float) -> void:

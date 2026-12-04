@@ -37,9 +37,9 @@ func _build_materials() -> void:
 	_wall = _mat("res://assets/textures/wall_archive.png", Color(0.46, 0.50, 0.44), 0.96)
 	_floor = _mat("res://assets/textures/floor_concrete.png", Color(0.44, 0.45, 0.41), 0.98)
 	_ceil = _mat("res://assets/textures/ceiling.png", Color(0.38, 0.40, 0.37), 1.0)
-	_metal = _mat("res://assets/textures/metal.png", Color(0.28, 0.30, 0.28), 0.55)
+	_metal = _mat("res://assets/textures/metal_detail.png", Color(0.28, 0.30, 0.28), 0.55)
 	_metal.metallic = 0.55
-	_wood = _mat("res://assets/textures/wall_wood.png", Color(0.42, 0.33, 0.23), 0.9)
+	_wood = _mat("res://assets/textures/wood_detail.png", Color(0.42, 0.33, 0.23), 0.9)
 	_dark = StandardMaterial3D.new()
 	_dark.albedo_color = Color(0.014, 0.016, 0.014)
 	_dark.roughness = 1.0

@@ -96,9 +96,9 @@ func _ready() -> void:
 	var cam_fill := OmniLight3D.new()
 	cam_fill.name = "CameraExposureFill"
 	cam_fill.light_color = Color(0.52, 0.64, 0.56)
-	cam_fill.light_energy = 0.26
-	cam_fill.omni_range = 5.2
-	cam_fill.omni_attenuation = 1.8
+	cam_fill.light_energy = 0.40
+	cam_fill.omni_range = 7.0
+	cam_fill.omni_attenuation = 1.6
 	cam_fill.shadow_enabled = false
 	camera.add_child(cam_fill)
 

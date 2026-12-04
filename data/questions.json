@@ -82,5 +82,25 @@
       {"label": "NOME", "answers": ["carlito", "carlito pascoal"]}
     ],
     "reward": "CARLITO PASCOAL. A porta abre com um clique molhado."
+  },
+  {
+    "room": 8,
+    "id": "RAM-027",
+    "title": "Índice dos arquivos",
+    "brief": "A Sala dos Arquivos guarda o índice que liga os setores. O cofre do Escritório tinha a chave; o terminal quer o número que fecha a série.",
+    "fields": [
+      {"label": "ÍNDICE", "answers": ["04", "4", "quatro"]}
+    ],
+    "reward": "ÍNDICE 04. A gaveta libera uma chave de latão marcada SAÍDA."
+  },
+  {
+    "room": 9,
+    "id": "RAM-028",
+    "title": "Saída",
+    "brief": "A placa verde acima da porta é a única coisa que ainda funciona neste andar.",
+    "fields": [
+      {"label": "SAÍDA", "answers": ["abrir", "sair"]}
+    ],
+    "reward": "A fita termina. O corredor fica para trás."
   }
 ]

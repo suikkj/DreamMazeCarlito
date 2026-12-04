@@ -26,6 +26,7 @@ const ACTIONS := {
 	"interact": [KEY_E, KEY_ENTER],
 	"night_vision": [KEY_F],
 	"journal": [KEY_J],
+	"map": [KEY_M],
 	"pause": [KEY_ESCAPE],
 	"ui_cancel_alt": [KEY_BACKSPACE],
 }

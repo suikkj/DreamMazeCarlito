@@ -169,7 +169,7 @@ func _build() -> void:
 	var bottom_spacer := Control.new()
 	bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(bottom_spacer)
-	var archive := _label("FITA 04  ·  ARQUIVO", &"HudDim")
+	var archive := _label("FITA 04  ·  ARQUIVO  ·  M MAPA", &"HudDim")
 	archive.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	bottom.add_child(archive)
 

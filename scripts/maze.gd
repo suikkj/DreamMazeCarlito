@@ -8,6 +8,7 @@ extends Node3D
 ## um único trimesh — barato o bastante para reconstruir a cada volta de sala.
 
 signal door_requested(door_id: String, room_id: int, title: String)
+signal door_locked(title: String, key_id: String)
 
 const W := 51
 const H := 51
@@ -17,14 +18,16 @@ const WALL_INSET := 0.04
 const WALL_T := 0.22
 
 const ROOM_DEFS := [
-	{"title": "Arquivo Morto", "kind": "arquivo"},
-	{"title": "Enfermaria", "kind": "enfermaria"},
-	{"title": "Livraria", "kind": "livraria"},
-	{"title": "Capela", "kind": "capela"},
-	{"title": "Caldeira", "kind": "caldeira"},
-	{"title": "Quarto de Carlito", "kind": "quarto"},
-	{"title": "Manutenção", "kind": "manutencao"},
-	{"title": "Depósito", "kind": "deposito"},
+	{"title": "Escritório", "kind": "escritorio", "locked": false, "key": ""},
+	{"title": "Enfermaria", "kind": "enfermaria", "locked": false, "key": ""},
+	{"title": "Livraria", "kind": "livraria", "locked": false, "key": ""},
+	{"title": "Capela", "kind": "capela", "locked": false, "key": ""},
+	{"title": "Caldeira", "kind": "caldeira", "locked": false, "key": ""},
+	{"title": "Quarto de Carlito", "kind": "quarto", "locked": false, "key": ""},
+	{"title": "Manutenção", "kind": "manutencao", "locked": false, "key": ""},
+	{"title": "Depósito", "kind": "deposito", "locked": false, "key": ""},
+	{"title": "Sala dos Arquivos", "kind": "arquivos", "locked": true, "key": "chave_arquivo"},
+	{"title": "Saída", "kind": "saida", "locked": true, "key": "chave_saida"},
 ]
 
 var maze_seed: int = 19740612
@@ -41,6 +44,9 @@ var _floor_mat: StandardMaterial3D
 var _ceil_mat: StandardMaterial3D
 var _trim_mat: StandardMaterial3D
 var _door_mat: StandardMaterial3D
+var _prop_wood: StandardMaterial3D
+var _prop_metal: StandardMaterial3D
+var _prop_paper: StandardMaterial3D
 
 
 func build() -> void:
@@ -169,6 +175,8 @@ func _place_doors() -> void:
 			"room_id": doors.size(),
 			"title": str(def["title"]),
 			"kind": str(def["kind"]),
+			"locked": bool(def.get("locked", false)),
+			"key": str(def.get("key", "")),
 			"cell": c,
 			"dir": d,
 			"position": boundary["position"],
@@ -252,6 +260,11 @@ func _mat(path: String, rough: float, tint: Color, triplanar := false, uv_scale 
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
 	m.uv1_scale = Vector3(1, 1, 1)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var normal_path := path.replace(".png", "_normal.png")
+	if ResourceLoader.exists(normal_path):
+		m.normal_enabled = true
+		m.normal_texture = load(normal_path)
+		m.normal_scale = 0.6
 	if triplanar:
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
@@ -264,7 +277,12 @@ func _build_mesh() -> void:
 	_wall_mat = _mat("res://assets/textures/wall_wallpaper.png", 0.96, Color(0.86, 0.84, 0.74), true, 0.26)
 	_floor_mat = _mat("res://assets/textures/floor_concrete.png", 0.98, Color(0.42, 0.43, 0.38), true, 0.40)
 	_ceil_mat = _mat("res://assets/textures/ceiling.png", 1.0, Color(0.34, 0.35, 0.31), true, 0.45)
-	_trim_mat = _mat("res://assets/textures/metal.png", 0.55, Color(0.24, 0.26, 0.24))
+	_trim_mat = _mat("res://assets/textures/metal_detail.png", 0.5, Color(0.42, 0.45, 0.42))
+	_trim_mat.metallic = 0.55
+	_prop_wood = _mat("res://assets/textures/wood_detail.png", 0.85, Color(0.64, 0.50, 0.34))
+	_prop_metal = _mat("res://assets/textures/metal_detail.png", 0.6, Color(0.36, 0.38, 0.36))
+	_prop_metal.metallic = 0.45
+	_prop_paper = _mat("res://assets/textures/paper_detail.png", 1.0, Color(0.82, 0.77, 0.62))
 	_door_mat = _mat("res://assets/textures/door_metal.png", 0.62, Color(0.90, 0.92, 0.84))
 	_door_mat.metallic = 0.42
 	_door_mat.normal_enabled = true
@@ -551,7 +569,7 @@ func _crate(pos: Vector3, size: Vector3) -> void:
 	var box := BoxMesh.new()
 	box.size = size
 	mi.mesh = box
-	mi.material_override = _trim_mat
+	mi.material_override = _prop_wood
 	mi.position = pos + Vector3(0, size.y / 2.0, 0)
 	mi.rotation.y = _rng.randf_range(-0.4, 0.4)
 	add_child(mi)
@@ -575,7 +593,7 @@ func _barrel(pos: Vector3) -> void:
 	cyl.height = 1.1
 	cyl.radial_segments = 10
 	mi.mesh = cyl
-	mi.material_override = _trim_mat
+	mi.material_override = _prop_metal
 	mi.position = pos + Vector3(0, 0.55, 0)
 	add_child(mi)
 
@@ -587,6 +605,7 @@ func _papers(pos: Vector3) -> void:
 		box.size = Vector3(0.28, 0.006, 0.36)
 		mi.mesh = box
 		var m := StandardMaterial3D.new()
+		m.albedo_texture = _prop_paper.albedo_texture
 		m.albedo_color = Color(0.72, 0.68, 0.54)
 		m.roughness = 1.0
 		mi.material_override = m
@@ -747,11 +766,18 @@ func _build_doors() -> void:
 		var door_id: String = door["id"]
 		var room_id: int = door["room_id"]
 		var title: String = door["title"]
+		var locked := bool(door.get("locked", false))
+		var key_id := str(door.get("key", ""))
 		area.set_meta("interaction", {
 			"prompt": "ENTRAR — %s" % title.to_upper(),
-			"on_use": func() -> void: door_requested.emit(door_id, room_id, title),
+			"on_use": func() -> void:
+				if locked and not Game.has_item(key_id):
+					door_locked.emit(title, key_id)
+					return
+				door_requested.emit(door_id, room_id, title),
 		})
 		root.add_child(area)
+		door["area"] = area
 
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0, 2.72, 0.65)

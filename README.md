@@ -25,6 +25,7 @@ Godot instalado em `C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.e
 | Ctrl | agachar |
 | E | interagir (porta / terminal) |
 | F | visão noturna (a câmera não tem lanterna; gasta bateria) |
+| M | mapa de portas (pausa a gravação enquanto está aberto) |
 | Esc | pausa (abaixa o áudio e abre volume/sensibilidade) |
 
 ## Flags de desenvolvimento
@@ -33,10 +34,17 @@ Godot instalado em `C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.e
 # começa direto no labirinto (sem menu)
 ... --path <projeto> -- --auto
 
-# abre uma sala específica (0..7)
+# abre uma sala específica (0..9)
 ... --path <projeto> -- --room 0
 
-# teste de integração: labirinto -> porta -> terminal -> resposta -> volta -> caçada
+# teste de progressão: chave do cofre -> Sala dos Arquivos -> chave da saída -> Saída
+... --path <projeto> -- --flow-keys
+
+# testa o movimento do jogador (WASD via Input)
+... --path <projeto> -- --auto --walktest
+
+# abre o mapa de portas / testa o fluxo
+... --path <projeto> -- --auto --map
 ... --path <projeto> -- --flow
 
 # liga a visão noturna / mostra o modelo d'Ele isolado
@@ -65,7 +73,9 @@ Requer Python 3.12 com numpy e Pillow:
 
 ```bash
 python3.12 tools/gen_textures.py
+python3.12 tools/gen_detail_textures.py
 python3.12 tools/gen_audio.py
+python3.12 tools/gen_music.py
 ```
 
 Texturas vão para `assets/textures/` (com normal maps e decalques RGBA) e áudio para `assets/audio/` (WAV 22050 Hz mono).
@@ -94,17 +104,20 @@ docs/              relatórios de documentação, asset library, marketplace e d
 
 ## Estado
 
-v0.3 — fundação jogável com apresentação:
+v0.4 — “Fita 04”:
 
-- menu com corredor 3D ao fundo, ficha da fita, opções de volume/sensibilidade/tela cheia, aviso e som de UI;
-- labirinto braided **51×51** (célula 4,0 m) com paredes em caixa (cantos fechados), papel de parede triplanar, 8 portas, 30 decalques e poeira;
-- jogador FPS com corrida, agachar, **visão noturna** (sem lanterna), bateria, passos baixos e interação;
-- 8 salas com tema, props, terminal e pergunta validada;
-- criatura com modelo GLB rigado (idle/walk/hunt/attack/listen), patrulha, escuta, caçada, morte e checkpoint;
-- HUD de camcorder + shader VHS + vinheta de ameaça; áudio abaixa no Esc;
+- menu com corredor 3D ao fundo, ficha da fita, opções, aviso, UI com som e tipografia **Cinzel / Cormorant / IBM Plex Mono**;
+- labirinto braided **51×51** (célula 4,0 m) com paredes triplanar, normal maps automáticos, **10 portas** e props com madeira/metal/papel detalhados;
+- jogador FPS com corrida, agachar, **visão noturna** (sem lanterna), bateria, passos e interação;
+- **mapa de portas** desenhado como planta física (M), com corredores, jogador, portas e legenda;
+- salas: **Escritório** (cofre + chave do Arquivo), **Sala dos Arquivos** (trancada; terminal entrega a chave da Saída), **Saída** (placa verde e porta trancada) e as sete salas anteriores;
+- **música recomposta** em cinco estados (menu, exploração, sala segura, tensão, caçada) e direção musical por distância/estado d’Ele;
+- criatura com modelo GLB rigado, patrulha, escuta, caçada, morte e checkpoint;
+- HUD de camcorder, shader VHS, vinheta de ameaça, terminal CRT e pausa com duck de áudio;
 - save/load em JSON e configurações persistentes.
 
-Verificação: `--flow` passa por menu → maze → sala → resposta → volta → caçada; frames renderizados com
+Verificação: `--flow` passa por menu → maze → sala → resposta → volta → caçada; `--flow-keys` valida a
+corrente cofre → Arquivos → Saída; `--walktest` mede deslocamento real; frames renderizados com
 `--write-movie` e inspecionados. O pause test mede o Master em -1,4 dB e -15,4 dB durante a pausa.
 
 ## Exportar (Windows)

@@ -35,7 +35,7 @@ explorar corredor
    → voltar ao labirinto (labirinto é reconstruído)
 ```
 
-O labirinto tem **oito portas** na v0.1, mapeadas para oito registros. A versão final terá seis capítulos
+O labirinto tem **dez portas** na v0.4: o Escritório (aberto, com cofre), a Sala dos Arquivos (trancada pela chave do cofre) e a Saída (trancada pela chave do Arquivo), além das sete salas de registro. A versão final terá seis capítulos
 com 2–4 salas cada (10–14 salas de apoio), mantendo a estrutura de porta → sala → porta.
 
 ## 4. O labirinto
@@ -207,15 +207,15 @@ inventário, flags, checkpoint e mortes. Grava em transições, respostas e paus
 Implementado:
 
 - menu principal com foco, música e aviso;
-- labirinto braided 51×51 com 8 portas e props;
+- labirinto braided 51×51 com **10 portas** (Escritório, Sala dos Arquivos, Saída + 7 salas), props detalhados e mapa de portas (M);
 - jogador FPS com corrida, agachar, luz, bateria, passos e interação;
-- oito salas com tema, props, terminal e pergunta validada;
+- dez salas com tema, props, terminal e pergunta validada (Escritório, Arquivos e Saída inclusos);
 - criatura com patrulha, escuta, caçada e morte;
 - HUD de camcorder + VHS + vinheta de ameaça;
 - save/load e checkpoint;
 - texturas e áudio procedurais.
 
-Verificado com execução real: `--flow` percorre menu → maze → sala → resposta → volta → caçada; 8 portas;
+Verificado com execução real: `--flow` percorre menu → maze → sala → resposta → volta → caçada; 10 portas;
 resposta RAM-019 aceita; save gravado; criatura aproximando em `HUNT`. Frames renderizados com `--write-movie`
 e inspecionados visualmente.
 

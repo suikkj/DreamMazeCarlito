@@ -18,6 +18,7 @@ var room: RoomBuilder
 var entity: Entity
 var hud: Hud
 var menu: Menu
+var map_view: MapView
 var fade: ColorRect
 var pause_layer: CanvasLayer
 var _pause_first: Button
@@ -56,6 +57,10 @@ func _ready() -> void:
 		call_deferred("_dev_novhs")
 	if "--flow" in args:
 		call_deferred("_dev_flow")
+	if "--flow-keys" in args:
+		Game.new_run(19740612)
+		call_deferred("_start_run")
+		call_deferred("_dev_flow_keys")
 	if "--nv" in args:
 		call_deferred("_dev_nv")
 	if "--ele" in args:
@@ -66,6 +71,18 @@ func _ready() -> void:
 		call_deferred("_dev_pausetest")
 	if "--terminal" in args:
 		call_deferred("_dev_terminal")
+	if "--map" in args:
+		call_deferred("_dev_map")
+	if "--maptest" in args:
+		call_deferred("_dev_maptest")
+	if "--walktest" in args:
+		call_deferred("_dev_walktest")
+	if "--dump" in args:
+		call_deferred("_dev_dump")
+	if "--hidegroups" in args:
+		call_deferred("_dev_hidegroups")
+	if "--minimal" in args:
+		call_deferred("_dev_minimal")
 	if "--door" in args:
 		call_deferred("_dev_door")
 	if "--pause" in args:
@@ -83,6 +100,96 @@ func _dev_terminal() -> void:
 	if room != null:
 		room._open_terminal()
 		print("[DEV] terminal open")
+
+
+func _dev_map() -> void:
+	await get_tree().create_timer(1.0).timeout
+	_open_map()
+	print("[DEV] map open")
+
+
+func _dev_maptest() -> void:
+	await get_tree().create_timer(1.0).timeout
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_M
+	ev.physical_keycode = KEY_M
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await get_tree().create_timer(0.2).timeout
+	print("[MAPTEST] has_action=", InputMap.has_action("map"), " open=", map_view.is_open, " paused=", get_tree().paused)
+	var up := InputEventKey.new()
+	up.keycode = KEY_M
+	up.physical_keycode = KEY_M
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.parse_input_event(ev)
+	await get_tree().create_timer(0.2).timeout
+	print("[MAPTEST] closed=", not map_view.is_open, " paused=", get_tree().paused)
+	get_tree().quit()
+
+
+func _dev_walktest() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if player == null:
+		print("[WALK] no player")
+		return
+	var p0 := player.global_position
+	Input.action_press("move_forward")
+	await get_tree().create_timer(2.0).timeout
+	Input.action_release("move_forward")
+	var p1 := player.global_position
+	print("[WALK] from=", p0, " to=", p1, " dist=", snappedf(p0.distance_to(p1), 0.01), " on_floor=", player.is_on_floor(), " paused=", get_tree().paused)
+	get_tree().quit()
+
+
+func _dev_dump() -> void:
+	await get_tree().create_timer(1.0).timeout
+	for child: Node in world.get_children():
+		print("[WORLD] ", child.name, " class=", child.get_class())
+	var scope: Node = room if room != null else maze
+	if scope == null:
+		print("[DUMP] no world")
+		return
+	for mi: MeshInstance3D in scope.find_children("*", "MeshInstance3D", true, false):
+		var mat := mi.material_override as StandardMaterial3D
+		var info := ""
+		if mat != null:
+			info = " albedo=%s em=%s/%s" % [mat.albedo_color, mat.emission_enabled, mat.emission]
+		print("[MESH] ", mi.get_path(), " pos=", mi.global_position, " size=", mi.get_aabb().size, info)
+	get_tree().quit()
+
+
+func _dev_hidegroups() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if room == null:
+		return
+	for child: Node in room.get_children():
+		print("[CHILD] ", child.name, " class=", child.get_class(), " visible=", (child as Node3D).visible if child is Node3D else "?")
+		if child is Node3D and not child is MeshInstance3D:
+			(child as Node3D).visible = false
+		elif child is MeshInstance3D:
+			var mi := child as MeshInstance3D
+			if mi.global_position.y < 2.0 and absf(mi.global_position.x) > 2.0:
+				mi.visible = false
+	print("[DEV] groups hidden")
+
+
+func _dev_minimal() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if room == null:
+		return
+	for child: Node in room.get_children():
+		if child is Node3D and not child is MeshInstance3D:
+			(child as Node3D).visible = false
+		elif child is MeshInstance3D:
+			var mi := child as MeshInstance3D
+			var s := mi.get_aabb().size
+			if s.x < 5.0 or s.z < 2.0:
+				mi.visible = false
+	for mi2: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
+		if mi2.is_visible_in_tree():
+			print("[VISIBLE] ", mi2.get_path(), " pos=", mi2.global_position, " size=", mi2.get_aabb().size)
+	print("[DEV] minimal room")
 
 
 func _dev_door() -> void:
@@ -197,6 +304,60 @@ func _dev_flow() -> void:
 		print("[FLOW] entity state=", entity.state, " start=", snappedf(start, 0.1), " end=", snappedf(end, 0.1), " path=", entity._path.size())
 	Game.save_game(true)
 	print("[FLOW] save=", FileAccess.file_exists(Game.SAVE_PATH), " playtime=", Game.playtime_text())
+	get_tree().quit()
+
+
+func _find_door(room_id: int) -> Dictionary:
+	if maze == null:
+		return {}
+	for d: Dictionary in maze.doors:
+		if int(d["room_id"]) == room_id:
+			return d
+	return {}
+
+
+func _use_door(d: Dictionary) -> void:
+	var area: Area3D = d.get("area")
+	if area == null or not area.has_meta("interaction"):
+		return
+	var cb: Variant = area.get_meta("interaction").get("on_use")
+	if cb is Callable and (cb as Callable).is_valid():
+		(cb as Callable).call()
+
+
+func _dev_flow_keys() -> void:
+	await get_tree().create_timer(1.2).timeout
+	if maze == null:
+		print("[KEYS] no maze")
+		get_tree().quit()
+		return
+	var archive_door := _find_door(8)
+	var exit_door := _find_door(9)
+	print("[KEYS] archive_door=", archive_door.get("title", "?"), " locked=", archive_door.get("locked", false))
+	_use_door(archive_door)
+	await get_tree().create_timer(0.4).timeout
+	print("[KEYS] sem chave mode=", mode, " room=", room != null)
+	Game.add_item("chave_arquivo")
+	_use_door(archive_door)
+	await get_tree().create_timer(0.6).timeout
+	print("[KEYS] com chave mode=", mode, " title=", room.title if room != null else "?", " kind=", room._kind if room != null else "?")
+	if room != null:
+		room._open_terminal()
+		var fields: Array = room._question.get("fields", [])
+		for i in mini(fields.size(), room._fields.size()):
+			var accepted: Array = fields[i].get("answers", [])
+			room._fields[i].text = str(accepted[0]) if not accepted.is_empty() else ""
+		room._submit()
+		await get_tree().create_timer(0.2).timeout
+		print("[KEYS] chave_saida=", Game.has_item("chave_saida"))
+		room._close_terminal()
+		_on_room_exit()
+		await get_tree().create_timer(0.6).timeout
+		exit_door = _find_door(9)
+		_use_door(exit_door)
+		await get_tree().create_timer(0.6).timeout
+		print("[KEYS] exit mode=", mode, " title=", room.title if room != null else "?", " kind=", room._kind if room != null else "?", " key=", Game.has_item("chave_saida"))
+	get_tree().quit()
 
 
 func _dev_novhs() -> void:
@@ -324,6 +485,14 @@ func _build_ui() -> void:
 	hud = Hud.new()
 	hud.name = "HUD"
 	add_child(hud)
+
+	var map_layer := CanvasLayer.new()
+	map_layer.name = "MapLayer"
+	map_layer.layer = 76
+	add_child(map_layer)
+	map_view = MapView.new()
+	map_view.name = "MapView"
+	map_layer.add_child(map_view)
 
 	menu = Menu.new()
 	menu.name = "Menu"
@@ -477,6 +646,8 @@ func _pause_slider(parent: Node, label: String, lo: float, hi: float, value: flo
 
 
 func _show_menu() -> void:
+	if map_view != null and map_view.is_open:
+		_close_map()
 	mode = "menu"
 	if _amb != null and _amb.playing:
 		_amb.stop()
@@ -522,7 +693,7 @@ func _start_run() -> void:
 	_spawn_player(Vector3.ZERO, 0.0)
 	_load_maze()
 	if not bool(Game.get_flag("nv_hint_shown", false)):
-		hud.subtitle("F — VISÃO NOTURNA. A câmera enxerga no escuro.", 7.0)
+		hud.subtitle("M — MAPA DE PORTAS.  F — VISÃO NOTURNA. A câmera enxerga no escuro.", 8.0)
 		Game.set_flag("nv_hint_shown", true)
 	_fade_in()
 
@@ -542,6 +713,7 @@ func _spawn_player(pos: Vector3, yaw: float) -> void:
 
 func _load_maze() -> void:
 	mode = "maze"
+	Music.play("explore")
 	_clear_world()
 	hud.visible = true
 	var seed_value := int(Game.run.get("seed", Game.START_SEED))
@@ -549,6 +721,7 @@ func _load_maze() -> void:
 	maze.name = "Maze"
 	maze.maze_seed = seed_value
 	maze.door_requested.connect(_on_door_requested)
+	maze.door_locked.connect(_on_door_locked)
 	world.add_child(maze)
 	maze.build()
 
@@ -572,6 +745,7 @@ func _load_maze() -> void:
 
 	hud.set_room("")
 	hud.visible = true
+	map_view.set_context(maze, player)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_fade_in()
 
@@ -590,8 +764,14 @@ func _on_door_requested(door_id: String, room_id: int, title: String) -> void:
 	_enter_room(door_id, room_id, title)
 
 
+func _on_door_locked(title: String, key_id: String) -> void:
+	var key_name := "CHAVE DO ARQUIVO" if key_id == "chave_arquivo" else "CHAVE DA SAÍDA"
+	hud.subtitle("%s TRANCADA. Procure a %s." % [title.to_upper(), key_name], 4.0)
+
+
 func _enter_room(door_id: String, room_id: int, title: String) -> void:
 	mode = "room"
+	Music.play("safe")
 	Game.save_game(true)
 	var return_pos := player.global_position
 	var return_yaw := player.rotation.y
@@ -604,6 +784,8 @@ func _enter_room(door_id: String, room_id: int, title: String) -> void:
 	room.door_id = door_id
 	room.answered.connect(_on_room_answered)
 	room.exit_requested.connect(_on_room_exit)
+	room.notice.connect(_on_room_notice)
+	room.escaped.connect(_on_room_escaped)
 	world.add_child(room)
 	room.build()
 
@@ -621,9 +803,25 @@ func _on_room_answered(question_id: String, answer: String) -> void:
 	room.show_reward(question_id)
 
 
+func _on_room_notice(text: String) -> void:
+	hud.subtitle(text, 5.0)
+
+
+func _on_room_escaped() -> void:
+	if mode == "dead":
+		return
+	mode = "dead"
+	Game.set_flag("escaped", true)
+	Game.save_game(true)
+	hud.subtitle("SAÍDA. A fita termina aqui.", 8.0)
+	await get_tree().create_timer(6.0).timeout
+	_to_menu()
+
+
 func _on_room_exit() -> void:
 	if mode != "room":
 		return
+	Music.play("explore")
 	var ret: Array = Game.get_flag("last_return_pos", [0.0, 0.0, 0.0])
 	var yaw := float(Game.get_flag("last_return_yaw", 0.0))
 	room.queue_free()
@@ -635,11 +833,42 @@ func _on_room_exit() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("map"):
+		if map_view != null and map_view.is_open:
+			_close_map()
+			get_viewport().set_input_as_handled()
+			return
+		if mode == "maze" or mode == "room":
+			_open_map()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("pause"):
+		if map_view != null and map_view.is_open:
+			_close_map()
+			get_viewport().set_input_as_handled()
+			return
 		if mode == "maze" or mode == "room":
 			_toggle_pause()
 		elif mode == "paused":
 			_toggle_pause()
+
+
+func _open_map() -> void:
+	if maze == null or player == null:
+		return
+	hud.visible = false
+	map_view.open(maze, player)
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _close_map() -> void:
+	if map_view != null:
+		map_view.close()
+	get_tree().paused = false
+	if hud != null:
+		hud.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _toggle_pause() -> void:
@@ -674,6 +903,7 @@ func _to_menu() -> void:
 func _on_player_died() -> void:
 	if mode == "dead":
 		return
+	Music.stop(0.8)
 	mode = "dead"
 	_respawn_token += 1
 	var token := _respawn_token
@@ -699,6 +929,14 @@ func _process(delta: float) -> void:
 		Game.add_playtime(delta)
 	if vhs_mat != null and player != null and is_instance_valid(player):
 		vhs_mat.set_shader_parameter("nv", player.nv_blend)
+	if mode == "maze" and entity != null and is_instance_valid(entity) and player != null and is_instance_valid(player):
+		var st: int = entity.state
+		if st == Entity.State.HUNT:
+			Music.play("chase")
+		elif st == Entity.State.LISTEN or entity.global_position.distance_to(player.global_position) < 14.0:
+			Music.play("tension")
+		else:
+			Music.play("explore")
 	if hud != null and hud.visible:
 		hud.set_time(Game.playtime_text())
 		if player != null and is_instance_valid(player):

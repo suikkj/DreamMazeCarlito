@@ -16,6 +16,7 @@ boot_splash/show_image=false
 
 Game="*res://scripts/game.gd"
 Audio="*res://scripts/audio_manager.gd"
+Music="*res://scripts/audio_director.gd"
 
 [display]
 
