@@ -5,7 +5,7 @@ extends CanvasLayer
 signal closed
 
 const ROOMS := {
-	"corredor": {"name": "CORREDOR DE PEDRA", "rect": Rect2(28, 96, 152, 100)},
+	"corredor": {"name": "CORREDOR", "rect": Rect2(28, 96, 152, 100)},
 	"labirinto": {"name": "LABIRINTO", "rect": Rect2(230, 96, 290, 260)},
 	"escritorio": {"name": "ESCRITÓRIO", "rect": Rect2(560, 96, 170, 118)},
 	"achados": {"name": "ACHADOS E PERDIDOS", "rect": Rect2(560, 236, 170, 118)},
@@ -120,29 +120,55 @@ class MapPaper extends Control:
 		var visited: Array = map_view._visited
 		var hub: Rect2 = AsFitasMap.ROOMS["labirinto"]["rect"]
 		var hub_center := hub.get_center()
+		var corridor: Rect2 = AsFitasMap.ROOMS["corredor"]["rect"]
+		# corredor de entrada -> hub, uma linha grossa que representa o túnel
+		draw_line(corridor.get_center() + Vector2(corridor.size.x * 0.42, 0), hub.position + Vector2(0, hub.size.y * 0.5), Color(0.30, 0.23, 0.12, 0.72), 5.0)
+		draw_line(corridor.get_center() + Vector2(corridor.size.x * 0.42, 0), hub.position + Vector2(0, hub.size.y * 0.5), Color(0.74, 0.64, 0.44, 0.6), 1.4)
+		# conexões estruturais do hub: todas existem, mas só ficam escuras depois de visitadas
 		for key: String in ["escritorio", "achados", "capela", "arquivo", "enfermaria", "maquinas", "quarto", "crisalida"]:
-			if visited.has(key) or key == current:
-				var b: Rect2 = AsFitasMap.ROOMS[key]["rect"]
-				var p := Vector2(b.position.x, b.get_center().y)
-				draw_line(hub_center, p, Color(0.34, 0.26, 0.14, 0.55), 2.0)
-				draw_circle(p, 3.0, Color(0.34, 0.26, 0.14, 0.7))
+			var b: Rect2 = AsFitasMap.ROOMS[key]["rect"]
+			var p := Vector2(b.position.x, b.get_center().y)
+			var seen := visited.has(key) or key == current
+			if not seen:
+				continue
+			var route := Color(0.36, 0.28, 0.15, 0.70)
+			if b.position.x > 730.0:
+				# corredor de serviço entre as duas colunas: não cruza as salas
+				var spine := Vector2(744, hub_center.y)
+				draw_line(hub_center, spine, route, 2.1)
+				draw_line(spine, Vector2(spine.x, p.y), route, 2.1)
+				draw_line(Vector2(spine.x, p.y), p, route, 2.1)
+			else:
+				draw_line(hub_center, p, route, 2.1)
+			draw_circle(p, 2.4, route)
 
 		for key: String in AsFitasMap.ROOMS.keys():
 			var data: Dictionary = AsFitasMap.ROOMS[key]
 			var box: Rect2 = data["rect"]
 			var seen := visited.has(key) or key == current
-			var ink := Color(0.19, 0.16, 0.10, 0.95 if seen else 0.34)
-			draw_rect(box, Color(0.57, 0.48, 0.31, 0.22 if seen else 0.05))
+			var ink := Color(0.19, 0.16, 0.10, 0.95 if seen else 0.50)
+			draw_rect(box, Color(0.57, 0.48, 0.31, 0.22 if seen else 0.07))
 			draw_rect(box, ink, false, 2.0 if seen else 1.0)
 			var name: String = data["name"]
-			draw_string(UiFonts.mono(), box.position + Vector2(10, 24), name, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16, 14, ink)
+			var name_size := clampi(14 - maxi(0, name.length() - 13) / 2, 10, 14)
+			draw_string(UiFonts.mono(), box.position + Vector2(10, 24), name, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16, name_size, ink)
+			if key == "corredor":
+				draw_string(UiFonts.mono(), box.position + Vector2(10, 42), "DE PEDRA", HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16, 10, Color(0.28, 0.24, 0.16, 0.80))
 			if not seen:
-				draw_string(UiFonts.mono(), box.position + Vector2(10, 44), "SEM REGISTRO", HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16, 10, Color(0.28, 0.24, 0.16, 0.55))
+				draw_string(UiFonts.mono(), box.position + Vector2(10, 58), "SEM REGISTRO", HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16, 10, Color(0.28, 0.24, 0.16, 0.70))
 			if key == current:
-				var c := box.get_center()
-				var tri := PackedVector2Array([c + Vector2(-11, 10), c + Vector2(11, 10), c + Vector2(0, -12)])
+				var c := box.position + Vector2(20, box.size.y - 18)
+				var tri := PackedVector2Array([c + Vector2(-10, 8), c + Vector2(10, 8), c + Vector2(0, -10)])
 				draw_colored_polygon(tri, Color(0.60, 0.12, 0.08))
-				draw_string(UiFonts.mono(), c + Vector2(16, 11), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.60, 0.12, 0.08))
+				draw_string(UiFonts.mono(), c + Vector2(16, 9), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.60, 0.12, 0.08))
+
+		# O vão entre as caixas não pode parecer um corredor interrompido:
+		# redesenha o conector por cima das bordas, como uma porta de verdade.
+		var corr_edge := Vector2(corridor.end.x, corridor.get_center().y)
+		var hub_edge := Vector2(hub.position.x, hub_center.y)
+		draw_line(corr_edge, hub_edge, Color(0.28, 0.21, 0.11, 0.85), 4.0)
+		draw_rect(Rect2(corr_edge - Vector2(5, 9), Vector2(10, 18)), Color(0.28, 0.21, 0.11, 0.85))
+		draw_rect(Rect2(hub_edge - Vector2(5, 9), Vector2(10, 18)), Color(0.28, 0.21, 0.11, 0.85))
 
 		var leg := Vector2(28, 590)
 		draw_line(leg, leg + Vector2(30, 0), Color(0.30, 0.24, 0.14, 0.7), 2.0)

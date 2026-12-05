@@ -33,14 +33,21 @@
 - PaintedPlaster017 — <https://ambientcg.com/view?id=PaintedPlaster017>
 - WoodFloor051 — <https://ambientcg.com/view?id=WoodFloor051>
 - MetalPlates006 — <https://ambientcg.com/view?id=MetalPlates006>
+- Tiles074 — <https://ambientcg.com/view?id=Tiles074>
 
-Texturas 2K (Color, NormalGL, Roughness, Metalness/AO quando disponíveis).
+Texturas 2K (Color, NormalGL, Roughness, Metalness/AO quando disponíveis),
+copiadas para `assets/textures/2k/` para uso direto no Godot.
 
 ### Vinish.dev — CC BY 4.0
 
 > "Panel Door" and "Fire Exit Doors" by vinish.dev
 > (<https://vinish.dev/free-3d-models/doors>), CC BY 4.0.
 > Alterações: materiais PBR próprios aplicados no Godot.
+
+> "Elevator Doors" by Vinish, <https://vinish.dev/free-3d-models/doors>,
+> CC BY 4.0. Usado com alterações: albedo escurecido e rugosidade ajustada no
+> Godot para integrar ao corredor; portas têm abertura animada na sequência do
+> mapa.
 
 Também incluídos no starter pack, mas não usados no Capítulo 1: "Steel
 Security Door" e "Vault Door", do mesmo autor e licença.
@@ -56,7 +63,9 @@ Security Door" e "Vault Door", do mesmo autor e licença.
 - **FPS Arms (rigged only)** — por **para**, <https://opengameart.org/content/fps-arms-rigged-only>, CC0 1.0.
   Modelo de braços/mãos em primeira pessoa; pose estática extraída da cena de teste
   e exportada como `assets_sourced/oga/fps_arms_viewmodel.glb`. Pele aplicada com
-  material próprio para remover o checker de UV do GLB.
+  material próprio para remover o checker de UV do GLB. **O viewmodel fica
+  desligado por padrão** porque a pose não fecha uma pegada de filmadora; só
+  aparece com `--showhands`, para inspeção.
 - **Low Poly Arms Rigged** — avaliado como alternativa; não é usado no viewmodel
   atual. CC0.
 

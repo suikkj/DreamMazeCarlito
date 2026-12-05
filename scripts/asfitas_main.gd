@@ -41,6 +41,8 @@ var _devlight := false
 var _topdown := false
 var debug_noprops := false
 var _debug_ui_mode := ""
+var _debug_look := ""
+var _debug_open_lift := false
 var _smoke := false
 
 
@@ -93,20 +95,39 @@ func _ready() -> void:
 			debug_noprops = true
 		if arg.begins_with("--ui="):
 			_debug_ui_mode = arg.split("=", true, 1)[1]
+		if arg.begins_with("--look="):
+			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
 			_smoke = true
+		if arg == "--openlift":
+			_debug_open_lift = true
+	# Os modos de inicialização são resolvidos só depois de ler TODOS os
+	# argumentos; antes, um --loc= fazia return e ignorava --look/--devlight.
+	var start_loc := ""
+	var start_tape := false
+	var start_skip := false
+	var start_desktop := false
+	for arg in OS.get_cmdline_user_args():
 		if arg == "--tape01":
-			_start_chapter()
-			return
-		if arg.begins_with("--loc="):
-			_start_immediate(arg.split("=", true, 1)[1])
-			return
-		if arg == "--skip-intro":
-			_start_immediate("corredor")
-			return
-		if arg == "--desktop":
-			_show_desktop()
-			return
+			start_tape = true
+		elif arg.begins_with("--loc="):
+			start_loc = arg.split("=", true, 1)[1]
+		elif arg == "--skip-intro":
+			start_skip = true
+		elif arg == "--desktop":
+			start_desktop = true
+	if start_tape:
+		_start_chapter()
+		return
+	if start_loc != "":
+		_start_immediate(start_loc)
+		return
+	if start_skip:
+		_start_immediate("corredor")
+		return
+	if start_desktop:
+		_show_desktop()
+		return
 	_show_desktop()
 
 
@@ -119,12 +140,12 @@ func _setup_environment() -> void:
 	env.background_color = Color(0.005, 0.007, 0.006)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.50, 0.54, 0.46)
-	env.ambient_light_energy = 1.25
+	env.ambient_light_energy = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.24
+	env.tonemap_exposure = 1.08
 	env.glow_enabled = true
-	env.glow_intensity = 0.20
-	env.glow_bloom = 0.25
+	env.glow_intensity = 0.12
+	env.glow_bloom = 0.16
 	env.ssao_enabled = true
 	env.ssil_enabled = true
 	env.sdfgi_enabled = false
@@ -385,6 +406,10 @@ func _load_location(loc: String, entry_from := "") -> void:
 		yaw = 0.0
 	player.teleport(pos, yaw)
 	player.set_cinematic(false)
+	if _debug_look != "":
+		_apply_debug_look()
+	if _debug_open_lift and loc == "corredor" and world != null:
+		world.open_elevator()
 	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
 	hud.set_room(world.title)
 	hud.subtitle("OBJETIVO: " + world.objective, 4.0)
@@ -414,6 +439,19 @@ func _maze_entry_for(from_loc: String) -> Vector3:
 		"maquinas":
 			x = -8.0
 	return Vector3(x, 0.05, 10.7)
+
+
+func _apply_debug_look() -> void:
+	match _debug_look:
+		"map":
+			player.teleport(Vector3(0.8, 0.05, -7.0), PI / 2.0)
+		"elevator":
+			player.teleport(Vector3(0, 0.05, -8.7), 0.0)
+		"elevator_near":
+			player.teleport(Vector3(0, 0.05, -10.45), 0.0)
+		"hands":
+			player.teleport(Vector3(0, 0.05, 4.0), 0.0)
+			player.set_pitch(-0.28)
 
 
 func goto_location(target: String) -> void:
@@ -578,6 +616,9 @@ func take_map() -> void:
 	var end := Vector3(0, 0.05, -10.55)
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", end, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await get_tree().create_timer(2.0).timeout
+	if world != null:
+		world.open_elevator()
 	await tw.finished
 	Audio.play_sfx("door_creak", -10.0)
 	await get_tree().create_timer(1.2).timeout

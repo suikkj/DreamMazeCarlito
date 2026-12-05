@@ -28,6 +28,9 @@ var _mat_glass: StandardMaterial3D
 var _flickers: Array[OmniLight3D] = []
 var _flicker_base: Array[float] = []
 var _tick := 0.0
+var _lift_left: Node3D
+var _lift_right: Node3D
+var _elevator_open := false
 
 
 func build(loc: String, ctx: Node) -> void:
@@ -66,6 +69,9 @@ func _clear() -> void:
 		c.queue_free()
 	_flickers.clear()
 	_flicker_base.clear()
+	_lift_left = null
+	_lift_right = null
+	_elevator_open = false
 	spawn_position = Vector3(0, 0.05, 3.0)
 	spawn_yaw = 0.0
 
@@ -73,16 +79,16 @@ func _clear() -> void:
 # ---------------------------------------------------------------- materiais
 
 func _make_materials() -> void:
-	_mat_stone = _pbr("res://assets/textures/wall_concrete.png", "res://assets/textures/wall_concrete_normal.png", Color(0.42, 0.46, 0.43), 0.94, 0.04, 0.34)
-	_mat_stone_floor = _pbr("res://assets/textures/floor_stone.png", "res://assets/textures/floor_stone_normal.png", Color(0.37, 0.39, 0.35), 0.72, 0.02, 0.45)
-	_mat_concrete = _pbr("res://assets/textures/wall_concrete.png", "res://assets/textures/wall_concrete_normal.png", Color(0.49, 0.50, 0.44), 0.95, 0.03, 0.30)
-	_mat_concrete_floor = _pbr("res://assets/textures/floor_concrete.png", "res://assets/textures/floor_concrete_normal.png", Color(0.35, 0.36, 0.32), 0.66, 0.02, 0.42)
-	_mat_tile = _pbr("res://assets/textures/floor_tile.png", "res://assets/textures/floor_tile_normal.png", Color(0.50, 0.56, 0.52), 0.55, 0.02, 0.50)
-	_mat_green_tile = _pbr("res://assets/textures/floor_tile.png", "res://assets/textures/floor_tile_normal.png", Color(0.43, 0.55, 0.45), 0.52, 0.02, 0.54)
-	_mat_wood = _pbr("res://assets/textures/door_wood.png", "res://assets/textures/door_wood_normal.png", Color(0.50, 0.39, 0.25), 0.64, 0.02, 0.28)
-	_mat_wood_floor = _pbr("res://assets/textures/floor_wood.png", "res://assets/textures/floor_wood_normal.png", Color(0.47, 0.37, 0.25), 0.55, 0.02, 0.35)
-	_mat_metal = _pbr("res://assets/textures/metal.png", "res://assets/textures/metal_normal.png", Color(0.39, 0.41, 0.38), 0.36, 0.78, 0.24)
-	_mat_dark_metal = _pbr("res://assets/textures/metal.png", "res://assets/textures/metal_normal.png", Color(0.20, 0.23, 0.22), 0.40, 0.62, 0.30)
+	_mat_stone = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.38, 0.40, 0.36), 0.94, 0.02, 0.34, "res://assets/textures/2k/concrete_rough.jpg")
+	_mat_stone_floor = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.32, 0.34, 0.31), 0.76, 0.02, 0.40, "res://assets/textures/2k/concrete_rough.jpg")
+	_mat_concrete = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.44, 0.45, 0.40), 0.92, 0.03, 0.30, "res://assets/textures/2k/concrete_rough.jpg")
+	_mat_concrete_floor = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.31, 0.33, 0.29), 0.70, 0.02, 0.38, "res://assets/textures/2k/concrete_rough.jpg")
+	_mat_tile = _pbr("res://assets/textures/2k/tile_color.jpg", "res://assets/textures/2k/tile_normal.jpg", Color(0.52, 0.58, 0.54), 0.58, 0.02, 0.48, "res://assets/textures/2k/tile_rough.jpg")
+	_mat_green_tile = _pbr("res://assets/textures/2k/tile_color.jpg", "res://assets/textures/2k/tile_normal.jpg", Color(0.40, 0.53, 0.43), 0.56, 0.02, 0.52, "res://assets/textures/2k/tile_rough.jpg")
+	_mat_wood = _pbr("res://assets/textures/2k/wood_color.jpg", "res://assets/textures/2k/wood_normal.jpg", Color(0.48, 0.37, 0.24), 0.62, 0.02, 0.28, "res://assets/textures/2k/wood_rough.jpg")
+	_mat_wood_floor = _pbr("res://assets/textures/2k/wood_color.jpg", "res://assets/textures/2k/wood_normal.jpg", Color(0.44, 0.34, 0.23), 0.56, 0.02, 0.32, "res://assets/textures/2k/wood_rough.jpg")
+	_mat_metal = _pbr("res://assets/textures/2k/metal_color.jpg", "res://assets/textures/2k/metal_normal.jpg", Color(0.42, 0.44, 0.41), 0.42, 0.72, 0.24, "res://assets/textures/2k/metal_rough.jpg", "res://assets/textures/2k/metal_metal.jpg")
+	_mat_dark_metal = _pbr("res://assets/textures/2k/metal_color.jpg", "res://assets/textures/2k/metal_normal.jpg", Color(0.22, 0.24, 0.22), 0.50, 0.58, 0.30, "res://assets/textures/2k/metal_rough.jpg", "res://assets/textures/2k/metal_metal.jpg")
 	_mat_paper = StandardMaterial3D.new()
 	_mat_paper.albedo_color = Color(0.78, 0.72, 0.58)
 	_mat_paper.roughness = 0.92
@@ -93,7 +99,7 @@ func _make_materials() -> void:
 	_mat_glass.roughness = 0.10
 
 
-func _pbr(tex_path: String, normal_path: String, tint: Color, rough: float, metal: float, scale: float) -> StandardMaterial3D:
+func _pbr(tex_path: String, normal_path: String, tint: Color, rough: float, metal: float, scale: float, rough_path := "", metal_path := "") -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = tint
 	m.roughness = rough
@@ -103,7 +109,13 @@ func _pbr(tex_path: String, normal_path: String, tint: Color, rough: float, meta
 	if ResourceLoader.exists(normal_path):
 		m.normal_enabled = true
 		m.normal_texture = load(normal_path)
-		m.normal_scale = 0.55
+		m.normal_scale = 0.65
+	if rough_path != "" and ResourceLoader.exists(rough_path):
+		m.roughness_texture = load(rough_path)
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	if metal_path != "" and ResourceLoader.exists(metal_path):
+		m.metallic_texture = load(metal_path)
+		m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3(scale, scale, scale)
@@ -210,14 +222,14 @@ func _lamp(pos: Vector3, color: Color, energy: float, range_m: float, shadow := 
 	return l
 
 
-func _fixture(pos: Vector3, size: Vector3, color: Color, mat: Material = null) -> MeshInstance3D:
+func _fixture(pos: Vector3, size: Vector3, color: Color, mat: Material = null, energy := 2.2) -> MeshInstance3D:
 	var m := mat
 	if m == null:
 		var e := StandardMaterial3D.new()
 		e.albedo_color = color
 		e.emission_enabled = true
 		e.emission = color
-		e.emission_energy_multiplier = 2.2
+		e.emission_energy_multiplier = energy
 		e.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m = e
 	return box(size, pos, m, false)
@@ -292,8 +304,28 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 	box(Vector3(1.52, 0.045, 0.22), Vector3(0, 0.025, 0.0), frame, false, panel)
 	# folha da porta, recuada 7 cm na moldura
 	box(Vector3(1.16, 2.22, 0.065), Vector3(0, 1.11, -0.075), door_mat, true, panel)
-	box(Vector3(0.46, 0.035, 0.02), Vector3(-0.15, 1.78, -0.112), frame, false, panel)
-	box(Vector3(0.46, 0.035, 0.02), Vector3(-0.15, 0.56, -0.112), frame, false, panel)
+	# almofadas e chapa de pé: a folha deixa de ser um retângulo liso
+	box(Vector3(0.42, 0.62, 0.012), Vector3(-0.25, 1.55, -0.112), _mat_dark_metal, false, panel)
+	box(Vector3(0.42, 0.62, 0.012), Vector3(0.25, 1.55, -0.112), _mat_dark_metal, false, panel)
+	box(Vector3(0.92, 0.22, 0.014), Vector3(0, 0.18, -0.114), _mat_dark_metal, false, panel)
+	# dobradiças aparentes
+	for hy in [0.48, 1.14, 1.80]:
+		var hinge := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = 0.026
+		hm.bottom_radius = 0.026
+		hm.height = 0.15
+		hinge.mesh = hm
+		hinge.material_override = _mat_dark_metal
+		hinge.position = Vector3(-0.585, hy, -0.115)
+		panel.add_child(hinge)
+	# puxador tipo alavanca, não um cilindro solto
+	box(Vector3(0.24, 0.035, 0.035), Vector3(0.37, 1.02, -0.145), _mat_metal, false, panel)
+	box(Vector3(0.035, 0.10, 0.035), Vector3(0.48, 1.02, -0.125), _mat_metal, false, panel)
+	# arco/guarnição na face da sala
+	box(Vector3(0.10, 2.48, 0.10), Vector3(-0.82, 1.24, 0.06), frame, false, panel)
+	box(Vector3(0.10, 2.48, 0.10), Vector3(0.82, 1.24, 0.06), frame, false, panel)
+	box(Vector3(1.74, 0.10, 0.10), Vector3(0, 2.48, 0.06), frame, false, panel)
 	var handle := MeshInstance3D.new()
 	var hm := CylinderMesh.new()
 	hm.top_radius = 0.035
@@ -346,7 +378,9 @@ func _door_use(target: String, label: String, locked: bool, key_item: String) ->
 func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := ArchiveTokens.BONE) -> void:
 	# Placa física com Label3D. Nada de SubViewport: uma textura de viewport
 	# que ainda não renderizou aparece como checkerboard no jogo.
-	var plate := box(Vector3(size.x, size.y, 0.035), pos, _mat_dark_metal, false)
+	# A chapa também precisa girar com a parede; antes ela ficava atravessada
+	# no corredor quando a placa era montada numa parede lateral.
+	var plate := box(Vector3(size.x, size.y, 0.035), pos, _mat_dark_metal, false, self, yaw)
 	var lbl := Label3D.new()
 	lbl.text = text
 	lbl.font = UiFonts.mono()
@@ -363,38 +397,50 @@ func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := Archiv
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.width = int(size.x / lbl.pixel_size)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	lbl.position = pos + Vector3(0, 0, 0.022 if yaw == 0.0 else -0.022)
+	lbl.position = pos + Vector3(0, 0, 0.022).rotated(Vector3.UP, yaw)
 	lbl.rotation.y = yaw
 	add_child(lbl)
 
 
 func _map_board(pos: Vector3, yaw := PI) -> void:
-	var board := box(Vector3(1.24, 0.88, 0.035), pos, _mat_paper, false)
+	# A prancha é um objeto plano contra a parede. O bug anterior era rotacionar
+	# só a imagem: a caixa de 1,24 m continuava enfiada 1,24 m dentro da sala.
+	var inward := Vector3(0, 0, 1).rotated(Vector3.UP, yaw)
+	var board := box(Vector3(1.90, 1.24, 0.045), pos, _mat_dark_metal, false, self, yaw)
+	var paper := box(Vector3(1.76, 1.10, 0.012), pos + inward * 0.028, _mat_paper, false, self, yaw)
 	var mi := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = Vector2(1.12, 0.78)
+	qm.size = Vector2(1.70, 1.04)
 	mi.mesh = qm
 	var m := StandardMaterial3D.new()
 	if ResourceLoader.exists("res://assets/textures/map_board.png"):
 		m.albedo_texture = load("res://assets/textures/map_board.png")
-	m.albedo_color = Color(0.82, 0.78, 0.62)
-	m.roughness = 0.82
+	m.albedo_color = Color(0.92, 0.88, 0.70)
+	m.roughness = 0.78
 	m.emission_enabled = true
-	m.emission = Color(0.22, 0.20, 0.12)
-	m.emission_energy_multiplier = 0.35
+	m.emission = Color(0.20, 0.18, 0.11)
+	m.emission_energy_multiplier = 0.22
 	mi.material_override = m
-	mi.position = pos + Vector3(0, 0, -0.024 if yaw == PI else 0.024)
+	mi.position = pos + inward * 0.037
 	mi.rotation.y = yaw
 	add_child(mi)
+	# acrílico sujo, uma lâmina fina à frente do papel
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.42, 0.48, 0.44, 0.10)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.42
+	glass.metallic = 0.0
+	box(Vector3(1.82, 1.14, 0.008), pos + inward * 0.050, glass, false, self, yaw)
 	if location == "corredor":
-		_lamp(pos + Vector3(0, 0.15, -0.7 if yaw == PI else 0.7), Color(0.86, 0.78, 0.52), 1.15, 3.2, false)
-	interact("map_board", pos + Vector3(0, 0, -0.3 if yaw == PI else 0.3), Vector3(1.3, 0.95, 0.35), "RETIRAR MAPA", func() -> void: main.take_map())
+		_lamp(pos + inward * 0.7 + Vector3(0, 0.22, 0), Color(0.86, 0.78, 0.52), 0.55, 2.6, false)
+	interact("map_board", pos + inward * 0.30, Vector3(1.78, 1.20, 0.42), "RETIRAR MAPA", func() -> void: main.take_map(), true, yaw)
 
 
-func interact(id: String, pos: Vector3, size: Vector3, prompt: String, cb: Callable, enabled := true) -> Area3D:
+func interact(id: String, pos: Vector3, size: Vector3, prompt: String, cb: Callable, enabled := true, rot_y := 0.0) -> Area3D:
 	var area := Area3D.new()
 	area.name = "hit_" + id
 	area.position = pos
+	area.rotation.y = rot_y
 	area.collision_layer = 4
 	area.collision_mask = 0
 	area.monitoring = false
@@ -417,6 +463,122 @@ func set_prompt(id: String, prompt: String, enabled := true) -> void:
 	d["prompt"] = prompt
 	d["enabled"] = enabled
 	a.set_meta("interaction", d)
+
+
+func _load_gltf(path: String) -> Node3D:
+	if not FileAccess.file_exists(path):
+		return null
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file(path, state)
+	if err != OK:
+		push_warning("[ASFITAS] GLTF falhou: %s (%s)" % [path, err])
+		return null
+	var scene := doc.generate_scene(state)
+	return scene as Node3D
+
+
+func _grade_elevator(scene: Node3D) -> void:
+	# O GLB da Vinish usa aço e mármore claros (0.8). Sob a luz fria do
+	# corredor isso estoura para branco; escurece o albedo e sobe a rugosidade
+	# sem apagar o LED do painel.
+	for node in scene.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in range(mi.mesh.get_surface_count()):
+			var mat := mi.get_active_material(i)
+			if mat is StandardMaterial3D:
+				var m := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				if not m.resource_name.to_lower().contains("led"):
+					m.albedo_color = m.albedo_color * Color(0.58, 0.58, 0.56, 1.0)
+					m.roughness = clampf(m.roughness + 0.16, 0.18, 0.86)
+					m.metallic = clampf(m.metallic, 0.0, 0.72)
+				# As folhas de aço polido criavam um risco especular vertical
+				# estourado com a luz do corredor. Uma rugosidade maior espalha
+				# o brilho e deixa a porta legível.
+				if mi.name.begins_with("Door_"):
+					m.roughness = maxf(m.roughness, 0.62)
+					m.metallic = minf(m.metallic, 0.58)
+				mi.set_surface_override_material(i, m)
+
+
+func _elevator(at: Vector3, yaw := 0.0) -> void:
+	# O modelo da Vinish traz a moldura de mármore, as portas de aço e o
+	# painel; a parede atrás tem um vão de 2,50 m, então o elevador tem
+	# profundidade em vez de ser uma chapa colada na parede.
+	var root := Node3D.new()
+	root.name = "Elevator"
+	root.position = at
+	root.rotation.y = yaw
+	add_child(root)
+	# cabine atrás das portas: quando elas abrem, não aparece um vazio preto
+	box(Vector3(2.28, 2.46, 0.10), Vector3(0, 1.23, -0.62), _mat_metal, false, root)
+	box(Vector3(0.08, 2.46, 0.86), Vector3(-1.10, 1.23, -0.18), _mat_dark_metal, false, root)
+	box(Vector3(0.08, 2.46, 0.86), Vector3(1.10, 1.23, -0.18), _mat_dark_metal, false, root)
+	box(Vector3(2.28, 0.10, 0.86), Vector3(0, 2.48, -0.18), _mat_dark_metal, false, root)
+	box(Vector3(2.24, 0.07, 0.86), Vector3(0, 0.035, -0.18), _mat_metal, false, root)
+	# corrimão interno
+	box(Vector3(0.035, 0.035, 0.62), Vector3(-0.98, 1.02, -0.18), _mat_metal, false, root)
+	box(Vector3(0.035, 0.035, 0.62), Vector3(0.98, 1.02, -0.18), _mat_metal, false, root)
+	box(Vector3(0.02, 0.98, 0.02), Vector3(-0.98, 1.02, -0.18), _mat_metal, false, root)
+	box(Vector3(0.02, 0.98, 0.02), Vector3(0.98, 1.02, -0.18), _mat_metal, false, root)
+	# luz da cabine: spot para baixo, não um omni que vaza pela fresta das portas
+	var cab := SpotLight3D.new()
+	cab.position = Vector3(0, 2.36, -0.38)
+	cab.rotation_degrees = Vector3(-90, 0, 0)
+	cab.light_color = Color(0.86, 0.78, 0.58)
+	cab.light_energy = 2.0
+	cab.spot_range = 3.2
+	cab.spot_angle = 58.0
+	cab.shadow_enabled = false
+	root.add_child(cab)
+	_fixture(Vector3(0, 2.38, -0.56), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 1.1)
+	box(Vector3(0.14, 2.68, 0.38), Vector3(-1.22, 1.34, 0.02), _mat_metal, true, root)
+	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
+	box(Vector3(2.58, 0.18, 0.38), Vector3(0, 2.62, 0.02), _mat_metal, true, root)
+	box(Vector3(2.52, 0.045, 0.46), Vector3(0, 0.022, 0.18), _mat_dark_metal, false, root)
+	var scene := _load_gltf("res://assets_sourced/vinish/elevator_doors.glb")
+	if scene != null:
+		scene.name = "VinishElevator"
+		scene.position = Vector3(0, 0.015, 0.13)
+		_grade_elevator(scene)
+		root.add_child(scene)
+		_lift_left = scene.find_child("Door_L", true, false) as Node3D
+		_lift_right = scene.find_child("Door_R", true, false) as Node3D
+	else:
+		# fallback sem asset: mesmas portas, mas sem textura importada
+		box(Vector3(2.24, 2.38, 0.10), Vector3(0, 1.20, 0.08), _mat_dark_metal, false, root)
+		_lift_left = box(Vector3(1.02, 2.16, 0.07), Vector3(-0.55, 1.10, 0.15), _mat_metal, false, root)
+		_lift_right = box(Vector3(1.02, 2.16, 0.07), Vector3(0.55, 1.10, 0.15), _mat_metal, false, root)
+	# luz interna fria, visível pela fresta central
+	var inner := OmniLight3D.new()
+	inner.position = Vector3(0, 2.15, 0.36)
+	inner.light_color = Color(0.64, 0.78, 0.68)
+	inner.light_energy = 0.0
+	inner.omni_range = 0.8
+	inner.shadow_enabled = false
+	root.add_child(inner)
+	_lamp(at + Vector3(0, 2.43, 0.95), Color(0.62, 0.76, 0.64), 0.18, 3.2, false)
+	_fixture(at + Vector3(0, 2.57, 0.42), Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.75)
+	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD)
+	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
+	var door_area := func() -> void: main.elevator_dead()
+	interact("elevator", at + Vector3(0, 1.15, 0.68), Vector3(2.12, 2.25, 0.62), "CHAMAR ELEVADOR", door_area, true, yaw)
+	interact("elevator_panel", at + Vector3(0.87, 1.15, 0.55), Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, true, yaw)
+
+
+func open_elevator() -> void:
+	if _elevator_open or _lift_left == null or _lift_right == null:
+		print("[LIFT] open ignored left=%s right=%s" % [_lift_left, _lift_right])
+		return
+	_elevator_open = true
+	print("[LIFT] opening ", _lift_left.name, " ", _lift_right.name)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_lift_left, "position:x", _lift_left.position.x - 0.54, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_lift_right, "position:x", _lift_right.position.x + 0.54, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	Audio.play_sfx("door_creak", -10.0)
 
 
 func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
@@ -464,13 +626,47 @@ func _build_corridor() -> void:
 	box(Vector3(0.24, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_stone)
 	box(Vector3(0.24, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_stone)
 	box(Vector3(w, h, 0.24), Vector3(0, h * 0.5, d * 0.5), _mat_stone)
-	box(Vector3(w, h, 0.24), Vector3(0, h * 0.5, -d * 0.5), _mat_stone)
+	# parede do fundo com vão real para o elevador
+	var lift_w := 2.50
+	var lift_h := 2.62
+	var lift_side := (w - lift_w) * 0.5
+	box(Vector3(lift_side, h, 0.24), Vector3(-(lift_w * 0.5 + lift_side * 0.5), h * 0.5, -d * 0.5), _mat_stone)
+	box(Vector3(lift_side, h, 0.24), Vector3(lift_w * 0.5 + lift_side * 0.5, h * 0.5, -d * 0.5), _mat_stone)
+	box(Vector3(lift_w, h - lift_h, 0.24), Vector3(0, lift_h + (h - lift_h) * 0.5, -d * 0.5), _mat_stone)
 	# blocos de pedra salientes: dão escala e irregularidade sem asset solto
 	for side in [-1, 1]:
 		for i in range(9):
 			var z := -d * 0.5 + 2.0 + i * 2.65
 			var y := 0.55 + (i % 3) * 0.42
 			box(Vector3(0.07, 0.24, 1.45), Vector3(side * (w * 0.5 - 0.15), y, z), _mat_stone, false)
+	# estrutura: pilastras, vigas de teto e juntas de concretagem
+	for z in [-9.0, -5.2, -1.0, 3.0, 7.0]:
+		for side in [-1, 1]:
+			box(Vector3(0.16, h, 0.30), Vector3(side * (w * 0.5 - 0.16), h * 0.5, z), _mat_concrete)
+		box(Vector3(w, 0.22, 0.28), Vector3(0, h - 0.11, z), _mat_concrete)
+	for side in [-1, 1]:
+		for y in [0.92, 2.18]:
+			box(Vector3(0.018, 0.022, d - 0.4), Vector3(side * (w * 0.5 - 0.135), y, 0), _mat_dark_metal, false)
+	# tubulação aparente no teto, com abraçadeiras
+	for side in [-1, 1]:
+		var pipe := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.055
+		cyl.bottom_radius = 0.055
+		cyl.height = d - 1.2
+		cyl.radial_segments = 10
+		pipe.mesh = cyl
+		pipe.material_override = _mat_dark_metal
+		pipe.rotation.x = PI / 2.0
+		pipe.position = Vector3(side * 1.62, h - 0.34, 0)
+		add_child(pipe)
+		for z in [-8.5, -3.0, 2.5, 8.0]:
+			box(Vector3(0.16, 0.08, 0.10), Vector3(side * 1.62, h - 0.34, z), _mat_metal, false)
+	# ralos de piso
+	for z in [-4.0, 5.0]:
+		box(Vector3(0.34, 0.014, 0.52), Vector3(0.92, 0.018, z), _mat_dark_metal, false)
+		for i in range(5):
+			box(Vector3(0.28, 0.008, 0.016), Vector3(0.92, 0.028, z - 0.20 + i * 0.10), _mat_metal, false)
 	# chão molhado: poças finas, sem colisão
 	for i in range(7):
 		var z := -9.0 + i * 2.8
@@ -493,30 +689,23 @@ func _build_corridor() -> void:
 	var bulb := _fixture(Vector3(0, h - 1.0, -7.8), Vector3(0.16, 0.06, 0.16), Color(1.0, 0.72, 0.38))
 	_lamp(Vector3(0, h - 1.05, -7.8), Color(1.0, 0.66, 0.34), 2.4, 12.0, true)
 	# luz de porta: separa o elevador da parede sem virar lanterna
-	_lamp(Vector3(0, 2.2, -10.8), Color(0.62, 0.70, 0.56), 2.8, 5.6, false)
-	_fixture(Vector3(0, 2.35, -11.0), Vector3(0.9, 0.05, 0.08), Color(0.64, 0.78, 0.62))
+	_lamp(Vector3(0, 2.2, -10.8), Color(0.62, 0.70, 0.56), 0.85, 4.8, false)
+	_fixture(Vector3(0, 2.35, -11.0), Vector3(0.9, 0.05, 0.08), Color(0.64, 0.78, 0.62), null, 0.85)
 	# duas práticas no meio do corredor: escuridão legível, não breu absoluto
-	for z in [0.8, 7.0]:
+	for z in [-4.2, 0.8, 3.8, 7.0]:
 		box(Vector3(0.42, 0.06, 0.28), Vector3(0, h - 0.10, z), _mat_dark_metal, false)
-		_fixture(Vector3(0, h - 0.14, z), Vector3(0.30, 0.04, 0.19), Color(0.94, 0.82, 0.58))
-		_lamp(Vector3(0, h - 0.22, z), Color(0.94, 0.78, 0.54), 1.15, 6.2, false)
+		_fixture(Vector3(0, h - 0.14, z), Vector3(0.30, 0.04, 0.19), Color(0.94, 0.82, 0.58), null, 1.35)
+		_lamp(Vector3(0, h - 0.22, z), Color(0.94, 0.78, 0.54), 0.78, 5.2, false)
 	# praticáveis de apoio: frio, escasso
 	_lamp(Vector3(0, 2.0, 5.8), Color(0.35, 0.45, 0.55), 0.55, 7.0, false)
 	spawn_position = Vector3(0, 0.05, 10.6)
 	spawn_yaw = 0.0
-	# elevador de aço no fim: porta dupla, painel morto, moldura na parede
-	var ez := -d * 0.5 + 0.15
-	box(Vector3(1.9, 2.55, 0.12), Vector3(0, 1.28, ez + 0.02), _mat_dark_metal, false)
-	box(Vector3(0.83, 2.18, 0.08), Vector3(-0.44, 1.10, ez - 0.06), _mat_metal, false)
-	box(Vector3(0.83, 2.18, 0.08), Vector3(0.44, 1.10, ez - 0.06), _mat_metal, false)
-	box(Vector3(0.03, 0.34, 0.02), Vector3(-0.04, 1.10, ez - 0.11), _mat_dark_metal, false)
-	box(Vector3(0.03, 0.34, 0.02), Vector3(0.04, 1.10, ez - 0.11), _mat_dark_metal, false)
-	_sign("ELEVADOR", Vector3(0, 2.62, ez - 0.16), Vector2(1.35, 0.23), 0.0, ArchiveTokens.COLD)
-	interact("elevator", Vector3(0, 1.1, ez - 0.3), Vector3(1.8, 2.2, 0.5), "CHAMAR ELEVADOR", func() -> void: main.elevator_dead())
-	interact("elevator_panel", Vector3(1.12, 1.2, ez - 0.18), Vector3(0.35, 0.45, 0.3), "APERTAR O PAINEL", func() -> void: main.elevator_dead())
+	# elevador de aço no fim: asset real (Vinish, CC BY 4.0), com portas
+	# deslizantes, botão de chamada e soleira. O vão na parede é real.
+	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
 	# mapa na parede ao lado, com acrílico sujo
-	_map_board(Vector3(-1.82, 1.55, -7.0), PI / 2.0)
-	_sign("MAPA DO ARQUIVO", Vector3(-1.98, 2.10, -7.0), Vector2(1.05, 0.19), -PI / 2.0, ArchiveTokens.AMBER)
+	_map_board(Vector3(-1.99, 1.55, -7.0), PI / 2.0)
+	_sign("MAPA DO ARQUIVO", Vector3(-1.975, 2.38, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER)
 	# caixas encostadas e papéis rasgados: nada de props de escritório no corredor
 	for p in [Vector3(1.35, 0.0, 5.2), Vector3(-1.42, 0.0, 3.2), Vector3(1.28, 0.0, -1.8)]:
 		prop("wooden_crate", p.x, p.z, randf_range(-0.3, 0.3), randf_range(0.45, 0.65))

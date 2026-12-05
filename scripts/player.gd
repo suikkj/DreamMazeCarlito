@@ -44,6 +44,8 @@ var head: Node3D
 var camera: Camera3D
 var ray: RayCast3D
 var camcorder: Node3D
+var _arms: Node3D
+var _show_viewmodel := false
 var _nv_light: OmniLight3D
 var _battery_label: Label
 
@@ -179,12 +181,29 @@ func _ready() -> void:
 			arms.rotation_degrees = Vector3(-4, 0, 0)
 			_apply_arm_material(arms)
 			camera.add_child(arms)
-			arms.visible = true
+			# A câmera é o ponto de vista: em found footage não há um segundo
+			# corpo flutuando na frente da lente. O viewmodel fica desligado por
+			# padrão e só aparece com --showhands, para inspeção do asset.
+			_arms = arms
+			_show_viewmodel = OS.get_cmdline_user_args().has("--showhands")
+			arms.visible = _show_viewmodel
 			if OS.get_cmdline_user_args().has("--noarms"):
 				arms.visible = false
 		# o conjunto fica entre as mãos, na altura do peito; não no canto solto.
 		camcorder.scale = Vector3(0.46, 0.46, 0.46)
 		camcorder.position = Vector3(0.10, -0.22, -0.24)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--campos="):
+				var cp := a.split("=", true, 1)[1].split(",")
+				if cp.size() == 3:
+					camcorder.position = Vector3(float(cp[0]), float(cp[1]), float(cp[2]))
+			if a.begins_with("--camscale="):
+				var cs := float(a.split("=", true, 1)[1])
+				camcorder.scale = Vector3.ONE * cs
+			if a.begins_with("--armspos="):
+				var ap := a.split("=", true, 1)[1].split(",")
+				if ap.size() == 3 and arms != null:
+					arms.position = Vector3(float(ap[0]), float(ap[1]), float(ap[2]))
 
 	# iluminador IR da visão noturna: invisível a olho nu, só acende no modo NV
 	_nv_light = OmniLight3D.new()
@@ -481,16 +500,24 @@ func battery_ratio() -> float:
 func teleport(pos: Vector3, yaw: float) -> void:
 	global_position = pos
 	rotation.y = yaw
+	_target_yaw = yaw
 	velocity = Vector3.ZERO
 	_pitch = 0.0
-	_target_yaw = yaw
 	_target_pitch = 0.0
 	head.rotation.x = 0.0
 
 
+func set_pitch(pitch: float) -> void:
+	_pitch = clampf(pitch, -1.35, 1.35)
+	_target_pitch = _pitch
+	head.rotation.x = _pitch
+
+
 func set_viewmodel_visible(on: bool) -> void:
 	if camcorder != null:
-		camcorder.visible = on
+		camcorder.visible = on and _show_viewmodel
+	if _arms != null:
+		_arms.visible = on and _show_viewmodel
 
 
 func set_cinematic(on: bool) -> void:
