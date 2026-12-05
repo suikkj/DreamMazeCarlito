@@ -71,7 +71,7 @@ func _build() -> void:
 		b.size = Vector2(688, 38)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_override("font", UiFonts.mono())
-		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color(0.92, 0.88, 0.72))
 		b.add_theme_stylebox_override("normal", _flat(Color(0.055, 0.075, 0.058, 0.95), Color(0.40, 0.46, 0.32, 0.9)))
 		b.add_theme_stylebox_override("hover", _flat(Color(0.10, 0.08, 0.04, 0.9), ArchiveTokens.AMBER))

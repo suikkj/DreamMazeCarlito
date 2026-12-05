@@ -67,7 +67,7 @@ func _build() -> void:
 	_title.position = Vector2(56, 44)
 	_title.size = Vector2(868, 36)
 	_title.add_theme_font_override("font", UiFonts.mono())
-	_title.add_theme_font_size_override("font_size", 15)
+	_title.add_theme_font_size_override("font_size", 18)
 	_title.add_theme_color_override("font_color", Color(0.22, 0.18, 0.11))
 	holder.add_child(_title)
 
@@ -75,7 +75,7 @@ func _build() -> void:
 	_meta.position = Vector2(56, 74)
 	_meta.size = Vector2(868, 24)
 	_meta.add_theme_font_override("font", UiFonts.mono())
-	_meta.add_theme_font_size_override("font_size", 11)
+	_meta.add_theme_font_size_override("font_size", 14)
 	_meta.add_theme_color_override("font_color", Color(0.34, 0.28, 0.18))
 	holder.add_child(_meta)
 
@@ -102,7 +102,7 @@ func _build() -> void:
 	_hint.size = Vector2(868, 22)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 11)
+	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", Color(0.34, 0.28, 0.18))
 	holder.add_child(_hint)
 

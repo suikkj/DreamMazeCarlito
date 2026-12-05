@@ -70,7 +70,7 @@ func _build() -> void:
 	top.position = Vector2(28, 24)
 	top.size = Vector2(604, 24)
 	top.add_theme_font_override("font", UiFonts.mono())
-	top.add_theme_font_size_override("font_size", 11)
+	top.add_theme_font_size_override("font_size", 14)
 	top.add_theme_color_override("font_color", Color(0.48, 0.67, 0.50))
 	top.text = "T.U.R. // TERMINAL DE CAMPO"
 	_panel.add_child(top)
@@ -95,7 +95,7 @@ func _build() -> void:
 	_hint.size = Vector2(604, 42)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 13)
+	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	_panel.add_child(_hint)
 
@@ -114,7 +114,7 @@ func _build() -> void:
 	_status.size = Vector2(604, 24)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.add_theme_font_override("font", UiFonts.mono())
-	_status.add_theme_font_size_override("font_size", 12)
+	_status.add_theme_font_size_override("font_size", 14)
 	_status.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	_panel.add_child(_status)
 
@@ -123,7 +123,7 @@ func _build() -> void:
 	_lock_note.size = Vector2(604, 20)
 	_lock_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lock_note.add_theme_font_override("font", UiFonts.mono())
-	_lock_note.add_theme_font_size_override("font_size", 10)
+	_lock_note.add_theme_font_size_override("font_size", 14)
 	_lock_note.add_theme_color_override("font_color", ArchiveTokens.RECORD)
 	_lock_note.visible = false
 	_panel.add_child(_lock_note)
@@ -155,7 +155,7 @@ func _build() -> void:
 	close.position = Vector2(28, 540)
 	close.size = Vector2(180, 34)
 	close.add_theme_font_override("font", UiFonts.mono())
-	close.add_theme_font_size_override("font_size", 11)
+	close.add_theme_font_size_override("font_size", 14)
 	close.pressed.connect(cancel)
 	_panel.add_child(close)
 
@@ -164,7 +164,7 @@ func _build() -> void:
 	enter.position = Vector2(470, 540)
 	enter.size = Vector2(162, 34)
 	enter.add_theme_font_override("font", UiFonts.mono())
-	enter.add_theme_font_size_override("font_size", 12)
+	enter.add_theme_font_size_override("font_size", 14)
 	enter.add_theme_color_override("font_color", ArchiveTokens.AMBER)
 	enter.pressed.connect(_submit)
 	_panel.add_child(enter)
