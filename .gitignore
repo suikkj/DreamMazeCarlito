@@ -23,6 +23,10 @@ desktop.ini
 __pycache__/
 *.pyc
 
-# Prancha de arte v3 (não integrada; a UI v2 por tokens é o contrato)
-/assets/ui/v3/*
-!/assets/ui/v3/.gdignore
+# Prancha de arte v3 — só os assets de runtime entram no build.
+# Mockups, contact sheet, alvo de NV e manifest são referência.
+/assets/ui/v3/mockups/
+/assets/ui/v3/nv/
+/assets/ui/v3/contact_sheet.png
+/assets/ui/v3/contact_sheet.png.import
+/assets/ui/v3/manifest.json
