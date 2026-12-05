@@ -57,7 +57,7 @@ func _build() -> void:
 	_hint.offset_top = -46
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 12)
+	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", Color(0.78, 0.72, 0.55))
 	_root.add_child(_hint)
 

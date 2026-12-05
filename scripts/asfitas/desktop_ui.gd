@@ -275,7 +275,7 @@ func _build_fitas() -> void:
 	var intro := Label.new()
 	intro.text = "3 ARQUIVOS  ·  1 BLOQUEADO  ·  1 EM GRAVAÇÃO"
 	intro.add_theme_font_override("font", UiFonts.mono())
-	intro.add_theme_font_size_override("font_size", 10)
+	intro.add_theme_font_size_override("font_size", 14)
 	intro.add_theme_color_override("font_color", Color(0.56, 0.63, 0.52))
 	intro.position = Vector2(34, 42)
 	_fitas_window.add_child(intro)
@@ -334,14 +334,14 @@ func _build_settings() -> void:
 	quit.position = Vector2(38, y)
 	quit.size = Vector2(220, 38)
 	quit.add_theme_font_override("font", UiFonts.mono())
-	quit.add_theme_font_size_override("font_size", 12)
+	quit.add_theme_font_size_override("font_size", 14)
 	quit.pressed.connect(func() -> void: quit_requested.emit())
 	_settings_window.add_child(quit)
 
 	var note := Label.new()
 	note.text = "A gravação da FITA_03 continua em segundo plano.\nA bateria cai enquanto a tela está ligada."
 	note.add_theme_font_override("font", UiFonts.mono())
-	note.add_theme_font_size_override("font_size", 10)
+	note.add_theme_font_size_override("font_size", 14)
 	note.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	note.position = Vector2(38, y + 58)
 	_settings_window.add_child(note)
@@ -367,7 +367,7 @@ func _build_status() -> void:
 	_file_size_label.offset_top = -198
 	_file_size_label.offset_right = -76
 	_file_size_label.add_theme_font_override("font", UiFonts.mono())
-	_file_size_label.add_theme_font_size_override("font_size", 13)
+	_file_size_label.add_theme_font_size_override("font_size", 14)
 	_file_size_label.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	_file_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_file_size_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -551,7 +551,7 @@ func _slider_row(label_text: String, y: float, value: float, cb: Callable) -> vo
 	l.text = label_text
 	l.position = Vector2(40, y)
 	l.add_theme_font_override("font", UiFonts.mono())
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_color", Color(0.18, 0.18, 0.14))
 	_settings_window.add_child(l)
 	var s := HSlider.new()
@@ -572,7 +572,7 @@ func _toggle_row(label_text: String, y: float, on: bool, cb: Callable) -> void:
 	b.size = Vector2(360, 28)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_override("font", UiFonts.mono())
-	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_font_size_override("font_size", 14)
 	b.add_theme_color_override("font_color", Color(0.18, 0.18, 0.14))
 	b.pressed.connect(func() -> void:
 		on = not on

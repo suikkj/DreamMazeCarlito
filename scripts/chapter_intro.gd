@@ -57,9 +57,8 @@ func _build() -> void:
 	_chapter.offset_top = 38
 	_chapter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_chapter.add_theme_font_override("font", UiFonts.mono())
-	_chapter.add_theme_font_size_override("font_size", 11)
 	_chapter.add_theme_color_override("font_color", Color(0.62, 0.58, 0.46))
-	_chapter.add_theme_font_size_override("font_size", 12)
+	_chapter.add_theme_font_size_override("font_size", 16)
 	_chapter.modulate.a = 0.0
 	root.add_child(_chapter)
 
@@ -78,7 +77,7 @@ func _build() -> void:
 	_speaker = Label.new()
 	_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_speaker.add_theme_font_override("font", UiFonts.mono())
-	_speaker.add_theme_font_size_override("font_size", 11)
+	_speaker.add_theme_font_size_override("font_size", 14)
 	_speaker.modulate.a = 0.0
 	col.add_child(_speaker)
 
@@ -98,7 +97,7 @@ func _build() -> void:
 	_hint.offset_top = -48
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 9)
+	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", Color(0.52, 0.48, 0.38))
 	_hint.modulate.a = 0.0
 	root.add_child(_hint)

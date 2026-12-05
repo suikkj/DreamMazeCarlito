@@ -140,7 +140,7 @@ func _build_settings() -> void:
 	t.text = "CONFIGURAÇÕES DA FITA"
 	t.position = Vector2(18, 18)
 	t.add_theme_font_override("font", UiFonts.mono())
-	t.add_theme_font_size_override("font_size", 12)
+	t.add_theme_font_size_override("font_size", 18)
 	t.add_theme_color_override("font_color", ArchiveTokens.AMBER)
 	_settings.add_child(t)
 	var y := 62.0
@@ -149,7 +149,7 @@ func _build_settings() -> void:
 		l.text = str(row[0])
 		l.position = Vector2(18, y)
 		l.add_theme_font_override("font", UiFonts.mono())
-		l.add_theme_font_size_override("font_size", 10)
+		l.add_theme_font_size_override("font_size", 14)
 		l.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 		_settings.add_child(l)
 		var s := HSlider.new()
@@ -168,7 +168,7 @@ func _build_settings() -> void:
 	hint.text = "A gravação não para.\nA bateria não volta."
 	hint.position = Vector2(18, y + 16)
 	hint.add_theme_font_override("font", UiFonts.mono())
-	hint.add_theme_font_size_override("font_size", 10)
+	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	_settings.add_child(hint)
 
