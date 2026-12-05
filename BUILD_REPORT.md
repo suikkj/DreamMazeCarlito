@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD:** `63b9f81` (`refactor: janelas do desktop por containers`)
+**HEAD:** `5cf7d5c` (`test: --chain percorre a Fita 01`)
 **Data:** 2026-12-05
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -27,6 +27,9 @@ de verdade e o que continua aberto.
 - `26b05aa` — fechaduras (keypad/texto/login) por containers.
 - `c6808ce` — settings da pausa por containers.
 - `63b9f81` — janelas LEIA-ME/FITAS/CONFIGURAÇÕES do desktop por containers.
+- `9f82e9b` — relatório anterior atualizado.
+- `14029cc` — luminárias menos estouradas e bordas do elevador.
+- `5cf7d5c` — `--chain`: caminho canônico da Fita 01 até o final.
 
 `master` não foi mesclada e nada foi enviado ao remoto.
 
@@ -41,6 +44,12 @@ de verdade e o que continua aberto.
   `[FLOW] title`, `[FLOW] boot`, `[FLOW] desktop`, `[FLOW] game`,
   `[FLOW] pause`, `[FLOW] ok`. O fluxo usa `boot_seen` em memória e um boot
   curto; não percorre o Capítulo 1.
+- `--chain --loc=escritorio` → exit 0 com `[CHAIN] ok`. O teste usa os códigos
+  reais (`0712`, `linus`/`PIEDADE2004`, `PERDICAO`, `31425`), a ordem das
+  velas e `C→A→B`, os gates de armário/elevador e termina em
+  crisálida → escolha → `tape01_done`. Ele **não** atravessa o `Area3D`/
+  interação física nem a navegação do jogador; chama os handlers diretamente.
+  Save/settings foram salvos e restaurados por fora (290 B cada).
 - Áudio: 50 arquivos `.ogg`, todos Vorbis, 48.000 Hz, 2 canais. Não restaram
   `.wav` em `assets/audio/`.
 - Gate de runtime:
@@ -58,8 +67,10 @@ de verdade e o que continua aberto.
   A janela de configurações foi medida em runtime:
   `win=(760,600)`, `body=(360,246)`, `quit=(220,38)` e `note=(700,41)`, todos
   dentro do painel; a captura de 1920 confirma `SAIR DO JOGO` e a nota.
-- Elevador: brilho da luminária reduzido e fenda central escura adicionada.
-  A leitura visual final ainda não foi reaberta nesta rodada.
+- Elevador: brilho da luminária reduzido e fenda central escura com bordas de
+  contato; a leitura visual após o ajuste mostra as duas folhas e a fenda
+  legíveis, sem clarão estourado. A textura ainda é plana e o `_fixture`
+  global ficou 5,6% mais escuro no escritório e 0,4% no arquivo.
 - Strings legadas continuam fora do build em `_legacy/` (com `.gdignore`).
 
 ## Não implementado / não verificado
@@ -76,8 +87,10 @@ de verdade e o que continua aberto.
   alterna o estado e emite ruído ao diretor, mas não capta áudio. Rewind
   captura o viewport vivo em 480×270/10 fps, não um `SubViewport` dedicado;
   não houve teste em janela real, e o mundo não faz rollback.
-- **Fita 01 / puzzles:** `0712`, `PERDICAO`, `PIEDADE2004`, velas, `31425`,
-  fusíveis, válvulas e “Quarto?” não foram revalidados de ponta a ponta.
+- **Fita 01 / puzzles:** a lógica canônica foi percorrida por `--chain` com
+  os códigos e gates reais, mas a interação física (`Area3D`, foco, E) e a
+  navegação até cada objeto não foram exercitadas. A passagem completa ainda
+  não é um teste de jogo.
 - **Layout sem posições absolutas (critério 6):** escolha, fechaduras, settings
   da pausa e as três janelas do desktop já usam containers. Ainda restam
   posições manuais na topbar/taskbar/ícones do desktop
@@ -120,10 +133,10 @@ Também aparecem 26 `ObjectDB instances leaked` e 2 `StringName` órfãos
 | 8 | Quatro mecânicas opcionais | parcial (foco/mic/rewind mínimos; sem áudio real) |
 | 9 | Rewind 8 s/10 fps/480×270 | parcial (viewport, sem teste em janela) |
 | 10 | Áudio 48 kHz stereo P0 | parcial (formato sim; P0 não composta) |
-| 11 | Fita 01 inteira e puzzles | não revalidado |
+| 11 | Fita 01 inteira e puzzles | lógica sim (`--chain`); física/navegação não |
 | 12 | Save/continue e não reassistir | parcial |
 | 13 | Screenshots 720/1080/21:9 | parcial |
-| 14 | `--smoke` e `--flow` | sim (ambos exit 0) |
+| 14 | `--smoke`, `--flow` e `--chain` | sim (três exit 0) |
 | 15 | BUILD_REPORT honesto | este arquivo |
 
 ## Comandos usados
