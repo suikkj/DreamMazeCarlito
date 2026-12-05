@@ -63,6 +63,7 @@ var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
 var _flow := false
+var _chain := false
 
 
 func _ready() -> void:
@@ -136,6 +137,8 @@ func _ready() -> void:
 			_smoke = true
 		if arg == "--flow":
 			_flow = true
+		if arg == "--chain":
+			_chain = true
 		if arg == "--openlift":
 			_debug_open_lift = true
 	# Os modos de inicialização são resolvidos só depois de ler TODOS os
@@ -497,6 +500,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_debug_open_ui")
 	if _smoke:
 		call_deferred("_run_smoke")
+	if _chain:
+		call_deferred("_run_chain_smoke")
 
 
 func _run_smoke() -> void:
@@ -607,6 +612,177 @@ func _run_flow() -> void:
 func _flow_fail(step: String) -> void:
 	print("[FLOW] FAIL at ", step, " mode=", mode)
 	get_tree().quit(1)
+
+
+func _chain_check(ok: bool, step: String) -> bool:
+	if ok:
+		print("[CHAIN] ok ", step)
+		return true
+	print("[CHAIN] FAIL at ", step)
+	get_tree().quit(1)
+	return false
+
+
+func _chain_sleep(seconds: float) -> void:
+	# process_always=true: as notas didgéticas pausam a árvore.
+	await get_tree().create_timer(seconds, true).timeout
+
+
+func _chain_close_note() -> void:
+	if note != null and note.visible:
+		note.close()
+	await _chain_sleep(0.08)
+
+
+func _run_chain_smoke() -> void:
+	await _chain_sleep(0.25)
+	if not _chain_check(mode == "game", "start"):
+		return
+
+	# Bloqueio de 3 erros: o keypad não pode aceitar a sequência errada.
+	lock.open_keypad("TESTE", "", "0000", 3)
+	for i in range(3):
+		lock._input_text = "9999"
+		lock._submit()
+		await _chain_sleep(0.03)
+	var lockout_ok := lock._locked_until > Time.get_ticks_msec() / 1000.0
+	lock.cancel()
+	await _chain_sleep(0.08)
+	if not _chain_check(lockout_ok, "lockout"):
+		return
+
+	read_calendar()
+	await _chain_close_note()
+	if not _chain_check(bool(Game.get_flag("saw_calendar", false)), "calendar"):
+		return
+	read_glados_note()
+	await _chain_close_note()
+	if not _chain_check(bool(Game.get_flag("office_note_read", false)), "glados note"):
+		return
+
+	# O armário deve recusar antes da chave.
+	open_cabinet()
+	if not _chain_check(not bool(Game.get_flag("cabinet_open", false)), "cabinet gate"):
+		return
+
+	lock_context = "drawer"
+	lock.open_keypad("GAVETA — VOLTORN, G.", "", "0712", 3)
+	lock._input_text = "0712"
+	lock._submit()
+	await _chain_sleep(0.08)
+	if not _chain_check(bool(Game.get_flag("drawer_open", false)), "drawer 0712"):
+		return
+	await _chain_close_note()
+
+	lock_context = "laptop"
+	lock.open_login()
+	lock._user_field.text = "linus"
+	lock._pass_field.text = "PIEDADE2004"
+	lock._submit()
+	await _chain_sleep(0.08)
+	if not _chain_check(bool(Game.get_flag("laptop_open", false)), "login"):
+		return
+	await _chain_close_note()
+
+	read_missal()
+	await _chain_close_note()
+	if not _chain_check(bool(Game.get_flag("knows_perdicao", false)), "missal"):
+		return
+
+	lock_context = "archive"
+	lock.open_text("PORTA DO ARQUIVO", "", "PERDICAO", 3)
+	lock._input_text = "PERDICAO"
+	lock._submit()
+	await _chain_sleep(0.08)
+	if not _chain_check(bool(Game.get_flag("archive_open", false)), "archive PERDICAO"):
+		return
+	await _chain_close_note()
+
+	# Ordem errada primeiro, depois a ordem canônica.
+	candle_step("piedade")
+	await _chain_sleep(0.04)
+	if not _chain_check(not bool(Game.get_flag("candles_done", false)), "candles reject"):
+		return
+	candle_step("agaleon")
+	candle_step("piedade")
+	candle_step("perdicao")
+	await _chain_sleep(0.05)
+	if not _chain_check(bool(Game.get_flag("candles_done", false)), "candles order"):
+		return
+	await _chain_close_note()
+
+	open_archive_box()
+	await _chain_close_note()
+	if not _chain_check(Game.has_item("armario_key") and Game.has_item("fusivel_3"), "archive box"):
+		return
+
+	open_cabinet()
+	await _chain_close_note()
+	if not _chain_check(bool(Game.get_flag("cabinet_open", false)) and Game.has_item("fusivel_1"), "cabinet"):
+		return
+
+	lock_context = "musicbox"
+	lock.open_text("CAIXA DE MÚSICA", "", "31425", 3)
+	lock._input_text = "31425"
+	lock._submit()
+	await _chain_sleep(0.08)
+	if not _chain_check(bool(Game.get_flag("music_box_open", false)) and Game.has_item("fusivel_2"), "music box"):
+		return
+	await _chain_close_note()
+
+	# O elevador de carga deve recusar antes das válvulas.
+	var loc_before := current_location
+	freight_elevator()
+	await _chain_sleep(0.1)
+	if not _chain_check(current_location == loc_before and not bool(Game.get_flag("valves_done", false)), "freight gate"):
+		return
+
+	machine_panel()
+	if not _chain_check(bool(Game.get_flag("fuses_inserted", false)), "fuses"):
+		return
+
+	take_valve_handle()
+	await _chain_close_note()
+	if not _chain_check(Game.has_item("cabo_valvula"), "valve handle"):
+		return
+
+	valve_step("A")
+	await _chain_sleep(0.04)
+	if not _chain_check(not bool(Game.get_flag("valves_done", false)), "valve reject"):
+		return
+	valve_step("C")
+	valve_step("A")
+	valve_step("B")
+	await _chain_sleep(0.06)
+	if not _chain_check(bool(Game.get_flag("valves_done", false)), "valves C-A-B"):
+		return
+
+	freight_elevator()
+	await _chain_sleep(1.2)
+	if not _chain_check(current_location == "quarto", "freight to quarto"):
+		return
+
+	open_quarto_memory()
+	await _chain_close_note()
+	if not _chain_check(bool(Game.get_flag("memory_done", false)), "quarto memory"):
+		return
+
+	enter_chrysalis()
+	await _chain_sleep(1.2)
+	if not _chain_check(current_location == "crisalida", "chrysalis"):
+		return
+
+	start_final()
+	await _chain_sleep(0.12)
+	if not _chain_check(choice.visible, "ending choice"):
+		return
+	choice.chosen.emit(1)
+	await _chain_sleep(0.2)
+	if not _chain_check(bool(Game.get_flag("tape01_done", false)), "tape01 done"):
+		return
+	await _chain_close_note()
+	print("[CHAIN] ok")
+	get_tree().quit(0)
 
 
 func _debug_open_ui() -> void:
