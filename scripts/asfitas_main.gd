@@ -885,6 +885,8 @@ func _ensure_player() -> void:
 	player = PLAYER.new()
 	add_child(player)
 	player.night_vision_changed.connect(_on_nv_changed)
+	if OS.get_cmdline_user_args().has("--nv"):
+		player.set_night_vision(true)
 	player.caught.connect(_on_caught)
 	player.battery_empty.connect(func() -> void: notify("A bateria da câmera morreu."))
 	player.hide_changed.connect(_on_hide_changed)

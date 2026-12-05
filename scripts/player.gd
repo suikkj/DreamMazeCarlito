@@ -57,7 +57,6 @@ var camcorder: Node3D
 var _arms: Node3D
 var _show_viewmodel := false
 var _show_arms := false
-var _nv_light: OmniLight3D
 var _battery_label: Label
 
 var _step_sounds: Array[AudioStream] = []
@@ -223,16 +222,6 @@ func _ready() -> void:
 				var ap := a.split("=", true, 1)[1].split(",")
 				if ap.size() == 3 and arms != null:
 					arms.position = Vector3(float(ap[0]), float(ap[1]), float(ap[2]))
-
-	# iluminador IR da visão noturna: invisível a olho nu, só acende no modo NV
-	_nv_light = OmniLight3D.new()
-	_nv_light.name = "NightVisionFill"
-	_nv_light.light_color = Color(0.42, 0.88, 0.48)
-	_nv_light.light_energy = 0.0
-	_nv_light.omni_range = 10.0
-	_nv_light.omni_attenuation = 1.4
-	_nv_light.shadow_enabled = false
-	camera.add_child(_nv_light)
 
 	# preenchimento de exposição da câmera: não é lanterna, só tira o breu absoluto
 	var cam_fill := OmniLight3D.new()

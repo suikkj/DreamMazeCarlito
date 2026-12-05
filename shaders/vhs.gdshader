@@ -61,14 +61,19 @@ void fragment() {
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(col, vec3(l), desaturate);
 
-	// visão noturna: intensificador verde, com ganho e grão extra
+	// visão noturna v3: intensificador escuro, sem lanterna; verde baixo, altas pálidas
 	if (nv > 0.001) {
 		float lum = dot(col, vec3(0.299, 0.587, 0.114));
-		float gain = pow(clamp(lum * 2.9, 0.0, 1.0), 0.72);
-		vec3 nvc = vec3(gain * 0.13, gain * 1.10, gain * 0.22);
+		float gain = pow(clamp(lum * 2.40, 0.0, 1.0), 0.92);
+		gain = min(gain, 0.94);
+		vec3 shadow = vec3(0.004, 0.012, 0.006);
+		vec3 mid = vec3(0.050, 0.320, 0.100);
+		vec3 high = vec3(0.580, 0.800, 0.560);
+		vec3 nvc = mix(shadow, mid, smoothstep(0.0, 0.48, gain));
+		nvc = mix(nvc, high, smoothstep(0.48, 1.0, gain));
 		col = mix(col, nvc, nv);
-		col += (n - 0.5) * 0.065 * nv;
-		col *= 1.0 - 0.10 * nv * (0.5 + 0.5 * sin(uv.y * 1800.0));
+		col += (n - 0.5) * 0.032 * nv;
+		col *= 1.0 - 0.042 * nv * (0.5 + 0.5 * sin(uv.y * 1800.0));
 	}
 
 	float v = 1.0 - smoothstep(0.28, 0.95, length(centered));
