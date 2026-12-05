@@ -168,7 +168,11 @@ func _build_topbar() -> void:
 
 func _build_icons() -> void:
 	var icons := VBoxContainer.new()
-	icons.position = Vector2(72, 80)
+	icons.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	icons.offset_left = 72
+	icons.offset_top = 80
+	icons.offset_right = 228
+	icons.offset_bottom = 560
 	icons.custom_minimum_size = Vector2(156, 0)
 	icons.add_theme_constant_override("separation", 0)
 	_screen.add_child(icons)
@@ -222,23 +226,33 @@ func _build_menubar() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(bar)
 
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_top", 7)
+	margin.add_theme_constant_override("margin_bottom", 7)
+	bar.add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	margin.add_child(row)
+
 	var task := Label.new()
 	task.text = "FITAS   ·   LEIA-ME.txt   ·   PLAYER"
+	task.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	task.add_theme_font_override("font", UiFonts.mono())
 	task.add_theme_font_size_override("font_size", 14)
 	task.add_theme_color_override("font_color", Color(0.66, 0.74, 0.62))
-	task.position = Vector2(16, 7)
-	bar.add_child(task)
+	row.add_child(task)
 
 	var stamp := Label.new()
 	stamp.text = "4º ANDAR  //  LABIRINTO"
 	stamp.add_theme_font_override("font", UiFonts.mono())
 	stamp.add_theme_font_size_override("font_size", 14)
 	stamp.add_theme_color_override("font_color", ArchiveTokens.MUTED)
-	stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	stamp.offset_left = -300
-	stamp.offset_top = 8
-	bar.add_child(stamp)
+	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(stamp)
 
 
 func _build_leia() -> void:
