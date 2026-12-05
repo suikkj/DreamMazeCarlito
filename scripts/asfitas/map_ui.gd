@@ -51,15 +51,24 @@ func _build() -> void:
 	_drawing.set("map_view", self)
 	_root.add_child(_drawing)
 
+	var hint_margin := MarginContainer.new()
+	hint_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hint_margin.add_theme_constant_override("margin_left", 24)
+	hint_margin.add_theme_constant_override("margin_right", 24)
+	hint_margin.add_theme_constant_override("margin_bottom", 46)
+	hint_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(hint_margin)
+
 	_hint = Label.new()
 	_hint.text = "[M]  FECHAR   ·   A PLANTA NÃO MOSTRA O QUE SE MOVE"
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_hint.offset_top = -46
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_font_override("font", UiFonts.mono())
 	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", Color(0.78, 0.72, 0.55))
-	_root.add_child(_hint)
+	hint_margin.add_child(_hint)
 
 
 func open(location: String, visited: Array[String], objective := "") -> void:

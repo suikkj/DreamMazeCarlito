@@ -293,25 +293,40 @@ func _build_rewind_overlay() -> void:
 	_rewind_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(_rewind_view)
 
+	var top_margin := MarginContainer.new()
+	top_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	top_margin.add_theme_constant_override("margin_left", 40)
+	top_margin.add_theme_constant_override("margin_right", 40)
+	top_margin.add_theme_constant_override("margin_top", 32)
+	top_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rewind_layer.add_child(top_margin)
+
 	var label := Label.new()
 	label.text = "◀◀  REWIND"
 	label.add_theme_font_override("font", UiFonts.mono())
 	label.add_theme_font_size_override("font_size", 28)
 	label.add_theme_color_override("font_color", ArchiveTokens.AMBER)
-	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	label.offset_left = 40
-	label.offset_top = 32
-	_rewind_layer.add_child(label)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_margin.add_child(label)
+
+	var bottom_margin := MarginContainer.new()
+	bottom_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bottom_margin.add_theme_constant_override("margin_left", 40)
+	bottom_margin.add_theme_constant_override("margin_right", 40)
+	bottom_margin.add_theme_constant_override("margin_bottom", 54)
+	bottom_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rewind_layer.add_child(bottom_margin)
 
 	var hint := Label.new()
 	hint.text = "R SOLTA  ·  O MUNDO CONTINUA  ·  8 s"
 	hint.add_theme_font_override("font", UiFonts.mono())
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", ArchiveTokens.BONE)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hint.offset_top = -54
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_rewind_layer.add_child(hint)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_margin.add_child(hint)
 	_rewind_layer.visible = false
 
 
