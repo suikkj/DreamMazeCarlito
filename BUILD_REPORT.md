@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `489864c` (`feat: visão noturna v3 (shader escuro, sem OmniLight)`)
+**HEAD de código:** `63aa86b` (`fix: atenuar grão da NV e preservar vermelho`)
 **Data:** 2026-12-05
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -42,6 +42,7 @@ de verdade e o que continua aberto.
 - `3e9a2ed` — seis prompts ativos registrados em `docs/`.
 - `b9fb1a3` — Title com scrim v3; fundo e figura duplicados removidos.
 - `489864c` — NV v3: shader escuro, `_nv_light` removido, flag `--nv`.
+- `63aa86b` — NV: grão base reduzido em 70% durante NV e preservador de vermelho.
 
 `master` não foi mesclada e nada foi enviado ao remoto.
 
@@ -111,9 +112,13 @@ de verdade e o que continua aberto.
   visual apontou grão excessivo, silhuetas e verde saturado/halo. O “nenhum
   pixel central ≥250” vale só para o corredor. Um tuning de `mid/high` foi
   testado e descartado: com `0.220/0.680` o corredor caiu para média 9,8 e
-  p95 22; foi revertido para `0.320/0.800`. A NV está aplicada tecnicamente,
-  mas **não aprovada visualmente**; não há modelo do “Ele” para testar a
-  preservação dos olhos vermelhos.
+  p95 22; foi revertido para `0.320/0.800`. O `63aa86b` reduz o grão base
+  em 70% durante NV (`nv_atten`, 30% restante em nv=1) e adiciona preservação
+  de vermelho; uma segunda tentativa (`0.85`) foi testada e revertida porque
+  não melhorou o escritório. A preservação de vermelho **não foi testada**:
+  não há objeto vermelho em cena. A métrica de `local_std` não é confiável
+  para grão (conteúdo da cena domina). A NV é **aceitável como estilizada,
+  não fechada**; não há modelo do “Ele” para testar olhos vermelhos.
 - Elevador: brilho da luminária reduzido e fenda central escura com bordas de
   contato; a leitura visual após o ajuste mostra as duas folhas e a fenda
   legíveis, sem clarão estourado. A textura ainda é plana e o `_fixture`
