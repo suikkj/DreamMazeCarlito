@@ -81,10 +81,10 @@ func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 32)
-	margin.add_theme_constant_override("margin_right", 32)
-	margin.add_theme_constant_override("margin_top", 24)
-	margin.add_theme_constant_override("margin_bottom", 24)
+	margin.add_theme_constant_override("margin_left", 96)
+	margin.add_theme_constant_override("margin_right", 96)
+	margin.add_theme_constant_override("margin_top", 54)
+	margin.add_theme_constant_override("margin_bottom", 54)
 	_root.add_child(margin)
 
 	var col := VBoxContainer.new()
@@ -362,8 +362,11 @@ func set_night_vision(on: bool) -> void:
 
 
 func set_mic(on: bool) -> void:
-	if _mic != null:
-		_mic.visible = on
+	if _mic == null:
+		return
+	_mic.visible = true
+	_mic.text = "MIC" if on else "MIC OFF"
+	_mic.add_theme_color_override("font_color", ArchiveTokens.RECORD if on else ArchiveTokens.MUTED)
 
 
 func set_focus(on: bool) -> void:

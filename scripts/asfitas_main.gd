@@ -707,7 +707,8 @@ func _hud_on() -> void:
 	hud.visible = true
 	hud.set_tape("FITA 01")
 	hud.set_date("03/12/2026  03:13")
-	hud.set_archive("FITA 01  ·  M MAPA  ·  Q MIC  ·  R REBOBINAR")
+	hud.set_archive("FITA 01  ·  M MAPA  ·  MIC  ·  R REBOBINAR")
+	hud.set_mic(false)
 
 
 # ---------------------------------------------------------------- salas
