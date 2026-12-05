@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD:** `8384797` (`refactor: rewind e hint do mapa por containers`)
+**HEAD de código:** `489864c` (`feat: visão noturna v3 (shader escuro, sem OmniLight)`)
 **Data:** 2026-12-05
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -37,6 +37,11 @@ de verdade e o que continua aberto.
 - `5f6b1d6` — boot por containers.
 - `e3a2d3c` — cursor e dica do boot ancorados no rodapé.
 - `8384797` — rewind e hint do mapa por containers.
+- `f1ecd08` — assets de runtime da prancha v3 importados.
+- `97d4ee3` — `.gitignore` cobre `assets_sourced/private/` e Source 2.
+- `3e9a2ed` — seis prompts ativos registrados em `docs/`.
+- `b9fb1a3` — Title com scrim v3; fundo e figura duplicados removidos.
+- `489864c` — NV v3: shader escuro, `_nv_light` removido, flag `--nv`.
 
 `master` não foi mesclada e nada foi enviado ao remoto.
 
@@ -87,8 +92,28 @@ de verdade e o que continua aberto.
   `[SMOKE] rewind` (buffer), não uma captura do overlay em jogo.
 - Nota: o leitor foi validado em 1280/1920; título, meta, corpo e
   `[E]/[ESC]` ficam dentro do papel.
-- Prancha v3: `assets/ui/v3` (22 MB) e `.gdignore` estão ignorados; o gerador
-  foi versionado. Nenhum código de runtime referencia a prancha.
+- Prancha v3: os assets de runtime (`hud`, `laptop`, `paper`, `pause`,
+  `title`) estão commitados; mockups, `nv/`, contact sheet e manifest ficam
+  ignorados. O Title usa somente o scrim `title_panel_780.png`; HUD, laptop,
+  paper e pause v3 ainda não são referenciados pelo runtime.
+- `.gitignore`: `git check-ignore` confirma `/assets_sourced/private/`,
+  `*.vpk`, `*.vmdl_c` e `*.vtex_c`; não há asset Source 2 rastreado.
+- Docs: os seis prompts ativos estão idênticos byte a byte na fonte, em
+  `docs/` e no Desktop; os obsoletos ELEVADOR-v1, VILAO-v2 e VILAO-v3
+  continuam fora do git.
+- Title: o scrim v3 deixou o menu legível em 1280/1920; a figura e o fundo
+  v3 foram removidos porque tinham HUD antigo/olhos claros e conflitavam com
+  o canon do “Ele”. O logo `title_logo_1100.png` continua dizendo o nome
+  antigo e não é usado.
+- NV: `_nv_light` foi removido; o shader v3 usa `lum*2.40`, teto 0.94 e
+  grade escura. Corredor: média 36,9/36,5 em 1280/1920, p95 77, contra média
+  30,3 e p95 63 no normal. Escritório: média 58,3, p95 167, max 209; a leitura
+  visual apontou grão excessivo, silhuetas e verde saturado/halo. O “nenhum
+  pixel central ≥250” vale só para o corredor. Um tuning de `mid/high` foi
+  testado e descartado: com `0.220/0.680` o corredor caiu para média 9,8 e
+  p95 22; foi revertido para `0.320/0.800`. A NV está aplicada tecnicamente,
+  mas **não aprovada visualmente**; não há modelo do “Ele” para testar a
+  preservação dos olhos vermelhos.
 - Elevador: brilho da luminária reduzido e fenda central escura com bordas de
   contato; a leitura visual após o ajuste mostra as duas folhas e a fenda
   legíveis, sem clarão estourado. A textura ainda é plana e o `_fixture`
@@ -131,9 +156,9 @@ de verdade e o que continua aberto.
 - **Save/settings:** `dreammaze_save.json` tem 325 B e aponta para
   `escritorio`; `master = 0.2` em `dreammaze_settings.json` parece valor de
   QA, não foi alterado. `CONTINUAR` não foi testado com uma fita completa.
-- **Screenshots:** Title/desktop/pausa/HUD foram gerados em 1280, 1920 e
-  2560×1080; o boot tem frames de 1280/1920 (frame 120 = terminal; frame 190
-  já é o desktop). A cobertura de 21:9 e a captura final do boot ainda faltam.
+- **Screenshots:** Title final com scrim em 1280/1920; NV no corredor em
+  1280/1920 e no escritório em 1280. As capturas de 2560×1080 do Title/HUD
+  são anteriores ao scrim; 21:9 e a captura final do boot ainda faltam.
 
 ## Avisos benignos
 
@@ -175,12 +200,28 @@ PROJ="C:/Users/lucas/Documents/Projetos programação/DreamMazeCarlito"
 "$GODOT" --path "$PROJ" --write-movie shots/.../f.png --fixed-fps 12 --quit-after 20 -- --loc=corredor --ui=pause
 ```
 
+## Contradições abertas
+
+- **“Ele”:** `ROTEIRO-CAP1.md` linha 131 o descreve como alto, fino, preto de
+  musgo e vidro; `PROMPT-VILAO-v4.md` define o cowboy em silhueta preta com
+  olhos vermelhos. O cowboy é decisão/proposta, não canon automático. Nenhum
+  dos dois foi modelado no runtime.
+- **Câmera:** `TECNICO-CAP1.md` usa 1,62; `player.gd` usa
+  `CAM_HEIGHT := 1.58` e o wake em `asfitas_main.gd` vai a 1,58. O código vence
+  até uma medição/decisão do usuário.
+- **Logo:** `title_logo_1100.png` ainda diz “ENTRE MONSTROS E MÁQUINAS / AS
+  FITAS”; não é usado pelo Title, que mostra “DreamMaze” em label. O bitmap
+  antigo não é coberto pelo gate de strings.
+
 ## Próximo passo correto
 
-Não declarar vitória. Antes de uma entrega final: medir o boot em tempo real,
-capturar o overlay de rewind em jogo, fechar a NV (o shader v3 está apenas
-proposto no `docs/PROMPT-GUI-HUD-v3.md`), testar rewind/mic/foco em janela,
-resolver ou declarar explicitamente as mãos/viewmodel, revalidar a Fita 01
-inteira e re-inspecionar os pontos visuais do corredor/cofre/placa/portas.
-O critério 6 está quase, a NV está no estado antigo e o critério 11 continua
-aberto. A integração de imagens v3 (V0→V6) depende de decisão do usuário.
+Não declarar vitória. A NV v3 está no código, mas o escritório falhou na
+leitura visual (grão, halo, verde saturado) e os olhos vermelhos do “Ele” não
+foram testados. O Title usa só o scrim v3; HUD, laptop, paper, pause e keypad
+v3 continuam sem referência no runtime. O logo antigo segue commitado sem uso.
+
+Ainda faltam: boot medido em tempo real, overlay de rewind capturado em jogo,
+interação física da Fita 01, mãos/viewmodel, corredor/cofre/placa/portas e
+21:9. VPK/“Ele”, Carlito, redesign das salas e elevador dependem de aprovação,
+assets externos e/ou ferramentas (Blender/SourceIO); o elevador é somente
+prompt. Nada disso deve ser iniciado sem nova autorização.
