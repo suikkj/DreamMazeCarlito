@@ -115,6 +115,7 @@ func _build() -> void:
 	_cursor = Label.new()
 	_cursor.text = "▌"
 	_cursor.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_cursor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_cursor.add_theme_font_override("font", UiFonts.mono())
 	_cursor.add_theme_font_size_override("font_size", 27)
 	_cursor.add_theme_color_override("font_color", ArchiveTokens.PHOSPHOR)
@@ -132,6 +133,7 @@ func _build() -> void:
 	_hint = Label.new()
 	_hint.text = "KALI-OS  //  ESPAÇO PULA APÓS 3 s"
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_override("font", UiFonts.mono())
 	_hint.add_theme_font_size_override("font_size", 14)
