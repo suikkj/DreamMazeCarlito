@@ -1002,6 +1002,10 @@ func _apply_debug_look() -> void:
 	match _debug_look:
 		"map":
 			player.teleport(Vector3(0.8, 0.05, -7.0), PI / 2.0)
+		"maint":
+			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
+		"ext":
+			player.teleport(Vector3(-0.8, 0.05, 4.3), -PI / 2.0)
 		"elevator":
 			player.teleport(Vector3(0, 0.05, -8.7), 0.0)
 		"elevator_near":

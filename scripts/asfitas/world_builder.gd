@@ -709,16 +709,85 @@ func _build_corridor() -> void:
 	# deslizantes, botão de chamada e soleira. O vão na parede é real.
 	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
 	# mapa na parede ao lado, com acrílico sujo
-	_map_board(Vector3(-1.99, 1.55, -7.0), PI / 2.0)
-	_sign("MAPA DO ARQUIVO", Vector3(-1.975, 2.38, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER)
+	_map_board(Vector3(-1.99, 1.82, -7.0), PI / 2.0)
+	_sign("MAPA DO ARQUIVO", Vector3(-1.975, 2.62, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER)
 	# caixas encostadas e papéis rasgados: nada de props de escritório no corredor
-	for p in [Vector3(1.35, 0.0, 5.2), Vector3(-1.42, 0.0, 3.2), Vector3(1.28, 0.0, -1.8)]:
-		prop("wooden_crate", p.x, p.z, randf_range(-0.3, 0.3), randf_range(0.45, 0.65))
+	# As caixas têm colisão e ficam fora do eixo; a passagem central continua
+	# com mais de 1,6 m mesmo quando o asset é escalado no limite superior.
+	for p in [Vector3(1.52, 0.0, 5.2), Vector3(-1.52, 0.0, 3.2), Vector3(1.50, 0.0, -1.8)]:
+		prop("wooden_crate", p.x, p.z, randf_range(-0.3, 0.3), randf_range(0.45, 0.65), 0.0, true)
 	_papers_on_floor(-0.7, 6.2, 2)
 	_papers_on_floor(0.8, -2.0, 2)
 	# fios no teto
 	for i in range(3):
 		box(Vector3(0.025, 0.025, 9.0), Vector3(-0.9 + i * 0.9, h - 0.18, -2.0), _mat_dark_metal, false)
+
+	# porta de manutenção morta: moldura, soleira e puxador integrados à parede.
+	# Não é interagível e não abre; é leitura de lugar, não uma promessa falsa.
+	var maint_z := -5.8
+	var maint_x := w * 0.5 - 0.18
+	box(Vector3(0.08, 2.12, 1.02), Vector3(maint_x, 1.06, maint_z), _mat_dark_metal, false)
+	for frame_side in [-1, 1]:
+		box(Vector3(0.12, 2.24, 0.08), Vector3(maint_x - 0.02, 1.12, maint_z + frame_side * 0.55), _mat_metal, false)
+	box(Vector3(0.12, 0.08, 1.18), Vector3(maint_x - 0.02, 2.18, maint_z), _mat_metal, false)
+	box(Vector3(0.18, 0.06, 1.18), Vector3(maint_x - 0.02, 0.04, maint_z), _mat_dark_metal, false)
+	box(Vector3(0.05, 0.06, 0.13), Vector3(maint_x - 0.08, 1.02, maint_z - 0.40), _mat_metal, false)
+	_sign("MANUTENÇÃO", Vector3(w * 0.5 - 0.145, 2.40, maint_z), Vector2(0.92, 0.16), -PI / 2.0, ArchiveTokens.AMBER)
+	# pequena luz de serviço acima da porta: revela soleira e puxador sem
+	# transformar a parede lateral em foco do corredor.
+	_fixture(Vector3(w * 0.5 - 0.18, 2.55, maint_z), Vector3(0.16, 0.05, 0.28), Color(0.90, 0.74, 0.46))
+	_lamp(Vector3(w * 0.5 - 0.28, 2.48, maint_z), Color(0.86, 0.68, 0.42), 0.42, 2.4, false)
+
+	# extintor de incêndio: parede direita, longe do corrimão e do mapa.
+	var ext_x := w * 0.5 - 0.22
+	var ext_z := 4.3
+	var ext_mat := StandardMaterial3D.new()
+	ext_mat.albedo_color = Color(0.56, 0.06, 0.04)
+	ext_mat.roughness = 0.42
+	ext_mat.metallic = 0.18
+	var ext_mesh := CylinderMesh.new()
+	ext_mesh.top_radius = 0.085
+	ext_mesh.bottom_radius = 0.10
+	ext_mesh.height = 0.52
+	ext_mesh.radial_segments = 12
+	var ext := MeshInstance3D.new()
+	ext.mesh = ext_mesh
+	ext.material_override = ext_mat
+	ext.position = Vector3(ext_x, 0.62, ext_z)
+	add_child(ext)
+	box(Vector3(0.03, 0.55, 0.30), Vector3(w * 0.5 - 0.14, 0.62, ext_z), _mat_dark_metal, false)
+	box(Vector3(0.16, 0.04, 0.24), Vector3(w * 0.5 - 0.18, 0.91, ext_z), _mat_metal, false)
+	box(Vector3(0.16, 0.04, 0.24), Vector3(w * 0.5 - 0.18, 0.43, ext_z), _mat_metal, false)
+	box(Vector3(0.05, 0.05, 0.05), Vector3(ext_x + 0.02, 0.98, ext_z), _mat_metal, false)
+	box(Vector3(0.025, 0.36, 0.025), Vector3(ext_x + 0.09, 0.58, ext_z), _mat_dark_metal, false)
+	_sign("EXTINTOR", Vector3(w * 0.5 - 0.145, 1.55, ext_z), Vector2(0.78, 0.16), -PI / 2.0, Color(1.0, 0.58, 0.46))
+
+	# corrimão contínuo na parede esquerda; o mapa foi elevado para não cruzar.
+	var rail := MeshInstance3D.new()
+	var rail_mesh := CylinderMesh.new()
+	rail_mesh.top_radius = 0.035
+	rail_mesh.bottom_radius = 0.035
+	rail_mesh.height = d - 1.2
+	rail_mesh.radial_segments = 10
+	rail.mesh = rail_mesh
+	rail.material_override = _mat_dark_metal
+	rail.rotation.x = PI / 2.0
+	rail.position = Vector3(-w * 0.5 + 0.27, 0.96, 0)
+	add_child(rail)
+	for z in [-9.5, -6.5, -3.5, -0.5, 2.5, 5.5, 8.5]:
+		box(Vector3(0.16, 0.04, 0.04), Vector3(-w * 0.5 + 0.20, 0.96, z), _mat_dark_metal, false)
+
+	# eletroduto na parede direita, oposto ao corrimão
+	box(Vector3(0.035, 0.035, d - 1.2), Vector3(w * 0.5 - 0.20, 2.65, 0), _mat_dark_metal, false)
+
+	# banco quebrado perto do elevador: uma perna a menos e marcas de uso.
+	var bench_x := -1.45
+	var bench_z := -9.1
+	box(Vector3(1.20, 0.08, 0.38), Vector3(bench_x, 0.48, bench_z), _mat_wood, true)
+	box(Vector3(1.20, 0.48, 0.06), Vector3(bench_x, 0.74, bench_z - 0.20), _mat_wood, true)
+	for leg in [Vector3(bench_x - 0.48, 0.24, bench_z + 0.12), Vector3(bench_x + 0.48, 0.24, bench_z + 0.12), Vector3(bench_x - 0.48, 0.24, bench_z - 0.12)]:
+		box(Vector3(0.07, 0.48, 0.07), leg, _mat_dark_metal, true)
+	_papers_on_floor(-0.95, -8.65, 2)
 
 
 func _build_maze() -> void:
