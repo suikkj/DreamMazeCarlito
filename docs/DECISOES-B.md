@@ -33,5 +33,7 @@
 - O `pak70_dir.vpk` de 23 MB também contém `vnmskel`, `animgraph` e
   `embedded_sequence_data`; serve para inventariar clipes, não é a fonte
   principal.
-- Nada foi extraído nem commitado. O asset privado só pode existir em
-  `assets_sourced/private/drifter_ele/`, coberto pelo `.gitignore`.
+- Em 05/12/2026 a fase C extraiu os 56 ficheiros para
+  `assets_sourced/private/drifter_ele/` e validou a importação no Blender;
+  nada foi commitado. O asset privado só pode existir nessa pasta, coberta
+  pelo `.gitignore`/`.gdignore`. Ver `docs/DRIFTER-PIPELINE.md`.

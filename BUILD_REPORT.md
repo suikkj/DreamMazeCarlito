@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `63aa86b` (`fix: atenuar grão da NV e preservar vermelho`)
+**HEAD de código:** `333f939` (`feat: corredor com porta de manutenção, extintor, corrimão e banco`)
 **Data:** 2026-12-05
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -43,6 +43,9 @@ de verdade e o que continua aberto.
 - `b9fb1a3` — Title com scrim v3; fundo e figura duplicados removidos.
 - `489864c` — NV v3: shader escuro, `_nv_light` removido, flag `--nv`.
 - `63aa86b` — NV: grão base reduzido em 70% durante NV e preservador de vermelho.
+- `ff83bb4` — docs: fechar etapa A da NV e registrar pendências.
+- `c2020a8` — docs: registrar decisões B (câmera 1,58 m e canon cowboy do “Ele”).
+- `333f939` — feat: corredor D com porta de manutenção, extintor, corrimão e banco.
 
 `master` não foi mesclada e nada foi enviado ao remoto.
 
@@ -124,6 +127,46 @@ de verdade e o que continua aberto.
   legíveis, sem clarão estourado. A textura ainda é plana e o `_fixture`
   global ficou 5,6% mais escuro no escritório e 0,4% no arquivo.
 - Strings legadas continuam fora do build em `_legacy/` (com `.gdignore`).
+
+## Fase C — Drifter/SourceIO (importação técnica)
+
+- `pak70_dir.vpk` (56 entradas, 171 778 562 bytes) foi extraído para
+  `assets_sourced/private/drifter_ele/`, com `.gdignore`; o `.gitignore` cobre
+  a pasta e `git ls-files assets_sourced/private` continua vazio.
+- Blender 5.0.1 + SourceIO 5.3.0 importou o VMDL depois de dois patches locais
+  no addon (atributo `BLENDWEIGHTS` e `BLENDINDICES` int16). O addon completo
+  e o modelo não foram commitados; o registo está em
+  `docs/DRIFTER-PIPELINE.md`.
+- Resultado real: `FINISHED`; 1 armature `drifter_ARM` com 325 ossos; 7 meshes
+  (`coat`, `eyes`, `hair`, `head`, `lower_body`, `teeth`, `upper_body`), 325
+  vertex groups por mesh e armature modifier; a soma de pesos ficou dentro de
+  0,99–1,01 (`bad_sum 0`, `bad_bone 0`). Há 0 actions.
+- Bounds: 0,797 × 2,126 × 2,765 m. Silhuetas `front/side/back.png` e
+  `drifter_import.blend` estão só em `assets_sourced/private/.../silhouette/`.
+  A leitura visual mostra casaco esfarrapado e garras; chapéu/capuz é ambíguo.
+  **Não é um cowboy pronto** e não foi integrado. Não há GLB, texturas de
+  runtime nem animação; a licença/asset Valve continua privada.
+
+## Fase D — Corredor (D1, `333f939`)
+
+- `_build_corridor` recebeu porta de manutenção morta com moldura, soleira,
+  puxador e luz de serviço; extintor com suporte/placa na parede direita;
+  corrimão contínuo a 0,96 m; mapa elevado para 1,82 m; banco quebrado perto
+  do elevador; caixotes com colisão e fora do eixo. Foram adicionados os
+  olhares de QA `--look=maint` e `--look=ext`.
+- Editor **0**, `--smoke --loc=corredor` com locations/AI/rewind/UI **ok**,
+  `--flow` **ok**, `--chain --loc=escritorio` **ok** (25 linhas), gate de
+  strings **exit 1** (sem matches) e `git diff --check` **0**.
+- Capturas 1280×720: `shots/D_corridor_1280_wide`, `_ext2`, `_maint3`,
+  `_map2` e `_elevator2`. A câmera wide mostra o eixo central livre, caixotes
+  e banco nas laterais e o elevador como focal; o mapa está legível e o
+  corrimão passa abaixo sem cruzar a moldura; a placa `EXTINTOR` está legível
+  e não espelhada. A porta tem moldura e `MANUTENÇÃO` legível.
+- Leitura **parcial**: soleira e puxador não são claramente visíveis; o
+  suporte do extintor ainda parece discreto; as vistas `maint`/`ext` estão de
+  frente para a parede (não provam sozinhas a lateralidade); não há captura
+  1920/21:9 nem caminhada física até o elevador. As caixas com colisão não
+  foram testadas com input real; `--chain` não testa colisão.
 
 ## Não implementado / não verificado
 
@@ -217,16 +260,22 @@ PROJ="C:/Users/lucas/Documents/Projetos programação/DreamMazeCarlito"
 - **Logo:** `title_logo_1100.png` ainda diz “ENTRE MONSTROS E MÁQUINAS / AS
   FITAS”; não é usado pelo Title, que mostra “DreamMaze” em label. O bitmap
   antigo não é coberto pelo gate de strings.
+- **Drifter/C:** o VPK importado tem 7 malhas, 325 ossos e **0 actions**;
+  mede 2,765 m e a silhueta não confirma o cowboy v4. Está só em
+  `assets_sourced/private/`; não há GLB, texturas de runtime nem integração.
+  O patch do SourceIO ficou em `%TEMP%` e está descrito em
+  `docs/DRIFTER-PIPELINE.md`.
 
 ## Próximo passo correto
 
-Não declarar vitória. A NV v3 está no código, mas o escritório falhou na
-leitura visual (grão, halo, verde saturado) e os olhos vermelhos do “Ele” não
-foram testados. O Title usa só o scrim v3; HUD, laptop, paper, pause e keypad
-v3 continuam sem referência no runtime. O logo antigo segue commitado sem uso.
+Não declarar vitória. **A** (NV) está fechada com as ressalvas visuais já
+registadas; **B** está registada em `DECISOES-B.md` (câmera 1,58 m; cowboy v4
+como proposta); **C** é uma prova técnica de importação, não uma integração; e
+**D** tem apenas o corredor (`333f939`), com leitura visual parcial.
 
-Ainda faltam: boot medido em tempo real, overlay de rewind capturado em jogo,
-interação física da Fita 01, mãos/viewmodel, corredor/cofre/placa/portas e
-21:9. VPK/“Ele”, Carlito, redesign das salas e elevador dependem de aprovação,
-assets externos e/ou ferramentas (Blender/SourceIO); o elevador é somente
-prompt. Nada disso deve ser iniciado sem nova autorização.
+Antes de continuar, o usuário precisa decidir os forks reais: (1) o “Ele” é
+cowboy/chapéu ou capuz, e qual escala usar para os 2,765 m; (2) de onde vêm as
+animações (o `pak70` menor tem `vnmskel`/`animgraph`, mas ainda não foi
+inventariado); (3) se autoriza exportar um GLB privado e testá-lo no Godot;
+(4) qual sala vem depois do corredor. O elevador continua somente prompt; não
+integrar o Drifter nem iniciar a próxima sala sem nova autorização.
