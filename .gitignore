@@ -22,3 +22,7 @@ desktop.ini
 # Python
 __pycache__/
 *.pyc
+
+# Prancha de arte v3 (não integrada; a UI v2 por tokens é o contrato)
+/assets/ui/v3/*
+!/assets/ui/v3/.gdignore
