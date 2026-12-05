@@ -10,6 +10,9 @@ extends CharacterBody3D
 signal battery_empty
 signal caught
 signal night_vision_changed(on: bool)
+signal hide_changed(hidden: bool)
+signal mic_changed(on: bool)
+signal focus_changed(on: bool)
 
 const WALK_SPEED := 2.15
 const RUN_SPEED := 4.05
@@ -31,6 +34,13 @@ var alive := true
 var mouse_sens := 0.0022
 var cinematic := false
 var footstep_surface := "concrete"
+var hidden := false
+var holding_breath := false
+var hearing_multiplier := 1.0
+var mic_on := false
+var focusing := false
+var _hide_exit_pos := Vector3.ZERO
+var _hide_exit_yaw := 0.0
 
 var _pitch := 0.0
 var _target_yaw := 0.0
@@ -359,8 +369,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_target_pitch = clampf(_target_pitch - mm.relative.y * mouse_sens, -1.35, 1.35)
 	if event.is_action_pressed("night_vision"):
 		set_night_vision(not night_vision)
+	if event.is_action_pressed("mic"):
+		mic_on = not mic_on
+		if Audio != null:
+			Audio.play_sfx("switch", -20.0)
+		if mic_on:
+			get_tree().call_group("threat_director", "emit_noise", global_position, 0.55)
+		mic_changed.emit(mic_on)
 	if event.is_action_pressed("interact"):
-		_try_interact()
+		if hidden:
+			exit_hide()
+		else:
+			_try_interact()
 
 
 func _physics_process(delta: float) -> void:
@@ -373,6 +393,26 @@ func _physics_process(delta: float) -> void:
 	_hurt_cooldown = maxf(0.0, _hurt_cooldown - delta)
 	_update_battery(delta)
 	_update_night_vision(delta)
+
+	if hidden:
+		holding_breath = Input.is_action_pressed("hold_breath")
+		hearing_multiplier = 0.08 if holding_breath else 0.3
+		noise_level = 0.0
+		velocity = Vector3.ZERO
+		rotation.y = lerp_angle(rotation.y, _target_yaw, 1.0 - exp(-17.0 * delta))
+		_pitch = lerpf(_pitch, _target_pitch, 1.0 - exp(-17.0 * delta))
+		head.rotation.x = _pitch
+		_update_interaction()
+		return
+	holding_breath = false
+	hearing_multiplier = 1.0
+
+	var wants_focus := Input.is_action_pressed("focus") and not cinematic
+	if wants_focus != focusing:
+		focusing = wants_focus
+		focus_changed.emit(focusing)
+	if focusing:
+		battery = maxf(0.0, battery - delta * 0.12)
 
 	# olhar com amortecimento: a mão não é um eixo de FPS travado
 	var look_w := 1.0 - exp(-17.0 * delta)
@@ -416,6 +456,7 @@ func _physics_process(delta: float) -> void:
 			_play_step(speed)
 			if _step_sounds.size() > 0:
 				get_tree().call_group("entity", "hear_noise", global_position, noise_level)
+				get_tree().call_group("threat_director", "emit_noise", global_position, noise_level)
 	# bob, respiração e inclinação de câmera na mão
 	_bob += delta * (6.0 + speed * 1.6)
 	var bob_amp := 0.032 if speed > 0.3 else 0.008
@@ -427,7 +468,7 @@ func _physics_process(delta: float) -> void:
 	camera.rotation.x = lerpf(camera.rotation.x, sin(_bob * 0.63) * 0.004, 4.0 * delta)
 	var target_roll := -input_dir.x * 0.018 + sin(_bob * 0.37) * 0.007
 	camera.rotation.z = lerpf(camera.rotation.z, target_roll, 6.0 * delta)
-	camera.fov = lerpf(camera.fov, 74.0 + (4.0 if running and speed > 1.0 else 0.0), 3.0 * delta)
+	camera.fov = lerpf(camera.fov, (58.0 if focusing else 74.0) + (4.0 if running and speed > 1.0 and not focusing else 0.0), 5.0 * delta)
 	if _breath != null and _breath.playing:
 		_breath.volume_db = lerpf(_breath.volume_db, -25.0 + noise_level * 4.0, 2.0 * delta)
 
@@ -518,6 +559,31 @@ func set_viewmodel_visible(on: bool) -> void:
 		camcorder.visible = on and _show_viewmodel
 	if _arms != null:
 		_arms.visible = on and _show_viewmodel
+
+
+func enter_hide(hide_pos: Vector3, hide_yaw: float, exit_pos: Vector3, exit_yaw: float) -> void:
+	if hidden:
+		return
+	_hide_exit_pos = exit_pos
+	_hide_exit_yaw = exit_yaw
+	global_position = hide_pos
+	rotation.y = hide_yaw
+	_target_yaw = hide_yaw
+	velocity = Vector3.ZERO
+	hidden = true
+	hide_changed.emit(true)
+
+
+func exit_hide() -> void:
+	if not hidden:
+		return
+	global_position = _hide_exit_pos
+	rotation.y = _hide_exit_yaw
+	_target_yaw = _hide_exit_yaw
+	hidden = false
+	holding_breath = false
+	hearing_multiplier = 1.0
+	hide_changed.emit(false)
 
 
 func set_cinematic(on: bool) -> void:

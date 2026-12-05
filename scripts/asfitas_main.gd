@@ -13,6 +13,9 @@ const HUD_SCENE := preload("res://scripts/hud.gd")
 const INTRO_SCENE := preload("res://scripts/chapter_intro.gd")
 const TITLE_SCENE := preload("res://scenes/ui/title.tscn")
 const BOOT_SCRIPT := preload("res://scripts/asfitas/boot_sequence.gd")
+const THREAT_SCRIPT := preload("res://scripts/asfitas/threat_director.gd")
+const ELE_SCRIPT := preload("res://scripts/asfitas/ele_presence.gd")
+const HIDE_SCRIPT := preload("res://scripts/asfitas/hide_spot.gd")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
@@ -31,6 +34,9 @@ var env_node: WorldEnvironment
 var backdrop: MenuBackdrop
 var title: AsFitasTitle
 var boot: AsFitasBoot
+var threat: ThreatDirector
+var ele: ElePresence
+var hide_spot: HideSpot
 
 var mode := "frame"
 var current_location := ""
@@ -99,6 +105,9 @@ func _ready() -> void:
 	add_child(boot)
 	boot.visible = false
 	boot.finished.connect(_on_boot_finished)
+	threat = THREAT_SCRIPT.new()
+	threat.name = "ThreatDirector"
+	add_child(threat)
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--devlight":
 			_devlight = true
@@ -396,6 +405,7 @@ func _run_smoke() -> void:
 		_load_location(loc)
 		await get_tree().create_timer(0.15).timeout
 	print("[SMOKE] locations ok")
+	await _run_ai_smoke()
 	Game.add_item("mapa")
 	map.open("labirinto", ["labirinto", "escritorio"], "TESTE")
 	await get_tree().create_timer(0.1).timeout
@@ -414,6 +424,31 @@ func _run_smoke() -> void:
 	choice.chosen.emit(0)
 	print("[SMOKE] UI ok")
 	get_tree().quit(0)
+
+
+func _run_ai_smoke() -> void:
+	_load_location("escritorio")
+	await get_tree().create_timer(0.2).timeout
+	if hide_spot == null or ele == null:
+		print("[SMOKE] AI FAIL (nodes missing)")
+		return
+	player.enter_hide(hide_spot.global_position, 0.0, hide_spot.exit_pos, 0.0)
+	await get_tree().create_timer(0.12).timeout
+	var hidden_ok := player.hidden and player.hearing_multiplier <= 0.31
+	Input.action_press("hold_breath")
+	await get_tree().create_timer(0.1).timeout
+	var breath_ok := player.hearing_multiplier <= 0.09
+	Input.action_release("hold_breath")
+	player.exit_hide()
+	threat.emit_noise(player.global_position, 1.0)
+	# O sinal é síncrono; verificar antes do próximo _physics_process,
+	# que pode legitimamente trocar STALK por CHASE ao ver o player.
+	var stalk_ok := ele.state == ElePresence.State.STALK
+	await get_tree().create_timer(0.12).timeout
+	if hidden_ok and breath_ok and stalk_ok:
+		print("[SMOKE] AI ok")
+	else:
+		print("[SMOKE] AI FAIL hidden=%s breath=%s stalk=%s state=%s mult=%.2f dist=%.2f" % [hidden_ok, breath_ok, stalk_ok, ele.state, player.hearing_multiplier, player.global_position.distance_to(ele.global_position)])
 
 
 func _debug_open_ui() -> void:
@@ -489,7 +524,25 @@ func _ensure_player() -> void:
 	player.night_vision_changed.connect(_on_nv_changed)
 	player.caught.connect(_on_caught)
 	player.battery_empty.connect(func() -> void: notify("A bateria da câmera morreu."))
+	player.hide_changed.connect(_on_hide_changed)
+	player.mic_changed.connect(_on_mic_changed)
+	player.focus_changed.connect(_on_focus_changed)
 	hud.set_battery(player.battery_ratio())
+
+
+func _on_hide_changed(is_hidden: bool) -> void:
+	if is_hidden:
+		notify("ESCONDIDO. C PRENDE A RESPIRAÇÃO. E SAI.")
+	else:
+		notify("FORA DO ESCONDERIJO.")
+
+
+func _on_mic_changed(on: bool) -> void:
+	notify("MICROFONE LIGADO." if on else "MICROFONE DESLIGADO.")
+
+
+func _on_focus_changed(on: bool) -> void:
+	notify("FOCO." if on else "FOCO LIBERADO.")
 
 
 func _hud_on() -> void:
@@ -502,6 +555,7 @@ func _hud_on() -> void:
 # ---------------------------------------------------------------- salas
 
 func _load_location(loc: String, entry_from := "") -> void:
+	_clear_ai()
 	if player == null:
 		_ensure_player()
 	if world != null:
@@ -543,6 +597,7 @@ func _load_location(loc: String, entry_from := "") -> void:
 	if _debug_open_lift and loc == "corredor" and world != null:
 		world.open_elevator()
 	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
+	_spawn_ai(loc)
 	hud.set_room(world.title)
 	hud.subtitle("OBJETIVO: " + world.objective, 4.0)
 	Game.set_flag("objective", world.objective)
@@ -602,6 +657,7 @@ func goto_location(target: String) -> void:
 
 
 func _clear_game() -> void:
+	_clear_ai()
 	if world != null:
 		world.queue_free()
 		world = null
@@ -612,6 +668,34 @@ func _clear_game() -> void:
 	visited.clear()
 	hud.visible = false
 	_set_modal(false)
+
+
+func _clear_ai() -> void:
+	if player != null and is_instance_valid(player) and player.hidden:
+		player.exit_hide()
+	if hide_spot != null and is_instance_valid(hide_spot):
+		hide_spot.queue_free()
+	hide_spot = null
+	if ele != null and is_instance_valid(ele):
+		ele.queue_free()
+	ele = null
+
+
+func _spawn_ai(loc: String) -> void:
+	if loc != "escritorio" or world == null or player == null:
+		return
+	var base := world.spawn_position
+	hide_spot = HIDE_SCRIPT.new()
+	hide_spot.name = "HideSpot"
+	hide_spot.position = base + Vector3(-1.7, 0.0, 0.4)
+	world.add_child(hide_spot)
+	hide_spot.setup(player, hide_spot.global_position, base + Vector3(-0.7, 0.0, 1.2), 0.0)
+	ele = ELE_SCRIPT.new()
+	ele.name = "ElePresence"
+	ele.position = base + Vector3(1.7, 0.0, -2.2)
+	ele.rotation.y = 0.0
+	world.add_child(ele)
+	ele.setup(player, threat)
 
 
 # ---------------------------------------------------------------- modais
