@@ -1,0 +1,37 @@
+# Decisões do usuário — B — 2026-12-05
+
+## Câmera
+
+- Manter **1,58 m** (`player.gd`: `CAM_HEIGHT`, `CAM_CROUCH_HEIGHT = 1.05`,
+  wake em `asfitas_main.gd`).
+- `TECNICO-CAP1.md` fala 1,62; é referência antiga. A fonte em
+  `Documentos/Entre Monstros e Máquinas - As Fitas/` **não** foi editada.
+- Não mudar sem uma nova decisão e uma medição em jogo.
+
+## “Ele” (C-01)
+
+- **Aparência oficial:** por decisão do usuário, o **cowboy v4** é a aparência
+  do “Ele”: silhueta preta chapada, chapéu, casaco, garra, botas e apenas os
+  olhos vermelhos.
+- O `ROTEIRO-CAP1.md` §131 (“alto, fino demais, preto de musgo e vidro”)
+  **não foi alterado**. A divergência fica registrada; não é reescrita do
+  roteiro nem canon novo.
+- A regra do Capítulo 1 (“a olho nu é silhueta; na câmera aparece”) não foi
+  alterada por esta decisão.
+- O cowboy não pode ser usado no Carlito. O Carlito continua humano, branco,
+  1,74–1,78 m [PROPOSTA], com rig e materiais próprios.
+- Materiais de cabeça, dentes, olhos e cabelo do VPK serão substituídos na
+  integração; dentes/boca não podem aparecer.
+
+## Fonte do VPK
+
+- Fonte escolhida: `C:/Users/lucas/Downloads/Drifter Ele/Final Version/pak70_dir.vpk`
+  (171 MB; Drifter completo, com cabeça e dentes).
+- Não existe `cowboy_drifter_fixed_dir.vpk` (64,4 MB) nesta máquina; o nome do
+  prompt antigo não corresponde ao arquivo encontrado. Registrado como
+  divergência de fonte.
+- O `pak70_dir.vpk` de 23 MB também contém `vnmskel`, `animgraph` e
+  `embedded_sequence_data`; serve para inventariar clipes, não é a fonte
+  principal.
+- Nada foi extraído nem commitado. O asset privado só pode existir em
+  `assets_sourced/private/drifter_ele/`, coberto pelo `.gitignore`.
