@@ -49,6 +49,6 @@ func _draw() -> void:
 	# etiqueta
 	var label_rect := Rect2(10.0, s.y - 42.0, s.x - 20.0, 28.0)
 	draw_rect(label_rect, Color(0.46, 0.39, 0.24, 0.28), true)
-	draw_string(_font, Vector2(18, s.y - 24), "FITA 04  //  ARQUIVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ArchiveTokens.AMBER)
+	draw_string(_font, Vector2(18, s.y - 24), "FITA 01  //  ARQUIVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ArchiveTokens.AMBER)
 	if _font_small != null:
 		draw_string(_font_small, Vector2(18, s.y - 47), "SETOR 04  ·  PROJETO RAM", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.70, 0.72, 0.60))

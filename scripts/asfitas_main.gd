@@ -1,5 +1,5 @@
 extends Node
-## Entre Monstros e Máquinas — As Fitas
+## DreamMaze
 ## Capítulo 1, Fita 01: Carlito Pascoal.
 ##
 ## O jogo começa no laptop do Kali. A fita 01 é uma cena linear de salas
@@ -11,6 +11,7 @@ const WORLD := preload("res://scripts/asfitas/world_builder.gd")
 const PLAYER := preload("res://scripts/player.gd")
 const HUD_SCENE := preload("res://scripts/hud.gd")
 const INTRO_SCENE := preload("res://scripts/chapter_intro.gd")
+const TITLE_SCENE := preload("res://scenes/ui/title.tscn")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
@@ -27,6 +28,7 @@ var vhs: ColorRect
 var vhs_mat: ShaderMaterial
 var env_node: WorldEnvironment
 var backdrop: MenuBackdrop
+var title: AsFitasTitle
 
 var mode := "frame"
 var current_location := ""
@@ -86,6 +88,11 @@ func _ready() -> void:
 	backdrop = MenuBackdrop.new()
 	add_child(backdrop)
 	backdrop.visible = false
+	title = TITLE_SCENE.instantiate()
+	add_child(title)
+	title.visible = false
+	title.new_game_requested.connect(_on_title_new_game)
+	title.continue_requested.connect(_on_title_continue)
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--devlight":
 			_devlight = true
@@ -107,6 +114,7 @@ func _ready() -> void:
 	var start_tape := false
 	var start_skip := false
 	var start_desktop := false
+	var start_ui := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--tape01":
 			start_tape = true
@@ -116,8 +124,13 @@ func _ready() -> void:
 			start_skip = true
 		elif arg == "--desktop":
 			start_desktop = true
+		elif arg.begins_with("--ui="):
+			start_ui = arg.split("=", true, 1)[1]
 	if start_tape:
 		_start_chapter()
+		return
+	if start_ui == "title":
+		_show_title()
 		return
 	if start_loc != "":
 		_start_immediate(start_loc)
@@ -128,7 +141,7 @@ func _ready() -> void:
 	if start_desktop:
 		_show_desktop()
 		return
-	_show_desktop()
+	_show_title()
 
 
 # ---------------------------------------------------------------- ambiente
@@ -207,15 +220,69 @@ func _build_fade() -> void:
 
 # ---------------------------------------------------------------- moldura
 
+func _show_title() -> void:
+	_clear_game()
+	Game.in_game = false
+	_has_started = false
+	mode = "title"
+	if desktop != null:
+		desktop.visible = false
+		desktop.set_process(false)
+	if hud != null:
+		hud.visible = false
+	if backdrop != null:
+		backdrop.visible = true
+		backdrop.set_process(true)
+	if title != null:
+		title.visible = true
+		title.open(Game.has_save)
+	if vhs != null:
+		vhs.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Music.play("menu", 1.2)
+	_fade_to(0.0, 0.7)
+
+
+func _on_title_new_game() -> void:
+	Game.delete_save()
+	if title != null:
+		title.visible = false
+	if backdrop != null:
+		backdrop.visible = false
+	_show_desktop()
+
+
+func _on_title_continue() -> void:
+	if not Game.has_save:
+		return
+	if not Game.load_run():
+		if title != null:
+			title.open(false)
+		return
+	if title != null:
+		title.visible = false
+	if backdrop != null:
+		backdrop.visible = false
+	var loc := str(Game.get_flag("location", ""))
+	if loc != "":
+		_start_immediate(loc, false)
+	else:
+		_show_desktop()
+
+
 func _show_desktop() -> void:
 	_clear_game()
 	Game.in_game = false
 	_has_started = false
 	mode = "frame"
+	if title != null:
+		title.visible = false
 	desktop.visible = true
 	desktop.set_process(true)
 	backdrop.visible = false
 	hud.visible = false
+	if vhs != null:
+		vhs.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Music.play("menu", 1.2)
 	_fade_to(0.0, 0.7)
@@ -235,17 +302,28 @@ func _start_chapter() -> void:
 	Game.new_run()
 	_clear_game()
 	desktop.visible = false
+	if title != null:
+		title.visible = false
+	if backdrop != null:
+		backdrop.visible = false
+	if vhs != null:
+		vhs.visible = false
 	mode = "intro"
 	Music.stop(0.6)
 	intro.visible = true
 	intro.start()
 
 
-func _start_immediate(loc: String) -> void:
+func _start_immediate(loc: String, fresh := true) -> void:
 	_has_started = true
-	Game.new_run()
+	if fresh:
+		Game.new_run()
 	_clear_game()
 	Game.in_game = true
+	if title != null:
+		title.visible = false
+	if backdrop != null:
+		backdrop.visible = false
 	desktop.visible = false
 	mode = "game"
 	_ensure_player()
@@ -253,6 +331,8 @@ func _start_immediate(loc: String) -> void:
 	_load_location(loc)
 	_fade_to(0.0, 0.3)
 	_hud_on()
+	if vhs != null:
+		vhs.visible = true
 	Music.play("explore", 0.5)
 	if _debug_ui_mode != "":
 		call_deferred("_debug_open_ui")
@@ -328,6 +408,8 @@ func _start_corridor() -> void:
 	player.set_viewmodel_visible(false)
 	_load_location("corredor")
 	player.set_cinematic(true)
+	if vhs != null:
+		vhs.visible = true
 	player.set_wake_pose(0.45, -0.62)
 	hud.visible = false
 	_fade_to(0.0, 0.6)
@@ -1096,8 +1178,9 @@ func _process(delta: float) -> void:
 		if player != null:
 			nv = player.nv_blend
 		vhs_mat.set_shader_parameter("nv", nv)
-	if mode == "frame" and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if mode == "frame" or mode == "title":
+		if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _input(event: InputEvent) -> void:

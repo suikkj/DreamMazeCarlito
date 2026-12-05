@@ -1,4 +1,4 @@
-# Entre Monstros e Máquinas — As Fitas
+# DreamMaze
 
 > **v2 (Dez/2026):** o jogo agora abre em um **Title** com `NOVO JOGO`; o `NOVO JOGO` leva ao frame 3D, ao boot do laptop e ao login da Eris. O desktop do Kali é o menu **in-game**, não o menu principal. O contrato vigente é `docs/PROMPT-OPUS-v2.md`; `PROMPT-OPUS-CAP1.md` é obsoleto. O texto antigo abaixo (“O jogo não começa com um menu de jogo”) descreve a build anterior.
 

@@ -52,7 +52,7 @@ func _build() -> void:
 	root.add_child(_black)
 
 	_chapter = Label.new()
-	_chapter.text = "ENTRE MONSTROS E MÁQUINAS\nFITA 01 — CARLITO PASCOAL"
+	_chapter.text = "DreamMaze\nFITA 01 — CARLITO PASCOAL"
 	_chapter.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_chapter.offset_top = 38
 	_chapter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

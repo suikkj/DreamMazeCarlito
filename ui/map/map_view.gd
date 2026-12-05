@@ -84,7 +84,7 @@ func _draw() -> void:
 	draw_string(_mono, Vector2(panel.end.x - 214, panel.position.y + 49), "CONFIDENCIAL  //  SETOR 04", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.42, 0.09, 0.06, 0.72))
 
 	draw_string(_title_font, panel.position + Vector2(34, 48), "PLANTA DO ARQUIVO", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.10, 0.09, 0.07))
-	draw_string(_mono, panel.position + Vector2(36, 70), "SETOR 04  //  FITA 04  //  MAPA DE CAMPO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.25, 0.22, 0.16))
+	draw_string(_mono, panel.position + Vector2(36, 70), "SETOR 04  //  FITA 01  //  MAPA DE CAMPO", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.25, 0.22, 0.16))
 
 	var map_rect := Rect2(panel.position + Vector2(34, 88), Vector2(panel.size.x * 0.66, panel.size.y - 140))
 	var legend_x := map_rect.end.x + 26
