@@ -39,6 +39,19 @@ func _build() -> void:
 	_root.theme = ArchiveTheme.theme()
 	add_child(_root)
 
+	var scrim := TextureRect.new()
+	scrim.anchor_left = 0.03
+	scrim.anchor_top = 0.18
+	scrim.anchor_right = 0.47
+	scrim.anchor_bottom = 0.86
+	var scrim_path := "res://assets/ui/v3/title/title_panel_780.png"
+	if ResourceLoader.exists(scrim_path):
+		scrim.texture = load(scrim_path)
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(scrim)
+
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.004, 0.005, 0.004, 0.46)
@@ -91,6 +104,7 @@ func _build() -> void:
 
 	var rule := ColorRect.new()
 	rule.custom_minimum_size = Vector2(560, 1)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.color = Color(ArchiveTokens.AMBER, 0.62)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(rule)
