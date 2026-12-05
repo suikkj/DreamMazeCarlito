@@ -16,6 +16,7 @@ const BOOT_SCRIPT := preload("res://scripts/asfitas/boot_sequence.gd")
 const THREAT_SCRIPT := preload("res://scripts/asfitas/threat_director.gd")
 const ELE_SCRIPT := preload("res://scripts/asfitas/ele_presence.gd")
 const HIDE_SCRIPT := preload("res://scripts/asfitas/hide_spot.gd")
+const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
@@ -37,6 +38,13 @@ var boot: AsFitasBoot
 var threat: ThreatDirector
 var ele: ElePresence
 var hide_spot: HideSpot
+var rewind: RewindBuffer
+var _rewind_layer: CanvasLayer
+var _rewind_view: TextureRect
+var _rewind_active := false
+var _rewind_index := 0
+var _rewind_clock := 0.0
+var _rewind_cooldown := 0.0
 
 var mode := "frame"
 var current_location := ""
@@ -54,6 +62,7 @@ var _debug_ui_mode := ""
 var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
+var _flow := false
 
 
 func _ready() -> void:
@@ -108,6 +117,10 @@ func _ready() -> void:
 	threat = THREAT_SCRIPT.new()
 	threat.name = "ThreatDirector"
 	add_child(threat)
+	rewind = REWIND_SCRIPT.new()
+	rewind.name = "RewindBuffer"
+	add_child(rewind)
+	_build_rewind_overlay()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--devlight":
 			_devlight = true
@@ -121,6 +134,8 @@ func _ready() -> void:
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
 			_smoke = true
+		if arg == "--flow":
+			_flow = true
 		if arg == "--openlift":
 			_debug_open_lift = true
 	# Os modos de inicialização são resolvidos só depois de ler TODOS os
@@ -139,8 +154,11 @@ func _ready() -> void:
 			start_skip = true
 		elif arg == "--desktop":
 			start_desktop = true
-		elif arg.begins_with("--ui="):
+		if arg.begins_with("--ui="):
 			start_ui = arg.split("=", true, 1)[1]
+	if _flow:
+		_run_flow()
+		return
 	if start_tape:
 		_start_chapter()
 		return
@@ -243,6 +261,84 @@ func _build_fade() -> void:
 	fade.color = Color(0, 0, 0, 1)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(fade)
+
+
+func _build_rewind_overlay() -> void:
+	_rewind_layer = CanvasLayer.new()
+	_rewind_layer.layer = 160
+	add_child(_rewind_layer)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.0, 0.0, 0.0, 0.88)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	_rewind_layer.add_child(bg)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rewind_layer.add_child(center)
+	_rewind_view = TextureRect.new()
+	_rewind_view.custom_minimum_size = Vector2(960, 540)
+	_rewind_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_rewind_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_rewind_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_rewind_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(_rewind_view)
+
+	var label := Label.new()
+	label.text = "◀◀  REWIND"
+	label.add_theme_font_override("font", UiFonts.mono())
+	label.add_theme_font_size_override("font_size", 28)
+	label.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	label.offset_left = 40
+	label.offset_top = 32
+	_rewind_layer.add_child(label)
+
+	var hint := Label.new()
+	hint.text = "R SOLTA  ·  O MUNDO CONTINUA  ·  8 s"
+	hint.add_theme_font_override("font", UiFonts.mono())
+	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_top = -54
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rewind_layer.add_child(hint)
+	_rewind_layer.visible = false
+
+
+func _start_rewind() -> void:
+	if _rewind_active or _rewind_cooldown > 0.0:
+		return
+	if rewind == null or not rewind.has_frames():
+		notify("A fita ainda não tem imagem suficiente para rebobinar.")
+		return
+	_rewind_active = true
+	_rewind_index = rewind.newest_index()
+	_rewind_clock = 0.0
+	_rewind_view.texture = rewind.texture_at(_rewind_index)
+	_rewind_layer.visible = true
+	player.set_cinematic(true)
+	hud.visible = false
+	threat.emit_noise(player.global_position, 0.65)
+	Audio.play_sfx("glitch", -8.0)
+
+
+func _stop_rewind() -> void:
+	if not _rewind_active:
+		return
+	_rewind_active = false
+	_rewind_layer.visible = false
+	_rewind_cooldown = 12.0
+	if player != null and is_instance_valid(player):
+		player.set_cinematic(false)
+		player.battery = maxf(0.0, player.battery - 2.0)
+		hud.set_battery(player.battery_ratio())
+	if mode == "game":
+		hud.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	notify("REBOBINADO. O MUNDO NÃO VOLTOU.")
 
 
 # ---------------------------------------------------------------- moldura
@@ -406,6 +502,15 @@ func _run_smoke() -> void:
 		await get_tree().create_timer(0.15).timeout
 	print("[SMOKE] locations ok")
 	await _run_ai_smoke()
+	if rewind != null:
+		rewind.debug_fill()
+		Input.action_press("rewind")
+		_start_rewind()
+		await get_tree().create_timer(0.12).timeout
+		var rewind_ok := _rewind_active and _rewind_view.texture != null
+		Input.action_release("rewind")
+		_stop_rewind()
+		print("[SMOKE] rewind ok" if rewind_ok else "[SMOKE] rewind FAIL")
 	Game.add_item("mapa")
 	map.open("labirinto", ["labirinto", "escritorio"], "TESTE")
 	await get_tree().create_timer(0.1).timeout
@@ -449,6 +554,55 @@ func _run_ai_smoke() -> void:
 		print("[SMOKE] AI ok")
 	else:
 		print("[SMOKE] AI FAIL hidden=%s breath=%s stalk=%s state=%s mult=%.2f dist=%.2f" % [hidden_ok, breath_ok, stalk_ok, ele.state, player.hearing_multiplier, player.global_position.distance_to(ele.global_position)])
+
+
+func _run_flow() -> void:
+	# O fluxo de QA usa boot curto (boot_seen em memória), sem gravar settings.
+	Game.settings["boot_seen"] = true
+	_show_title()
+	await get_tree().create_timer(0.2).timeout
+	if mode != "title":
+		_flow_fail("title")
+		return
+	print("[FLOW] title")
+	_show_boot(false, false, false)
+	await get_tree().create_timer(0.05).timeout
+	await boot.finished
+	await get_tree().create_timer(0.2).timeout
+	if mode != "frame":
+		_flow_fail("boot")
+		return
+	print("[FLOW] boot")
+	_show_desktop()
+	await get_tree().create_timer(0.2).timeout
+	if mode != "frame" or not desktop.visible:
+		_flow_fail("desktop")
+		return
+	print("[FLOW] desktop")
+	_on_tape_selected(1)
+	await get_tree().create_timer(0.05).timeout
+	intro.visible = false
+	_start_immediate("corredor", false)
+	await get_tree().create_timer(0.2).timeout
+	if mode != "game" or player == null:
+		_flow_fail("game")
+		return
+	print("[FLOW] game")
+	toggle_pause()
+	await get_tree().create_timer(0.2).timeout
+	if not pause.visible:
+		_flow_fail("pause")
+		return
+	print("[FLOW] pause")
+	pause.resume()
+	await get_tree().create_timer(0.2).timeout
+	print("[FLOW] ok")
+	get_tree().quit(0)
+
+
+func _flow_fail(step: String) -> void:
+	print("[FLOW] FAIL at ", step, " mode=", mode)
+	get_tree().quit(1)
 
 
 func _debug_open_ui() -> void:
@@ -539,17 +693,21 @@ func _on_hide_changed(is_hidden: bool) -> void:
 
 func _on_mic_changed(on: bool) -> void:
 	notify("MICROFONE LIGADO." if on else "MICROFONE DESLIGADO.")
+	if hud != null:
+		hud.set_mic(on)
 
 
 func _on_focus_changed(on: bool) -> void:
 	notify("FOCO." if on else "FOCO LIBERADO.")
+	if hud != null:
+		hud.set_focus(on)
 
 
 func _hud_on() -> void:
 	hud.visible = true
 	hud.set_tape("FITA 01")
 	hud.set_date("03/12/2026  03:13")
-	hud.set_archive("FITA 01  ·  ARQUIVO  ·  M MAPA")
+	hud.set_archive("FITA 01  ·  M MAPA  ·  Q MIC  ·  R REBOBINAR")
 
 
 # ---------------------------------------------------------------- salas
@@ -657,6 +815,8 @@ func goto_location(target: String) -> void:
 
 
 func _clear_game() -> void:
+	if _rewind_active:
+		_stop_rewind()
 	_clear_ai()
 	if world != null:
 		world.queue_free()
@@ -1302,11 +1462,25 @@ func _process(delta: float) -> void:
 		env_node.environment.volumetric_fog_enabled = false
 		if vhs != null:
 			vhs.visible = false
+	if _rewind_active and not Input.is_action_pressed("rewind"):
+		_stop_rewind()
+	_rewind_cooldown = maxf(0.0, _rewind_cooldown - delta)
 	if mode == "game":
 		Game.add_playtime(delta)
+	if mode == "game" and not _modal and not _rewind_active and rewind != null:
+		rewind.capture(delta)
+	if _rewind_active:
+		_rewind_clock += delta
+		if _rewind_clock >= 0.1:
+			_rewind_clock = 0.0
+			_rewind_index = maxi(0, _rewind_index - 1)
+			_rewind_view.texture = rewind.texture_at(_rewind_index)
+			if _rewind_index == 0:
+				_stop_rewind()
 	if hud != null and player != null and mode == "game":
 		hud.set_time(Game.playtime_text())
 		hud.set_battery(player.battery_ratio())
+		hud.set_breath(player.hidden and player.holding_breath)
 	if vhs_mat != null:
 		var nv := 0.0
 		if player != null:
@@ -1318,6 +1492,14 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("rewind") and mode == "game" and not _modal:
+		_start_rewind()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_released("rewind") and _rewind_active:
+		_stop_rewind()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
 		if k == KEY_ESCAPE:

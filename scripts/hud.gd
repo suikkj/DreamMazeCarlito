@@ -11,6 +11,9 @@ var _timecode: Label
 var _battery: BatteryGauge
 var _battery_label: Label
 var _nv: Label
+var _mic: Label
+var _focus: Label
+var _breath: Label
 var _date: Label
 var _archive: Label
 var _room_box: VBoxContainer
@@ -126,6 +129,17 @@ func _build() -> void:
 	_nv.add_theme_color_override("font_color", ArchiveTokens.COLD)
 	_nv.visible = false
 	top.add_child(_nv)
+	_mic = _label("MIC", &"HudAlert")
+	_mic.visible = false
+	top.add_child(_mic)
+	_focus = _label("FOCO", &"HudLabel")
+	_focus.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	_focus.visible = false
+	top.add_child(_focus)
+	_breath = _label("PRENDE", &"HudLabel")
+	_breath.add_theme_color_override("font_color", ArchiveTokens.RECORD)
+	_breath.visible = false
+	top.add_child(_breath)
 	_timecode = _label("SP 00:00", &"HudValue")
 	_timecode.custom_minimum_size.x = 104
 	_timecode.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -345,6 +359,21 @@ func _icon_for_prompt(text: String) -> Texture2D:
 
 func set_night_vision(on: bool) -> void:
 	_nv.visible = on
+
+
+func set_mic(on: bool) -> void:
+	if _mic != null:
+		_mic.visible = on
+
+
+func set_focus(on: bool) -> void:
+	if _focus != null:
+		_focus.visible = on
+
+
+func set_breath(on: bool) -> void:
+	if _breath != null:
+		_breath.visible = on
 
 
 func set_room(room_name: String) -> void:
