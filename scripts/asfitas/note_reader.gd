@@ -42,7 +42,6 @@ func _build() -> void:
 
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(980, 820)
-	holder.size = Vector2(980, 820)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(holder)
 
@@ -63,56 +62,62 @@ func _build() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(shade)
 
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 56)
+	margin.add_theme_constant_override("margin_right", 56)
+	margin.add_theme_constant_override("margin_top", 44)
+	margin.add_theme_constant_override("margin_bottom", 36)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(col)
+
 	_title = Label.new()
-	_title.position = Vector2(56, 44)
-	_title.size = Vector2(868, 36)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_theme_font_override("font", UiFonts.mono())
 	_title.add_theme_font_size_override("font_size", 18)
 	_title.add_theme_color_override("font_color", Color(0.22, 0.18, 0.11))
-	holder.add_child(_title)
+	col.add_child(_title)
 
 	_meta = Label.new()
-	_meta.position = Vector2(56, 74)
-	_meta.size = Vector2(868, 24)
+	_meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_meta.add_theme_font_override("font", UiFonts.mono())
 	_meta.add_theme_font_size_override("font_size", 14)
 	_meta.add_theme_color_override("font_color", Color(0.34, 0.28, 0.18))
-	holder.add_child(_meta)
+	col.add_child(_meta)
 
 	var rule := ColorRect.new()
-	rule.position = Vector2(56, 102)
-	rule.size = Vector2(868, 1)
+	rule.custom_minimum_size.y = 1
 	rule.color = Color(0.30, 0.23, 0.14, 0.5)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(rule)
+	col.add_child(rule)
 
 	_body = Label.new()
-	_body.position = Vector2(56, 124)
-	_body.size = Vector2(868, 630)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_body.add_theme_font_override("font", _special())
 	_body.add_theme_font_size_override("font_size", 26)
 	_body.add_theme_color_override("font_color", Color(0.15, 0.13, 0.09))
-	holder.add_child(_body)
+	col.add_child(_body)
 
 	_hint = Label.new()
 	_hint.text = "[E]  /  [ESC]  FECHAR"
-	_hint.position = Vector2(56, 778)
-	_hint.size = Vector2(868, 22)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_font_override("font", UiFonts.mono())
 	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", Color(0.34, 0.28, 0.18))
-	holder.add_child(_hint)
-
-	# uma dobra vertical discreta, sem parecer papel de caderno
-	var fold := ColorRect.new()
-	fold.position = Vector2(490, 0)
-	fold.size = Vector2(1, 820)
-	fold.color = Color(0.28, 0.21, 0.13, 0.12)
-	fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(fold)
+	col.add_child(_hint)
 
 	_root.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
