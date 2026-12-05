@@ -11,6 +11,10 @@ var _time: Label
 var _root: Control
 var _settings: Panel
 var _hint: Label
+var _resume_button: Button
+var _quit_button: Button
+var _quit_armed := false
+var _quit_token := 0
 
 
 func _ready() -> void:
@@ -37,8 +41,9 @@ func _build() -> void:
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_bar.offset_left = 52
 	_bar.offset_right = -52
-	_bar.offset_top = -190
+	_bar.offset_top = -248
 	_bar.offset_bottom = -28
+	_bar.custom_minimum_size.y = 220
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.014, 0.018, 0.016, 0.96)
 	style.border_color = Color(0.30, 0.36, 0.28, 0.72)
@@ -48,50 +53,70 @@ func _build() -> void:
 	_bar.add_theme_stylebox_override("panel", style)
 	_root.add_child(_bar)
 
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	_bar.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	margin.add_child(col)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	col.add_child(top)
+
 	var rec := Label.new()
 	rec.text = "||  PAUSA"
-	rec.position = Vector2(22, 15)
 	rec.add_theme_font_override("font", UiFonts.mono())
-	rec.add_theme_font_size_override("font_size", 21)
+	rec.add_theme_font_size_override("font_size", 18)
 	rec.add_theme_color_override("font_color", ArchiveTokens.RECORD)
-	_bar.add_child(rec)
+	top.add_child(rec)
 
-	var name := Label.new()
-	name.text = "FITA_01  //  C. PASCOAL  //  ARQUIVO 03/12/2026"
-	name.position = Vector2(160, 18)
-	name.add_theme_font_override("font", UiFonts.mono())
-	name.add_theme_font_size_override("font_size", 15)
-	name.add_theme_color_override("font_color", ArchiveTokens.BONE)
-	_bar.add_child(name)
+	var tape_name := Label.new()
+	tape_name.text = "FITA_01  //  C. PASCOAL  //  ARQUIVO 03/12/2026"
+	tape_name.add_theme_font_override("font", UiFonts.mono())
+	tape_name.add_theme_font_size_override("font_size", 18)
+	tape_name.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	tape_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tape_name)
 
 	_time = Label.new()
 	_time.text = "SP 00:00"
-	_time.position = Vector2(612, 18)
 	_time.add_theme_font_override("font", UiFonts.mono())
-	_time.add_theme_font_size_override("font_size", 16)
+	_time.add_theme_font_size_override("font_size", 18)
 	_time.add_theme_color_override("font_color", ArchiveTokens.AMBER)
-	_bar.add_child(_time)
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(_time)
 
 	var line := ColorRect.new()
-	line.position = Vector2(22, 58)
-	line.size = Vector2(1060, 1)
+	line.custom_minimum_size.y = 1
 	line.color = Color(0.36, 0.48, 0.36, 0.7)
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.add_child(line)
+	col.add_child(line)
 
-	var ret := _button("RETOMAR", Vector2(22, 74), func() -> void: resume())
-	ret.add_theme_color_override("font_color", ArchiveTokens.BONE)
-	var settings := _button("CONFIGURAÇÕES", Vector2(258, 74), func() -> void: _toggle_settings())
-	var quit := _button("FECHAR A FITA", Vector2(494, 74), func() -> void: quit_to_desktop.emit())
-	quit.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 16)
+	col.add_child(buttons)
+	_resume_button = _button("RETOMAR", func() -> void: resume())
+	_resume_button.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	buttons.add_child(_resume_button)
+	buttons.add_child(_button("CONFIGURAÇÕES", func() -> void: _toggle_settings()))
+	var quit := _button("FECHAR A FITA", _request_close)
+	quit.add_theme_color_override("font_color", Color(0.78, 0.75, 0.66))
+	_quit_button = quit
+	buttons.add_child(quit)
 
 	_hint = Label.new()
 	_hint.text = "ESC RETOMA  ·  O MUNDO ESTÁ CONGELADO  ·  A CÂMERA CONTINUA GRAVANDO"
-	_hint.position = Vector2(22, 132)
 	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 10)
-	_hint.add_theme_color_override("font_color", Color(0.70, 0.74, 0.62))
-	_bar.add_child(_hint)
+	_hint.add_theme_font_size_override("font_size", 14)
+	_hint.add_theme_color_override("font_color", Color(0.82, 0.86, 0.76))
+	col.add_child(_hint)
 
 	_build_settings()
 
@@ -101,8 +126,8 @@ func _build_settings() -> void:
 	_settings.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	_settings.offset_left = -360
 	_settings.offset_right = -48
-	_settings.offset_top = 160
-	_settings.offset_bottom = -180
+	_settings.offset_top = 120
+	_settings.offset_bottom = -260
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.012, 0.020, 0.017, 0.98)
 	style.border_color = Color(0.30, 0.36, 0.28, 0.8)
@@ -148,14 +173,15 @@ func _build_settings() -> void:
 	_settings.add_child(hint)
 
 
-func _button(text: String, pos: Vector2, cb: Callable) -> Button:
+func _button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.position = pos
-	b.size = Vector2(224, 38)
+	b.custom_minimum_size = Vector2(224, 44)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_override("font", UiFonts.mono())
-	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_font_size_override("font_size", 18)
 	b.add_theme_color_override("font_color", ArchiveTokens.BONE)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.025, 0.035, 0.028, 0.48)
@@ -165,10 +191,13 @@ func _button(text: String, pos: Vector2, cb: Callable) -> Button:
 	var hover := normal.duplicate()
 	hover.bg_color = Color(0.10, 0.08, 0.04, 0.85)
 	hover.border_color = ArchiveTokens.AMBER
+	var focus := normal.duplicate()
+	focus.bg_color = Color(0.12, 0.10, 0.05, 0.92)
+	focus.border_color = ArchiveTokens.AMBER
+	focus.set_border_width_all(2)
 	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
+	b.add_theme_stylebox_override("focus", focus)
 	b.pressed.connect(cb)
-	_bar.add_child(b)
 	return b
 
 
@@ -176,7 +205,28 @@ func open() -> void:
 	visible = true
 	_active = true
 	_settings.visible = false
+	_quit_armed = false
+	_quit_token += 1
+	if _quit_button != null:
+		_quit_button.text = "FECHAR A FITA"
+	if _resume_button != null:
+		_resume_button.grab_focus()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _request_close() -> void:
+	if _quit_armed:
+		quit_to_desktop.emit()
+		return
+	_quit_armed = true
+	_quit_token += 1
+	var token := _quit_token
+	if _quit_button != null:
+		_quit_button.text = "CONFIRMAR?"
+	await get_tree().create_timer(3.0).timeout
+	if token == _quit_token and _quit_button != null:
+		_quit_armed = false
+		_quit_button.text = "FECHAR A FITA"
 
 
 func resume() -> void:
@@ -184,6 +234,10 @@ func resume() -> void:
 		return
 	_active = false
 	visible = false
+	_quit_token += 1
+	_quit_armed = false
+	if _quit_button != null:
+		_quit_button.text = "FECHAR A FITA"
 	resumed.emit()
 
 
