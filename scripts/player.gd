@@ -56,6 +56,7 @@ var ray: RayCast3D
 var camcorder: Node3D
 var _arms: Node3D
 var _show_viewmodel := false
+var _show_arms := false
 var _nv_light: OmniLight3D
 var _battery_label: Label
 
@@ -106,6 +107,7 @@ func _ready() -> void:
 	camcorder.visible = false
 	camera.add_child(camcorder)
 	var body := MeshInstance3D.new()
+	body.name = "CameraBody"
 	var bb := BoxMesh.new()
 	bb.size = Vector3(0.17, 0.115, 0.21)
 	body.mesh = bb
@@ -117,6 +119,7 @@ func _ready() -> void:
 	body.position = Vector3(0.21, -0.17, -0.43)
 	camcorder.add_child(body)
 	var lens := MeshInstance3D.new()
+	lens.name = "CameraLens"
 	var lc := CylinderMesh.new()
 	lc.top_radius = 0.06
 	lc.bottom_radius = 0.07
@@ -128,6 +131,7 @@ func _ready() -> void:
 	lens.position = Vector3(0.21, -0.16, -0.54)
 	camcorder.add_child(lens)
 	var rec := MeshInstance3D.new()
+	rec.name = "CameraRec"
 	var rs := SphereMesh.new()
 	rs.radius = 0.014
 	rs.height = 0.028
@@ -142,6 +146,7 @@ func _ready() -> void:
 	camcorder.add_child(rec)
 	# antebraço/mão segurando o corpo, para não parecer uma caixa flutuando
 	var arm := MeshInstance3D.new()
+	arm.name = "CameraArm"
 	var ab := BoxMesh.new()
 	ab.size = Vector3(0.10, 0.10, 0.42)
 	arm.mesh = ab
@@ -153,6 +158,7 @@ func _ready() -> void:
 	arm.rotation = Vector3(-0.42, 0.10, 0.0)
 	camcorder.add_child(arm)
 	var grip := MeshInstance3D.new()
+	grip.name = "CameraGrip"
 	var gb := BoxMesh.new()
 	gb.size = Vector3(0.08, 0.17, 0.10)
 	grip.mesh = gb
@@ -195,10 +201,13 @@ func _ready() -> void:
 			# corpo flutuando na frente da lente. O viewmodel fica desligado por
 			# padrão e só aparece com --showhands, para inspeção do asset.
 			_arms = arms
-			_show_viewmodel = OS.get_cmdline_user_args().has("--showhands")
-			arms.visible = _show_viewmodel
+			_show_arms = OS.get_cmdline_user_args().has("--showhands")
 			if OS.get_cmdline_user_args().has("--noarms"):
-				arms.visible = false
+				_show_arms = false
+			arms.visible = _show_arms
+			# Vistas em primeira pessoa de bodycam ficam sem viewmodel por
+			# padrão; as mãos são apenas inspeção de QA com --showhands.
+			_show_viewmodel = _show_arms
 		# o conjunto fica entre as mãos, na altura do peito; não no canto solto.
 		camcorder.scale = Vector3(0.46, 0.46, 0.46)
 		camcorder.position = Vector3(0.10, -0.22, -0.24)
@@ -558,7 +567,7 @@ func set_viewmodel_visible(on: bool) -> void:
 	if camcorder != null:
 		camcorder.visible = on and _show_viewmodel
 	if _arms != null:
-		_arms.visible = on and _show_viewmodel
+		_arms.visible = on and _show_arms
 
 
 func enter_hide(hide_pos: Vector3, hide_yaw: float, exit_pos: Vector3, exit_yaw: float) -> void:
