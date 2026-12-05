@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD:** `5cf7d5c` (`test: --chain percorre a Fita 01`)
+**HEAD:** `c0c81af` (`chore: isolar prancha v3 e versionar gerador`)
 **Data:** 2026-12-05
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -30,12 +30,20 @@ de verdade e o que continua aberto.
 - `9f82e9b` — relatório anterior atualizado.
 - `14029cc` — luminárias menos estouradas e bordas do elevador.
 - `5cf7d5c` — `--chain`: caminho canônico da Fita 01 até o final.
+- `8f802ce` — topbar do desktop por containers.
+- `46c4f9e` — ícones e barra inferior do desktop por containers.
+- `e579da0` — leitor de nota por containers.
+- `c0c81af` — prancha v3 isolada (`.gdignore`/`.gitignore`) e gerador versionado.
 
 `master` não foi mesclada e nada foi enviado ao remoto.
 
 ## Verificado de verdade
 
-- `godot --headless --editor --path . --quit` → exit 0.
+- `godot --headless --editor --path . --quit` → exit 0 no retry. Uma execução
+  inicial terminou com 139 (segfault) durante a reimportação do `.godot` de
+  4,9 GB; a causa não foi confirmada (reimportação concorrente/interrompida
+  é a hipótese mais provável) e não se repetiu no retry. O smoke e o `--flow`
+  rodaram depois do retry.
 - `--smoke --loc=corredor` → exit 0 com:
   `[SMOKE] locations ok`, `[SMOKE] AI ok`, `[SMOKE] rewind ok`,
   `[SMOKE] UI ok`. O teste de IA entra e sai do `HideSpot`; o teste de rewind
@@ -92,10 +100,11 @@ de verdade e o que continua aberto.
   navegação até cada objeto não foram exercitadas. A passagem completa ainda
   não é um teste de jogo.
 - **Layout sem posições absolutas (critério 6):** escolha, fechaduras, settings
-  da pausa e as três janelas do desktop já usam containers. Ainda restam
-  posições manuais na topbar/taskbar/ícones do desktop
-  (`left.position`, `icons.position`, `task.position`), no boot/laptop e em
-  `map_ui.gd`/outros painéis. O critério continua **parcial**, não cumprido.
+  da pausa, as três janelas do desktop, a topbar, os ícones, a barra inferior
+  e o leitor de nota já usam containers/âncoras. Ainda restam offsets
+  manuais no boot (`_text`, `_cursor`, `_hint`), nos labels de rewind em
+  `asfitas_main.gd` e no hint do `map_ui.gd`; o arrasto das janelas usa
+  `position` de propósito. O critério continua **parcial**, não cumprido.
 - **Mãos/viewmodel:** as mãos OGA existem, mas o viewmodel fica desligado por
   padrão (`--showhands` é inspeção de QA). Isso elimina mãos flutuantes, mas
   não entrega mãos realistas segurando a filmadora. É uma decisão consciente
@@ -128,7 +137,7 @@ Também aparecem 26 `ObjectDB instances leaked` e 2 `StringName` órfãos
 | 3 | Desktop 64/14, janelas, LEIA-ME | parcial |
 | 4 | HUD ≥18 px, contraste, REC/bateria/prompt | parcial (safe area ok; contraste não auditado) |
 | 5 | Pausa 220 px, foco, confirmação | sim (medido por screenshot) |
-| 6 | Sem posições absolutas | parcial (containers nas telas principais; topbar/taskbar/ícones e mapas ainda usam posição) |
+| 6 | Sem posições absolutas | parcial (topbar/taskbar/ícones/nota em containers; restam boot, labels de rewind e hint do mapa) |
 | 7 | Sem strings legadas no runtime | sim (gate passou) |
 | 8 | Quatro mecânicas opcionais | parcial (foco/mic/rewind mínimos; sem áudio real) |
 | 9 | Rewind 8 s/10 fps/480×270 | parcial (viewport, sem teste em janela) |
@@ -154,7 +163,7 @@ PROJ="C:/Users/lucas/Documents/Projetos programação/DreamMazeCarlito"
 ## Próximo passo correto
 
 Não declarar vitória. Antes de uma entrega final: converter as posições
-restantes (topbar/taskbar/ícones, boot/laptop e mapas), revalidar a Fita 01
+restantes (boot, labels de rewind e hint do mapa), revalidar a Fita 01
 inteira, medir o boot em tempo real, testar rewind/mic/foco em janela,
 resolver ou declarar explicitamente as mãos/viewmodel e re-inspecionar os
 pontos visuais do corredor/cofre/placa/portas. O critério 6 está parcial e o
