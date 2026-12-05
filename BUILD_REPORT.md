@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD:** `c0c81af` (`chore: isolar prancha v3 e versionar gerador`)
+**HEAD:** `8384797` (`refactor: rewind e hint do mapa por containers`)
 **Data:** 2026-12-05
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -34,6 +34,9 @@ de verdade e o que continua aberto.
 - `46c4f9e` — ícones e barra inferior do desktop por containers.
 - `e579da0` — leitor de nota por containers.
 - `c0c81af` — prancha v3 isolada (`.gdignore`/`.gitignore`) e gerador versionado.
+- `5f6b1d6` — boot por containers.
+- `e3a2d3c` — cursor e dica do boot ancorados no rodapé.
+- `8384797` — rewind e hint do mapa por containers.
 
 `master` não foi mesclada e nada foi enviado ao remoto.
 
@@ -75,6 +78,17 @@ de verdade e o que continua aberto.
   A janela de configurações foi medida em runtime:
   `win=(760,600)`, `body=(360,246)`, `quit=(220,38)` e `note=(700,41)`, todos
   dentro do painel; a captura de 1920 confirma `SAIR DO JOGO` e a nota.
+- Boot: texto, cursor e dica agora usam `MarginContainer`; o cursor foi
+  confirmado no rodapé da tela do laptop (frame 120) e a dica aparece inteira
+  no `--ui=boot_seen`. O frame 190 já é o desktop, então a duração total do
+  boot não foi medida por esse render.
+- Mapa/rewind: o hint do mapa foi validado em 1280/1920 sem corte; o rótulo
+  e o hint do rewind usam containers. O rewind só tem cobertura de
+  `[SMOKE] rewind` (buffer), não uma captura do overlay em jogo.
+- Nota: o leitor foi validado em 1280/1920; título, meta, corpo e
+  `[E]/[ESC]` ficam dentro do papel.
+- Prancha v3: `assets/ui/v3` (22 MB) e `.gdignore` estão ignorados; o gerador
+  foi versionado. Nenhum código de runtime referencia a prancha.
 - Elevador: brilho da luminária reduzido e fenda central escura com bordas de
   contato; a leitura visual após o ajuste mostra as duas folhas e a fenda
   legíveis, sem clarão estourado. A textura ainda é plana e o `_fixture`
@@ -99,12 +113,13 @@ de verdade e o que continua aberto.
   os códigos e gates reais, mas a interação física (`Area3D`, foco, E) e a
   navegação até cada objeto não foram exercitadas. A passagem completa ainda
   não é um teste de jogo.
-- **Layout sem posições absolutas (critério 6):** escolha, fechaduras, settings
-  da pausa, as três janelas do desktop, a topbar, os ícones, a barra inferior
-  e o leitor de nota já usam containers/âncoras. Ainda restam offsets
-  manuais no boot (`_text`, `_cursor`, `_hint`), nos labels de rewind em
-  `asfitas_main.gd` e no hint do `map_ui.gd`; o arrasto das janelas usa
-  `position` de propósito. O critério continua **parcial**, não cumprido.
+- **Layout sem posições absolutas (critério 6):** escolha, fechaduras,
+  settings da pausa, as três janelas do desktop, a topbar, os ícones, a barra
+  inferior, o leitor de nota, o boot, os labels de rewind e o hint do mapa já
+  usam containers/âncoras. Não há mais composição de tela por `position`;
+  restam apenas o arrasto das janelas, os desenhos procedurais do laptop/mapa
+  e posições de nós 3D (interação/desenho, não layout). O critério está
+  **quase cumprido**, mas não será declarado 100% sem uma auditoria final.
 - **Mãos/viewmodel:** as mãos OGA existem, mas o viewmodel fica desligado por
   padrão (`--showhands` é inspeção de QA). Isso elimina mãos flutuantes, mas
   não entrega mãos realistas segurando a filmadora. É uma decisão consciente
@@ -117,8 +132,8 @@ de verdade e o que continua aberto.
   `escritorio`; `master = 0.2` em `dreammaze_settings.json` parece valor de
   QA, não foi alterado. `CONTINUAR` não foi testado com uma fita completa.
 - **Screenshots:** Title/desktop/pausa/HUD foram gerados em 1280, 1920 e
-  2560×1080; boot final em 1920 ainda não foi gerado e a cobertura de todas
-  as telas não é completa.
+  2560×1080; o boot tem frames de 1280/1920 (frame 120 = terminal; frame 190
+  já é o desktop). A cobertura de 21:9 e a captura final do boot ainda faltam.
 
 ## Avisos benignos
 
@@ -137,7 +152,7 @@ Também aparecem 26 `ObjectDB instances leaked` e 2 `StringName` órfãos
 | 3 | Desktop 64/14, janelas, LEIA-ME | parcial |
 | 4 | HUD ≥18 px, contraste, REC/bateria/prompt | parcial (safe area ok; contraste não auditado) |
 | 5 | Pausa 220 px, foco, confirmação | sim (medido por screenshot) |
-| 6 | Sem posições absolutas | parcial (topbar/taskbar/ícones/nota em containers; restam boot, labels de rewind e hint do mapa) |
+| 6 | Sem posições absolutas | quase (containers/âncoras; restam arrasto de janela, desenhos 2D e nós 3D) |
 | 7 | Sem strings legadas no runtime | sim (gate passou) |
 | 8 | Quatro mecânicas opcionais | parcial (foco/mic/rewind mínimos; sem áudio real) |
 | 9 | Rewind 8 s/10 fps/480×270 | parcial (viewport, sem teste em janela) |
@@ -162,9 +177,10 @@ PROJ="C:/Users/lucas/Documents/Projetos programação/DreamMazeCarlito"
 
 ## Próximo passo correto
 
-Não declarar vitória. Antes de uma entrega final: converter as posições
-restantes (boot, labels de rewind e hint do mapa), revalidar a Fita 01
-inteira, medir o boot em tempo real, testar rewind/mic/foco em janela,
-resolver ou declarar explicitamente as mãos/viewmodel e re-inspecionar os
-pontos visuais do corredor/cofre/placa/portas. O critério 6 está parcial e o
-critério 11 continua aberto.
+Não declarar vitória. Antes de uma entrega final: medir o boot em tempo real,
+capturar o overlay de rewind em jogo, fechar a NV (o shader v3 está apenas
+proposto no `docs/PROMPT-GUI-HUD-v3.md`), testar rewind/mic/foco em janela,
+resolver ou declarar explicitamente as mãos/viewmodel, revalidar a Fita 01
+inteira e re-inspecionar os pontos visuais do corredor/cofre/placa/portas.
+O critério 6 está quase, a NV está no estado antigo e o critério 11 continua
+aberto. A integração de imagens v3 (V0→V6) depende de decisão do usuário.
