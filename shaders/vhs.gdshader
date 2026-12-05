@@ -41,8 +41,9 @@ void fragment() {
 	col *= mix(1.0, sl, scanline * fx_strength);
 
 	float n = hash(uv * vec2(1920.0, 1080.0) + t * 61.0);
-	col += (n - 0.5) * noise_amount * fx_strength;
-	col += (hash(uv * 830.0 + t * 13.0) - 0.5) * grain * fx_strength;
+	float nv_atten = 1.0 - 0.70 * nv;
+	col += (n - 0.5) * noise_amount * fx_strength * nv_atten;
+	col += (hash(uv * 830.0 + t * 13.0) - 0.5) * grain * fx_strength * nv_atten;
 
 	float line = smoothstep(0.0, 0.03, abs(fract(uv.y - t * 0.09) - 0.5));
 	col *= 1.0 - tracking * 0.08 * fx_strength * (1.0 - line);
@@ -71,8 +72,11 @@ void fragment() {
 		vec3 high = vec3(0.580, 0.800, 0.560);
 		vec3 nvc = mix(shadow, mid, smoothstep(0.0, 0.48, gain));
 		nvc = mix(nvc, high, smoothstep(0.48, 1.0, gain));
+		vec3 pre_nv = col;
 		col = mix(col, nvc, nv);
-		col += (n - 0.5) * 0.032 * nv;
+		float red = smoothstep(0.08, 0.30, pre_nv.r - max(pre_nv.g, pre_nv.b));
+		col = mix(col, pre_nv, red * nv);
+		col += (n - 0.5) * 0.022 * nv;
 		col *= 1.0 - 0.042 * nv * (0.5 + 0.5 * sin(uv.y * 1800.0));
 	}
 
