@@ -79,50 +79,64 @@ func _build() -> void:
 	screen_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.add_child(screen_bg)
 
+	var text_margin := MarginContainer.new()
+	text_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text_margin.add_theme_constant_override("margin_left", 28)
+	text_margin.add_theme_constant_override("margin_right", 28)
+	text_margin.add_theme_constant_override("margin_top", 24)
+	text_margin.add_theme_constant_override("margin_bottom", 20)
+	text_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(text_margin)
+
 	_text = Label.new()
-	_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_text.offset_left = 28
-	_text.offset_top = 24
-	_text.offset_right = -28
-	_text.offset_bottom = -20
+	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.add_theme_font_override("font", UiFonts.mono())
 	_text.add_theme_font_size_override("font_size", 27)
 	_text.add_theme_color_override("font_color", ArchiveTokens.PHOSPHOR)
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.text = ""
-	screen.add_child(_text)
+	text_margin.add_child(_text)
 
 	var scan := BootScanlines.new()
 	scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scan.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.add_child(scan)
 
+	var cursor_margin := MarginContainer.new()
+	cursor_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cursor_margin.add_theme_constant_override("margin_left", 26)
+	cursor_margin.add_theme_constant_override("margin_bottom", 10)
+	cursor_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(cursor_margin)
+
 	_cursor = Label.new()
 	_cursor.text = "▌"
-	_cursor.anchor_left = 0.0
-	_cursor.anchor_top = 1.0
-	_cursor.anchor_right = 0.0
-	_cursor.anchor_bottom = 1.0
-	_cursor.offset_left = 26
-	_cursor.offset_top = -40
-	_cursor.offset_right = 50
-	_cursor.offset_bottom = -10
+	_cursor.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_cursor.add_theme_font_override("font", UiFonts.mono())
 	_cursor.add_theme_font_size_override("font_size", 27)
 	_cursor.add_theme_color_override("font_color", ArchiveTokens.PHOSPHOR)
 	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(_cursor)
+	cursor_margin.add_child(_cursor)
+
+	var hint_margin := MarginContainer.new()
+	hint_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hint_margin.add_theme_constant_override("margin_left", 28)
+	hint_margin.add_theme_constant_override("margin_right", 28)
+	hint_margin.add_theme_constant_override("margin_bottom", 10)
+	hint_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(hint_margin)
 
 	_hint = Label.new()
 	_hint.text = "KALI-OS  //  ESPAÇO PULA APÓS 3 s"
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_hint.offset_top = -46
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_override("font", UiFonts.mono())
 	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", Color(0.66, 0.76, 0.66))
-	_root.add_child(_hint)
+	hint_margin.add_child(_hint)
 
 
 func open(start_at_login := false, force_full := false, persist := true) -> void:
