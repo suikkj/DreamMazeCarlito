@@ -627,6 +627,11 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			_set_modal(true)
 			hud.visible = false
 			lock.open_login()
+		"login_lock":
+			lock_context = "laptop"
+			_set_modal(true)
+			hud.visible = false
+			lock.open_login()
 		"map":
 			_set_modal(true)
 			hud.visible = false

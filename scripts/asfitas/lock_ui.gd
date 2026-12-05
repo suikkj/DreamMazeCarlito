@@ -26,7 +26,9 @@ var _pass_field: LineEdit
 var _display: Label
 var _status: Label
 var _root: Control
-var _panel: Panel
+var _panel: PanelContainer
+var _keypad: GridContainer
+var _keypad_buttons: Array[Button] = []
 var _lock_note: Label
 
 
@@ -54,9 +56,8 @@ func _build() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 
-	_panel = Panel.new()
+	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(660, 600)
-	_panel.size = Vector2(660, 600)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.015, 0.028, 0.022, 0.98)
 	style.border_color = Color(0.30, 0.44, 0.32, 0.8)
@@ -66,124 +67,147 @@ func _build() -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 	center.add_child(_panel)
 
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	_panel.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	margin.add_child(col)
+
 	var top := Label.new()
-	top.position = Vector2(28, 24)
-	top.size = Vector2(604, 24)
 	top.add_theme_font_override("font", UiFonts.mono())
 	top.add_theme_font_size_override("font_size", 14)
 	top.add_theme_color_override("font_color", Color(0.48, 0.67, 0.50))
 	top.text = "T.U.R. // TERMINAL DE CAMPO"
-	_panel.add_child(top)
+	col.add_child(top)
 
 	_title = Label.new()
-	_title.position = Vector2(28, 58)
-	_title.size = Vector2(604, 40)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.custom_minimum_size.y = 40
 	_title.add_theme_font_override("font", UiFonts.mono())
 	_title.add_theme_font_size_override("font_size", 25)
 	_title.add_theme_color_override("font_color", ArchiveTokens.BONE)
-	_panel.add_child(_title)
+	col.add_child(_title)
 
 	var rule := ColorRect.new()
-	rule.position = Vector2(28, 104)
-	rule.size = Vector2(604, 1)
+	rule.custom_minimum_size.y = 1
 	rule.color = Color(0.28, 0.40, 0.30, 0.8)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(rule)
+	col.add_child(rule)
 
 	_hint = Label.new()
-	_hint.position = Vector2(28, 118)
-	_hint.size = Vector2(604, 42)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size.y = 48
 	_hint.add_theme_font_override("font", UiFonts.mono())
 	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_color", ArchiveTokens.MUTED)
-	_panel.add_child(_hint)
+	col.add_child(_hint)
 
 	_display = Label.new()
-	_display.position = Vector2(28, 176)
-	_display.size = Vector2(604, 54)
+	_display.custom_minimum_size.y = 54
+	_display.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_display.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_display.add_theme_font_override("font", UiFonts.mono())
 	_display.add_theme_font_size_override("font_size", 40)
 	_display.add_theme_color_override("font_color", Color(0.58, 0.84, 0.60))
-	_panel.add_child(_display)
+	col.add_child(_display)
 
 	_status = Label.new()
-	_status.position = Vector2(28, 246)
-	_status.size = Vector2(604, 24)
+	_status.custom_minimum_size.y = 24
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.add_theme_font_override("font", UiFonts.mono())
 	_status.add_theme_font_size_override("font_size", 14)
 	_status.add_theme_color_override("font_color", ArchiveTokens.MUTED)
-	_panel.add_child(_status)
+	col.add_child(_status)
 
 	_lock_note = Label.new()
-	_lock_note.position = Vector2(28, 270)
-	_lock_note.size = Vector2(604, 20)
+	_lock_note.custom_minimum_size.y = 20
 	_lock_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lock_note.add_theme_font_override("font", UiFonts.mono())
 	_lock_note.add_theme_font_size_override("font_size", 14)
 	_lock_note.add_theme_color_override("font_color", ArchiveTokens.RECORD)
 	_lock_note.visible = false
-	_panel.add_child(_lock_note)
+	col.add_child(_lock_note)
 
 	_user_field = LineEdit.new()
-	_user_field.position = Vector2(28, 190)
-	_user_field.size = Vector2(604, 42)
+	_user_field.custom_minimum_size.y = 42
 	_user_field.placeholder_text = "USUÁRIO"
 	_user_field.add_theme_font_override("font", UiFonts.mono())
 	_user_field.add_theme_font_size_override("font_size", 19)
 	_user_field.visible = false
-	_panel.add_child(_user_field)
+	col.add_child(_user_field)
 
 	_pass_field = LineEdit.new()
-	_pass_field.position = Vector2(28, 244)
-	_pass_field.size = Vector2(604, 42)
+	_pass_field.custom_minimum_size.y = 42
 	_pass_field.placeholder_text = "SENHA"
 	_pass_field.secret = true
 	_pass_field.add_theme_font_override("font", UiFonts.mono())
 	_pass_field.add_theme_font_size_override("font_size", 19)
 	_pass_field.visible = false
 	_pass_field.text_submitted.connect(func(_t: String) -> void: _submit())
-	_panel.add_child(_pass_field)
+	col.add_child(_pass_field)
 
+	_keypad = GridContainer.new()
+	_keypad.columns = 3
+	_keypad.add_theme_constant_override("h_separation", 8)
+	_keypad.add_theme_constant_override("v_separation", 8)
+	_keypad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(_keypad)
 	_build_keypad()
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(spacer)
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	col.add_child(actions)
 
 	var close := Button.new()
 	close.text = "[ESC] CANCELAR"
-	close.position = Vector2(28, 540)
-	close.size = Vector2(180, 34)
+	close.custom_minimum_size = Vector2(180, 34)
 	close.add_theme_font_override("font", UiFonts.mono())
 	close.add_theme_font_size_override("font_size", 14)
 	close.pressed.connect(cancel)
-	_panel.add_child(close)
+	actions.add_child(close)
+
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actions.add_child(fill)
 
 	var enter := Button.new()
 	enter.text = "CONFIRMAR"
-	enter.position = Vector2(470, 540)
-	enter.size = Vector2(162, 34)
+	enter.custom_minimum_size = Vector2(162, 34)
 	enter.add_theme_font_override("font", UiFonts.mono())
 	enter.add_theme_font_size_override("font_size", 14)
 	enter.add_theme_color_override("font_color", ArchiveTokens.AMBER)
 	enter.pressed.connect(_submit)
-	_panel.add_child(enter)
+	actions.add_child(enter)
 
 
 func _build_keypad() -> void:
+	_keypad_buttons.clear()
 	var labels := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
 	for i in range(12):
 		var b := Button.new()
 		b.text = labels[i]
-		b.position = Vector2(154 + (i % 3) * 118, 306 + int(i / 3) * 52)
-		b.size = Vector2(102, 42)
+		b.custom_minimum_size = Vector2(102, 42)
+		b.focus_mode = Control.FOCUS_ALL
 		b.add_theme_font_override("font", UiFonts.mono())
 		b.add_theme_font_size_override("font_size", 22)
 		b.add_theme_color_override("font_color", Color(0.64, 0.80, 0.60))
 		b.add_theme_stylebox_override("normal", _key_style(Color(0.03, 0.06, 0.045, 0.9), Color(0.20, 0.32, 0.23, 0.7)))
 		b.add_theme_stylebox_override("hover", _key_style(Color(0.06, 0.10, 0.07, 1.0), ArchiveTokens.AMBER))
 		b.pressed.connect(_key_pressed.bind(labels[i]))
-		_panel.add_child(b)
+		_keypad.add_child(b)
+		_keypad_buttons.append(b)
 
 
 func open_keypad(title: String, hint: String, code: String, max_attempts := 3) -> void:
@@ -197,6 +221,9 @@ func open_keypad(title: String, hint: String, code: String, max_attempts := 3) -
 	_max_attempts = max_attempts
 	_locked_until = 0.0
 	_set_keypad_visible(true)
+	_user_field.visible = false
+	_pass_field.visible = false
+	_display.visible = true
 	_display.text = "----"
 	_status.text = "DIGITE O CÓDIGO"
 	_lock_note.visible = false
@@ -216,8 +243,12 @@ func open_text(title: String, hint: String, expected: String, max_attempts := 3)
 	_max_attempts = max_attempts
 	_locked_until = 0.0
 	_set_keypad_visible(false)
+	_user_field.visible = false
+	_pass_field.visible = false
+	_display.visible = true
 	_display.text = "_".repeat(_expected.length())
 	_status.text = "DIGITE A PALAVRA"
+	_lock_note.visible = false
 	_input_text = ""
 	visible = true
 	_active = true
@@ -238,6 +269,7 @@ func open_login() -> void:
 	_display.visible = false
 	_display.text = ""
 	_status.text = "AGUARDANDO CREDENCIAIS"
+	_lock_note.visible = false
 	_user_field.text = ""
 	_pass_field.text = ""
 	_user_field.grab_focus()
@@ -247,9 +279,10 @@ func open_login() -> void:
 
 
 func _set_keypad_visible(on: bool) -> void:
-	for child in _panel.get_children():
-		if child is Button and (child as Button).text.length() == 1:
-			child.visible = on
+	for b in _keypad_buttons:
+		b.visible = on
+	if _keypad != null:
+		_keypad.visible = on
 
 
 func _key_pressed(key: String) -> void:
