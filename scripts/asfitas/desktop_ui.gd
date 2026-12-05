@@ -120,43 +120,50 @@ func _build_topbar() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(bar)
 
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_top", 7)
+	margin.add_theme_constant_override("margin_bottom", 7)
+	bar.add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	margin.add_child(row)
+
 	var left := Label.new()
 	left.text = "KALI-OS  //  ARQUIVO PESSOAL"
 	left.add_theme_font_override("font", UiFonts.mono())
 	left.add_theme_font_size_override("font_size", 14)
 	left.add_theme_color_override("font_color", Color(0.68, 0.83, 0.72))
-	left.position = Vector2(16, 8)
-	bar.add_child(left)
+	row.add_child(left)
 
-	var clock := Label.new()
-	clock.text = "03:13"
-	clock.add_theme_font_override("font", UiFonts.mono())
-	clock.add_theme_font_size_override("font_size", 14)
-	clock.add_theme_color_override("font_color", ArchiveTokens.BONE)
-	clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	clock.offset_left = -174
-	clock.offset_top = 8
-	bar.add_child(clock)
-
-	_battery_label = Label.new()
-	_battery_label.text = "BAT 13%"
-	_battery_label.add_theme_font_override("font", UiFonts.mono())
-	_battery_label.add_theme_font_size_override("font_size", 14)
-	_battery_label.add_theme_color_override("font_color", ArchiveTokens.AMBER)
-	_battery_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_battery_label.offset_left = -278
-	_battery_label.offset_top = 9
-	bar.add_child(_battery_label)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
 
 	var net := Label.new()
 	net.text = "⊘ SEM REDE"
 	net.add_theme_font_override("font", UiFonts.mono())
 	net.add_theme_font_size_override("font_size", 14)
 	net.add_theme_color_override("font_color", Color(0.58, 0.30, 0.25))
-	net.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	net.offset_left = -404
-	net.offset_top = 10
-	bar.add_child(net)
+	row.add_child(net)
+
+	_battery_label = Label.new()
+	_battery_label.text = "BAT 13%"
+	_battery_label.add_theme_font_override("font", UiFonts.mono())
+	_battery_label.add_theme_font_size_override("font_size", 14)
+	_battery_label.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	row.add_child(_battery_label)
+
+	var clock := Label.new()
+	clock.text = "03:13"
+	clock.add_theme_font_override("font", UiFonts.mono())
+	clock.add_theme_font_size_override("font_size", 14)
+	clock.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	row.add_child(clock)
 
 
 func _build_icons() -> void:
