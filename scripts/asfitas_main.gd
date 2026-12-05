@@ -177,6 +177,10 @@ func _ready() -> void:
 	if start_ui == "login":
 		_show_boot(true, true, false)
 		return
+	if start_ui in ["desktop_leia", "desktop_fitas", "desktop_settings"]:
+		_show_desktop()
+		desktop.debug_open(start_ui.trim_prefix("desktop_"))
+		return
 	if start_loc != "":
 		_start_immediate(start_loc)
 		return

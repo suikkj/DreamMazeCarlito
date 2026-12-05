@@ -33,9 +33,9 @@ var _toast_text := ""
 
 var _root: Control
 var _screen: Control
-var _leia_window: Panel
-var _fitas_window: Panel
-var _settings_window: Panel
+var _leia_window: PanelContainer
+var _fitas_window: PanelContainer
+var _settings_window: PanelContainer
 var _tape_rows: Array[Button] = []
 var _status: Label
 var _battery_label: Label
@@ -239,10 +239,10 @@ func _build_leia() -> void:
 		_leia_open = false
 		_leia_window.visible = false
 		_status.text = "LEIA-ME FECHADO  ·  FITAS DISPONÍVEIS")
-	_leia_window.set_anchors_preset(Control.PRESET_CENTER)
-	_leia_window.position = Vector2(-420, -300)
 	_screen.add_child(_leia_window)
+	_place_window(_leia_window, Vector2(840, 600))
 
+	var body_vbox := _body(_leia_window)
 	var body := Label.new()
 	body.text = LEIA_ME
 	body.add_theme_font_override("font", _special())
@@ -250,40 +250,39 @@ func _build_leia() -> void:
 	body.add_theme_color_override("font_color", Color(0.16, 0.14, 0.10))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	body.position = Vector2(38, 54)
-	body.size = Vector2(764, 500)
-	_leia_window.add_child(body)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_vbox.add_child(body)
 
 	var hint := Label.new()
 	hint.text = "ARQUIVO ABERTO NA INICIALIZAÇÃO  ·  [ESC] FECHA"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_override("font", UiFonts.mono())
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", Color(0.34, 0.30, 0.22))
-	hint.position = Vector2(38, 560)
-	_leia_window.add_child(hint)
+	body_vbox.add_child(hint)
 
 
 func _build_fitas() -> void:
 	_fitas_window = _window("FITAS", Vector2(720, 390), func() -> void:
 		_fitas_open = false
 		_fitas_window.visible = false)
-	_fitas_window.set_anchors_preset(Control.PRESET_CENTER)
-	_fitas_window.position = Vector2(-360, -195)
-	_fitas_window.visible = false
 	_screen.add_child(_fitas_window)
+	_place_window(_fitas_window, Vector2(720, 390))
+	_fitas_window.visible = false
 
+	var body_vbox := _body(_fitas_window)
 	var intro := Label.new()
 	intro.text = "3 ARQUIVOS  ·  1 BLOQUEADO  ·  1 EM GRAVAÇÃO"
 	intro.add_theme_font_override("font", UiFonts.mono())
 	intro.add_theme_font_size_override("font_size", 14)
 	intro.add_theme_color_override("font_color", Color(0.56, 0.63, 0.52))
-	intro.position = Vector2(34, 42)
-	_fitas_window.add_child(intro)
+	body_vbox.add_child(intro)
 
 	for i in range(3):
 		var b := Button.new()
-		b.position = Vector2(34, 78 + i * 76)
-		b.size = Vector2(650, 58)
+		b.custom_minimum_size = Vector2(650, 58)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_override("font", UiFonts.mono())
 		b.add_theme_font_size_override("font_size", 14)
@@ -291,7 +290,7 @@ func _build_fitas() -> void:
 		b.add_theme_stylebox_override("hover", _flat(Color(0.05, 0.09, 0.07, 0.9), ArchiveTokens.AMBER, 1))
 		b.add_theme_stylebox_override("focus", _flat(Color(0.05, 0.09, 0.07, 0.9), ArchiveTokens.RECORD, 2))
 		b.pressed.connect(_on_tape_pressed.bind(i))
-		_fitas_window.add_child(b)
+		body_vbox.add_child(b)
 		_tape_rows.append(b)
 	_update_tape_rows()
 
@@ -300,51 +299,49 @@ func _build_settings() -> void:
 	_settings_window = _window("SISTEMA > CONFIGURAÇÕES", Vector2(760, 600), func() -> void:
 		_settings_open = false
 		_settings_window.visible = false)
-	_settings_window.set_anchors_preset(Control.PRESET_CENTER)
-	_settings_window.position = Vector2(-380, -300)
-	_settings_window.visible = false
 	_screen.add_child(_settings_window)
+	_place_window(_settings_window, Vector2(760, 600))
+	_settings_window.visible = false
 
-	var y := 50.0
-	_slider_row("VOLUME GERAL", y, float(Game.settings.get("master", 0.85)), func(v: float) -> void:
+	var body_vbox := _body(_settings_window)
+	_slider_row(body_vbox, "VOLUME GERAL", float(Game.settings.get("master", 0.85)), func(v: float) -> void:
 		Game.settings["master"] = v
 		Game.apply_settings()
 		Game.save_settings())
-	y += 48
-	_slider_row("MÚSICA", y, float(Game.settings.get("music", 0.65)), func(v: float) -> void:
+	_slider_row(body_vbox, "MÚSICA", float(Game.settings.get("music", 0.65)), func(v: float) -> void:
 		Game.settings["music"] = v
 		Game.apply_settings()
 		Game.save_settings())
-	y += 48
-	_slider_row("INTENSIDADE VHS", y, float(Game.settings.get("vhs_intensity", 1.0)), func(v: float) -> void:
+	_slider_row(body_vbox, "INTENSIDADE VHS", float(Game.settings.get("vhs_intensity", 1.0)), func(v: float) -> void:
 		Game.settings["vhs_intensity"] = v
 		Game.save_settings())
-	y += 56
-	_toggle_row("LEGENDAS", y, bool(Game.settings.get("subtitles", true)), func(on: bool) -> void:
+	_toggle_row(body_vbox, "LEGENDAS", bool(Game.settings.get("subtitles", true)), func(on: bool) -> void:
 		Game.settings["subtitles"] = on
 		Game.save_settings())
-	y += 42
-	_toggle_row("FOTOSSENSIBILIDADE", y, bool(Game.settings.get("photosensitivity", false)), func(on: bool) -> void:
+	_toggle_row(body_vbox, "FOTOSSENSIBILIDADE", bool(Game.settings.get("photosensitivity", false)), func(on: bool) -> void:
 		Game.settings["photosensitivity"] = on
 		Game.save_settings())
-	y += 58
 
 	var quit := Button.new()
 	quit.text = "SAIR DO JOGO"
-	quit.position = Vector2(38, y)
-	quit.size = Vector2(220, 38)
+	quit.custom_minimum_size = Vector2(220, 38)
+	quit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	quit.add_theme_font_override("font", UiFonts.mono())
 	quit.add_theme_font_size_override("font_size", 14)
+	quit.add_theme_color_override("font_color", Color(0.20, 0.18, 0.13))
+	quit.add_theme_color_override("font_hover_color", Color(0.10, 0.08, 0.04))
+	quit.add_theme_stylebox_override("normal", _flat(Color(0.86, 0.82, 0.70, 1.0), Color(0.30, 0.34, 0.26, 1.0), 1))
+	quit.add_theme_stylebox_override("hover", _flat(Color(0.93, 0.88, 0.74, 1.0), ArchiveTokens.AMBER, 1))
 	quit.pressed.connect(func() -> void: quit_requested.emit())
-	_settings_window.add_child(quit)
+	body_vbox.add_child(quit)
 
 	var note := Label.new()
 	note.text = "A gravação da FITA_03 continua em segundo plano.\nA bateria cai enquanto a tela está ligada."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_override("font", UiFonts.mono())
 	note.add_theme_font_size_override("font_size", 14)
 	note.add_theme_color_override("font_color", ArchiveTokens.MUTED)
-	note.position = Vector2(38, y + 58)
-	_settings_window.add_child(note)
+	body_vbox.add_child(note)
 
 
 func _build_status() -> void:
@@ -396,23 +393,32 @@ func _build_off_overlay() -> void:
 			_wake_screen())
 
 
-func _window(title: String, size: Vector2, close_cb: Callable) -> Panel:
-	var panel := Panel.new()
+func _window(title: String, size: Vector2, close_cb: Callable) -> PanelContainer:
+	var panel := PanelContainer.new()
 	panel.custom_minimum_size = size
-	panel.size = size
 	panel.add_theme_stylebox_override("panel", _window_style())
 	panel.z_index = 5
 
-	var head := Panel.new()
-	head.position = Vector2(0, 0)
-	head.size = Vector2(size.x, 40)
-	head.mouse_filter = Control.MOUSE_FILTER_STOP
-	head.add_theme_stylebox_override("panel", _flat(Color(0.10, 0.16, 0.13, 0.98), Color(0.30, 0.40, 0.32, 0.7), 0))
-	panel.add_child(head)
+	var root := VBoxContainer.new()
+	root.name = "Root"
+	root.add_theme_constant_override("separation", 0)
+	panel.add_child(root)
+
+	var head_panel := PanelContainer.new()
+	head_panel.custom_minimum_size.y = 40
+	head_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	head_panel.add_theme_stylebox_override("panel", _flat(Color(0.10, 0.16, 0.13, 0.98), Color(0.30, 0.40, 0.32, 0.7), 0))
+	root.add_child(head_panel)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head_panel.add_child(head)
 
 	var t := Label.new()
 	t.text = title
-	t.position = Vector2(14, 9)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.add_theme_font_override("font", UiFonts.mono())
 	t.add_theme_font_size_override("font_size", 14)
 	t.add_theme_color_override("font_color", ArchiveTokens.BONE)
@@ -420,30 +426,55 @@ func _window(title: String, size: Vector2, close_cb: Callable) -> Panel:
 
 	var close := Button.new()
 	close.text = "×"
-	close.position = Vector2(size.x - 42, 2)
-	close.size = Vector2(36, 36)
+	close.custom_minimum_size = Vector2(36, 36)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	close.add_theme_font_override("font", UiFonts.mono())
 	close.add_theme_font_size_override("font_size", 22)
 	close.add_theme_color_override("font_color", ArchiveTokens.RECORD)
 	close.pressed.connect(close_cb)
 	head.add_child(close)
 
+	var margin := MarginContainer.new()
+	margin.name = "Content"
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	root.add_child(margin)
+
+	var body := VBoxContainer.new()
+	body.name = "Body"
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	margin.add_child(body)
+
 	# Arrastar pela barra de título; a janela fica contida na tela do laptop.
 	var drag := {"on": false}
-	head.gui_input.connect(func(ev: InputEvent) -> void:
+	head_panel.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			drag["on"] = (ev as InputEventMouseButton).pressed
 		elif ev is InputEventMouseMotion and bool(drag["on"]):
 			var screen_size := _screen.size
 			if screen_size.x <= 0.0 or screen_size.y <= 0.0:
 				screen_size = Vector2(1920, 1080)
-			var limit := Vector2(
-				maxf(80.0, screen_size.x * 0.5 - size.x * 0.5),
-				maxf(60.0, screen_size.y * 0.5 - size.y * 0.5))
-			panel.position += (ev as InputEventMouseMotion).relative
-			panel.position.x = clampf(panel.position.x, -limit.x, limit.x)
-			panel.position.y = clampf(panel.position.y, -limit.y, limit.y))
+			var target := panel.position + (ev as InputEventMouseMotion).relative
+			target.x = clampf(target.x, 40.0, maxf(40.0, screen_size.x - panel.size.x - 40.0))
+			target.y = clampf(target.y, 40.0, maxf(40.0, screen_size.y - panel.size.y - 40.0))
+			panel.position = target)
 	return panel
+
+
+func _place_window(panel: Control, size: Vector2) -> void:
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -size.x * 0.5
+	panel.offset_top = -size.y * 0.5
+	panel.offset_right = size.x * 0.5
+	panel.offset_bottom = size.y * 0.5
+
+
+func _body(panel: PanelContainer) -> VBoxContainer:
+	return panel.find_child("Body", true, false) as VBoxContainer
 
 
 func _window_style() -> StyleBoxFlat:
@@ -454,6 +485,16 @@ func _window_style() -> StyleBoxFlat:
 	style.shadow_color = Color(0, 0, 0, 0.55)
 	style.shadow_size = 18
 	return style
+
+
+func debug_open(window_name: String) -> void:
+	match window_name:
+		"leia":
+			_open_leia()
+		"fitas":
+			_open_fitas()
+		"settings":
+			_open_settings()
 
 
 func _open_leia() -> void:
@@ -546,39 +587,43 @@ func _toast(text: String) -> void:
 	_status.text = text
 
 
-func _slider_row(label_text: String, y: float, value: float, cb: Callable) -> void:
+func _slider_row(parent: VBoxContainer, label_text: String, value: float, cb: Callable) -> void:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	parent.add_child(line)
 	var l := Label.new()
 	l.text = label_text
-	l.position = Vector2(40, y)
+	l.custom_minimum_size.x = 220
 	l.add_theme_font_override("font", UiFonts.mono())
 	l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_color", Color(0.18, 0.18, 0.14))
-	_settings_window.add_child(l)
+	line.add_child(l)
 	var s := HSlider.new()
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.custom_minimum_size.y = 18
 	s.min_value = 0
 	s.max_value = 100
 	s.step = 1
 	s.value = value * 100.0
-	s.position = Vector2(300, y - 2)
-	s.size = Vector2(380, 18)
 	s.value_changed.connect(func(v: float) -> void: cb.call(v / 100.0))
-	_settings_window.add_child(s)
+	line.add_child(s)
 
 
-func _toggle_row(label_text: String, y: float, on: bool, cb: Callable) -> void:
+func _toggle_row(parent: VBoxContainer, label_text: String, on: bool, cb: Callable) -> void:
 	var b := Button.new()
+	var state := {"on": on}
 	b.text = ("[X] " if on else "[ ] ") + label_text
-	b.position = Vector2(40, y)
-	b.size = Vector2(360, 28)
+	b.custom_minimum_size = Vector2(360, 28)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_override("font", UiFonts.mono())
 	b.add_theme_font_size_override("font_size", 14)
 	b.add_theme_color_override("font_color", Color(0.18, 0.18, 0.14))
 	b.pressed.connect(func() -> void:
-		on = not on
-		b.text = ("[X] " if on else "[ ] ") + label_text
-		cb.call(on))
-	_settings_window.add_child(b)
+		state["on"] = not bool(state["on"])
+		b.text = ("[X] " if bool(state["on"]) else "[ ] ") + label_text
+		cb.call(bool(state["on"])))
+	parent.add_child(b)
 
 
 func _special() -> Font:
