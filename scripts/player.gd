@@ -338,26 +338,26 @@ func _dump_node(root: Node, depth: int) -> void:
 
 func _load_audio() -> void:
 	for i in range(1, 9):
-		var p := "res://assets/audio/step_concrete_%d.wav" % i
+		var p := "res://assets/audio/step_concrete_%d.ogg" % i
 		if ResourceLoader.exists(p):
 			_step_sounds.append(load(p))
 	for i in range(1, 7):
-		var w := "res://assets/audio/step_wood_%d.wav" % i
+		var w := "res://assets/audio/step_wood_%d.ogg" % i
 		if ResourceLoader.exists(w):
 			_step_wood.append(load(w))
 	if _step_sounds.is_empty():
 		for i in range(1, 5):
-			var p := "res://assets/audio/step_%d.wav" % i
+			var p := "res://assets/audio/step_%d.ogg" % i
 			if ResourceLoader.exists(p):
 				_step_sounds.append(load(p))
-	var b := "res://assets/audio/breath.wav"
+	var b := "res://assets/audio/breath.ogg"
 	if ResourceLoader.exists(b):
 		_breath.stream = load(b)
 		_breath.play()
-	if ResourceLoader.exists("res://assets/audio/nv_on.wav"):
-		_nv_on_sound = load("res://assets/audio/nv_on.wav")
-	if ResourceLoader.exists("res://assets/audio/nv_off.wav"):
-		_nv_off_sound = load("res://assets/audio/nv_off.wav")
+	if ResourceLoader.exists("res://assets/audio/nv_on.ogg"):
+		_nv_on_sound = load("res://assets/audio/nv_on.ogg")
+	if ResourceLoader.exists("res://assets/audio/nv_off.ogg"):
+		_nv_off_sound = load("res://assets/audio/nv_off.ogg")
 
 
 func _unhandled_input(event: InputEvent) -> void:

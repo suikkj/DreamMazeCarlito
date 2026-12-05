@@ -106,15 +106,19 @@ func _build() -> void:
 	_voice.bus = &"Voice"
 	_voice.volume_db = -18.0
 	add_child(_voice)
-	if ResourceLoader.exists("res://assets/audio/intro_whisper.wav"):
+	if ResourceLoader.exists("res://assets/audio/intro_whisper.ogg"):
+		_voice.stream = load("res://assets/audio/intro_whisper.ogg")
+	elif ResourceLoader.exists("res://assets/audio/intro_whisper.wav"):
 		_voice.stream = load("res://assets/audio/intro_whisper.wav")
 	_bed = AudioStreamPlayer.new()
 	_bed.bus = &"Ambience"
 	_bed.volume_db = -25.0
-	var amb := "res://assets/audio/ambience.wav"
+	var amb := "res://assets/audio/ambience.ogg"
 	if ResourceLoader.exists(amb):
 		var s: AudioStream = load(amb)
-		if s is AudioStreamWAV:
+		if s is AudioStreamOggVorbis:
+			(s as AudioStreamOggVorbis).loop = true
+		elif s is AudioStreamWAV:
 			var w := s as AudioStreamWAV
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			w.loop_begin = 0

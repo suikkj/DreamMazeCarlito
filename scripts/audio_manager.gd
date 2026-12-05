@@ -58,7 +58,9 @@ func duck_music(on: bool, duration: float = 0.25) -> void:
 func play_sfx(file: String, volume_db := -8.0) -> void:
 	var path := file
 	if not path.begins_with("res://"):
-		path = "res://assets/audio/%s.wav" % file
+		path = "res://assets/audio/%s.ogg" % file
+		if not ResourceLoader.exists(path):
+			path = "res://assets/audio/%s.wav" % file
 	if not ResourceLoader.exists(path):
 		return
 	var p := AudioStreamPlayer.new()

@@ -1291,7 +1291,9 @@ func show_reward(question_id: String) -> void:
 
 
 func _play_sfx(name: String, db := -8.0) -> void:
-	var path := "res://assets/audio/%s.wav" % name
+	var path := "res://assets/audio/%s.ogg" % name
+	if not ResourceLoader.exists(path):
+		path = "res://assets/audio/%s.wav" % name
 	if not ResourceLoader.exists(path):
 		return
 	var p := AudioStreamPlayer.new()

@@ -3,12 +3,12 @@ extends Node
 ## Autoload `Music`; as faixas são trocadas com crossfade para não cortar o clima.
 
 const TRACKS := {
-	"menu": "res://assets/audio/music_menu.wav",
-	"explore": "res://assets/audio/music_explore.wav",
-	"safe": "res://assets/audio/music_safe.wav",
-	"office": "res://assets/audio/music_office.wav",
-	"tension": "res://assets/audio/music_tension.wav",
-	"chase": "res://assets/audio/music_chase.wav",
+	"menu": "res://assets/audio/music_menu.ogg",
+	"explore": "res://assets/audio/music_explore.ogg",
+	"safe": "res://assets/audio/music_safe.ogg",
+	"office": "res://assets/audio/music_office.ogg",
+	"tension": "res://assets/audio/music_tension.ogg",
+	"chase": "res://assets/audio/music_chase.ogg",
 }
 
 var state := ""
@@ -33,7 +33,9 @@ func _ready() -> void:
 		var path: String = TRACKS[key]
 		if ResourceLoader.exists(path):
 			var s: AudioStream = load(path)
-			if s is AudioStreamWAV:
+			if s is AudioStreamOggVorbis:
+				(s as AudioStreamOggVorbis).loop = true
+			elif s is AudioStreamWAV:
 				var w := s as AudioStreamWAV
 				w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 				w.loop_begin = 0
