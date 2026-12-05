@@ -641,6 +641,11 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			hud.visible = false
 			pause.set_time("00:13")
 			pause.open()
+		"pause_settings":
+			_set_modal(true)
+			hud.visible = false
+			pause.set_time("00:13")
+			pause.open_settings()
 		"choice":
 			start_final()
 		"choice_test":

@@ -9,7 +9,7 @@ var _active := false
 var _bar: Panel
 var _time: Label
 var _root: Control
-var _settings: Panel
+var _settings: PanelContainer
 var _hint: Label
 var _resume_button: Button
 var _quit_button: Button
@@ -129,12 +129,19 @@ func _build() -> void:
 
 
 func _build_settings() -> void:
-	_settings = Panel.new()
-	_settings.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	_settings = PanelContainer.new()
+	_settings.custom_minimum_size.y = 300
+	# Ancorado no canto inferior direito: bottom = topo da barra (220) + 12 px
+	# de folga. Se a altura da barra mudar, estes offsets mudam juntos.
+	_settings.anchor_left = 1.0
+	_settings.anchor_right = 1.0
+	_settings.anchor_top = 1.0
+	_settings.anchor_bottom = 1.0
 	_settings.offset_left = -360
 	_settings.offset_right = -48
-	_settings.offset_top = 120
-	_settings.offset_bottom = -260
+	_settings.offset_top = -532
+	_settings.offset_bottom = -232
+	_settings.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.012, 0.020, 0.017, 0.98)
 	style.border_color = Color(0.30, 0.36, 0.28, 0.8)
@@ -143,25 +150,38 @@ func _build_settings() -> void:
 	_settings.visible = false
 	_root.add_child(_settings)
 
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	_settings.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	margin.add_child(col)
+
 	var t := Label.new()
 	t.text = "CONFIGURAÇÕES DA FITA"
-	t.position = Vector2(18, 18)
 	t.add_theme_font_override("font", UiFonts.mono())
 	t.add_theme_font_size_override("font_size", 18)
 	t.add_theme_color_override("font_color", ArchiveTokens.AMBER)
-	_settings.add_child(t)
-	var y := 62.0
+	col.add_child(t)
+
 	for row in [["VOLUME", "master"], ["MÚSICA", "music"], ["SFX", "sfx"]]:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		col.add_child(line)
 		var l := Label.new()
 		l.text = str(row[0])
-		l.position = Vector2(18, y)
+		l.custom_minimum_size.x = 84
 		l.add_theme_font_override("font", UiFonts.mono())
 		l.add_theme_font_size_override("font_size", 14)
 		l.add_theme_color_override("font_color", ArchiveTokens.MUTED)
-		_settings.add_child(l)
+		line.add_child(l)
 		var s := HSlider.new()
-		s.position = Vector2(100, y - 2)
-		s.size = Vector2(200, 18)
+		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.custom_minimum_size.y = 18
 		s.min_value = 0
 		s.max_value = 100
 		s.value = float(Game.settings.get(str(row[1]), 0.8)) * 100.0
@@ -169,15 +189,16 @@ func _build_settings() -> void:
 			Game.settings[str(row[1])] = v / 100.0
 			Game.apply_settings()
 			Game.save_settings())
-		_settings.add_child(s)
-		y += 46
+		line.add_child(s)
+
 	var hint := Label.new()
 	hint.text = "A gravação não para.\nA bateria não volta."
-	hint.position = Vector2(18, y + 16)
+	hint.custom_minimum_size.y = 42
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_override("font", UiFonts.mono())
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", ArchiveTokens.MUTED)
-	_settings.add_child(hint)
+	col.add_child(hint)
 
 
 func _button(text: String, cb: Callable) -> Button:
@@ -256,6 +277,12 @@ func resume() -> void:
 func set_time(text: String) -> void:
 	if _time != null:
 		_time.text = "SP " + text
+
+
+func open_settings() -> void:
+	if not _active:
+		open()
+	_settings.visible = true
 
 
 func _toggle_settings() -> void:
