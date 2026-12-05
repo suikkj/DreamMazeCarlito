@@ -226,9 +226,9 @@ func _fixture(pos: Vector3, size: Vector3, color: Color, mat: Material = null, e
 	var m := mat
 	if m == null:
 		var e := StandardMaterial3D.new()
-		e.albedo_color = color
+		e.albedo_color = color * 0.20
 		e.emission_enabled = true
-		e.emission = color
+		e.emission = color * 0.75
 		e.emission_energy_multiplier = energy
 		e.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m = e
@@ -560,9 +560,12 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	inner.shadow_enabled = false
 	root.add_child(inner)
 	_lamp(at + Vector3(0, 2.43, 0.95), Color(0.62, 0.76, 0.64), 0.10, 2.4, false)
-	_fixture(at + Vector3(0, 2.57, 0.42), Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.35)
-	# fenda central escura: separa as duas folhas mesmo quando o GLB não tem bevel
-	box(Vector3(0.028, 2.20, 0.025), at + Vector3(0, 1.10, 0.36), _mat_dark_metal, false, root)
+	_fixture(at + Vector3(0, 2.57, 0.42), Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.25)
+	# fenda central escura + sombras de contato nas bordas das duas folhas
+	box(Vector3(0.055, 2.20, 0.030), at + Vector3(0, 1.10, 0.40), _mat_dark_metal, false, root)
+	box(Vector3(0.030, 2.24, 0.035), at + Vector3(-1.14, 1.12, 0.36), _mat_dark_metal, false, root)
+	box(Vector3(0.030, 2.24, 0.035), at + Vector3(1.14, 1.12, 0.36), _mat_dark_metal, false, root)
+	box(Vector3(2.28, 0.035, 0.035), at + Vector3(0, 2.30, 0.36), _mat_dark_metal, false, root)
 	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD)
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
 	var door_area := func() -> void: main.elevator_dead()
