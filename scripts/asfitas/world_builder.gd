@@ -710,7 +710,7 @@ func _build_corridor() -> void:
 	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
 	# mapa na parede ao lado, com acrílico sujo
 	_map_board(Vector3(-1.99, 1.82, -7.0), PI / 2.0)
-	_sign("MAPA DO ARQUIVO", Vector3(-1.975, 2.62, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER)
+	_sign("MAPA DO LABIRINTO", Vector3(-1.975, 2.62, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER)
 	# caixas encostadas e papéis rasgados: nada de props de escritório no corredor
 	# As caixas têm colisão e ficam fora do eixo; a passagem central continua
 	# com mais de 1,6 m mesmo quando o asset é escalado no limite superior.
@@ -827,7 +827,7 @@ func _build_maze() -> void:
 	lift.set_meta("elevator_visual", true)
 	# mapas/placas de navegação
 	_map_board(Vector3(3.6, 1.5, -d * 0.5 + 0.16), PI)
-	_sign("VOCÊ ESTÁ AQUI", Vector3(3.6, 2.02, -d * 0.5 + 0.13), Vector2(1.25, 0.18), PI, ArchiveTokens.AMBER)
+	_sign("PLANTA DO LABIRINTO", Vector3(3.6, 2.02, -d * 0.5 + 0.13), Vector2(1.25, 0.18), PI, ArchiveTokens.AMBER)
 	# cadeira giratória, rádio e caixas: cenário, não loot
 	prop("wooden_chair", 2.0, -3.0, 1.2, 0.92)
 	prop("radio", -2.4, 3.0, -0.4, 0.32)

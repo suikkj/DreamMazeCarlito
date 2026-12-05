@@ -1001,7 +1001,7 @@ func _maze_entry_for(from_loc: String) -> Vector3:
 func _apply_debug_look() -> void:
 	match _debug_look:
 		"map":
-			player.teleport(Vector3(0.8, 0.05, -7.0), PI / 2.0)
+			player.teleport(Vector3(-0.3, 0.05, -7.0), PI / 2.0)
 		"maint":
 			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
 		"ext":
