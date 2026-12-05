@@ -30,3 +30,9 @@ __pycache__/
 /assets/ui/v3/contact_sheet.png
 /assets/ui/v3/contact_sheet.png.import
 /assets/ui/v3/manifest.json
+
+# Assets privados / Source 2 (não redistribuir)
+/assets_sourced/private/
+*.vpk
+*.vmdl_c
+*.vtex_c
