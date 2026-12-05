@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `333f939` (`feat: corredor com porta de manutenção, extintor, corrimão e banco`)
+**HEAD de código:** `9e7311d` (`fix: mapa do corredor passa a ser a planta do labirinto`)
 **Data:** 2026-12-05
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -46,6 +46,7 @@ de verdade e o que continua aberto.
 - `ff83bb4` — docs: fechar etapa A da NV e registrar pendências.
 - `c2020a8` — docs: registrar decisões B (câmera 1,58 m e canon cowboy do “Ele”).
 - `333f939` — feat: corredor D com porta de manutenção, extintor, corrimão e banco.
+- `9e7311d` — fix: mapa do corredor passa a ser a planta do labirinto.
 
 `master` não foi mesclada e nada foi enviado ao remoto.
 
@@ -162,11 +163,21 @@ de verdade e o que continua aberto.
   e banco nas laterais e o elevador como focal; o mapa está legível e o
   corrimão passa abaixo sem cruzar a moldura; a placa `EXTINTOR` está legível
   e não espelhada. A porta tem moldura e `MANUTENÇÃO` legível.
+- Mapa do corredor: `map_board.png` foi redesenhado a partir das constantes de
+  `_build_maze` (32 × 25 m, divisórias, seis portas, legenda 1–6, N e escala),
+  em vez da planta do corredor. A placa de parede passou a `MAPA DO LABIRINTO`;
+  o segundo quadro do labirinto também foi renomeado para `PLANTA DO
+  LABIRINTO`. Capturas em `shots/D_map_1280` e `shots/D_map_1920`, com
+  `--look=map` aproximado para 1,7 m. Em 1920 a placa e o título são legíveis,
+  mas os nomes pequenos da legenda ainda ficam borrados; as portas são vãos
+  com batentes vermelhos e números ao lado, não arcos desenhados. O mapa de
+  papel da tecla M (`map_ui.gd`) continua separado e não foi alterado.
 - Leitura **parcial**: soleira e puxador não são claramente visíveis; o
   suporte do extintor ainda parece discreto; as vistas `maint`/`ext` estão de
   frente para a parede (não provam sozinhas a lateralidade); não há captura
-  1920/21:9 nem caminhada física até o elevador. As caixas com colisão não
-  foram testadas com input real; `--chain` não testa colisão.
+  1920 das vistas de corredor/21:9 nem caminhada física até o elevador. As
+  caixas com colisão não foram testadas com input real; `--chain` não testa
+  colisão. A legenda do novo mapa só é parcialmente legível em 1920.
 
 ## Não implementado / não verificado
 
