@@ -45,6 +45,7 @@ var settings: Dictionary = {
 	"captions": true,
 	"vhs_intensity": 1.0,
 	"photosensitivity": false,
+	"boot_seen": false,
 	"safe_area": 0.05,
 	"glyphs": "auto",
 }

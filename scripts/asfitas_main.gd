@@ -12,6 +12,7 @@ const PLAYER := preload("res://scripts/player.gd")
 const HUD_SCENE := preload("res://scripts/hud.gd")
 const INTRO_SCENE := preload("res://scripts/chapter_intro.gd")
 const TITLE_SCENE := preload("res://scenes/ui/title.tscn")
+const BOOT_SCRIPT := preload("res://scripts/asfitas/boot_sequence.gd")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
@@ -29,6 +30,7 @@ var vhs_mat: ShaderMaterial
 var env_node: WorldEnvironment
 var backdrop: MenuBackdrop
 var title: AsFitasTitle
+var boot: AsFitasBoot
 
 var mode := "frame"
 var current_location := ""
@@ -93,6 +95,10 @@ func _ready() -> void:
 	title.visible = false
 	title.new_game_requested.connect(_on_title_new_game)
 	title.continue_requested.connect(_on_title_continue)
+	boot = BOOT_SCRIPT.new()
+	add_child(boot)
+	boot.visible = false
+	boot.finished.connect(_on_boot_finished)
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--devlight":
 			_devlight = true
@@ -131,6 +137,18 @@ func _ready() -> void:
 		return
 	if start_ui == "title":
 		_show_title()
+		return
+	if start_ui == "boot":
+		_show_boot(false, true, false)
+		return
+	if start_ui == "boot_seen":
+		_show_boot(false, false, false)
+		return
+	if start_ui == "boot_persist":
+		_show_boot(false, true, true)
+		return
+	if start_ui == "login":
+		_show_boot(true, true, false)
 		return
 	if start_loc != "":
 		_start_immediate(start_loc)
@@ -236,6 +254,8 @@ func _show_title() -> void:
 	if title != null:
 		title.visible = true
 		title.open(Game.has_save)
+	if boot != null:
+		boot.cancel()
 	if vhs != null:
 		vhs.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -249,6 +269,34 @@ func _on_title_new_game() -> void:
 		title.visible = false
 	if backdrop != null:
 		backdrop.visible = false
+	_show_boot(false)
+
+
+func _show_boot(start_at_login := false, force_full := false, persist := true) -> void:
+	_clear_game()
+	Game.in_game = false
+	_has_started = false
+	mode = "boot"
+	if title != null:
+		title.visible = false
+	if desktop != null:
+		desktop.visible = false
+		desktop.set_process(false)
+	if hud != null:
+		hud.visible = false
+	if backdrop != null:
+		backdrop.visible = false
+	if vhs != null:
+		vhs.visible = false
+	if boot != null:
+		boot.open(start_at_login, force_full, persist)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Music.play("menu", 0.8)
+
+
+func _on_boot_finished() -> void:
+	if mode != "boot":
+		return
 	_show_desktop()
 
 
@@ -277,6 +325,8 @@ func _show_desktop() -> void:
 	mode = "frame"
 	if title != null:
 		title.visible = false
+	if boot != null:
+		boot.cancel()
 	desktop.visible = true
 	desktop.set_process(true)
 	backdrop.visible = false

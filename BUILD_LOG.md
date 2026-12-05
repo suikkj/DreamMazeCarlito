@@ -58,9 +58,31 @@ Screenshots do Title em **1280x720, 1920x1080 e 2560x1080** via
   inteiros por causa desse legado.
 - Nenhuma captura de boot/login existe porque a cena não foi construída.
 
+## 2026-12-05 — UI2: boot/login
+
+- `scripts/asfitas/boot_sequence.gd` (+ `.uid`) e gancho em `asfitas_main.gd`:
+  `NOVO JOGO` agora abre o boot/login antes do desktop.
+- POST → KALI-OS → `USER: KALI` / `SENHA INCORRETA` → `USER: ERIS` →
+  `BEM-VINDA, ERIS`; `boot_seen` é gravado em `Game.settings` e a segunda
+  abertura encurta para ~1,5 s, com skip após 3 s.
+- Fallback declarado: a moldura do laptop e a tela são **2D desenhadas**, não um
+  `SubViewport` 3D como o texto principal do contrato pedia. Fica registrado
+  como desvio consciente, não como cumprimento.
+- Login é cenográfico (não há digitação de usuário/senha); a senha `0313`
+  continua `[PROPOSTA]` e não foi confirmada pelo usuário.
+- `--ui=boot`, `--ui=login`, `--ui=boot_seen` e `--ui=boot_persist` para QA.
+- `boot_seen` foi testado com `--ui=boot_persist`; o arquivo de settings foi
+  restaurado ao backup depois do teste.
+
+### Verificação UI2
+
+- Sequência completa confirmada no log: `[BOOT] BEM-VINDA, ERIS` após KALI.
+- Editor e `--smoke` exit 0.
+- Frames de POST/login/desktop em `shots/ui_boot_accept/`.
+- Duração teórica: 15 linhas × 0,8 s + 1,0 s ≈ **13 s**, dentro de 12–18 s;
+  o relógio de parede headless não é confiável por causa do `--fixed-fps`.
+
 ## Próximo milestone
 
-**UI2 — Boot/Login:** `BootSequence`, `Login`, `SubViewport` 1280x960 dentro do
-frame do laptop, sequência POST/KALI-OS/KALI→ERIS, senha `0313` marcada
-`[PROPOSTA]`, `boot_seen` e skip após 3 s. Só então ligar `NOVO JOGO` ao frame
-em vez do desktop.
+- **UI3 — Desktop:** ícones de 64 px e labels de 14 px; janelas arrastáveis;
+  FECHAR maior; FITA_02 bloqueada e FITA_03 GRAVANDO; LEIA-ME sem assinatura.
