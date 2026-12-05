@@ -1,5 +1,7 @@
 # DreamMaze: Carlito — contrato de design
 
+> **OBSOLETO (v1) — ver `UI-ART-DIRECTION.md` e `MECANICAS-v2.md`.** Este contrato dizia “sem asset de terceiros” e “menu/pausa: fita/VCR OSD”; a v2 permite uso privado e separa Title (menu principal) do desktop (menu in-game).
+
 > Documento curto que precede o update “Fita 04”. Toda decisão de UI, áudio e conteúdo deve poder ser justificada por um dos pilares abaixo.
 
 ## Pilares

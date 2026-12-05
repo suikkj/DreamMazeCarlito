@@ -1,5 +1,7 @@
 # Direção de áudio — Capítulo 1
 
+> **OBSOLETO (v1) — ver `AUDIO-TRILHA-v2.md`.** Este arquivo dizia “não usamos samples desses jogos”; o usuário autorizou uso privado, e a v2 define a trilha original + foley opcional. Mantido como referência histórica.
+
 ## Referências de escuta (sem copiar assets)
 
 - **IMSCARED** — silêncio como ameaça, interface de fita/CRT e sons secos que

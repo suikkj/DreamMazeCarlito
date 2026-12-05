@@ -1,5 +1,7 @@
 # GUI — referências e assets
 
+> **OBSOLETO (v1) — ver `UI-ART-DIRECTION.md`.** Este arquivo defendia “não substituir o HUD inteiro” e “não usar asset de terceiros”; a v2 revoga as duas regras. Mantido apenas como referência histórica.
+
 O HUD atual do DreamMaze já tem a estrutura certa: REC, timecode, bateria,
 visão noturna, prompt e mapa. A próxima etapa não é trocar tudo por um kit; é
 **usar referências melhores e detalhar as camadas** sem perder a legibilidade.

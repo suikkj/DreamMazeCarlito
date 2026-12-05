@@ -1,5 +1,7 @@
 # Entre Monstros e Máquinas — As Fitas
 
+> **v2 (Dez/2026):** o jogo agora abre em um **Title** com `NOVO JOGO`; o `NOVO JOGO` leva ao frame 3D, ao boot do laptop e ao login da Eris. O desktop do Kali é o menu **in-game**, não o menu principal. O contrato vigente é `docs/PROMPT-OPUS-v2.md`; `PROMPT-OPUS-CAP1.md` é obsoleto. O texto antigo abaixo (“O jogo não começa com um menu de jogo”) descreve a build anterior.
+
 Survival horror found-footage em primeira pessoa, **Godot 4.7.2**.
 Esta build é o **Capítulo 1, Fita 01: Carlito Pascoal**, reconstruído a partir de
 `ROTEIRO-CAP1.md`, `TECNICO-CAP1.md` e `ENIGMAS-CRUZADOS.md`.
