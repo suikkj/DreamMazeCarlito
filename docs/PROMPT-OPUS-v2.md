@@ -3,6 +3,8 @@
 
 > **Modelo:** este contrato é para **Claude Opus** — use o Opus mais recente disponível no seu cliente. “Opus 5.5” é o rótulo que o usuário usa; **não invente um ID de modelo** se o seu cliente não o expõe. Exemplo de CLI: `claude --model opus` (confirme o alias no seu ambiente). Não troque para Sonnet/Haiku no meio da UI. O CLI `claude` não está no PATH desta máquina; instale/autentique antes de rodar.
 >
+> **Escopo de modelos:** o cowboy do VPK / Drifter é **somente o vilão “Ele” (C-01)**, em silhueta preta com olhos vermelhos. O protagonista é um **humano comum, branco**, com materiais normais; não aplicar a silhueta, os olhos, a garra ou o rig do vilão ao jogador. Ver `PROMPT-VILAO-v4.md`, `PROMPT-VILAO-ANIM-v1.md` e `PROMPT-CARLITO-F01-v1.md`.
+>
 > **Docs de apoio:** copie `UI-ART-DIRECTION.md`, `MECANICAS-v2.md`, `AUDIO-TRILHA-v2.md`, `ROTEIRO-CAP1.md` e `TECNICO-CAP1.md` para `DreamMazeCarlito/docs/` antes de começar, ou leia os caminhos absolutos:
 > `C:/Users/lucas/Documents/Projetos programação/Entre Monstros e Máquinas - As Fitas/`.
 >
