@@ -201,21 +201,6 @@ def title_logo() -> Image.Image:
     return distress_text(im, 21, 34)
 
 
-def title_logo_dreammaze() -> Image.Image:
-    im = Image.new("RGBA", (1100, 300), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    f1 = font("Cinzel.ttf", 104)
-    f3 = font("IBMPlexMono-Medium.ttf", 28)
-    text(d, (0, 20), "DREAMMAZE", f1, (*BONE, 242))
-    text(d, (4, 170), "AS  FITAS  //  ARQUIVO 01", f3, (*AMBER, 235))
-    d.line((0, 146, 780, 146), fill=(*AMBER, 120), width=2)
-    shifted = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    sd = ImageDraw.Draw(shifted)
-    text(sd, (-3, 20), "DREAMMAZE", f1, (130, 25, 18, 70))
-    im = Image.alpha_composite(shifted, im)
-    return distress_text(im, 31, 24)
-
-
 def title_panel() -> Image.Image:
     im = Image.new("RGBA", (780, 620), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -605,7 +590,7 @@ def nv_after() -> Image.Image:
     # chroma discreto
     out[:, :, 0] = np.roll(out[:, :, 0], 1, axis=1)
     out[:, :, 2] = np.roll(out[:, :, 2], -1, axis=1)
-    rgb = (np.clip(out, 0, 1) * 255).astype(np.uint8)
+    rgb = (np.clip(out, 0, 0.94) * 255).astype(np.uint8)
     return Image.fromarray(rgb, "RGB")
 
 
@@ -625,7 +610,7 @@ def nv_compare(after: Image.Image) -> Image.Image:
     d.rectangle((0, 540, 1920, 1080), fill=(7, 9, 7))
     text(d, (60, 610), "VISÃO NOTURNA  //  PRETO PRESERVADO, VERDE BAIXO, LUZ PÁLIDA", font("IBMPlexMono-Medium.ttf", 30), (*BONE, 210))
     text(d, (60, 680), "sem lanterna; alcance por profundidade; grão temporal; vinheta forte", font("IBMPlexMono-Regular.ttf", 18), (*BONE, 120))
-    for i, s in enumerate(["lum*2.7", "pow 0.92", "verde (0.050, 0.32, 0.10)", "high (0.66, 0.88, 0.62)", "bloom 0.22"]):
+    for i, s in enumerate(["lum*2.4", "pow 0.92", "verde (0.050, 0.32, 0.10)", "high (0.58, 0.80, 0.56)", "bloom 0.16"]):
         text(d, (60 + (i % 3) * 560, 800 + (i // 3) * 60), s, font("IBMPlexMono-Regular.ttf", 17), (*AMBER, 155))
     # histograma simples antes/depois
     for k, arr in enumerate([np.asarray(before.convert("L")), np.asarray(aft.convert("L"))]):
@@ -660,8 +645,7 @@ def mockups() -> None:
     key = Image.open(OUT / "hud" / "hud_prompt_key.png")
     base.alpha_composite(key, (892, 938))
     text(d, (970, 950), "ABRIR", font("IBMPlexMono-Medium.ttf", 19), (*BONE, 190))
-    text(d, (630, 118), "CORREDOR DE PEDRA", font("IBMPlexMono-Regular.ttf", 17), (*BONE, 100))
-    text(d, (72, 1000), "T.U.R. // CAM 01", font("IBMPlexMono-Regular.ttf", 12), (*AMBER, 115))
+    text(d, (72, 1000), "OBJETIVO: SAIR", font("IBMPlexMono-Regular.ttf", 12), (*BONE, 72))
     save(base, "mockups/hud_mock_1920.png")
 
     # HUD sobre o grade NV.
