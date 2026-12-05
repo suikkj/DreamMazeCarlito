@@ -638,6 +638,10 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			pause.open()
 		"choice":
 			start_final()
+		"choice_test":
+			_set_modal(true)
+			hud.visible = false
+			choice.open("A CRISÁLIDA", """O rosto do “Ele” é o seu, mais velho, com os olhos fechados. A pergunta não é sobre ele. É sobre o que você aceita carregar daqui para fora.""", ["MEU", "DELES"])
 
 
 func _start_corridor() -> void:

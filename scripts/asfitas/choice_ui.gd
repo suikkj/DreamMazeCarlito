@@ -25,6 +25,7 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.theme = ArchiveTheme.theme()
 	add_child(_root)
+
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0, 0, 0, 0.78)
@@ -34,9 +35,9 @@ func _build() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
-	var panel := Panel.new()
+
+	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760, 480)
-	panel.size = Vector2(760, 480)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.012, 0.020, 0.017, 0.98)
 	style.border_color = Color(0.30, 0.38, 0.29, 0.8)
@@ -46,30 +47,45 @@ func _build() -> void:
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
 
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_top", 30)
+	margin.add_theme_constant_override("margin_bottom", 30)
+	panel.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 16)
+	margin.add_child(col)
+
 	_title = Label.new()
-	_title.position = Vector2(36, 30)
-	_title.size = Vector2(688, 80)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.add_theme_font_override("font", UiFonts.display())
 	_title.add_theme_font_size_override("font_size", 30)
 	_title.add_theme_color_override("font_color", ArchiveTokens.BONE)
-	panel.add_child(_title)
+	col.add_child(_title)
 
 	_body = Label.new()
-	_body.position = Vector2(36, 118)
-	_body.size = Vector2(688, 230)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_theme_font_override("font", UiFonts.serif())
 	_body.add_theme_font_size_override("font_size", 22)
 	_body.add_theme_color_override("font_color", Color(0.86, 0.82, 0.69))
-	panel.add_child(_body)
+	col.add_child(_body)
+
+	var buttons := VBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	col.add_child(buttons)
 
 	for i in range(2):
 		var b := Button.new()
-		b.position = Vector2(36, 366 + i * 46)
-		b.size = Vector2(688, 38)
+		b.custom_minimum_size = Vector2(0, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_ALL
 		b.add_theme_font_override("font", UiFonts.mono())
 		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color(0.92, 0.88, 0.72))
@@ -78,7 +94,7 @@ func _build() -> void:
 		b.add_theme_stylebox_override("focus", _flat(Color(0.10, 0.08, 0.04, 0.9), ArchiveTokens.RECORD, 2))
 		b.visible = false
 		b.pressed.connect(func() -> void: _pick(i))
-		panel.add_child(b)
+		buttons.add_child(b)
 		_buttons.append(b)
 
 
