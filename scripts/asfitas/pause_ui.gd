@@ -41,8 +41,8 @@ func _build() -> void:
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_bar.offset_left = 52
 	_bar.offset_right = -52
-	_bar.offset_top = -248
-	_bar.offset_bottom = -28
+	_bar.offset_top = -220
+	_bar.offset_bottom = 0
 	_bar.custom_minimum_size.y = 220
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.014, 0.018, 0.016, 0.96)
@@ -57,8 +57,8 @@ func _build() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 22)
 	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 12)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	_bar.add_child(margin)
 
 	var col := VBoxContainer.new()
@@ -88,7 +88,7 @@ func _build() -> void:
 	_time.text = "SP 00:00"
 	_time.add_theme_font_override("font", UiFonts.mono())
 	_time.add_theme_font_size_override("font_size", 18)
-	_time.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	_time.add_theme_color_override("font_color", ArchiveTokens.BONE)
 	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	top.add_child(_time)
 
@@ -107,15 +107,22 @@ func _build() -> void:
 	buttons.add_child(_resume_button)
 	buttons.add_child(_button("CONFIGURAÇÕES", func() -> void: _toggle_settings()))
 	var quit := _button("FECHAR A FITA", _request_close)
-	quit.add_theme_color_override("font_color", Color(0.78, 0.75, 0.66))
+	quit.add_theme_color_override("font_color", ArchiveTokens.BONE)
 	_quit_button = quit
 	buttons.add_child(quit)
+
+	# Empurra a dica para o rodapé real da barra; sem isso sobrava preto
+	# abaixo do texto quando o VBox era menor que os 220 px do contrato.
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(spacer)
 
 	_hint = Label.new()
 	_hint.text = "ESC RETOMA  ·  O MUNDO ESTÁ CONGELADO  ·  A CÂMERA CONTINUA GRAVANDO"
 	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 14)
-	_hint.add_theme_color_override("font_color", Color(0.82, 0.86, 0.76))
+	_hint.add_theme_font_size_override("font_size", 15)
+	_hint.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
 	col.add_child(_hint)
 
 	_build_settings()
@@ -183,6 +190,11 @@ func _button(text: String, cb: Callable) -> Button:
 	b.add_theme_font_override("font", UiFonts.mono())
 	b.add_theme_font_size_override("font_size", 18)
 	b.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	b.add_theme_color_override("font_hover_color", ArchiveTokens.BONE)
+	b.add_theme_color_override("font_pressed_color", ArchiveTokens.BONE)
+	b.add_theme_color_override("font_focus_color", ArchiveTokens.BONE)
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	b.add_theme_constant_override("outline_size", 2)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.025, 0.035, 0.028, 0.48)
 	normal.border_color = Color(0.24, 0.30, 0.23, 0.7)
