@@ -141,7 +141,7 @@ func _build_topbar() -> void:
 	_battery_label = Label.new()
 	_battery_label.text = "BAT 13%"
 	_battery_label.add_theme_font_override("font", UiFonts.mono())
-	_battery_label.add_theme_font_size_override("font_size", 13)
+	_battery_label.add_theme_font_size_override("font_size", 14)
 	_battery_label.add_theme_color_override("font_color", ArchiveTokens.AMBER)
 	_battery_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_battery_label.offset_left = -278
@@ -151,7 +151,7 @@ func _build_topbar() -> void:
 	var net := Label.new()
 	net.text = "⊘ SEM REDE"
 	net.add_theme_font_override("font", UiFonts.mono())
-	net.add_theme_font_size_override("font_size", 12)
+	net.add_theme_font_size_override("font_size", 14)
 	net.add_theme_color_override("font_color", Color(0.58, 0.30, 0.25))
 	net.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	net.offset_left = -404
@@ -160,30 +160,32 @@ func _build_topbar() -> void:
 
 
 func _build_icons() -> void:
-	var x := 92.0
-	var y := 124.0
-	_icon("▣", "FITAS", Vector2(x, y), func() -> void: _open_fitas())
-	_icon("▤", "LEIA-ME.txt", Vector2(x, y + 104), func() -> void: _open_leia())
-	_icon("▶", "PLAYER", Vector2(x, y + 208), func() -> void: _open_player())
-	_icon("⚙", "SISTEMA", Vector2(x, y + 312), func() -> void: _open_settings())
-	_icon("▧", "LIXEIRA", Vector2(x, y + 416), func() -> void: _toast("A lixeira contém 1 arquivo: nao_abra.txt"))
-	_icon("⏻", "DESLIGAR", Vector2(x, y + 520), func() -> void: _power_off())
+	var icons := VBoxContainer.new()
+	icons.position = Vector2(72, 80)
+	icons.custom_minimum_size = Vector2(156, 0)
+	icons.add_theme_constant_override("separation", 0)
+	_screen.add_child(icons)
+	_icon("▣", "FITAS", func() -> void: _open_fitas(), icons)
+	_icon("▤", "LEIA-ME.txt", func() -> void: _open_leia(), icons)
+	_icon("▶", "PLAYER", func() -> void: _open_player(), icons)
+	_icon("⚙", "SISTEMA", func() -> void: _open_settings(), icons)
+	_icon("▧", "LIXEIRA", func() -> void: _toast("A lixeira contém 1 arquivo: nao_abra.txt"), icons)
+	_icon("⏻", "DESLIGAR", func() -> void: _power_off(), icons)
 
 
-func _icon(glyph: String, label_text: String, pos: Vector2, action: Callable) -> void:
+func _icon(glyph: String, label_text: String, action: Callable, parent: VBoxContainer) -> void:
 	var holder := VBoxContainer.new()
-	holder.position = pos
-	holder.custom_minimum_size = Vector2(132, 88)
-	holder.add_theme_constant_override("separation", 2)
-	_screen.add_child(holder)
+	holder.custom_minimum_size = Vector2(156, 78)
+	holder.add_theme_constant_override("separation", 0)
+	parent.add_child(holder)
 
 	var b := Button.new()
 	b.text = glyph
-	b.custom_minimum_size = Vector2(58, 58)
+	b.custom_minimum_size = Vector2(64, 64)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_font_override("font", UiFonts.mono())
-	b.add_theme_font_size_override("font_size", 31)
-	b.add_theme_color_override("font_color", Color(0.76, 0.88, 0.76))
+	b.add_theme_font_size_override("font_size", 34)
+	b.add_theme_color_override("font_color", Color(0.80, 0.92, 0.80))
 	b.add_theme_color_override("font_hover_color", ArchiveTokens.AMBER)
 	b.add_theme_stylebox_override("normal", _flat(Color(0.03, 0.07, 0.06, 0.55), Color(0.28, 0.39, 0.34, 0.38), 1))
 	b.add_theme_stylebox_override("hover", _flat(Color(0.06, 0.10, 0.08, 0.9), ArchiveTokens.AMBER, 1))
@@ -195,9 +197,9 @@ func _icon(glyph: String, label_text: String, pos: Vector2, action: Callable) ->
 	var l := Label.new()
 	l.text = label_text
 	l.add_theme_font_override("font", UiFonts.mono())
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_color", ArchiveTokens.BONE)
-	l.custom_minimum_size.x = 118
+	l.custom_minimum_size.x = 140
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	holder.add_child(l)
 
@@ -216,7 +218,7 @@ func _build_menubar() -> void:
 	var task := Label.new()
 	task.text = "FITAS   ·   LEIA-ME.txt   ·   PLAYER"
 	task.add_theme_font_override("font", UiFonts.mono())
-	task.add_theme_font_size_override("font_size", 11)
+	task.add_theme_font_size_override("font_size", 14)
 	task.add_theme_color_override("font_color", Color(0.66, 0.74, 0.62))
 	task.position = Vector2(16, 7)
 	bar.add_child(task)
@@ -224,7 +226,7 @@ func _build_menubar() -> void:
 	var stamp := Label.new()
 	stamp.text = "4º ANDAR  //  LABIRINTO"
 	stamp.add_theme_font_override("font", UiFonts.mono())
-	stamp.add_theme_font_size_override("font_size", 10)
+	stamp.add_theme_font_size_override("font_size", 14)
 	stamp.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	stamp.offset_left = -300
@@ -233,31 +235,31 @@ func _build_menubar() -> void:
 
 
 func _build_leia() -> void:
-	_leia_window = _window("LEIA-ME.txt", Vector2(650, 570), func() -> void:
+	_leia_window = _window("LEIA-ME.txt", Vector2(840, 600), func() -> void:
 		_leia_open = false
 		_leia_window.visible = false
 		_status.text = "LEIA-ME FECHADO  ·  FITAS DISPONÍVEIS")
 	_leia_window.set_anchors_preset(Control.PRESET_CENTER)
-	_leia_window.position = Vector2(-325, -285)
+	_leia_window.position = Vector2(-420, -300)
 	_screen.add_child(_leia_window)
 
 	var body := Label.new()
 	body.text = LEIA_ME
 	body.add_theme_font_override("font", _special())
-	body.add_theme_font_size_override("font_size", 17)
+	body.add_theme_font_size_override("font_size", 18)
 	body.add_theme_color_override("font_color", Color(0.16, 0.14, 0.10))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	body.position = Vector2(36, 54)
-	body.size = Vector2(578, 470)
+	body.position = Vector2(38, 54)
+	body.size = Vector2(764, 500)
 	_leia_window.add_child(body)
 
 	var hint := Label.new()
 	hint.text = "ARQUIVO ABERTO NA INICIALIZAÇÃO  ·  [ESC] FECHA"
 	hint.add_theme_font_override("font", UiFonts.mono())
-	hint.add_theme_font_size_override("font_size", 10)
+	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", Color(0.34, 0.30, 0.22))
-	hint.position = Vector2(36, 532)
+	hint.position = Vector2(38, 560)
 	_leia_window.add_child(hint)
 
 
@@ -353,7 +355,7 @@ func _build_status() -> void:
 	_status.offset_top = -198
 	_status.offset_bottom = -174
 	_status.add_theme_font_override("font", UiFonts.mono())
-	_status.add_theme_font_size_override("font_size", 11)
+	_status.add_theme_font_size_override("font_size", 14)
 	_status.add_theme_color_override("font_color", Color(0.62, 0.70, 0.58))
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(_status)
@@ -365,7 +367,7 @@ func _build_status() -> void:
 	_file_size_label.offset_top = -198
 	_file_size_label.offset_right = -76
 	_file_size_label.add_theme_font_override("font", UiFonts.mono())
-	_file_size_label.add_theme_font_size_override("font_size", 10)
+	_file_size_label.add_theme_font_size_override("font_size", 13)
 	_file_size_label.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	_file_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_file_size_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -403,27 +405,44 @@ func _window(title: String, size: Vector2, close_cb: Callable) -> Panel:
 
 	var head := Panel.new()
 	head.position = Vector2(0, 0)
-	head.size = Vector2(size.x, 34)
+	head.size = Vector2(size.x, 40)
+	head.mouse_filter = Control.MOUSE_FILTER_STOP
 	head.add_theme_stylebox_override("panel", _flat(Color(0.10, 0.16, 0.13, 0.98), Color(0.30, 0.40, 0.32, 0.7), 0))
 	panel.add_child(head)
 
 	var t := Label.new()
 	t.text = title
-	t.position = Vector2(12, 8)
+	t.position = Vector2(14, 9)
 	t.add_theme_font_override("font", UiFonts.mono())
-	t.add_theme_font_size_override("font_size", 12)
+	t.add_theme_font_size_override("font_size", 14)
 	t.add_theme_color_override("font_color", ArchiveTokens.BONE)
 	head.add_child(t)
 
 	var close := Button.new()
 	close.text = "×"
-	close.position = Vector2(size.x - 34, 3)
-	close.size = Vector2(28, 28)
+	close.position = Vector2(size.x - 42, 2)
+	close.size = Vector2(36, 36)
 	close.add_theme_font_override("font", UiFonts.mono())
-	close.add_theme_font_size_override("font_size", 18)
+	close.add_theme_font_size_override("font_size", 22)
 	close.add_theme_color_override("font_color", ArchiveTokens.RECORD)
 	close.pressed.connect(close_cb)
 	head.add_child(close)
+
+	# Arrastar pela barra de título; a janela fica contida na tela do laptop.
+	var drag := {"on": false}
+	head.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			drag["on"] = (ev as InputEventMouseButton).pressed
+		elif ev is InputEventMouseMotion and bool(drag["on"]):
+			var screen_size := _screen.size
+			if screen_size.x <= 0.0 or screen_size.y <= 0.0:
+				screen_size = Vector2(1920, 1080)
+			var limit := Vector2(
+				maxf(80.0, screen_size.x * 0.5 - size.x * 0.5),
+				maxf(60.0, screen_size.y * 0.5 - size.y * 0.5))
+			panel.position += (ev as InputEventMouseMotion).relative
+			panel.position.x = clampf(panel.position.x, -limit.x, limit.x)
+			panel.position.y = clampf(panel.position.y, -limit.y, limit.y))
 	return panel
 
 
