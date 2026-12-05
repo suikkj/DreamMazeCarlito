@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD:** `02774e7` (`fix: barra de pausa colada na base`)
+**HEAD:** `63b9f81` (`refactor: janelas do desktop por containers`)
 **Data:** 2026-12-05
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -23,6 +23,10 @@ de verdade e o que continua aberto.
 - `4204435` — safe area da HUD e redução do clarão do elevador.
 - `efebef7` — viewmodel de bodycam oculto por padrão.
 - `02774e7` — barra de pausa colada na base.
+- `50d9901` — escolha por containers.
+- `26b05aa` — fechaduras (keypad/texto/login) por containers.
+- `c6808ce` — settings da pausa por containers.
+- `63b9f81` — janelas LEIA-ME/FITAS/CONFIGURAÇÕES do desktop por containers.
 
 `master` não foi mesclada e nada foi enviado ao remoto.
 
@@ -49,6 +53,11 @@ de verdade e o que continua aberto.
 - HUD: margem segura de 96/54 px na viewport de referência; `MIC OFF` aparece
   no topo; o rodapé com `OBJETIVO` e atalhos foi lido em crop de 820 px sem
   corte.
+- Containers: escolha, fechaduras (keypad/texto/login), settings da pausa e as
+  três janelas do desktop foram convertidos para `VBox/HBox/Margin/Grid`.
+  A janela de configurações foi medida em runtime:
+  `win=(760,600)`, `body=(360,246)`, `quit=(220,38)` e `note=(700,41)`, todos
+  dentro do painel; a captura de 1920 confirma `SAIR DO JOGO` e a nota.
 - Elevador: brilho da luminária reduzido e fenda central escura adicionada.
   A leitura visual final ainda não foi reaberta nesta rodada.
 - Strings legadas continuam fora do build em `_legacy/` (com `.gdignore`).
@@ -69,10 +78,11 @@ de verdade e o que continua aberto.
   não houve teste em janela real, e o mundo não faz rollback.
 - **Fita 01 / puzzles:** `0712`, `PERDICAO`, `PIEDADE2004`, velas, `31425`,
   fusíveis, válvulas e “Quarto?” não foram revalidados de ponta a ponta.
-- **Layout sem posições absolutas (critério 6):** ainda há `position =
-  Vector2(...)` e offsets manuais em `lock_ui.gd`, `choice_ui.gd`,
-  `desktop_ui.gd` (janelas, LEIA-ME, FITAS, settings) e `pause_ui.gd`
-  (painel de settings). O critério continua **não**.
+- **Layout sem posições absolutas (critério 6):** escolha, fechaduras, settings
+  da pausa e as três janelas do desktop já usam containers. Ainda restam
+  posições manuais na topbar/taskbar/ícones do desktop
+  (`left.position`, `icons.position`, `task.position`), no boot/laptop e em
+  `map_ui.gd`/outros painéis. O critério continua **parcial**, não cumprido.
 - **Mãos/viewmodel:** as mãos OGA existem, mas o viewmodel fica desligado por
   padrão (`--showhands` é inspeção de QA). Isso elimina mãos flutuantes, mas
   não entrega mãos realistas segurando a filmadora. É uma decisão consciente
@@ -105,7 +115,7 @@ Também aparecem 26 `ObjectDB instances leaked` e 2 `StringName` órfãos
 | 3 | Desktop 64/14, janelas, LEIA-ME | parcial |
 | 4 | HUD ≥18 px, contraste, REC/bateria/prompt | parcial (safe area ok; contraste não auditado) |
 | 5 | Pausa 220 px, foco, confirmação | sim (medido por screenshot) |
-| 6 | Sem posições absolutas | **não** |
+| 6 | Sem posições absolutas | parcial (containers nas telas principais; topbar/taskbar/ícones e mapas ainda usam posição) |
 | 7 | Sem strings legadas no runtime | sim (gate passou) |
 | 8 | Quatro mecânicas opcionais | parcial (foco/mic/rewind mínimos; sem áudio real) |
 | 9 | Rewind 8 s/10 fps/480×270 | parcial (viewport, sem teste em janela) |
@@ -130,8 +140,9 @@ PROJ="C:/Users/lucas/Documents/Projetos programação/DreamMazeCarlito"
 
 ## Próximo passo correto
 
-Não declarar vitória. Antes de uma entrega final: converter os layouts
-absolutos restantes para containers, revalidar a Fita 01 inteira, medir o boot
-em tempo real, testar rewind/mic/foco em janela, resolver ou declarar
-explicitamente as mãos/viewmodel e re-inspecionar os pontos visuais do
-corredor/cofre/placa/portas. O critério 6 e o critério 11 continuam abertos.
+Não declarar vitória. Antes de uma entrega final: converter as posições
+restantes (topbar/taskbar/ícones, boot/laptop e mapas), revalidar a Fita 01
+inteira, medir o boot em tempo real, testar rewind/mic/foco em janela,
+resolver ou declarar explicitamente as mãos/viewmodel e re-inspecionar os
+pontos visuais do corredor/cofre/placa/portas. O critério 6 está parcial e o
+critério 11 continua aberto.
