@@ -950,7 +950,7 @@ func _build_chapel() -> void:
 	box(Vector3(side, h, 0.22), Vector3(-(door_w * 0.5 + side * 0.5), h * 0.5, d * 0.5), _mat_stone)
 	box(Vector3(side, h, 0.22), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), _mat_stone)
 	box(Vector3(door_w, h - 2.3, 0.22), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_stone)
-	_door("labirinto", "CAPELA", "VOLTAR AO LABIRINTO", false)
+	_door("labirinto", "CAPELA", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# altar, estátua e mural: blocos com proporção, sem asset genérico
 	box(Vector3(3.0, 0.92, 1.0), Vector3(0, 0.46, -3.55), _mat_stone, true)
 	box(Vector3(3.2, 0.10, 1.15), Vector3(0, 0.97, -3.55), _mat_wood, false)
@@ -1012,15 +1012,17 @@ func _build_chapel() -> void:
 	# janela falsa e luz de claraboia
 	box(Vector3(1.9, 1.3, 0.04), Vector3(2.8, 2.8, -4.75), _mat_glass, false)
 	_fixture(Vector3(0, h - 0.08, 0.0), Vector3(1.2, 0.06, 3.0), Color(0.72, 0.74, 0.58))
-	_lamp(Vector3(0, h - 0.5, 0.0), Color(0.72, 0.64, 0.44), 1.7, 8.0, true)
+	_lamp(Vector3(0, h - 0.5, 0.0), Color(0.72, 0.64, 0.44), 2.4, 8.0, true)
+	# luz prática baixa no altar, para o missal não sumir na nave escura
+	_lamp(Vector3(0, 1.55, -2.8), Color(1.0, 0.58, 0.24), 1.0, 3.8, false)
 	for i in range(6):
 		var x := -4.6 + i * 1.8
 		_lamp(Vector3(x, 1.35, -2.9), Color(1.0, 0.52, 0.18), 0.45, 2.4, false)
 	# bancos
-	for z in [0.4, 1.8, 3.2]:
+	for z in [0.2, 1.2, 2.0]:
 		box(Vector3(6.8, 0.10, 0.42), Vector3(0, 0.55, z), _mat_wood, true)
 		box(Vector3(6.8, 0.55, 0.10), Vector3(0, 0.28, z - 0.24), _mat_wood, true)
-	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.4)
 
 
 func _gold_material() -> StandardMaterial3D:
@@ -1141,7 +1143,7 @@ func _build_archive() -> void:
 	var h := 3.8
 	_shell(w, d, h, _mat_concrete_floor, _mat_concrete, _mat_concrete)
 	# estantes compactas: quatro corredores, sem asset de porta no meio
-	for z in [-4.8, -1.6, 1.6, 4.8]:
+	for z in [-4.8, -1.6, 1.6, 4.0]:
 		for x in [-6.4, -1.0, 4.4]:
 			prop("steel_shelves", x, z, 0.0, 2.6, 0.0, true)
 	# mesa de leitura
@@ -1175,7 +1177,7 @@ func _build_archive() -> void:
 	box(Vector3(0.8, 0.05, 0.55), Vector3(3.5, 1.45, -4.8), _mat_dark_metal, false)
 	interact("ficha_c12", Vector3(3.5, 1.5, -4.8), Vector3(0.9, 0.4, 0.6), "LER A FICHA C-12", func() -> void: main.read_subject_file("C-12"))
 	# porta de saída: mesmas molduras do resto da estação
-	_door("labirinto", "ARQUIVO MORTO", "VOLTAR AO LABIRINTO", false)
+	_door("labirinto", "ARQUIVO MORTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# iluminação fluorescente com uma fileira queimada
 	for z in [-4.5, 0.0, 4.5]:
 		_fixture(Vector3(0, h - 0.06, z), Vector3(2.4, 0.05, 0.18), Color(0.68, 0.86, 0.70) if z != 0.0 else Color(0.30, 0.34, 0.29))
@@ -1231,7 +1233,7 @@ func _build_nursery() -> void:
 	interact("nursery_bear", Vector3(-1.6, 0.35, -3.2), Vector3(0.55, 0.6, 0.45), "EXAMINAR O URSO", func() -> void:
 		main.notify("Urso de pelúcia com etiqueta C-09. O pelo está úmido."))
 	# porta para a Sala de Máquinas
-	_door("maquinas", "SALA DE MÁQUINAS", "ENTRAR NA SALA DE MÁQUINAS", false)
+	_door("maquinas", "SALA DE MÁQUINAS", "ENTRAR NA SALA DE MÁQUINAS", false, "", Vector3(0, 0, d * 0.5), PI)
 	# luz fluorescente piscando
 	_fixture(Vector3(0, h - 0.06, 0.0), Vector3(2.0, 0.05, 0.20), Color(0.66, 0.88, 0.68))
 	_lamp(Vector3(0, h - 0.16, 0.0), Color(0.64, 0.85, 0.66), 1.6, 10.0, true, true)
@@ -1318,7 +1320,7 @@ func _build_machine_room() -> void:
 	_lamp(Vector3(0, h - 0.7, 0), Color(0.82, 0.18, 0.10), 2.2, 12.0, true, true)
 	_lamp(Vector3(5.4, 1.0, -3.8), Color(0.60, 0.20, 0.12), 0.9, 5.0, false)
 	_lamp(Vector3(-4.0, 3.3, 1.6), Color(0.45, 0.58, 0.62), 0.7, 6.0, false)
-	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false)
+	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
 
 
@@ -1338,7 +1340,7 @@ func _build_quarto() -> void:
 	box(Vector3(side, h, 0.18), Vector3(-(door_w * 0.5 + side * 0.5), h * 0.5, d * 0.5), _mat_wood)
 	box(Vector3(side, h, 0.18), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), _mat_wood)
 	box(Vector3(door_w, h - 2.3, 0.18), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_wood)
-	_door("maquinas", "QUARTO?", "VOLTAR ÀS MÁQUINAS", false)
+	_door("maquinas", "QUARTO?", "VOLTAR ÀS MÁQUINAS", false, "", Vector3(0, 0, d * 0.5), PI)
 	# casa sem escadas: degraus que terminam no teto
 	for i in range(8):
 		box(Vector3(1.1 - i * 0.08, 0.18, 0.72), Vector3(-3.0 + i * 0.36, 0.09 + i * 0.30, -2.1), _mat_wood, true)
@@ -1383,6 +1385,8 @@ func _build_chrysalis() -> void:
 	pods.position = Vector3(0, 0, 0)
 	add_child(pods)
 	for i in range(12):
+		if i == 3:
+			continue  # vão de entrada: o casulo não pode tapar a crisálida
 		var ang := TAU * i / 12.0
 		var px := cos(ang) * 4.2
 		var pz := sin(ang) * 4.2
@@ -1422,3 +1426,37 @@ func _skin_material() -> StandardMaterial3D:
 	m.albedo_color = Color(0.58, 0.43, 0.34)
 	m.roughness = 0.78
 	return m
+
+
+func _aabb_distance(aabb: AABB, point: Vector3) -> float:
+	var q := Vector3(
+		clampf(point.x, aabb.position.x, aabb.end.x),
+		clampf(point.y, aabb.position.y, aabb.end.y),
+		clampf(point.z, aabb.position.z, aabb.end.z)
+	)
+	return q.distance_to(point)
+
+
+func audit_report() -> void:
+	print("[AUDIT-ROOM] %s spawn=%s yaw=%s" % [location, spawn_position, spawn_yaw])
+	for child in get_children():
+		if child is Area3D and str(child.name).begins_with("hit_"):
+			print("[AUDIT-HIT] %s pos=%s" % [child.name, child.position])
+			continue
+		if not (child is Node3D):
+			continue
+		if child is StaticBody3D or child is MeshInstance3D or child is Label3D:
+			continue
+		if child.get_child_count() == 0:
+			continue
+		var meshes := child.find_children("*", "MeshInstance3D", true, false)
+		if meshes.is_empty():
+			continue
+		var ab := AssetLibrary.aabb_of(child as Node3D)
+		if ab.size == Vector3.ZERO:
+			continue
+		var bodies := child.find_children("*", "StaticBody3D", true, false)
+		var dist := _aabb_distance(ab, spawn_position)
+		print("[AUDIT-PROP] %s pos=%s aabb_min_y=%.3f size=%s bodies=%d dist_spawn=%.3f" % [
+			child.name, child.position, ab.position.y, ab.size, bodies.size(), dist
+		])

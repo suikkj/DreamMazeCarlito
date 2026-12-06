@@ -58,6 +58,7 @@ var _has_started := false
 var _devlight := false
 var _topdown := false
 var debug_noprops := false
+var debug_audit := false
 var _debug_ui_mode := ""
 var _debug_look := ""
 var _debug_open_lift := false
@@ -129,6 +130,8 @@ func _ready() -> void:
 			_topdown = true
 		if arg == "--noprops":
 			debug_noprops = true
+		if arg == "--audit":
+			debug_audit = true
 		if arg.begins_with("--ui="):
 			_debug_ui_mode = arg.split("=", true, 1)[1]
 		if arg.begins_with("--look="):
@@ -935,6 +938,10 @@ func _load_location(loc: String, entry_from := "") -> void:
 	world.name = "World"
 	add_child(world)
 	world.build(loc, self)
+	if debug_audit:
+		world.audit_report()
+		get_tree().quit()
+		return
 	if _devlight:
 		var dl := OmniLight3D.new()
 		dl.name = "DevLight"
@@ -1000,6 +1007,13 @@ func _maze_entry_for(from_loc: String) -> Vector3:
 
 func _apply_debug_look() -> void:
 	match _debug_look:
+		"entry":
+			# QA: volta ao ponto de entrada da sala, sem alterar a pose normal do jogador.
+			player.teleport(world.spawn_position, world.spawn_yaw)
+		"left":
+			player.teleport(world.spawn_position, world.spawn_yaw + PI / 2.0)
+		"right":
+			player.teleport(world.spawn_position, world.spawn_yaw - PI / 2.0)
 		"map":
 			player.teleport(Vector3(-0.3, 0.05, -7.0), PI / 2.0)
 		"maint":

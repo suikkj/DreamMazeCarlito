@@ -36,6 +36,15 @@ const MODELS := {
 	"vinish_steel_door": "res://assets_sourced/vinish/steel-security-door.glb",
 	"fire_exit": "res://assets_sourced/vinish/fire-exit-doors.glb",
 	"vault_door": "res://assets_sourced/vinish/vault-door.glb",
+	# Aliases: os nomes usados pelo world_builder para os mesmos arquivos.
+	"metal_office_desk": "res://assets_sourced/polyhaven/metal_office_desk/metal_office_desk_1k.gltf",
+	"desk_lamp_arm_01": "res://assets_sourced/polyhaven/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf",
+	"binder_notebook": "res://assets_sourced/polyhaven/binder_notebook/binder_notebook_1k.gltf",
+	"wooden_bookshelf_worn": "res://assets_sourced/polyhaven/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",
+	"vintage_radio_transceiver": "res://assets_sourced/polyhaven/vintage_radio_transceiver/vintage_radio_transceiver_1k.gltf",
+	"television_02": "res://assets_sourced/polyhaven/television_02/television_02_1k.gltf",
+	"old_bed_frame": "res://assets_sourced/polyhaven/old_bed_frame/old_bed_frame_1k.gltf",
+	"cardboard_box_01": "res://assets_sourced/polyhaven/cardboard_box_01/cardboard_box_01_1k.gltf",
 }
 
 const MATS := {
@@ -75,6 +84,7 @@ static func instantiate(key: String) -> Node3D:
 static func place_prop(parent: Node3D, key: String, pos: Vector3, yaw := 0.0, scale := 1.0, collide := false, label := "") -> Node3D:
 	var inst := instantiate(key)
 	if inst == null:
+		push_warning("[ASSET] chave inexistente: " + key)
 		return null
 	var holder := Node3D.new()
 	holder.name = label if not label.is_empty() else key
@@ -149,6 +159,7 @@ static func model_size(key: String) -> Vector3:
 static func place_fit(parent: Node3D, key: String, pos: Vector3, yaw: float, height: float, collide := false, label := "") -> Node3D:
 	var size := model_size(key)
 	if size.y <= 0.001:
+		push_warning("[ASSET] modelo ausente ou altura zero: " + key)
 		return null
 	return place_prop(parent, key, pos, yaw, height / size.y, collide, label)
 

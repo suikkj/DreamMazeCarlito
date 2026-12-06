@@ -179,6 +179,54 @@ de verdade e o que continua aberto.
   caixas com colisão não foram testadas com input real; `--chain` não testa
   colisão. A legenda do novo mapa só é parcialmente legível em 1920.
 
+## Proposta de labirinto (ainda não implementada)
+
+- `tools/gen_labyrinth_design.py` gera uma planta mestra e uma prévia do papel
+  a partir de `data/labyrinth_layout.json`: grade de **16 × 12 células de 2 m**
+  (32 × 24 m), seis salas em volta, entrada pelo elevador e duas áreas de
+  serviço ocultas (`QUARTO?` e `CRISÁLIDA`, fora do papel).
+- Validação: as seis portas são alcançáveis a partir da entrada, não há
+  sobreposição entre salas e a rota até o Escritório tem 27 células. A rota
+  canônica é independente dos números das salas; o papel não traz rota nem
+  posição atual.
+- Saídas: `docs/img/labyrinth_master.png` (2048×1536) e
+  `docs/img/labyrinth_paper_preview.png` (2048×1256).
+- A topologia é radial **[PROPOSTA]**: as seis salas ficam em volta de uma
+  grade 16×12; não é o grafo do Apêndice A do roteiro (Escritório–Labirinto,
+  Achados→Arquivo, Arquivo–Capela, Enfermaria–Máquinas, elevador de carga).
+  Entrada sul, portas e `_maze_entry_for` também precisam de decisão.
+- `assets/textures/map_board.png` e o mapa da tecla M (`map_ui.gd`) continuam
+  os antigos; a prévia em papel **não** está integrada ao jogo.
+- **O 3D ainda é o hub antigo de 32 × 25 m.** `_build_maze`, `_maze_entry_for`
+  e `map_ui.gd` não foram trocados; a proposta espera aprovação para virar
+  `RoomBuilder` lendo o JSON. A verificação visual automática falhou por
+  timeout, portanto as imagens não foram declaradas aprovadas.
+
+## Milestone 1 — auditoria das 10 salas (2026-12-06)
+
+- **Feito:** auditoria de `corredor`, `labirinto`, `escritorio`, `achados`,
+  `capela`, `arquivo`, `enfermaria`, `maquinas`, `quarto` e `crisalida`;
+  40 capturas 1280×720/1920×1080, 10 devlight e `--audit` de AABB/colisão/spawn.
+  Relatório: `docs/AUDIT-SALAS.md`. Evidência: `shots/audit/`.
+- **Corrigido:** aliases das oito chaves de prop que sumiam (`metal_office_desk`,
+  `desk_lamp_arm_01`, `binder_notebook`, `wooden_bookshelf_worn`,
+  `vintage_radio_transceiver`, `television_02`, `old_bed_frame`,
+  `cardboard_box_01`); portas de Capela/Arquivo/Enfermaria/Máquinas/Quarto
+  recolocadas no vão sul; spawn/bancos/luz da Capela; pod sul da Crisálida
+  removido; estante do Arquivo movida (0,639 → 1,386 m do spawn).
+- **Verificado:** editor 0; smoke 0; flow 0; chain 0; gate de strings legadas
+  `rg` exit 1; `git diff --check` 0; `project.godot` restaurado.
+- **Limite:** `vision_analyze` deu timeout nas capturas pós-correção de
+  840/1024/512/384 px. A diferença média de 18,2 no Escritório e o `--audit`
+  confirmam que os props agora existem, mas **não** provam escala, clipping ou
+  leitura visual; a Capela pós-fix não foi vista. Portanto este milestone
+  **não** aprova nenhuma sala.
+- **Aberto:** colisão de camas/pods/parede secreta; caixa 13 no chão; telefone
+  na altura errada; `teddy`/`nursery_bear`/`chapel_bell`/`calendar`/
+  `fish_photo` só com `hit_`; elevador de carga sem cabine; “Ele” final com
+  cabeça de pele. A topologia A/B continua pendente; o padrão é **A** (hub
+  atual) e **B** não foi implementado.
+
 ## Não implementado / não verificado
 
 - **Boot:** a moldura e o login são desenhados em 2D; o laptop não é um
