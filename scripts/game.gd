@@ -29,6 +29,7 @@ const ACTIONS := {
 	"mic": [KEY_Q],
 	"rewind": [KEY_R],
 	"focus": [KEY_Z],
+	"inventory": [KEY_I],
 	"journal": [KEY_J],
 	"map": [KEY_M],
 	"pause": [KEY_ESCAPE],

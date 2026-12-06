@@ -16,6 +16,7 @@ const BOOT_SCRIPT := preload("res://scripts/asfitas/boot_sequence.gd")
 const THREAT_SCRIPT := preload("res://scripts/asfitas/threat_director.gd")
 const ELE_SCRIPT := preload("res://scripts/asfitas/ele_presence.gd")
 const HIDE_SCRIPT := preload("res://scripts/asfitas/hide_spot.gd")
+const INVENTORY_SCRIPT := preload("res://scripts/asfitas/inventory_ui.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
 
 var world: AsFitasWorld
@@ -27,6 +28,7 @@ var note: NoteReader
 var lock: AsFitasLock
 var pause: AsFitasPause
 var map: AsFitasMap
+var inventory: AsFitasInventory
 var choice: AsFitasChoice
 var fade: ColorRect
 var vhs: ColorRect
@@ -62,6 +64,7 @@ var debug_audit := false
 var debug_noai := false
 var _maze_test := false
 var _debug_ui_mode := ""
+var _inventory_test := false
 var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
@@ -95,6 +98,9 @@ func _ready() -> void:
 	map = AsFitasMap.new()
 	add_child(map)
 	map.closed.connect(_on_map_closed)
+	inventory = INVENTORY_SCRIPT.new()
+	add_child(inventory)
+	inventory.closed.connect(_on_map_closed)
 	choice = AsFitasChoice.new()
 	add_child(choice)
 	intro = INTRO_SCENE.new()
@@ -140,6 +146,9 @@ func _ready() -> void:
 			_maze_test = true
 		if arg.begins_with("--ui="):
 			_debug_ui_mode = arg.split("=", true, 1)[1]
+		if arg == "--inventory-test":
+			_inventory_test = true
+			_debug_ui_mode = "inventory"
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
@@ -840,6 +849,13 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			_set_modal(true)
 			hud.visible = false
 			map.open(current_location, visited, str(Game.get_flag("objective", "")))
+		"inventory":
+			_set_modal(true)
+			hud.visible = false
+			var sample_items := ["mapa", "tablet", "armario_key", "fita_02"]
+			inventory.open(sample_items)
+			if _inventory_test:
+				_inventory_test_close()
 		"pause":
 			_set_modal(true)
 			hud.visible = false
@@ -856,6 +872,37 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			_set_modal(true)
 			hud.visible = false
 			choice.open("A CRISÁLIDA", """O rosto do “Ele” é o seu, mais velho, com os olhos fechados. A pergunta não é sobre ele. É sobre o que você aceita carregar daqui para fora.""", ["MEU", "DELES"])
+
+
+func _inventory_test_close() -> void:
+	await get_tree().create_timer(0.35, true).timeout
+	var first := InputEventKey.new()
+	first.keycode = KEY_I
+	first.physical_keycode = KEY_I
+	first.pressed = true
+	Input.parse_input_event(first)
+	await get_tree().process_frame
+	await get_tree().create_timer(0.25, true).timeout
+	var closed_once := not inventory.visible
+	var hud_once := hud.visible
+	var second := InputEventKey.new()
+	second.keycode = KEY_I
+	second.physical_keycode = KEY_I
+	second.pressed = true
+	Input.parse_input_event(second)
+	await get_tree().process_frame
+	await get_tree().create_timer(0.25, true).timeout
+	var opened_again := inventory.visible
+	var third := InputEventKey.new()
+	third.keycode = KEY_I
+	third.physical_keycode = KEY_I
+	third.pressed = true
+	Input.parse_input_event(third)
+	await get_tree().process_frame
+	await get_tree().create_timer(0.25, true).timeout
+	var closed_twice := not inventory.visible
+	print("INVENTORY_TEST close1=%s open2=%s close2=%s hud=%s" % [closed_once, opened_again, closed_twice, hud_once])
+	get_tree().quit(0 if closed_once and opened_again and closed_twice else 1)
 
 
 func _start_corridor() -> void:
@@ -1208,6 +1255,14 @@ func toggle_map() -> void:
 	_set_modal(true)
 	hud.visible = false
 	map.open(current_location, visited, str(Game.get_flag("objective", "")))
+
+
+func toggle_inventory() -> void:
+	if mode != "game" or _modal:
+		return
+	_set_modal(true)
+	hud.visible = false
+	inventory.open(Game.run.get("inventory", []))
 
 
 func notify(text: String) -> void:
@@ -1805,4 +1860,8 @@ func _input(event: InputEvent) -> void:
 		elif k == KEY_M:
 			if mode == "game" and not _modal:
 				toggle_map()
+				get_viewport().set_input_as_handled()
+		elif k == KEY_I:
+			if mode == "game" and not _modal:
+				toggle_inventory()
 				get_viewport().set_input_as_handled()
