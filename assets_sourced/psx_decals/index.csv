@@ -1,0 +1,9 @@
+file,group,decal_128,decal_256,alpha,colours,source
+leak_stain_large,Leaks & Water Stains,y,y,dithered 1-bit,5,ambientCG Leaking001 (CC0)
+rust_streak,Rust & Grime Streaks,y,y,dithered 1-bit,8,ambientCG Leaking006 (CC0)
+crack_concrete,Cracks & Damage,y,y,1-bit cutout,16,drawn by script
+blood_splatter,Blood & Horror,y,y,dithered 1-bit,7,drawn by script
+blood_handprint,Blood & Horror,y,y,dithered 1-bit,2,drawn by script
+graffiti_no_exit,Graffiti,y,y,1-bit cutout,18,drawn by script
+road_manhole,Road & Ground,y,y,1-bit cutout,20,ambientCG ManholeCover001 (CC0)
+road_tire_tracks,Road & Ground,y,y,dithered 1-bit,11,drawn by script

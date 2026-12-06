@@ -9,6 +9,10 @@ build/
 *.exe
 *.zip
 
+# glTF: texturas extraídas automaticamente pelo importador
+assets_sourced/psx_bunker/GLB/*_0.png
+assets_sourced/psx_bunker/GLB/*_0.png.import
+
 # Capturas de teste
 shots/
 shots_*/

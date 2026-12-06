@@ -107,8 +107,17 @@ deles foi redistribuído no repositório:
 
 - **DEAD CHANNEL — VHS & CRT Horror UI** — Nite Critter FX —
   <https://nitecritterfx.itch.io/dead-channel-ui>
-- **VHS UI Free** — heyheythere — <https://heyheythere.itch.io/vhs-ui-free>
+- **VHS UI Free** — heyheythere — página removida (404); restou apenas o
+  **PSX Horror UI Free** abaixo e o pack pago <https://heyheythere.itch.io/vhs-ui>
 - **PSX Horror UI Free** — <https://godotengine.org/asset-library/asset/5560>
+
+## Corredor de teste PSX (`scenes/test/corridor_bunker_test.tscn`)
+
+- **PSX Soviet Bunker Pack** — juggypuggy — **CC0 1.0**, sem crédito obrigatório —
+  <https://juggypuggy.itch.io/low-poly-psx-bunker-pack>
+- **PSX Surfaces 05 — Decals (free sampler)** — the_Atr0city — uso comercial
+  livre, proibida a redistribuição das texturas como pack; crédito opcional
+  "Textures by the_Atr0city" — <https://the-atr0city.itch.io/psx-surfaces-decals-free-sampler>
 
 ## Starter pack em `assets_sourced/` (não todo integrado)
 

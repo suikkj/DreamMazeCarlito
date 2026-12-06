@@ -82,6 +82,24 @@ Screenshots do Title em **1280x720, 1920x1080 e 2560x1080** via
 - Duração teórica: 15 linhas × 0,8 s + 1,0 s ≈ **13 s**, dentro de 12–18 s;
   o relógio de parede headless não é confiável por causa do `--fixed-fps`.
 
+## 2026-12-06 — corredor de teste com kit PSX (fora do canon)
+
+- `scenes/test/corridor_bunker_test.tscn` + `scripts/test/corridor_bunker_test.gd`:
+  corredor de 24 m × 3,2 m × 2,6 m montado com o **PSX Soviet Bunker Pack (CC0)**
+  (63 GLB, 1 atlas, 1 material) e 6 decals do **PSX Surfaces 05** (sangue, mão,
+  ferrugem, vazamento, trinca, pichação), 4 luminárias com uma oscilando, fog
+  volumétrico e sala vermelha atrás da porta.
+- **Isto não é o corredor do Capítulo 1** e não toca em `world_builder.gd`: é uma
+  cena isolada para julgar escala, luz e clima do kit.
+- Três defeitos encontrados e corrigidos com captura: parede lateral deslocada
+  (a face visível da peça fica em z=0 local, não no centro), decal da parede
+  direita enterrado dentro da geometria, e fresta preta na junção parede/piso
+  (piso e teto agora 15 cm mais largos).
+- QA: `--headless --quit-after 30` exit 0 sem avisos; 6 capturas 1920×1061 em
+  `shots_corr_bunker/` (entrada, oblíqua, porta, close da pichação, vista de ré,
+  close da mão de sangue). `project.godot` restaurado (1280×720) e `git diff`
+  vazio depois de renderizar.
+
 ## Próximo milestone
 
 - **UI3 — Desktop:** ícones de 64 px e labels de 14 px; janelas arrastáveis;

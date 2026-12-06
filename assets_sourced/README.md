@@ -63,3 +63,24 @@ apenas o `.gltf` sem a pasta `textures/`.
    aberta, então use-a como cofre aberto ou anime as duas folhas para fechar.
 5. Mantenha a escala em metros; o corredor do DreamMaze usa 4 m por célula e
    3,1 m de altura.
+
+## PSX Soviet Bunker — CC0 (juggypuggy)
+
+`psx_bunker/GLB/` — 63 modelos low-poly de bunker soviético (paredes modulares,
+piso, teto, porta, canos, props) compartilhando **um atlas 1024² e um material**
+(3.856 triângulos no pack inteiro). O GLB já traz a textura embutida e filtro
+nearest. Baixado de <https://juggypuggy.itch.io/low-poly-psx-bunker-pack>
+(original: `juggypuggy.itch.io/low-poly-psx-bunker-pack`), CC0 1.0.
+
+Módulos usados no teste: parede 4,0 × 2,6 × 0,12 m com a **face visível no plano
+z=0 local e o corpo para −z** — por isso a parede esquerda usa yaw +90 e a
+direita yaw −90, e a face fica exatamente em ±largura/2. Piso e teto são 4 × 4 m
+centrados; a porta tem 1,04 × 2,14 m.
+
+## PSX Surfaces 05 — decals (the_Atr0city, amostra grátis)
+
+`psx_decals/decal_256/` — 8 decals 256² (sangue, mão de sangue, trinca, ferrugem,
+vazamento, pichação, bueiro, marca de pneu). Licença: uso pessoal e comercial
+ilimitado, edição permitida, **proibido revender/redistribuir as texturas
+isoladas ou como pack**. Crédito opcional: "Textures by the_Atr0city".
+Baixado de <https://the-atr0city.itch.io/psx-surfaces-decals-free-sampler>.

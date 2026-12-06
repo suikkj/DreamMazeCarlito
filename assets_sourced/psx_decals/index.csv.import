@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://csjyd1i6twpyf"
+
+[deps]
+
+files=["res://assets_sourced/psx_decals/index.group.translation", "res://assets_sourced/psx_decals/index.decal.translation", "res://assets_sourced/psx_decals/index.decal.translation", "res://assets_sourced/psx_decals/index.alpha.translation", "res://assets_sourced/psx_decals/index.colours.translation", "res://assets_sourced/psx_decals/index.source.translation"]
+
+source_file="res://assets_sourced/psx_decals/index.csv"
+dest_files=["res://assets_sourced/psx_decals/index.group.translation", "res://assets_sourced/psx_decals/index.decal.translation", "res://assets_sourced/psx_decals/index.decal.translation", "res://assets_sourced/psx_decals/index.alpha.translation", "res://assets_sourced/psx_decals/index.colours.translation", "res://assets_sourced/psx_decals/index.source.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

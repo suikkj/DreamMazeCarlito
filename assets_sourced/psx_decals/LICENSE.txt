@@ -1,0 +1,16 @@
+LICENSE - PSX Surfaces 05 - Surface Details & Decals (Free Sampler)
+
+You MAY:
+  - use these textures in unlimited personal and commercial projects (games, films, renders, mods, prototypes),
+    free or paid, with no royalties
+  - edit, recolour, combine and convert them for use in your projects
+  - ship them inside your compiled or packaged project
+
+You MAY NOT:
+  - resell, redistribute or share the textures on their own or as part of another texture, material or asset pack,
+    edited or not
+  - claim the textures as your own standalone work
+
+Credit is appreciated but not required: "Textures by the_Atr0city".
+
+The source scans are CC0 (Poly Haven, ambientCG). This license covers the processed PS1 textures in this pack.
