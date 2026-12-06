@@ -41,8 +41,11 @@ Salas: `corredor`, `labirinto`, `escritorio`, `achados`, `capela`, `arquivo`,
    foram para z=0,2/1,2/2,0; a luz principal subiu de 1,7 para 2,4 e foi criada
    uma luz baixa no altar. O `--audit` mede a porta a 1,29 m do spawn; a
    distância aos bancos diretos não é medida pelo script.
-4. **Crisálida/travessia.** O casulo do índice 3 (sul, z≈4,2) foi removido para
-   abrir a linha de visão da entrada; o grupo de pods continua com `bodies=0`.
+4. **Crisálida/travessia.** Os pods 2, 3 e 4 (sul) foram removidos para abrir
+   um vão de entrada; o grupo restante recebeu colisão (`bodies=9`) e o
+   `--audit` mede `dist_spawn=2.500`. A crisálida central e o “Ele” final
+   continuam com `bodies=0`; a captura pós-fix mede luminância média 12,7
+   (1280 entry) e 12,3 (1920 entry), ainda escura.
 5. **Arquivo/spawn.** A última fileira de estantes passou de z=4,8 para z=4,0;
    o `--audit` pós-correção mede a estante mais próxima a **1,386 m** do spawn
    (antes 0,639 m). A caixa 13 continua no chão.
@@ -68,7 +71,7 @@ Salas: `corredor`, `labirinto`, `escritorio`, `achados`, `capela`, `arquivo`,
 | Enfermaria | 4 + devlight | Porta no vão sul; quatro camas `old_bed_frame` com **0 corpos** de colisão; 13 berços são caixas com colisão; `nursery_bear` tem só `hit_`, sem mesh; caixa de música existe em mesa. | **Falhas de colisão/prop** |
 | Sala de Máquinas | 4 + devlight | Porta no vão sul; caldeiras/válvulas/painel são `box()` com colisão; o elevador de carga é uma grade visual, sem cabine/colisão; nenhuma prop de asset listada (por isso o `--audit` mostra poucos props). | **Estrutura incompleta** |
 | Quarto? | 4 + devlight | Porta no vão sul; escada com colisão; bancada e memória; parede secreta é `box(..., false)` → **sem colisão**; câmeras/fotos são caixas sem colisão. | **Falhas de colisão** |
-| Crisálida | 4 + devlight | Vão sul aberto no anel de pods; grupo de pods com **0 corpos**; crisálida central é `box(..., false)`; o “Ele” final é caixa + esfera com `_skin_material` (não é silhueta preta chapada); captura de entrada tem luminância média 3,7–4,0 (muito escura). | **Não verificado / P0 de arte** |
+| Crisálida | 4 + devlight | Vão sul aberto com a remoção dos pods 2/3/4; grupo restante com **9 corpos** e `dist_spawn=2.500`; crisálida central e “Ele” final com **0 corpos**; o “Ele” é caixa + esfera com `_skin_material` (não é silhueta preta chapada); captura de entrada pós-fix tem luminância média 12,7 (1280) e 12,3 (1920), muito escura. | **Parcial; P0 de arte e colisão central** |
 
 ## 4. Captura visual: limite explícito
 
@@ -102,7 +105,8 @@ perseguição; não foi promovido a prova de gameplay.
 
 ## 6. Pendências e decisão
 
-- **P0:** colisão de camas/pods/parede secreta; caixa 13 no chão; telefone é
+- **P0:** colisão de camas/parede secreta; crisálida central e “Ele” sem corpos;
+  caixa 13 no chão; telefone é
   rádio placeholder; `teddy`/`nursery_bear`/`chapel_bell`/`calendar` e
   `fish_photo` ainda sem arte legível; elevador de carga sem cabine; “Ele”
   final com cabeça de pele.

@@ -212,8 +212,9 @@ de verdade e o que continua aberto.
   `desk_lamp_arm_01`, `binder_notebook`, `wooden_bookshelf_worn`,
   `vintage_radio_transceiver`, `television_02`, `old_bed_frame`,
   `cardboard_box_01`); portas de Capela/Arquivo/Enfermaria/Máquinas/Quarto
-  recolocadas no vão sul; spawn/bancos/luz da Capela; pod sul da Crisálida
-  removido; estante do Arquivo movida (0,639 → 1,386 m do spawn).
+  recolocadas no vão sul; spawn/bancos/luz da Capela; pods 2/3/4 da Crisálida
+  removidos, grupo restante com `bodies=9` (`82f4f2d`); estante do Arquivo movida
+  (0,639 → 1,386 m do spawn).
 - **Verificado:** editor 0; smoke 0; flow 0; chain 0; gate de strings legadas
   `rg` exit 1; `git diff --check` 0; `project.godot` restaurado.
 - **Limite:** `vision_analyze` deu timeout nas capturas pós-correção de
@@ -221,8 +222,9 @@ de verdade e o que continua aberto.
   confirmam que os props agora existem, mas **não** provam escala, clipping ou
   leitura visual; a Capela pós-fix não foi vista. Portanto este milestone
   **não** aprova nenhuma sala.
-- **Aberto:** colisão de camas/pods/parede secreta; caixa 13 no chão; telefone
-  na altura errada; `teddy`/`nursery_bear`/`chapel_bell`/`calendar`/
+- **Aberto:** colisão de camas/parede secreta e crisálida central/“Ele”;
+  caixa 13 no chão; telefone na altura errada;
+  `teddy`/`nursery_bear`/`chapel_bell`/`calendar`/
   `fish_photo` só com `hit_`; elevador de carga sem cabine; “Ele” final com
   cabeça de pele. A topologia A/B continua pendente; o padrão é **A** (hub
   atual) e **B** não foi implementado.
