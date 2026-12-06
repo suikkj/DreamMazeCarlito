@@ -1,15 +1,15 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `44660a8` (`feat(ui): tablet de video com fallback e aprovacao dos andares`)
+**HEAD de código:** `15cd9fc` (`fix(eo): trancar confessionario e limpar textos`)
 **Data:** 2026-12-06
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
 absolutas ainda não estão fechados. Este relatório lista o que foi verificado
 de verdade e o que continua aberto.
-**Correção de registro:** o título do commit `44660a8` menciona “aprovação dos
-andares”, mas **os 15 andares não foram aprovados**; o “Aprovado” do usuário foi
-para o plano B do labirinto. Os andares continuam `[PROPOSTA]` e bloqueados.
+**Registro corrigido:** os 15 andares foram aprovados pelo usuário em
+2026-12-06, depois da correção anterior que os tratava como proposta. O
+`Aprovado` do plano B continua sendo uma decisão separada.
 
 ## Commits desta rodada
 
@@ -215,9 +215,37 @@ para o plano B do labirinto. Os andares continuam `[PROPOSTA]` e bloqueados.
 - O `--tablet-test` só prova `tablet.close()`; o **ESC sintético não foi
   entregue** e o ESC real fica sem prova. O botão FECHAR funciona. O teste não
   valida áudio, sincronia da fala do Carlito nem o fluxo `GUARDAR`.
-- O tablet ainda **não tem ponto de entrada no jogo**: só `--ui=tablet`/debug.
-  O andar 7, a caixa `034` e o painel do elevador continuam não implementados.
+- O tablet agora tem ponto de entrada pelo andar 7 e pela caixa `034`; o
+  `--box-test` abriu a caixa e o tablet (`box=true tablet=true code_len=3`).
+  Ainda faltam o áudio e o `GUARDAR` comprovados.
 - O `.ogv` é terceiro, fica em `assets_sourced/private/` e não é commitado.
+
+## Elevador, andares e EO (2026-12-06)
+
+- **Código:** `95a016c` (painel/15 andares/andar 7), `c250e7d` (datas
+  `5863/5874` e teste de viagem), `8a16782` (maquete, lanterna do ticket,
+  cartão e gaveta), `112751c` (11 recusa e cifra no inventário) e `15cd9fc`
+  (confessionário trancado e textos diegéticos).
+- **Painel:** 15 botões; `-3` a `11`; o painel só abre com o mapa; `8` fica
+  desabilitado; `11` fica habilitado mas recusa o destino. `--floor-test`
+  abriu 15 botões; `--travel-test` confirmou `-3 → -2 → 7 → -3`, o gate sem
+  mapa e a recusa do 11.
+- **Andar 7:** depósito com a caixa `034`; o cadeado de três dígitos abre o
+  tablet; o vídeo privado carregou. `--box-test` passou.
+- **EOs no jogo:** `--eo-test` passou para EO-02 (tíquete/lanterna), EO-04
+  (planta/maquete/fita), EO-05 (cartão/carta) e EO-06 (gaveta). São testes de
+  handler/estado; não são um walkthrough de input nem uma aprovação visual.
+- **Datas:** `A-0417 = 17/04/5863`, `C-12 = 5874` e a conta
+  `5874 − 5863 = 11`; o verificador `docs/tools/enigmas_v8_verify.py` passou.
+- **Limites:** os andares `-1`, `0` a `6` e `9`/`10` ainda são saguões de
+  trânsito, não 15 labirintos distintos. As seis salas canônicas continuam no
+  `-2`. O 11 não abre. O `8` não tem explicação diegética. A cabine não tem
+  portas animadas. O “Ele” ainda é cápsula/placeholder. O `.ogv` não é público.
+  O ESC sintético do tablet e o `GUARDAR` continuam sem prova; a captura do
+  tablet estava preta.
+- **Não publicado:** os commits acima estão apenas no repositório local. O
+  `git push` falhou por credencial (`could not read Username`, timeout 124);
+  `ui-v2` remoto continua em `92e1a79`.
 
 ## Milestone 1 — auditoria das 10 salas (2026-12-06)
 
@@ -243,8 +271,9 @@ para o plano B do labirinto. Os andares continuam `[PROPOSTA]` e bloqueados.
   caixa 13 no chão; telefone na altura errada;
   `teddy`/`nursery_bear`/`chapel_bell`/`calendar`/
   `fish_photo` só com `hit_`; elevador de carga sem cabine; “Ele” final com
-  cabeça de pele. A topologia **B** foi aprovada e implementada; o prédio de
-  15 andares/andar 7/8/11 continua bloqueado até decisão explícita.
+  cabeça de pele. A topologia **B** foi aprovada e implementada; os 15 andares
+  foram aprovados em 2026-12-06, mas a implementação é parcial: painel, andar
+  7 e caixa existem; os demais andares são saguões de trânsito.
 
 ## Não implementado / não verificado
 

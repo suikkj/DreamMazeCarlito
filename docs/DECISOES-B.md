@@ -1,4 +1,4 @@
-# Decisões do usuário — B — 2026-12-05
+# Decisões do usuário — B — 2026-12-06
 
 ## Labirinto (2026-12-06)
 
@@ -7,25 +7,46 @@
   “Quarto?”/Crisálida fora do mapa de papel.
 - O 3D, os spawns de retorno (`maze_entry_pose`) e o mapa em papel usam a mesma
   grade; **A** (hub 32×25) fica arquivada.
-- O elevador de 15 andares, o andar 7, os botões 8/11 e a caixa `034` **não**
-  foram aprovados por esta decisão.
+- O elevador de 15 andares, o andar 7, os botões 8/11 e a caixa `034` não
+  foram aprovados pela decisão do plano B; a aprovação separada deles está
+  registrada na seção seguinte, em 2026-12-06.
 
-## Elevador e andares (proposta — aguardando decisão explícita)
+## Elevador e andares (aprovado em 2026-12-06)
 
-- **15 andares:** `-3` a `11` é uma **proposta** (`PROMPT-SALAS-v2` e
-  `PROMPT-ELEVADOR-v3`); não foi aprovada. A primeira fatia proposta é só o
-  andar 7.
-- **Ordem proposta, não decidida:** pegar o mapa no corredor → liberar o botão
-  `7` → andar 7 → caixa `034` → tablet/vídeo. O áudio do site vem antes da
-  entrada no jogo.
-- **8 e 11:** a proposta é deixá-los apagados; o `11` existe como destino
-  narrativo, não como andar jogável. O `8` é chamariz e precisa de explicação
-  ou remoção.
-- **EO-04/maquete** não foi aprovado; o elevador de carga continua sendo a
-  entrada do “Quarto?”.
-- Ainda **não implementado**: painel, viagem, andar 7, caixa, tablet no fluxo.
-  O `Aprovado` dado em 2026-12-06 foi para o **plano B do labirinto**, não para
-  os 15 andares.
+- **15 andares aprovados:** `-3` a `11`. O painel só responde depois que o mapa
+  do corredor é retirado. O jogador escolhe o andar pelos botões; não é uma
+  viagem automática.
+- **Portas fechadas:** `8` e `11` não têm carga. O `11` existe como destino
+  narrativo e recusa o botão; o `8` é chamariz e precisa de uma explicação
+  diegética antes da versão final.
+- **Andar 7:** depósito com a caixa metálica `034`; o cadeado tem três dígitos;
+  dentro está o tablet com o vídeo. A caixa só abre com `034`.
+- **Datas fixadas:** tíquete `A-0417` em `17/04/5863`; ficha `C-12` com
+  `Entrada: 5874`. A conta `5874 − 5863 = 11` leva ao botão 11. Os outros
+  tíquetes do caderno (`B-1123`, `C-0091`) permanecem `[PROPOSTA]`.
+- **Vídeo:** `eo01_tablet.ogv` é de uso privado, restrito ao grupo de três
+  pessoas; não vai para build público nem para o repositório.
+- **“Ele”:** usa o modelo do Drifter apenas como silhueta preta chapada, com os
+  olhos vermelhos. Sem dentes, boca, garra colorida ou rosto humano.
+- **EO-04:** a maquete do “Quarto?” está em 1:50. A planta mede 9,2 × 5,6 m; a
+  maquete mede 18,4 × 11,2 cm. A quarta janela está atrás da parede falsa; a
+  fita reversa diz “Eu construí isso”. A resposta final é do site.
+- **Salas:** o corredor fica em `-3`; o labirinto e as seis salas canônicas
+  (Escritório, Achados, Capela, Arquivo, Enfermaria, Máquinas) ficam em `-2`,
+  para não quebrar os puzzles cruzados. O andar 7 é o depósito. `-1`, `0` a `6`
+  e `9`/`10` são andares de trânsito enquanto não recebem layout próprio;
+  “Quarto?” e Crisálida continuam pelo elevador de carga. Isso é uma decisão
+  de produção **do agente**, sujeita a revisão do usuário; não é a distribuição
+  final de 15 labirintos.
+- **Oribela:** a imagem enviada é a referência visual fornecida pelo usuário
+  (pele clara, orelhas pontudas, olhos vermelhos e presas). Ela não foi
+  commitada e não substitui automaticamente o texto do roteiro; a ficha C-12
+  continua sendo a fonte de produção até o usuário decidir se a imagem entra
+  no jogo. Não copiar para `assets/` sem uma decisão explícita.
+- **Ainda não implementado:** os 15 labirintos distintos, a distribuição
+  definitiva das salas, a cabine com portas animadas e o modelo do “Ele”.
+  O painel, o andar 7, a caixa e o tablet têm **testes headless de estado**;
+  isso não prova input real, colisão, visual ou áudio.
 
 ## Câmera
 
@@ -37,9 +58,11 @@
 
 ## “Ele” (C-01)
 
-- **Aparência oficial:** por decisão do usuário, o **cowboy v4** é a aparência
-  do “Ele”: silhueta preta chapada, chapéu, casaco, garra, botas e apenas os
-  olhos vermelhos.
+- **Aparência oficial:** o modelo do Drifter é usado **somente** como
+  silhueta preta chapada, com os olhos vermelhos. Sem chapéu, casaco, garra,
+  dentes ou boca como traços visíveis. A instrução mais recente do usuário
+  vence o texto antigo do “cowboy v4”; o `ROTEIRO-CAP1.md` §131 continua
+  preservado como canon literário.
 - O `ROTEIRO-CAP1.md` §131 (“alto, fino demais, preto de musgo e vidro”)
   **não foi alterado**. A divergência fica registrada; não é reescrita do
   roteiro nem canon novo.
