@@ -278,6 +278,29 @@ de verdade e o que continua aberto.
   ser redistribuído; o ESC real do tablet e `GUARDAR`/`ASSISTIR` seguem sem
   prova.
 
+## Plano de arte das salas (2026-12-06)
+
+- **Feito:** auditoria dos packs em `assets_sourced/` e
+  `~/Documents/GodotAssets/starters/`, com inventário, licenças, lacunas e mapa
+  por sala em `docs/PLANO-ARTE-SALAS.md`.
+- **Diagnóstico:** o corredor e o labirinto aprovados usam `box()` + PBR +
+  camada de detalhe (pilastras, tubos, ralos, luzes, props), **não** o PSX. O
+  PSX Soviet Bunker (63 GLBs CC0) existe só em
+  `scripts/test/corridor_bunker_test.gd`; ainda não foi provado no jogo real.
+- **Assets:** Poly Haven (22 modelos CC0), portas tevy/vinish, decals PSX
+  (não redistribuir isolados) e LESED (não copiar para o repositório). Os zips
+  grandes `World That Doesn't Exist`, `YourHappyPlace` e `Hawkins Lab` são
+  mundos Minecraft/UE, não packs de props.
+- **Lacunas:** Capela (bancos/altar/estátua/confessionário), Enfermaria
+  (berços/soro/biombos), Crisálida e cabine do elevador não têm asset adequado
+  no pack atual; exigem modelagem no Blender 5.0 ou pack novo.
+- **Não alterado:** `world_builder.gd` não foi refeito nesta etapa. Nenhuma
+  sala foi declarada pronta. O piloto (Escritório ou Capela) aguarda escolha.
+  O Escritório e o Quarto já usam `desk`, `wooden_chair`, `desk_lamp` e outros
+  Poly Haven via `prop()`; os piores `box` são a cama/armário do Quarto, a mesa
+  do telefone, a estátua e os bancos da Capela, e os caixotes de Achados/Andar 7.
+- **Não publicado:** o plano é local; o push continua bloqueado por credencial.
+
 ## Milestone 1 — auditoria das 10 salas (2026-12-06)
 
 - **Feito:** auditoria de `corredor`, `labirinto`, `escritorio`, `achados`,

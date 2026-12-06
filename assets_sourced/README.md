@@ -1,5 +1,10 @@
 # Assets de terceiros — starter pack
 
+> **Atualização 2026-12-06:** este README está defasado quanto à integração.
+> Poly Haven e as portas tevy/vinish já são usados via `AssetLibrary`; o PSX
+> Soviet Bunker continua só no teste `scripts/test/corridor_bunker_test.gd`.
+> O plano ativo é `docs/PLANO-ARTE-SALAS.md`.
+
 Baixados em 04/12/2026 para a próxima etapa de arte do DreamMaze. Nenhum
 destes arquivos foi integrado ao jogo ainda.
 
