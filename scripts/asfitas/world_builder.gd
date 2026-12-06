@@ -1064,12 +1064,15 @@ func _build_office() -> void:
 	# mesa central, laptop, telefone, luminária
 	var desk := prop("metal_office_desk", 0.0, -0.3, 0.0, 0.78, 0.0, true)
 	_style_prop(desk, _mat_metal)
-	var chair := prop("wooden_chair", 0.8, 0.8, PI, 0.92, 0.0, true)
+	var chair := prop("wooden_chair", 0.0, 0.7, 0.0, 0.92, 0.0, true)
 	_style_prop(chair, _mat_wood)
 	_style_prop(prop("desk_lamp_arm_01", 0.65, -0.55, -0.7, 0.62, 0.78), _mat_metal)
 	_style_prop(prop("wall_clock", -4.14, -1.4, PI / 2, 0.42, 0.0, false), _mat_dark_metal)
 	# laptop cenográfico + interação
 	box(Vector3(0.52, 0.035, 0.36), Vector3(-0.15, 0.80, -0.32), _mat_dark_metal, false)
+	# teclado e moldura da tampa: sem isso a tela parecia um retângulo solto
+	box(Vector3(0.44, 0.014, 0.20), Vector3(-0.15, 0.818, -0.29), _mat_metal, false)
+	box(Vector3(0.54, 0.36, 0.022), Vector3(-0.15, 0.98, -0.49), _mat_dark_metal, false)
 	var screen := box(Vector3(0.52, 0.34, 0.025), Vector3(-0.15, 0.98, -0.48), _mat_dark_metal, false)
 	var scr := MeshInstance3D.new()
 	var qm := QuadMesh.new()

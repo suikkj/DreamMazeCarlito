@@ -114,6 +114,7 @@ func _on_saw_player() -> void:
 func _set_state(next: State) -> void:
 	state = next
 	state_time = 0.0
+	visible = next != State.DORMANT
 	if _eyes != null:
 		_eyes.visible = next != State.DORMANT
 

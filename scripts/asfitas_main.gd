@@ -59,6 +59,7 @@ var _devlight := false
 var _topdown := false
 var debug_noprops := false
 var debug_audit := false
+var debug_noai := false
 var _debug_ui_mode := ""
 var _debug_look := ""
 var _debug_open_lift := false
@@ -132,6 +133,8 @@ func _ready() -> void:
 			debug_noprops = true
 		if arg == "--audit":
 			debug_audit = true
+		if arg == "--noai":
+			debug_noai = true
 		if arg.begins_with("--ui="):
 			_debug_ui_mode = arg.split("=", true, 1)[1]
 		if arg.begins_with("--look="):
@@ -1014,6 +1017,10 @@ func _apply_debug_look() -> void:
 			player.teleport(world.spawn_position, world.spawn_yaw + PI / 2.0)
 		"right":
 			player.teleport(world.spawn_position, world.spawn_yaw - PI / 2.0)
+		"desk":
+			if current_location == "escritorio":
+				player.teleport(Vector3(0.0, 0.05, 1.55), 0.0)
+				player.set_pitch(-0.12)
 		"map":
 			player.teleport(Vector3(-0.3, 0.05, -7.0), PI / 2.0)
 		"maint":
@@ -1072,6 +1079,8 @@ func _clear_ai() -> void:
 
 
 func _spawn_ai(loc: String) -> void:
+	if debug_noai or debug_audit or debug_noprops or _debug_look == "desk":
+		return
 	if loc != "escritorio" or world == null or player == null:
 		return
 	var base := world.spawn_position
@@ -1084,6 +1093,7 @@ func _spawn_ai(loc: String) -> void:
 	ele.name = "ElePresence"
 	ele.position = base + Vector3(1.7, 0.0, -2.2)
 	ele.rotation.y = 0.0
+	ele.visible = false  # só aparece quando sai de DORMANT; evita cápsula na entrada
 	world.add_child(ele)
 	ele.setup(player, threat)
 
