@@ -457,8 +457,8 @@ escuro; luz de mesa, teto e leitura do telefone; looks de QA `phone`,
 **Verificado:** `--editor` RC 0; `--audit` do Escritório/Arquivo/Achados RC 0;
 `--eo-test` todas as quatro condições; `--chain` completo; `--smoke` e
 `--flow` RC 0; gate de strings com exit 1; `git diff --check` limpo.
-`--maze-test` não fechou em 180 s (exit 124) — não é evidência de regressão,
-mas também não está verde.
+`--maze-test` não fechou em 450 s (exit 124), em duas tentativas; não confirma
+regressão sem rodar o baseline `0fb7b45`, mas também não está verde.
 
 **Limites visuais (não declarar aprovado):** a sala ainda lê como caixa
 retangular; a mesa branca do GLB recebeu uma lâmina escura de 6 mm (risco de
