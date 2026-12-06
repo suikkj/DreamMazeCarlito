@@ -1,12 +1,15 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `9e7311d` (`fix: mapa do corredor passa a ser a planta do labirinto`)
-**Data:** 2026-12-05
+**HEAD de código:** `44660a8` (`feat(ui): tablet de video com fallback e aprovacao dos andares`)
+**Data:** 2026-12-06
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
 absolutas ainda não estão fechados. Este relatório lista o que foi verificado
 de verdade e o que continua aberto.
+**Correção de registro:** o título do commit `44660a8` menciona “aprovação dos
+andares”, mas **os 15 andares não foram aprovados**; o “Aprovado” do usuário foi
+para o plano B do labirinto. Os andares continuam `[PROPOSTA]` e bloqueados.
 
 ## Commits desta rodada
 

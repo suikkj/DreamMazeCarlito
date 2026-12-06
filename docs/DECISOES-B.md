@@ -10,17 +10,22 @@
 - O elevador de 15 andares, o andar 7, os botões 8/11 e a caixa `034` **não**
   foram aprovados por esta decisão.
 
-## Elevador e andares (aprovado em 2026-12-06)
+## Elevador e andares (proposta — aguardando decisão explícita)
 
-- **15 andares:** `-3` a `11`; cada andar terá sua própria variação de
-  labirinto, mas a primeira fatia será só o andar 7.
-- **Ordem adotada:** pegar o mapa no corredor → liberar o botão `7` → andar 7 →
-  caixa `034` → tablet/vídeo. O áudio do site vem antes da entrada no jogo.
-- **8 e 11** ficam apagados; o `11` existe como destino narrativo, não como
-  andar jogável. O `8` é chamariz e precisa de explicação ou remoção.
+- **15 andares:** `-3` a `11` é uma **proposta** (`PROMPT-SALAS-v2` e
+  `PROMPT-ELEVADOR-v3`); não foi aprovada. A primeira fatia proposta é só o
+  andar 7.
+- **Ordem proposta, não decidida:** pegar o mapa no corredor → liberar o botão
+  `7` → andar 7 → caixa `034` → tablet/vídeo. O áudio do site vem antes da
+  entrada no jogo.
+- **8 e 11:** a proposta é deixá-los apagados; o `11` existe como destino
+  narrativo, não como andar jogável. O `8` é chamariz e precisa de explicação
+  ou remoção.
 - **EO-04/maquete** não foi aprovado; o elevador de carga continua sendo a
   entrada do “Quarto?”.
 - Ainda **não implementado**: painel, viagem, andar 7, caixa, tablet no fluxo.
+  O `Aprovado` dado em 2026-12-06 foi para o **plano B do labirinto**, não para
+  os 15 andares.
 
 ## Câmera
 
