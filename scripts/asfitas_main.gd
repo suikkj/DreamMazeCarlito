@@ -72,6 +72,7 @@ var _inventory_test := false
 var _tablet_test := false
 var _floor_test := false
 var _box_test := false
+var _travel_test := false
 var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
@@ -173,6 +174,8 @@ func _ready() -> void:
 		if arg == "--box-test":
 			_box_test = true
 			_debug_ui_mode = "box"
+		if arg == "--travel-test":
+			_travel_test = true
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
@@ -559,6 +562,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_smoke")
 	if _chain:
 		call_deferred("_run_chain_smoke")
+	if _travel_test:
+		call_deferred("_run_travel_test")
 
 
 func _run_smoke() -> void:
@@ -981,6 +986,41 @@ func _box_test_close() -> void:
 	get_tree().quit(0 if bool(Game.get_flag("box034_open", false)) and tablet_open else 1)
 
 
+func _run_travel_test() -> void:
+	await get_tree().create_timer(0.4, true).timeout
+	elevator_use()
+	await get_tree().process_frame
+	var gate_no_map := not floor_panel.visible
+	Game.add_item("mapa")
+	open_elevator_panel()
+	await get_tree().create_timer(0.25, true).timeout
+	var panel_map := floor_panel.visible
+	var buttons: Array = floor_panel.get("_buttons")
+	var dead_8 := bool(buttons[11].disabled)
+	var dead_11 := bool(buttons[14].disabled)
+	floor_panel.close()
+	await get_tree().create_timer(0.2, true).timeout
+	await _travel_to_floor(-2)
+	await get_tree().create_timer(0.9, true).timeout
+	var at_lab := current_location == "labirinto" and int(Game.run.get("floor", 0)) == -2
+	print("TRAVEL_TEST gate_no_map=%s panel_with_map=%s dead8=%s dead11=%s lab=%s loc=%s floor=%s pos=%s" % [
+		gate_no_map, panel_map, dead_8, dead_11, at_lab, current_location,
+		int(Game.run.get("floor", 0)), player.global_position,
+	])
+	await _travel_to_floor(7)
+	await get_tree().create_timer(0.9, true).timeout
+	var at_7 := current_location == "floor_7" and int(Game.run.get("floor", 0)) == 7
+	print("TRAVEL_TEST at7=%s loc=%s floor=%s visited=%s" % [
+		at_7, current_location, int(Game.run.get("floor", 0)),
+		bool(Game.run.get("floor7_visited", false)),
+	])
+	await _travel_to_floor(-3)
+	await get_tree().create_timer(0.9, true).timeout
+	var back := current_location == "corredor" and int(Game.run.get("floor", 0)) == -3
+	print("TRAVEL_TEST back=%s loc=%s floor=%s" % [back, current_location, int(Game.run.get("floor", 0))])
+	get_tree().quit(0 if gate_no_map and panel_map and dead_8 and dead_11 and at_lab and at_7 and back else 1)
+
+
 func _start_corridor() -> void:
 	intro.visible = false
 	mode = "game"
@@ -1373,10 +1413,14 @@ func has_item(id: String) -> bool:
 
 
 func read_ledger() -> void:
-	_show_note("CADERNO DE REGISTRO", """Etiquetas dos sujeitos. Datas borradas.
+	Game.set_flag("seen_ticket_a0417", true)
+	_show_note("CADERNO DE REGISTRO", """Tíquetes de Achados e Perdidos. As datas estão borradas, mas as séries não.
 
-A única linha legível:
-“VOLTORN, G. — sem número. Chave recebida em 12/07. Destino: Arquivo Morto, caixa 13.”
+A-0417 — 17/04/5863. Nome coberto pela dobra.
+B-1123 — 02/09/5871. Nome: VOLTORN, G.
+C-0091 — 11/02/5874. Nome: NARCISO, ORIBELA.
+
+No verso do A-0417, a grafite está invertida. Contra a luz, as letras aparecem ao contrário: SAMOHT.
 
 A gaveta ao lado tem um cadeado de quatro dígitos. O adesivo diz MMDD.""", "ACHADOS E PERDIDOS  ·  BALCÃO")
 
@@ -1384,7 +1428,7 @@ A gaveta ao lado tem um cadeado de quatro dígitos. O adesivo diz MMDD.""", "ACH
 func read_archive_docs() -> void:
 	_show_note("ARQUIVO MORTO — DOCUMENTOS", """FICHA C-13: “Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim.”
 
-FICHA C-12: “Nome: Oribela Narciso. Idade: 29. Função: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
+FICHA C-12: “Nome: Oribela Narciso. Idade: 29. Entrada: 5874. Função: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
 
 LOG DO LINUS: “A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.”
 
@@ -1400,7 +1444,7 @@ Remorso: sim.
 Observação: a forma alegre ainda tenta. Sedar se necessário.""", "ARQUIVO MORTO  ·  FICHA")
 	else:
 		_show_note("FICHA C-12", """NARCISO, ORIBELA.
-Idade: 29. Função: vaso. Estado: estável.
+Idade: 29. Entrada: 5874. Função: vaso. Estado: estável.
 Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.""", "ARQUIVO MORTO  ·  FICHA")
 
 
@@ -1915,7 +1959,7 @@ FE-009.txt
 O diagrama das válvulas está aberto no canto da tela.
 
 C-13 — PASCOAL, CARLITO.
-C-12 — NARCISO, ORIBELA.""", "L. LYNNUS  ·  SESSÃO ATIVA")
+C-12 — NARCISO, ORIBELA. Entrada: 5874.""", "L. LYNNUS  ·  SESSÃO ATIVA")
 	elif ctx == "box034":
 		Game.set_flag("box034_open", true)
 		Game.set_flag("objective", "ABRIR O TABLET")
