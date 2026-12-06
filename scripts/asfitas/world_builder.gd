@@ -639,8 +639,9 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD)
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
 	var door_area := func() -> void: main.elevator_use()
-	interact("elevator", at + Vector3(0, 1.15, 0.68), Vector3(2.12, 2.25, 0.62), "CHAMAR ELEVADOR", door_area, true, yaw)
-	interact("elevator_panel", at + Vector3(0.87, 1.15, 0.55), Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, true, yaw)
+	var lift_enabled := Game.has_item("mapa")
+	interact("elevator", at + Vector3(0, 1.15, 0.68), Vector3(2.12, 2.25, 0.62), "CHAMAR ELEVADOR", door_area, lift_enabled, yaw)
+	interact("elevator_panel", at + Vector3(0.87, 1.15, 0.55), Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw)
 
 
 func open_elevator() -> void:
@@ -1037,6 +1038,11 @@ func _build_lost_found() -> void:
 	# caderno de registro no balcão
 	_desk_paper(-0.6, 1.03, 4.3, 0.2)
 	interact("ledger", Vector3(-0.6, 1.05, 4.3), Vector3(0.45, 0.18, 0.4), "LER O CADERNO", func() -> void: main.read_ledger())
+	# lanterna de mesa: o verso do tíquete só aparece contra a luz
+	box(Vector3(0.24, 0.05, 0.24), Vector3(0.55, 1.12, 4.3), _mat_dark_metal, false)
+	box(Vector3(0.035, 0.38, 0.035), Vector3(0.55, 1.33, 4.3), _mat_metal, false)
+	_lamp(Vector3(0.55, 1.55, 4.3), Color(1.0, 0.78, 0.44), 0.65, 3.0, false)
+	interact("ticket_lamp", Vector3(0.55, 1.16, 4.3), Vector3(0.36, 0.35, 0.36), "ACENDER A LANTERNA", func() -> void: main.use_ticket_lamp())
 	# gaveta com cadeado 0712
 	box(Vector3(0.9, 0.22, 0.62), Vector3(2.1, 1.12, 4.1), _mat_metal, false)
 	box(Vector3(0.12, 0.04, 0.02), Vector3(2.1, 1.15, 3.77), _mat_dark_metal, false)
@@ -1118,6 +1124,9 @@ func _build_chapel() -> void:
 	# missal no altar
 	box(Vector3(0.55, 0.08, 0.40), Vector3(0, 1.07, -3.55), _mat_wood, false)
 	interact("missal", Vector3(0, 1.12, -3.55), Vector3(0.6, 0.3, 0.45), "LER O MISSAL", func() -> void: main.read_missal())
+	# cartão de hino com a legenda dos símbolos no verso
+	box(Vector3(0.48, 0.025, 0.30), Vector3(1.25, 1.08, -3.55), _mat_paper, false)
+	interact("hymn_card", Vector3(1.25, 1.15, -3.55), Vector3(0.55, 0.25, 0.4), "LER O CARTÃO DE HINO", func() -> void: main.read_hymn_card())
 	# confessionário e cabo de válvula
 	box(Vector3(1.5, 2.25, 0.9), Vector3(-4.6, 1.12, -1.8), _mat_wood, true)
 	box(Vector3(0.62, 1.5, 0.05), Vector3(-4.6, 1.15, -2.28), _mat_dark_metal, false)
@@ -1295,6 +1304,10 @@ func _build_archive() -> void:
 	prop("binder_notebook", 7.0, -0.1, 0.25, 0.06, 0.87)
 	_desk_paper(7.5, 0.90, 0.2, 0.15)
 	interact("crypto_table", Vector3(7.9, 0.95, 0.1), Vector3(0.7, 0.35, 0.55), "LER O MANUAL DE CRIPTOGRAFIA", func() -> void: main.read_crypto_table())
+	# gaveta do arquivista sob a mesa
+	box(Vector3(1.3, 0.26, 0.08), Vector3(7.2, 0.55, 0.53), _mat_dark_metal, false)
+	box(Vector3(0.24, 0.035, 0.035), Vector3(7.2, 0.55, 0.59), _mat_metal, false)
+	interact("crypto_drawer", Vector3(7.2, 0.58, 0.62), Vector3(1.2, 0.5, 0.4), "ABRIR A GAVETA DO ARQUIVISTA", func() -> void: main.open_crypto_drawer())
 	# projetor de microfilme e TV/VHS
 	box(Vector3(1.2, 1.3, 0.9), Vector3(7.7, 0.65, -4.4), _mat_dark_metal, true)
 	prop("television_02", 7.7, -4.1, 0.0, 0.85, 1.35, false)
@@ -1493,6 +1506,22 @@ func _build_quarto() -> void:
 	for i in range(3):
 		box(Vector3(0.6, 0.15, 0.45), Vector3(-0.8 + i * 0.8, 1.00, -2.5), _mat_dark_metal, false)
 	interact("memory_bench", Vector3(0.0, 1.0, -2.0), Vector3(3.4, 0.6, 0.9), "EXAMINAR A BANCADA", func() -> void: main.open_quarto_memory())
+	# mesa de apoio da maquete: planta, modelo e fita reversa
+	box(Vector3(2.2, 0.78, 0.95), Vector3(2.4, 0.39, 1.0), _mat_wood, true)
+	box(Vector3(2.25, 0.05, 1.0), Vector3(2.4, 0.81, 1.0), _mat_dark_metal, false)
+	box(Vector3(0.56, 0.018, 0.40), Vector3(1.75, 0.845, 1.2), _mat_paper, false)
+	interact("house_plan", Vector3(1.75, 0.90, 1.2), Vector3(0.65, 0.20, 0.5), "LER A PLANTA DA CASA", func() -> void: main.read_house_plan())
+	var maq := Node3D.new()
+	maq.position = Vector3(2.75, 0.84, 0.85)
+	add_child(maq)
+	box(Vector3(0.82, 0.045, 0.52), Vector3(0, 0.025, 0), _mat_wood, false, maq)
+	box(Vector3(0.82, 0.18, 0.03), Vector3(0, 0.10, -0.25), _mat_wood, false, maq)
+	box(Vector3(0.03, 0.18, 0.52), Vector3(-0.40, 0.10, 0), _mat_wood, false, maq)
+	box(Vector3(0.03, 0.18, 0.52), Vector3(0.40, 0.10, 0), _mat_wood, false, maq)
+	box(Vector3(0.82, 0.03, 0.18), Vector3(0, 0.20, 0.15), _mat_wood, false, maq)
+	interact("maquete", Vector3(2.75, 1.02, 0.85), Vector3(1.0, 0.35, 0.7), "MEDIR A MAQUETE", func() -> void: main.examine_maquette())
+	box(Vector3(0.42, 0.16, 0.30), Vector3(3.15, 0.90, 1.25), _mat_dark_metal, false)
+	interact("reverse_tape", Vector3(3.15, 0.99, 1.25), Vector3(0.5, 0.3, 0.4), "OUVIR A FITA REVERSA", func() -> void: main.play_reverse_tape())
 	# parede de câmeras antigas
 	for i in range(5):
 		box(Vector3(0.45, 0.30, 0.25), Vector3(-3.4 + i * 0.48, 1.85 + (i % 2) * 0.22, -3.8), _mat_dark_metal, false)

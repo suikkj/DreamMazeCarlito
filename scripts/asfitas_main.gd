@@ -73,6 +73,7 @@ var _tablet_test := false
 var _floor_test := false
 var _box_test := false
 var _travel_test := false
+var _eo_test := false
 var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
@@ -176,6 +177,8 @@ func _ready() -> void:
 			_debug_ui_mode = "box"
 		if arg == "--travel-test":
 			_travel_test = true
+		if arg == "--eo-test":
+			_eo_test = true
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
@@ -564,6 +567,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_chain_smoke")
 	if _travel_test:
 		call_deferred("_run_travel_test")
+	if _eo_test:
+		call_deferred("_run_eo_test")
 
 
 func _run_smoke() -> void:
@@ -1021,6 +1026,44 @@ func _run_travel_test() -> void:
 	get_tree().quit(0 if gate_no_map and panel_map and dead_8 and dead_11 and at_lab and at_7 and back else 1)
 
 
+func _run_eo_test() -> void:
+	await get_tree().create_timer(0.35, true).timeout
+	read_ledger()
+	await get_tree().create_timer(0.08, true).timeout
+	note.close()
+	use_ticket_lamp()
+	read_ledger()
+	await get_tree().create_timer(0.08, true).timeout
+	note.close()
+	var eo02 := bool(Game.get_flag("eo02_clue", false))
+	read_hymn_card()
+	await get_tree().create_timer(0.08, true).timeout
+	note.close()
+	var eo05 := bool(Game.get_flag("eo05_clue", false))
+	read_crypto_table()
+	await get_tree().create_timer(0.08, true).timeout
+	note.close()
+	open_crypto_drawer()
+	await get_tree().create_timer(0.08, true).timeout
+	lock._input_text = "ARQUIVISTA"
+	lock._submit()
+	await get_tree().create_timer(0.10, true).timeout
+	note.close()
+	var eo06 := bool(Game.get_flag("eo06_solved", false))
+	read_house_plan()
+	await get_tree().create_timer(0.08, true).timeout
+	note.close()
+	examine_maquette()
+	await get_tree().create_timer(0.08, true).timeout
+	note.close()
+	play_reverse_tape()
+	await get_tree().create_timer(0.08, true).timeout
+	note.close()
+	var eo04 := bool(Game.get_flag("eo04_solved", false)) and bool(Game.get_flag("eo04_tape", false))
+	print("EO_TEST eo02=%s eo04=%s eo05=%s eo06=%s" % [eo02, eo04, eo05, eo06])
+	get_tree().quit(0 if eo02 and eo04 and eo05 and eo06 else 1)
+
+
 func _start_corridor() -> void:
 	intro.visible = false
 	mode = "game"
@@ -1413,16 +1456,113 @@ func has_item(id: String) -> bool:
 
 
 func read_ledger() -> void:
+	if bool(Game.get_flag("eo02_front", false)):
+		if not bool(Game.get_flag("eo02_lamp", false)):
+			notify("A lanterna de mesa está apagada. Acenda-a antes de tentar ler o verso.")
+			return
+		Game.set_flag("eo02_clue", true)
+		_show_note("TÍQUETE A-0417 — VERSO", """Você vira o tíquete e encosta o papel no vidro da lanterna de mesa. A luz atravessa a fibra.
+
+A grafite aparece no avesso, ainda invertida:
+
+SAMOHT
+
+A dobra esconde o começo do nome. O resto do balcão está vazio. A lanterna continua quente.""", "ACHADOS E PERDIDOS  ·  BALCÃO")
+		return
 	Game.set_flag("seen_ticket_a0417", true)
+	Game.set_flag("eo02_front", true)
 	_show_note("CADERNO DE REGISTRO", """Tíquetes de Achados e Perdidos. As datas estão borradas, mas as séries não.
 
 A-0417 — 17/04/5863. Nome coberto pela dobra.
-B-1123 — 02/09/5871. Nome: VOLTORN, G.
-C-0091 — 11/02/5874. Nome: NARCISO, ORIBELA.
+B-1123 — 12/07. Nome: VOLTORN, G.
+C-0091 — sem data. Nome: NARCISO, ORIBELA.
 
-No verso do A-0417, a grafite está invertida. Contra a luz, as letras aparecem ao contrário: SAMOHT.
+O verso do A-0417 está escrito ao contrário. Há uma lanterna de mesa no balcão, ao lado do caderno. A luz pode revelar a grafite.
 
 A gaveta ao lado tem um cadeado de quatro dígitos. O adesivo diz MMDD.""", "ACHADOS E PERDIDOS  ·  BALCÃO")
+
+
+func use_ticket_lamp() -> void:
+	Game.set_flag("eo02_lamp", true)
+	Audio.play_sfx("switch", -12.0)
+	notify("A lanterna de mesa acende. O vidro está sujo; a luz é suficiente para o papel.")
+
+
+func read_hymn_card() -> void:
+	Game.set_flag("eo05_clue", true)
+	_show_note("CARTÃO DE HINO — FRENTE E VERSO", """FRENTE:
+AGALEON → PIEDADE → PERDIÇÃO.
+Acender nesta ordem. A terceira palavra abre a boca do Arquivo.
+
+VERSO:
+O selo de Agaleon tem quatro símbolos.
+Triângulo = Agaleon.
+Olho fechado = Piedade.
+Boca aberta = Perdição.
+Mão virada = o que fica.
+
+A carta do confessionário usa a mesma legenda. Compare os símbolos antes de concluir.""", "CAPELA  ·  ALTAR")
+
+
+func read_crypto_table() -> void:
+	Game.set_flag("saw_crypto_table", true)
+	_show_note("MANUAL DE CRIPTOGRAFIA", """Tabela de Vigenère — exemplo de campo.
+
+Chave: AGALEON.
+Texto: POEOERR.
+
+A gaveta do arquivista tem uma fechadura de palavra. O texto cifrado e a chave estão no site; aqui só está o método.
+
+A tabela não resolve a nota por você. A primeira palavra da oração é a chave. A foto do peixe dá o ano.""", "ARQUIVO MORTO  ·  MESA DE LEITURA")
+
+
+func open_crypto_drawer() -> void:
+	if bool(Game.get_flag("eo06_solved", false)):
+		notify("A gaveta está aberta. Só o cheiro de papel úmido.")
+		return
+	if not bool(Game.get_flag("saw_crypto_table", false)):
+		notify("A gaveta tem uma fechadura de palavra. O manual na mesa explica o método.")
+		return
+	lock_context = "crypto"
+	_set_modal(true)
+	hud.visible = false
+	lock.open_text("GAVETA DO ARQUIVISTA", "A palavra decifrada. Oito letras. O manual e as quatro conclusões são a chave.", "ARQUIVISTA", 3)
+
+
+func read_house_plan() -> void:
+	Game.set_flag("eo04_plan", true)
+	_show_note("PLANTA DA CASA", """A casa de madeira mede 9,2 m por 5,6 m. Quatro janelas: duas na sala, uma na cozinha, uma no quarto.
+
+A cozinha e a sala não têm porta entre si; o quarto tem. Na parede sul, há uma porta que a maquete não mostra.
+
+A maquete sobre a mesa está na escala 1:50. O papel está úmido e cheira a serragem.""", "QUARTO?  ·  MESA DE APOIO")
+
+
+func examine_maquette() -> void:
+	if not bool(Game.get_flag("eo04_plan", false)):
+		notify("A maquete tem uma parede a menos que a planta. Leia a planta primeiro.")
+		return
+	Game.set_flag("eo04_solved", true)
+	_show_note("MAQUETE — ESCALA 1:50", """Você mede a maquete com a régua de papel.
+
+18,4 cm × 11,2 cm. Em 1:50, isso dá 9,2 m × 5,6 m — a mesma casa da planta.
+
+A maquete tem três janelas visíveis; a planta tem quatro. A quarta está atrás da parede sul, que tem uma junta fina e não combina com as outras. A parede é falsa.
+
+Atrás dela, uma fita cassete gira ao contrário. O áudio, invertido, diz: “Eu construí isso.”""", "QUARTO?  ·  MAQUETE")
+
+
+func play_reverse_tape() -> void:
+	if not bool(Game.get_flag("eo04_solved", false)):
+		notify("A fita está presa atrás da parede falsa. A maquete ainda não foi medida.")
+		return
+	Game.set_flag("eo04_tape", true)
+	_show_note("FITA REVERSA", """A fita gira ao contrário. A voz do Carlito, gravada de dentro da casa, se desenrola:
+
+“Eu construí isso. Eu construí isso. Eu construí isso.”
+
+A última repetição é mais nova. A fita continua girando depois que você solta o botão.""", "QUARTO?  ·  PAREDE FALSA")
+
 
 
 func read_archive_docs() -> void:
@@ -1476,6 +1616,9 @@ func take_map() -> void:
 	Game.save_game(true)
 	Game.set_flag("map_taken", true)
 	Game.set_flag("objective", "ENTRE NO ELEVADOR E APERTE O PAINEL")
+	if world != null:
+		world.set_prompt("elevator", "CHAMAR ELEVADOR", true)
+		world.set_prompt("elevator_panel", "APERTAR O PAINEL", true)
 	notify("Mapa de arquivo. Escala de merda, mas dá pra ler. O painel do elevador acendeu.")
 	Music.play("tension", 1.4)
 	player.set_cinematic(true)
@@ -1611,15 +1754,6 @@ func read_poeoerr() -> void:
 A letra é miúda e apressada. É a única coisa na mesa que não parece burocracia.""", "ESCRITÓRIO  ·  MESA DO LINUS")
 
 
-func read_crypto_table() -> void:
-	_show_note("MANUAL DE CRIPTOGRAFIA", """Tabela de Vigenère — exemplo de campo.
-
-Chave: AGALEON.
-Texto: POEOERR.
-
-A tabela não resolve a nota por você; ela só mostra o método. A primeira palavra da oração é a chave. A foto do peixe dá o ano.""", "ARQUIVO MORTO  ·  MESA DE LEITURA")
-
-
 func read_calendar() -> void:
 	Game.set_flag("saw_calendar", true)
 	_show_note("CALENDÁRIO", """Um calendário de 5913, preso com fita.
@@ -1716,9 +1850,12 @@ func take_valve_handle() -> void:
 		notify("O confessionário está vazio.")
 		return
 	Game.add_item("cabo_valvula")
+	Game.set_flag("eo05_letter", true)
 	_show_note("CONFESSIONÁRIO", """Um cabo de válvula, ainda com graxa.
 
-Uma nota do Linus, presa na madeira: “Eu não sou religioso. Mas essa capela é o único lugar onde ele não entra. Se você chegou até aqui, pegue o cabo. A máquina precisa dele. E não confie na Piedade.”""", "CAPELA  ·  CONFESSIONÁRIO")
+Uma nota do Linus, presa na madeira: “Eu não sou religioso. Mas essa capela é o único lugar onde ele não entra. Se você chegou até aqui, pegue o cabo. A máquina precisa dele. E não confie na Piedade.”
+
+Sob a nota, uma carta antiga: “A salvação era um acordo, não uma promessa. — Agaleon.” Os quatro símbolos do selo estão no rodapé.""", "CAPELA  ·  CONFESSIONÁRIO")
 
 
 func candle_step(name: String) -> void:
@@ -1965,6 +2102,14 @@ C-12 — NARCISO, ORIBELA. Entrada: 5874.""", "L. LYNNUS  ·  SESSÃO ATIVA")
 		Game.set_flag("objective", "ABRIR O TABLET")
 		notify("O que? O meu video? Por que ele ta aqui?")
 		open_tablet()
+	elif ctx == "crypto":
+		Game.set_flag("eo06_solved", true)
+		Game.add_item("cifra_arquivista")
+		_show_note("GAVETA DO ARQUIVISTA", """A palavra ARQUIVISTA entra nos oito discos. A gaveta abre.
+
+Dentro, uma ficha sem número e uma fotografia de Oribela com a ficha C-12. No verso: “A última — antes”.
+
+O arquivista não assina. O nome está carimbado na madeira, como se alguém o tivesse arrancado.""", "ARQUIVO MORTO  ·  GAVETA")
 	elif ctx == "drawer":
 		Game.set_flag("drawer_open", true)
 		Game.add_item("caderno_achados")

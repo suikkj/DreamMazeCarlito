@@ -479,6 +479,8 @@ func _update_interaction() -> void:
 		var col := ray.get_collider()
 		if col is Area3D and col.has_meta("interaction"):
 			var data: Dictionary = col.get_meta("interaction")
+			if not bool(data.get("enabled", true)):
+				return
 			current_prompt = str(data.get("prompt", "USAR"))
 
 
@@ -488,6 +490,8 @@ func _try_interact() -> void:
 	var col := ray.get_collider()
 	if col is Area3D and col.has_meta("interaction"):
 		var data: Dictionary = col.get_meta("interaction")
+		if not bool(data.get("enabled", true)):
+			return
 		var cb: Variant = data.get("on_use", null)
 		if cb is Callable and (cb as Callable).is_valid():
 			(cb as Callable).call()
