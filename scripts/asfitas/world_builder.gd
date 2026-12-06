@@ -554,7 +554,7 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 	var face_front := back_depth * 0.5 + 0.006
 	box(Vector3(w - 0.024, h - 0.024, 0.006), Vector3(0, 0, face_front), face_mat, false, root)
 	# moldura em relevo: quatro barras, sem z-fighting com a face
-	var rail := 0.014
+	var rail := maxf(0.014, minf(0.022, h * 0.075))
 	var frame_z := face_front + 0.002
 	box(Vector3(w, rail, 0.008), Vector3(0, h * 0.5 - rail * 0.5, frame_z), frame_mat, false, root)
 	box(Vector3(w, rail, 0.008), Vector3(0, -h * 0.5 + rail * 0.5, frame_z), frame_mat, false, root)
@@ -1556,6 +1556,9 @@ func _build_office() -> void:
 	# luminária de arquivo acima da frente do armário, para a etiqueta não sumir
 	_fixture(Vector3(-3.2, h - 0.10, -2.2), Vector3(0.75, 0.06, 0.20), Color(0.88, 0.78, 0.58))
 	_lamp(Vector3(-3.2, h - 0.25, -2.2), Color(1.0, 0.80, 0.58), 0.65, 3.2, true)
+	# preenchimento frontal de baixa intensidade: separa o aço da parede sem
+	# transformar o canto em um palco (a fonte é o reflexo da luminária)
+	_lamp(Vector3(-3.9, 1.62, -1.75), Color(0.72, 0.64, 0.50), 0.50, 2.2, false)
 	# estante, sofá, cortiça, janela falsa
 	prop("wooden_bookshelf_worn", -3.9, 0.0, PI / 2, 2.05, 0.0, true)
 	prop("armchair", 3.1, -2.45, -PI / 2, 0.82, 0.0, true)
