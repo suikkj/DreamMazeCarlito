@@ -10,6 +10,18 @@
 - O elevador de 15 andares, o andar 7, os botões 8/11 e a caixa `034` **não**
   foram aprovados por esta decisão.
 
+## Elevador e andares (aprovado em 2026-12-06)
+
+- **15 andares:** `-3` a `11`; cada andar terá sua própria variação de
+  labirinto, mas a primeira fatia será só o andar 7.
+- **Ordem adotada:** pegar o mapa no corredor → liberar o botão `7` → andar 7 →
+  caixa `034` → tablet/vídeo. O áudio do site vem antes da entrada no jogo.
+- **8 e 11** ficam apagados; o `11` existe como destino narrativo, não como
+  andar jogável. O `8` é chamariz e precisa de explicação ou remoção.
+- **EO-04/maquete** não foi aprovado; o elevador de carga continua sendo a
+  entrada do “Quarto?”.
+- Ainda **não implementado**: painel, viagem, andar 7, caixa, tablet no fluxo.
+
 ## Câmera
 
 - Manter **1,58 m** (`player.gd`: `CAM_HEIGHT`, `CAM_CROUCH_HEIGHT = 1.05`,

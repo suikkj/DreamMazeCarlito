@@ -200,6 +200,21 @@ de verdade e o que continua aberto.
 - **Limite:** a captura top-down tem brilho central e a leitura visual não foi
   aprovada. As portas e o mapa ainda precisam de inspeção do usuário.
 
+## UI — inventário e tablet (2026-12-06)
+
+- **Inventário:** `86a0a02` adiciona `inventory_ui.gd`, a ação `I`, a lista de
+  itens com nomes/descrições e o teste `--inventory-test`
+  (`close1=true open2=true close2=true`). A captura 1280×720 foi feita com
+  quatro itens de amostra; a leitura visual ainda é do usuário.
+- **Tablet:** `tablet_ui.gd` carrega `assets_sourced/private/video/eo01_tablet.ogv`
+  como `VideoStreamTheora` e reproduz no `VideoStreamPlayer`. O spike em janela
+  mediu `video_pos≈1,199 s` após 1,2 s; o vídeo avança.
+- O `--tablet-test` só prova `tablet.close()`; o **ESC sintético não foi
+  entregue** e o ESC real fica sem prova. O botão FECHAR funciona. O teste não
+  valida áudio, sincronia da fala do Carlito nem o fluxo `GUARDAR`.
+- O tablet ainda **não tem ponto de entrada no jogo**: só `--ui=tablet`/debug.
+  O andar 7, a caixa `034` e o painel do elevador continuam não implementados.
+- O `.ogv` é terceiro, fica em `assets_sourced/private/` e não é commitado.
 
 ## Milestone 1 — auditoria das 10 salas (2026-12-06)
 

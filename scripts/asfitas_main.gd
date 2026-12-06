@@ -17,6 +17,7 @@ const THREAT_SCRIPT := preload("res://scripts/asfitas/threat_director.gd")
 const ELE_SCRIPT := preload("res://scripts/asfitas/ele_presence.gd")
 const HIDE_SCRIPT := preload("res://scripts/asfitas/hide_spot.gd")
 const INVENTORY_SCRIPT := preload("res://scripts/asfitas/inventory_ui.gd")
+const TABLET_SCRIPT := preload("res://scripts/asfitas/tablet_ui.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
 
 var world: AsFitasWorld
@@ -29,6 +30,7 @@ var lock: AsFitasLock
 var pause: AsFitasPause
 var map: AsFitasMap
 var inventory: AsFitasInventory
+var tablet: AsFitasTablet
 var choice: AsFitasChoice
 var fade: ColorRect
 var vhs: ColorRect
@@ -65,6 +67,7 @@ var debug_noai := false
 var _maze_test := false
 var _debug_ui_mode := ""
 var _inventory_test := false
+var _tablet_test := false
 var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
@@ -101,6 +104,10 @@ func _ready() -> void:
 	inventory = INVENTORY_SCRIPT.new()
 	add_child(inventory)
 	inventory.closed.connect(_on_map_closed)
+	tablet = TABLET_SCRIPT.new()
+	add_child(tablet)
+	tablet.closed.connect(_on_map_closed)
+	tablet.stored.connect(_on_tablet_stored)
 	choice = AsFitasChoice.new()
 	add_child(choice)
 	intro = INTRO_SCENE.new()
@@ -149,6 +156,9 @@ func _ready() -> void:
 		if arg == "--inventory-test":
 			_inventory_test = true
 			_debug_ui_mode = "inventory"
+		if arg == "--tablet-test":
+			_tablet_test = true
+			_debug_ui_mode = "tablet"
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
@@ -856,6 +866,12 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			inventory.open(sample_items)
 			if _inventory_test:
 				_inventory_test_close()
+		"tablet":
+			_set_modal(true)
+			hud.visible = false
+			tablet.open()
+			if _tablet_test:
+				_tablet_test_close()
 		"pause":
 			_set_modal(true)
 			hud.visible = false
@@ -903,6 +919,20 @@ func _inventory_test_close() -> void:
 	var closed_twice := not inventory.visible
 	print("INVENTORY_TEST close1=%s open2=%s close2=%s hud=%s" % [closed_once, opened_again, closed_twice, hud_once])
 	get_tree().quit(0 if closed_once and opened_again and closed_twice else 1)
+
+
+func _tablet_test_close() -> void:
+	await get_tree().create_timer(1.2, true).timeout
+	var player := tablet.get("_player") as VideoStreamPlayer
+	var video_pos := player.get_stream_position() if player != null else -1.0
+	print("TABLET_TEST open=%s active=%s video_pos=%s" % [tablet.visible, tablet.get("_active"), video_pos])
+	# O ESC sintético não foi entregue pelo Viewport pausado; o botão FECHAR
+	# e o close() da UI são o caminho verificado. O ESC real fica "untested".
+	tablet.close()
+	await get_tree().process_frame
+	var direct_closed := not tablet.visible
+	print("TABLET_TEST direct_closed=%s esc_synthetic=untested" % direct_closed)
+	get_tree().quit(0 if direct_closed else 1)
 
 
 func _start_corridor() -> void:
@@ -1263,6 +1293,20 @@ func toggle_inventory() -> void:
 	_set_modal(true)
 	hud.visible = false
 	inventory.open(Game.run.get("inventory", []))
+
+
+func open_tablet() -> void:
+	if mode != "game" or _modal:
+		return
+	_set_modal(true)
+	hud.visible = false
+	tablet.open()
+
+
+func _on_tablet_stored() -> void:
+	Game.add_item("tablet")
+	Game.set_flag("tablet_taken", true)
+	notify("O tablet foi guardado. A tela ainda está quente.")
 
 
 func notify(text: String) -> void:
@@ -1841,6 +1885,12 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var early_key := (event as InputEventKey).keycode
+		if early_key == KEY_ESCAPE and tablet != null and tablet.visible:
+			tablet.close()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("rewind") and mode == "game" and not _modal:
 		_start_rewind()
 		get_viewport().set_input_as_handled()
