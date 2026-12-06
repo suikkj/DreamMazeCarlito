@@ -46,7 +46,12 @@ Salas: `corredor`, `labirinto`, `escritorio`, `achados`, `capela`, `arquivo`,
 5. **Arquivo/spawn.** A última fileira de estantes passou de z=4,8 para z=4,0;
    o `--audit` pós-correção mede a estante mais próxima a **1,386 m** do spawn
    (antes 0,639 m). A caixa 13 continua no chão.
-6. **QA.** Foi adicionado `--look=entry|left|right`, `--audit` e
+6. **Escritório.** `cba653a` e `36da760`: telefone/rádio foi para uma mesa
+   lateral, calendário/foto ganharam caixas de papel, cadeira e cabinet ganharam
+   colisão, a lâmpada foi pousada no tampo, o laptop ganhou teclado/moldura e o
+   Ele dormente ficou invisível. A tela do laptop e a massa escura da direita
+   **não** foram confirmadas visualmente.
+7. **QA.** Foi adicionado `--look=entry|left|right|desk`, `--audit`, `--noai` e
    `tools/audit_capture.sh` (capturas 1280/1920; restaura `project.godot` por
    `trap`).
 
@@ -56,7 +61,7 @@ Salas: `corredor`, `labirinto`, `escritorio`, `achados`, `capela`, `arquivo`,
 |---|---|---|---|
 | Corredor | 4 + devlight | Elevador no eixo; caixas laterais com colisão; mapa/placa; `Elevator` tem AABB de 12,07 m de profundidade, a confirmar (pode ser eixo/caixa do asset). Sem prop faltante detectado. | Parcial; captura visual antiga aprovada, pós-alias não revista |
 | Labirinto | 4 + devlight | Portas em z=12,5 com hit areas em z=12,26; caixas/rádio/cadeira sem colisão (`bodies=0`), provavelmente cenário; a topologia radial **não** está implementada. | Parcial; mapa A/B pendente |
-| Escritório | 4 + devlight | Mesa (`1,98×0,78×0,94 m`, 1 corpo), cadeira sem colisão, estante e armário com colisão; `calendar` e `fish_photo` têm só `hit_` e nenhum mesh; `phone` é um rádio baixo (AABB 0,32 m) e a hit area está a y=0,93 → interação flutuante; binder/estante aparecem via alias. | **Parcial; falhas visuais** |
+| Escritório | 4 + devlight | Mesa (`1,98×0,78×0,94 m`, 1 corpo), cadeira agora com colisão em `(0;0,7)`, estante/armário/armchair/cabinet com colisão; `calendar` e `fish_photo` ganharam caixas de papel simples (sem arte legível); telefone é um rádio placeholder sobre mesa lateral em `(1,75;1,30)`; o laptop tem base, teclado e moldura, mas a tela não foi confirmada visualmente; o Ele foi escondido enquanto DORMANT e o `--noai` existe. A massa escura pós-fix não foi identificada de forma confiável. | **Parcial; sem sign-off visual** |
 | Achados e Perdidos | 4 + devlight | Prateleiras com colisão; balcão/gaveta e sino existem; `teddy` tem só `hit_`, sem mesh; o balcão/`drawer` fica em z=4,4, **atrás** do spawn z=2,8 (focal não é visto na entrada). | **Falha de layout** |
 | Capela | 4 + devlight | Porta mudou para z=5; missal/altar/velas existem no código; `chapel_bell` tem só `hit_`, sem mesh; spawn z=3,6, porta a 1,29 m e banco da frente em z=2,0 (folga geométrica ≈1,39 m); captura pós-correção não lida visualmente. | **Não verificado visualmente** |
 | Arquivo Morto | 4 + devlight | Porta no vão sul; 12 estantes com colisão; caixa 13 está no **chão** (`min_y=0`, corpo=1), não numa mesa de consulta; estante em (-1,0;4,0) fica a **1,386 m** do spawn (corrigida de 0,639 m); TV/binder via alias; `archive_docs`/fichas têm só `hit_`. | **P0 de caixa 13; P1 de mesa** |
@@ -97,17 +102,19 @@ perseguição; não foi promovido a prova de gameplay.
 
 ## 6. Pendências e decisão
 
-- **P0:** colisão de camas/pods/parede secreta; caixa 13 no chão; telefone
-  flutuante; `teddy`/`nursery_bear`/`chapel_bell`/`calendar`/`fish_photo` sem
-  mesh; elevador de carga sem cabine; “Ele” final com cabeça de pele.
+- **P0:** colisão de camas/pods/parede secreta; caixa 13 no chão; telefone é
+  rádio placeholder; `teddy`/`nursery_bear`/`chapel_bell`/`calendar` e
+  `fish_photo` ainda sem arte legível; elevador de carga sem cabine; “Ele”
+  final com cabeça de pele.
 - **P1:** balcão dos Achados atrás do spawn; luz/leitura da Capela e Crisálida;
-  escala da cadeira da Capela; mapa A/B.
-  A estante do Arquivo foi movida e o `--audit` pós-fix mede 1,386 m; não entra
-  mais na lista P0.
+  escala da cadeira da Capela; mapa A/B; tela do laptop e massa escura do
+  Escritório sem confirmação visual.
 - **Topologia:** o labirinto em uso continua o hub de 32×25 m. A proposta radial
   em `data/labyrinth_layout.json` **não** foi integrada; o usuário precisa
   escolher **A** (manter o hub e os `_maze_entry_for` atuais) ou **B** (adotar a
   planta radial e reescrever o 3D/mapa). Não implementar B antes da resposta.
+  **Assunção de trabalho desta rodada: A**, porque a GOAL pede as 10 salas
+  montadas e o hub é a geometria atual; B fica parado até uma decisão explícita.
 - **Próximo passo do GOAL:** montar assets por sala (focal, três zonas, clusters,
   colisão, passagem ≥1,0 m, luz prática), uma sala por commit, com before/after
   e `--chain`. Começar por Escritório e Capela.
