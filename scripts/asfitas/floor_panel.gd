@@ -8,7 +8,7 @@ signal floor_selected(floor_num: int)
 signal closed
 
 const FLOORS := [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-const DEAD_FLOORS := [8, 11]
+const DEAD_FLOORS := [8]
 const MAP_FLOOR := 7
 
 var _active := false
@@ -186,11 +186,12 @@ func _refresh() -> void:
 		var n: int = FLOORS[i]
 		var b: Button = _buttons[i]
 		var dead := n in DEAD_FLOORS
+		var refused := n == 11
 		var locked := n == MAP_FLOOR and not _has_map
 		var current := n == _current_floor
 		b.text = _floor_label(n)
 		b.disabled = dead or locked or current
-		b.tooltip_text = "SEM CARGA" if dead else ("PRECISA DO MAPA" if locked else ("ANDAR ATUAL" if current else "ANDAR %d" % n))
+		b.tooltip_text = "SEM CARGA" if dead else ("SEM CARGA — O ELEVADOR RECUSA" if refused else ("PRECISA DO MAPA" if locked else ("ANDAR ATUAL" if current else "ANDAR %d" % n)))
 
 
 func _floor_label(n: int) -> String:

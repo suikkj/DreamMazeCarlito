@@ -22,6 +22,7 @@ const ITEM_NAMES := {
 	"fita_02": "FITA 02 — O. NARCISO",
 	"fita_cassete_oribela": "CASSETE — ORIBELA",
 	"diagrama_valvulas": "DIAGRAMA DAS VÁLVULAS",
+	"cifra_arquivista": "CIFRA — ARQUIVISTA",
 	"tablet": "TABLET",
 }
 
@@ -42,6 +43,7 @@ const ITEM_DESCRIPTIONS := {
 	"fita_02": "O. NARCISO — NÃO REPRODUZIR.",
 	"fita_cassete_oribela": "Uma cassete de áudio. A fita está tensa.",
 	"diagrama_valvulas": "Um desenho técnico do painel das máquinas.",
+	"cifra_arquivista": "O nome decifrado na gaveta do arquivo. A palavra que abre o que estava escondido.",
 	"tablet": "A tela ainda tem carga. O vídeo está guardado.",
 }
 

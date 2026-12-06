@@ -1002,14 +1002,18 @@ func _run_travel_test() -> void:
 	var panel_map := floor_panel.visible
 	var buttons: Array = floor_panel.get("_buttons")
 	var dead_8 := bool(buttons[11].disabled)
-	var dead_11 := bool(buttons[14].disabled)
+	var eleven_enabled := not bool(buttons[14].disabled)
+	var before_refuse := current_location
+	_on_floor_selected(11)
+	await get_tree().create_timer(0.12, true).timeout
+	var refused_11 := current_location == before_refuse and int(Game.run.get("floor", 0)) == -3
 	floor_panel.close()
 	await get_tree().create_timer(0.2, true).timeout
 	await _travel_to_floor(-2)
 	await get_tree().create_timer(0.9, true).timeout
 	var at_lab := current_location == "labirinto" and int(Game.run.get("floor", 0)) == -2
-	print("TRAVEL_TEST gate_no_map=%s panel_with_map=%s dead8=%s dead11=%s lab=%s loc=%s floor=%s pos=%s" % [
-		gate_no_map, panel_map, dead_8, dead_11, at_lab, current_location,
+	print("TRAVEL_TEST gate_no_map=%s panel_with_map=%s dead8=%s eleven_enabled=%s refused11=%s lab=%s loc=%s floor=%s pos=%s" % [
+		gate_no_map, panel_map, dead_8, eleven_enabled, refused_11, at_lab, current_location,
 		int(Game.run.get("floor", 0)), player.global_position,
 	])
 	await _travel_to_floor(7)
@@ -1023,7 +1027,7 @@ func _run_travel_test() -> void:
 	await get_tree().create_timer(0.9, true).timeout
 	var back := current_location == "corredor" and int(Game.run.get("floor", 0)) == -3
 	print("TRAVEL_TEST back=%s loc=%s floor=%s" % [back, current_location, int(Game.run.get("floor", 0))])
-	get_tree().quit(0 if gate_no_map and panel_map and dead_8 and dead_11 and at_lab and at_7 and back else 1)
+	get_tree().quit(0 if gate_no_map and panel_map and dead_8 and eleven_enabled and refused_11 and at_lab and at_7 and back else 1)
 
 
 func _run_eo_test() -> void:
