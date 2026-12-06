@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `15cd9fc` (`fix(eo): trancar confessionario e limpar textos`)
+**HEAD de código:** `c01c1f0` (`feat(salas): planta, maquete, fita, gaveta e cadeado legiveis`)
 **Data:** 2026-12-06
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -224,8 +224,9 @@ de verdade e o que continua aberto.
 
 - **Código:** `95a016c` (painel/15 andares/andar 7), `c250e7d` (datas
   `5863/5874` e teste de viagem), `8a16782` (maquete, lanterna do ticket,
-  cartão e gaveta), `112751c` (11 recusa e cifra no inventário) e `15cd9fc`
-  (confessionário trancado e textos diegéticos).
+  cartão e gaveta), `112751c` (11 recusa e cifra no inventário), `15cd9fc`
+  (confessionário trancado e textos diegéticos) e `c01c1f0` (planta, maquete,
+  fita, gaveta e cadeado). `87f2e05` é o commit docs-only anterior.
 - **Painel:** 15 botões; `-3` a `11`; o painel só abre com o mapa; `8` fica
   desabilitado; `11` fica habilitado mas recusa o destino. `--floor-test`
   abriu 15 botões; `--travel-test` confirmou `-3 → -2 → 7 → -3`, o gate sem
@@ -246,6 +247,36 @@ de verdade e o que continua aberto.
 - **Não publicado:** os commits acima estão apenas no repositório local. O
   `git push` falhou por credencial (`could not read Username`, timeout 124);
   `ui-v2` remoto continua em `92e1a79`.
+
+## Polimento visual — verificado, não aprovado (2026-12-06)
+
+- **Feito em `c01c1f0`:** textura própria `house_plan.png` para a planta;
+  maquete com telhado, janelas e porta; fita reversa com corpo, etiqueta e
+  carretéis; luminária na mesa da maquete e na mesa do arquivo; placa neutra
+  `GAVETA 03` (sem a resposta `ARQUIVISTA`); caixa `034` deslocada do eixo do
+  elevador; três discos e haste de cadeado; cama e armário no “Quarto?”;
+  painel secreto em madeira; poses de QA `plan`, `table`, `tape`, `drawer` e
+  `box`.
+- **Verificado por testes:** editor RC 0; `TRAVEL_TEST` (`gate_no_map`,
+  `panel_with_map`, `dead8`, `eleven_enabled`, `refused11`, `at7`, `back`);
+  `BOX_TEST`; `EO_TEST` (EO-02/04/05/06); `MAZE_TEST` (0 hits); `--smoke`,
+  `--flow` e `--chain` RC 0; gate de strings exit 1. As capturas foram
+  analisadas por visão, mas não são aprovação de sala.
+- **Limites da evidência:** a planta tem linhas e alguns rótulos, não está
+  inteiramente legível; a maquete lê como casa só em alguns enquadramentos; a
+  fita é ambígua; o cadeado lê como haste/argola, não como cadeado inequívoco;
+  a visão apontou clipping/contato fraco na luminária e nos papéis. Nenhuma
+  sala foi declarada aprovada.
+- **Colisão:** cama e armário usam `box(..., true)`; a parede secreta continua
+  sem colisão própria (só a área `hit_secret_wall`); a mesa, a planta, a
+  maquete e a fita têm colisão física parcial ou nenhuma. A área `hit_` da
+  caixa `034` continua sendo o ponto de interação.
+- **Alertas de saída:** `ObjectDB instances leaked` e `resources still in use`
+  aparecem no encerramento; o glTF do elevador continua com `load-time scene
+  is not defined`. São avisos de limpeza, não provas de jogabilidade.
+- **Vídeo:** `eo01_tablet.ogv` é privado, terceiro, não é commitado e não deve
+  ser redistribuído; o ESC real do tablet e `GUARDAR`/`ASSISTIR` seguem sem
+  prova.
 
 ## Milestone 1 — auditoria das 10 salas (2026-12-06)
 
