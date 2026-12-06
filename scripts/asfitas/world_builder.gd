@@ -1393,12 +1393,12 @@ func _build_chrysalis() -> void:
 	pods.position = Vector3(0, 0, 0)
 	add_child(pods)
 	for i in range(12):
-		if i == 3:
-			continue  # vão de entrada: o casulo não pode tapar a crisálida
+		if i in [2, 3, 4]:
+			continue  # vão de entrada: o anel não pode fechar o caminho da Crisálida
 		var ang := TAU * i / 12.0
 		var px := cos(ang) * 4.2
 		var pz := sin(ang) * 4.2
-		box(Vector3(0.8, 1.8, 0.8), Vector3(px, 0.9, pz), _mat_dark_metal, false, pods)
+		box(Vector3(0.8, 1.8, 0.8), Vector3(px, 0.9, pz), _mat_dark_metal, true, pods)
 	# o Ele, de costas, com o rosto do Carlito
 	var ele := Node3D.new()
 	ele.position = Vector3(0, 0, -2.4)
