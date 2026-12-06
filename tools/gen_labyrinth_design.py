@@ -188,7 +188,7 @@ assert len(ROUTE_TO_OFFICE) >= 2, "rota do escritório inválida"
 # --- dados ----------------------------------------------------------------
 payload = {
     "version": 1,
-    "status": "PROPOSTA",
+    "status": "ATIVO",
     "units": "m",
     "grid": {
         "cols": COLS, "rows": ROWS, "cell": CELL,
@@ -201,7 +201,7 @@ payload = {
     "route_to_office": [list(p) for p in ROUTE_TO_OFFICE],
     "room_routes": {k: [list(p) for p in v] for k, v in ROOM_ROUTES.items()},
     "notes": [
-        "[PROPOSTA] O 3D atual ainda não usa esta grade.",
+        "Planta radial B ativa no 3D; o mapa de papel vem desta mesma grade.",
         "Quarto? e Crisálida ficam fora do mapa de papel.",
         "A porta do elevador do corredor continua no contrato atual.",
     ],
@@ -410,7 +410,7 @@ def make_master():
     }
     d.text((78, 30), "PLANTA MESTRE — LABIRINTO", font=style["title"], fill=style["ink"])
     d.text((82, 112), "SETOR 04 // NÍVEL -3 // CIRCULAÇÃO, SALAS E SERVIÇO", font=style["sub"], fill=style["faded"])
-    d.text((W - 460, 42), "[PROPOSTA]", font=style["sub"], fill=style["accent"])
+    d.text((W - 460, 42), "PLANTA B", font=style["sub"], fill=style["accent"])
     d.line((78, 158, W - 70, 158), fill=style["faded"], width=2)
 
     # salas externas
@@ -498,10 +498,6 @@ def make_paper():
     d.text((px(19) - 54, pz(1.0)), "ELEVADOR DE CARGA", font=style["tiny"], fill=style["faded"])
     draw_maze(d, style, paper=True)
 
-    # alvo do primeiro destino, rabiscado em vermelho
-    ox0, oz0, ox1, oz1 = ROOMS[0]["rect"]
-    d.rectangle((px(ox0 + 0.5), pz(oz0 + 0.5), px(ox1 - 0.5), pz(oz1 - 0.5)), outline=style["accent"], width=3)
-
     # norte
     nx, ny = W - 120, 175
     d.line((nx, ny + 34, nx, ny), fill=style["ink"], width=3)
@@ -525,6 +521,10 @@ def make_paper():
 
     base.save(OUT / "labyrinth_paper_preview.png")
     print("wrote", OUT / "labyrinth_paper_preview.png")
+    board = ROOT / "assets" / "textures" / "map_board.png"
+    board.parent.mkdir(parents=True, exist_ok=True)
+    base.save(board)
+    print("wrote", board)
 
 
 make_master()

@@ -63,7 +63,7 @@ Salas: `corredor`, `labirinto`, `escritorio`, `achados`, `capela`, `arquivo`,
 | Sala | Capturas | Achados objetivos | Estado |
 |---|---|---|---|
 | Corredor | 4 + devlight | Elevador no eixo; caixas laterais com colisão; mapa/placa; `Elevator` tem AABB de 12,07 m de profundidade, a confirmar (pode ser eixo/caixa do asset). Sem prop faltante detectado. | Parcial; captura visual antiga aprovada, pós-alias não revista |
-| Labirinto | 4 + devlight | Portas em z=12,5 com hit areas em z=12,26; caixas/rádio/cadeira sem colisão (`bodies=0`), provavelmente cenário; a topologia radial **não** está implementada. | Parcial; mapa A/B pendente |
+| Labirinto | 4 + devlight | B ativo: `_build_maze` lê a grade 16×12 do JSON; 7 portas nos pontos das salas; `--maze-test` percorreu **166 raios e 0 colisões**; o mapa da parede e o mapa da tecla M usam a planta B. A rota até Máquinas tem 61 células; a leitura visual ainda é escura e não foi aprovada. | **Parcial; B técnico, sem sign-off visual** |
 | Escritório | 4 + devlight | Mesa (`1,98×0,78×0,94 m`, 1 corpo), cadeira agora com colisão em `(0;0,7)`, estante/armário/armchair/cabinet com colisão; `calendar` e `fish_photo` ganharam caixas de papel simples (sem arte legível); telefone é um rádio placeholder sobre mesa lateral em `(1,75;1,30)`; o laptop tem base, teclado e moldura, mas a tela não foi confirmada visualmente; o Ele foi escondido enquanto DORMANT e o `--noai` existe. A massa escura pós-fix não foi identificada de forma confiável. | **Parcial; sem sign-off visual** |
 | Achados e Perdidos | 4 + devlight | Prateleiras com colisão; balcão/gaveta e sino existem; `teddy` tem só `hit_`, sem mesh; o balcão/`drawer` fica em z=4,4, **atrás** do spawn z=2,8 (focal não é visto na entrada). | **Falha de layout** |
 | Capela | 4 + devlight | Porta mudou para z=5; missal/altar/velas existem no código; `chapel_bell` tem só `hit_`, sem mesh; spawn z=3,6, porta a 1,29 m e banco da frente em z=2,0 (folga geométrica ≈1,39 m); captura pós-correção não lida visualmente. | **Não verificado visualmente** |
@@ -111,14 +111,12 @@ perseguição; não foi promovido a prova de gameplay.
   `fish_photo` ainda sem arte legível; elevador de carga sem cabine; “Ele”
   final com cabeça de pele.
 - **P1:** balcão dos Achados atrás do spawn; luz/leitura da Capela e Crisálida;
-  escala da cadeira da Capela; mapa A/B; tela do laptop e massa escura do
-  Escritório sem confirmação visual.
-- **Topologia:** o labirinto em uso continua o hub de 32×25 m. A proposta radial
-  em `data/labyrinth_layout.json` **não** foi integrada; o usuário precisa
-  escolher **A** (manter o hub e os `_maze_entry_for` atuais) ou **B** (adotar a
-  planta radial e reescrever o 3D/mapa). Não implementar B antes da resposta.
-  **Assunção de trabalho desta rodada: A**, porque a GOAL pede as 10 salas
-  montadas e o hub é a geometria atual; B fica parado até uma decisão explícita.
-- **Próximo passo do GOAL:** montar assets por sala (focal, três zonas, clusters,
-  colisão, passagem ≥1,0 m, luz prática), uma sala por commit, com before/after
-  e `--chain`. Começar por Escritório e Capela.
+  escala da cadeira da Capela; revisão visual do mapa B; tela do laptop e massa
+  escura do Escritório sem confirmação visual.
+- **Topologia:** o usuário aprovou o **plano B** em 2026-12-06. O 3D, os spawns
+  de retorno e o mapa em papel usam a grade 16×12 de
+  `data/labyrinth_layout.json`; **A** (hub antigo) foi arquivada. O prédio de
+  15 andares/andar 7/8/11 continua **bloqueado** até aprovação explícita.
+- **Próximo passo do GOAL:** revisar visualmente o B e depois montar os EO-02,
+  EO-05 e EO-06; o EO-04 depende da maquete; o elevador de 15 andares não está
+  aprovado.

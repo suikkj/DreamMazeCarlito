@@ -179,28 +179,27 @@ de verdade e o que continua aberto.
   caixas com colisão não foram testadas com input real; `--chain` não testa
   colisão. A legenda do novo mapa só é parcialmente legível em 1920.
 
-## Proposta de labirinto (ainda não implementada)
+## Labirinto B — implementado tecnicamente (2026-12-06)
 
-- `tools/gen_labyrinth_design.py` gera uma planta mestra e uma prévia do papel
-  a partir de `data/labyrinth_layout.json`: grade de **16 × 12 células de 2 m**
-  (32 × 24 m), seis salas em volta, entrada pelo elevador e duas áreas de
-  serviço ocultas (`QUARTO?` e `CRISÁLIDA`, fora do papel).
-- Validação: as seis portas são alcançáveis a partir da entrada, não há
-  sobreposição entre salas e a rota até o Escritório tem 27 células. A rota
-  canônica é independente dos números das salas; o papel não traz rota nem
-  posição atual.
-- Saídas: `docs/img/labyrinth_master.png` (2048×1536) e
-  `docs/img/labyrinth_paper_preview.png` (2048×1256).
-- A topologia é radial **[PROPOSTA]**: as seis salas ficam em volta de uma
-  grade 16×12; não é o grafo do Apêndice A do roteiro (Escritório–Labirinto,
-  Achados→Arquivo, Arquivo–Capela, Enfermaria–Máquinas, elevador de carga).
-  Entrada sul, portas e `_maze_entry_for` também precisam de decisão.
-- `assets/textures/map_board.png` e o mapa da tecla M (`map_ui.gd`) continuam
-  os antigos; a prévia em papel **não** está integrada ao jogo.
-- **O 3D ainda é o hub antigo de 32 × 25 m.** `_build_maze`, `_maze_entry_for`
-  e `map_ui.gd` não foram trocados; a proposta espera aprovação para virar
-  `RoomBuilder` lendo o JSON. A verificação visual automática falhou por
-  timeout, portanto as imagens não foram declaradas aprovadas.
+- `tools/gen_labyrinth_design.py` gera a planta mestra, a prévia do papel e
+  `assets/textures/map_board.png` a partir de `data/labyrinth_layout.json`:
+  grade de **16 × 12 células de 2 m** (32 × 24 m), seis salas em volta, entrada
+  pelo elevador e duas áreas de serviço ocultas (`QUARTO?` e `CRISÁLIDA`, fora
+  do papel).
+- Validação: as seis portas são alcançáveis; a rota até o Escritório tem 27
+  células e a até Máquinas, 61. O hash dos `walls` é `4170f7b9…`, então gerar
+  de novo não muda a geometria. O papel não traz rota nem posição atual.
+- `_build_maze` lê o JSON em runtime, desenha piso/teto/paredes e cria as portas
+  nos pontos do arquivo; `maze_entry_pose` devolve posição e yaw no retorno de
+  cada sala. O spawn do elevador ficou a 1,49 m da porta.
+- `assets/textures/map_board.png` foi regenerado da mesma grade e o mapa da
+  tecla M agora exibe essa imagem; a antiga `map_ui.gd` deixou de desenhar o
+  hub de 32×25.
+- `--maze-test` percorreu **166 raios** e **0 colisões** nas rotas BFS; é uma
+  prova de corredor, não de input, portas ou gameplay.
+- **Limite:** a captura top-down tem brilho central e a leitura visual não foi
+  aprovada. As portas e o mapa ainda precisam de inspeção do usuário.
+
 
 ## Milestone 1 — auditoria das 10 salas (2026-12-06)
 
@@ -226,8 +225,8 @@ de verdade e o que continua aberto.
   caixa 13 no chão; telefone na altura errada;
   `teddy`/`nursery_bear`/`chapel_bell`/`calendar`/
   `fish_photo` só com `hit_`; elevador de carga sem cabine; “Ele” final com
-  cabeça de pele. A topologia A/B continua pendente; o padrão é **A** (hub
-  atual) e **B** não foi implementado.
+  cabeça de pele. A topologia **B** foi aprovada e implementada; o prédio de
+  15 andares/andar 7/8/11 continua bloqueado até decisão explícita.
 
 ## Não implementado / não verificado
 

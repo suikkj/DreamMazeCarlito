@@ -1,5 +1,15 @@
 # Decisões do usuário — B — 2026-12-05
 
+## Labirinto (2026-12-06)
+
+- **B aprovado:** adotar a planta radial de `data/labyrinth_layout.json`
+  (grade 16×12, 32×24 m), com seis salas ao redor, entrada pelo elevador e
+  “Quarto?”/Crisálida fora do mapa de papel.
+- O 3D, os spawns de retorno (`maze_entry_pose`) e o mapa em papel usam a mesma
+  grade; **A** (hub 32×25) fica arquivada.
+- O elevador de 15 andares, o andar 7, os botões 8/11 e a caixa `034` **não**
+  foram aprovados por esta decisão.
+
 ## Câmera
 
 - Manter **1,58 m** (`player.gd`: `CAM_HEIGHT`, `CAM_CROUCH_HEIGHT = 1.05`,

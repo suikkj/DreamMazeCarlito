@@ -793,67 +793,132 @@ func _build_corridor() -> void:
 func _build_maze() -> void:
 	title = "LABIRINTO"
 	objective = "VÁ PARA O ESCRITÓRIO"
-	var w := 32.0
-	var d := 25.0
+	var layout := _load_maze_layout()
+	if layout.is_empty():
+		push_error("[ASFITAS] data/labyrinth_layout.json ausente ou inválido")
+		return
+	var grid: Dictionary = layout["grid"]
+	var origin: Array = grid["origin"]
+	var cell := float(grid["cell"])
+	var cols := int(grid["cols"])
+	var rows := int(grid["rows"])
+	var x0 := float(origin[0])
+	var z0 := float(origin[1])
+	var w := cols * cell
+	var d := rows * cell
 	var h := 3.3
-	box(Vector3(w, 0.24, d), Vector3(0, -0.12, 0), _mat_concrete_floor)
-	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_concrete)
-	box(Vector3(0.24, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_concrete)
-	box(Vector3(0.24, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_concrete)
-	_wall_with_openings(w, h, 0.24, false, d * 0.5, _mat_concrete, [-11.0, -5.5, 0.0, 5.5, 11.0])
-	_wall_with_openings(w, h, 0.24, false, -d * 0.5, _mat_concrete, [-8.0])
-	# divisórias de arquivo: formam um hub com voltas, sem aleatoriedade injogável
-	for z in [-7.0, -1.5, 4.0]:
-		box(Vector3(9.0, h, 0.22), Vector3(-8.8, h * 0.5, z), _mat_concrete)
-		box(Vector3(0.22, h, 5.6), Vector3(-4.3, h * 0.5, z + 2.8), _mat_concrete)
-	for z in [-8.0, -2.0, 5.0]:
-		box(Vector3(7.0, h, 0.22), Vector3(9.0, h * 0.5, z), _mat_concrete)
-		box(Vector3(0.22, h, 5.2), Vector3(5.5, h * 0.5, z - 2.6), _mat_concrete)
-	# passagem central
-	box(Vector3(7.0, h, 0.22), Vector3(0, h * 0.5, -9.0), _mat_concrete)
-	# portas para as salas, todas no mesmo sistema de moldura
-	var exits := [
-		["escritorio", "ESCRITÓRIO", -11.0, d * 0.5],
-		["achados", "ACHADOS E PERDIDOS", -5.5, d * 0.5],
-		["capela", "CAPELA", 0.0, d * 0.5],
-		["arquivo", "ARQUIVO MORTO", 5.5, d * 0.5],
-		["enfermaria", "ENFERMARIA", 11.0, d * 0.5],
-		["maquinas", "SALA DE MÁQUINAS", -8.0, -d * 0.5],
-	]
-	for e in exits:
-		_door(str(e[0]), str(e[1]), "ENTRAR — " + str(e[1]), false, "", Vector3(float(e[2]), 0, float(e[3])), PI if float(e[3]) > 0 else 0.0)
-	# elevador que some: parede ao fundo, sem porta; a primeira vista ainda é uma promessa
-	var lift := box(Vector3(1.6, 2.3, 0.08), Vector3(0, 1.15, -d * 0.5 + 0.18), _mat_dark_metal, false)
-	lift.set_meta("elevator_visual", true)
-	# mapas/placas de navegação
-	_map_board(Vector3(3.6, 1.5, -d * 0.5 + 0.16), PI)
-	_sign("PLANTA DO LABIRINTO", Vector3(3.6, 2.02, -d * 0.5 + 0.13), Vector2(1.25, 0.18), PI, ArchiveTokens.AMBER)
-	# cadeira giratória, rádio e caixas: cenário, não loot
-	prop("wooden_chair", 2.0, -3.0, 1.2, 0.92)
-	prop("radio", -2.4, 3.0, -0.4, 0.32)
-	prop("cardboard_box_01", -2.8, -5.2, 0.2, 0.7)
-	prop("cardboard_box_01", -3.4, -5.7, -0.5, 0.52)
-	_papers_on_floor(0.8, 0.5, 3)
-	_papers_on_floor(-1.2, 6.0, 2)
-	# luzes fluorescentes: uma acesa, outra falhando
-	for z in [-8.0, -2.0, 4.0, 9.0]:
-		var x := -3.0 if z < 0 else 3.0
-		_fixture(Vector3(x, h - 0.06, z), Vector3(1.8, 0.06, 0.22), Color(0.76, 0.86, 0.72))
-		_lamp(Vector3(x, h - 0.16, z), Color(0.62, 0.77, 0.66), 1.25, 8.0, true, z != -2.0)
-	# vulto no fundo — só silhueta, sem IA ainda
+	var cx := x0 + w * 0.5
+	var cz := z0 + d * 0.5
+	# Piso/teto únicos do hub radial. As paredes vêm da grade de 16x12 células.
+	box(Vector3(w, 0.22, d), Vector3(cx, -0.11, cz), _mat_concrete_floor)
+	if not (main != null and bool(main.get("_topdown"))):
+		box(Vector3(w, 0.20, d), Vector3(cx, h + 0.10, cz), _mat_concrete)
+	var walls: Array = layout["walls"]
+	for row in range(rows):
+		for col in range(cols):
+			var bits := int(walls[row][col])
+			var x := x0 + col * cell
+			var z := z0 + row * cell
+			if bits & 1:
+				box(Vector3(cell, h, 0.14), Vector3(x + cell * 0.5, h * 0.5, z), _mat_concrete, true)
+			if bits & 8:
+				box(Vector3(0.14, h, cell), Vector3(x, h * 0.5, z + cell * 0.5), _mat_concrete, true)
+			if row == rows - 1 and bits & 4:
+				box(Vector3(cell, h, 0.14), Vector3(x + cell * 0.5, h * 0.5, z + cell), _mat_concrete, true)
+			if col == cols - 1 and bits & 2:
+				box(Vector3(0.14, h, cell), Vector3(x + cell, h * 0.5, z + cell * 0.5), _mat_concrete, true)
+	# Portas de sala no ponto exato do JSON. O vão já foi aberto no bit da borda.
+	var door_defs: Array = [layout["entry"]]
+	door_defs.append_array(layout.get("rooms", []))
+	for item in door_defs:
+		if not item is Dictionary:
+			continue
+		var spec: Dictionary = item
+		var target := str(spec.get("id", ""))
+		var label := str(spec.get("name", target.to_upper()))
+		var door_pos: Array = spec.get("door", [])
+		if target == "" or door_pos.size() < 2:
+			continue
+		var side := str(spec.get("side", "S"))
+		var at := Vector3(float(door_pos[0]), 0.0, float(door_pos[1]))
+		var yaw := 0.0
+		match side:
+			"W":
+				yaw = PI / 2.0
+			"E":
+				yaw = -PI / 2.0
+			"N":
+				yaw = 0.0
+			_:
+				yaw = PI
+		if target == "entrada":
+			target = "corredor"
+			label = "CORREDOR"
+		var prompt := "VOLTAR AO CORREDOR" if target == "corredor" else "ENTRAR — " + label
+		_door(target, label, prompt, false, "", at, yaw)
+	# Iluminação prática: quatro pontos no hub, alternando os lados.
+	for i in range(4):
+		var lx := x0 + (4.0 + i * 3.0) * cell
+		var lz := z0 + (1.5 + i * 3.0) * cell
+		_fixture(Vector3(lx, h - 0.06, lz), Vector3(1.8, 0.06, 0.22), Color(0.76, 0.86, 0.72))
+		_lamp(Vector3(lx, h - 0.16, lz), Color(0.62, 0.77, 0.66), 1.25, 8.0, true, i != 2)
+	# Cenário de arquivo, sem loot e sem o mapa antigo.
+	prop("wooden_chair", 23.0, 9.0, 1.2, 0.92, 0.0, true)
+	prop("radio", 37.0, 9.0, -0.4, 0.32, 0.0, true)
+	prop("cardboard_box_01", 31.0, 27.0, 0.2, 0.7, 0.0, true)
+	prop("cardboard_box_01", 29.0, 27.0, -0.5, 0.52, 0.0, true)
+	_papers_on_floor(23.0, 14.0, 3)
+	_papers_on_floor(34.0, 22.0, 2)
+	interact("radio_scene", Vector3(37.0, 0.35, 9.0), Vector3(0.7, 0.6, 0.5), "ESCUTAR O RÁDIO", func() -> void:
+		main.notify("O rádio chia. Uma voz muito baixa: “...não olhe...”"))
 	var shadow := Node3D.new()
 	shadow.name = "ScriptedShadow"
-	shadow.position = Vector3(8.0, 0.0, -7.0)
+	shadow.position = Vector3(37.0, 0.0, 26.0)
 	add_child(shadow)
 	var s := box(Vector3(0.48, 1.88, 0.35), Vector3(0, 0.94, 0), _mat_dark_metal, false, shadow)
 	s.material_override = _dark_silhouette()
-	_dark_silhouette_apply(s)
-	interact("radio_scene", Vector3(-2.4, 0.35, 3.0), Vector3(0.7, 0.6, 0.5), "ESCUTAR O RÁDIO", func() -> void:
-		main.notify("O rádio chia. Uma voz muito baixa: “...não olhe...”"))
-	interact("shadow_scene", Vector3(8.0, 1.0, -7.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
+	interact("shadow_scene", Vector3(37.0, 1.0, 26.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
 		main.notify("A silhueta não se move enquanto você filma. A voz: “Não olhe. Prossiga.”"))
-	spawn_position = Vector3(0, 0.05, 10.8)
+	spawn_position = Vector3(25.0, 0.05, 28.4)
 	spawn_yaw = 0.0
+
+
+func _load_maze_layout() -> Dictionary:
+	var text := FileAccess.get_file_as_string("res://data/labyrinth_layout.json")
+	if text == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(text)
+	return parsed if parsed is Dictionary else {}
+
+
+func maze_entry_pose(from_loc: String) -> Dictionary:
+	var layout := _load_maze_layout()
+	if layout.is_empty():
+		return {"pos": spawn_position, "yaw": spawn_yaw}
+	var defs: Array = [layout.get("entry", {})]
+	defs.append_array(layout.get("rooms", []))
+	var wanted := "entrada" if from_loc == "corredor" else from_loc
+	for item in defs:
+		if not item is Dictionary:
+			continue
+		var spec: Dictionary = item
+		if str(spec.get("id", "")) != wanted:
+			continue
+		var door_pos: Array = spec.get("door", [])
+		if door_pos.size() < 2:
+			break
+		var x := float(door_pos[0])
+		var z := float(door_pos[1])
+		match str(spec.get("side", "S")):
+			"W":
+				return {"pos": Vector3(x + 1.25, 0.05, z), "yaw": -PI / 2.0}
+			"E":
+				return {"pos": Vector3(x - 1.25, 0.05, z), "yaw": PI / 2.0}
+			"N":
+				return {"pos": Vector3(x, 0.05, z + 1.25), "yaw": PI}
+			_:
+				return {"pos": Vector3(x, 0.05, z - 1.25), "yaw": 0.0}
+	return {"pos": spawn_position, "yaw": spawn_yaw}
 
 
 func _dark_silhouette() -> StandardMaterial3D:

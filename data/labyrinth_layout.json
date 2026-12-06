@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "PROPOSTA",
+  "status": "ATIVO",
   "units": "m",
   "grid": {
     "cols": 16,
@@ -1226,7 +1226,7 @@
     ]
   },
   "notes": [
-    "[PROPOSTA] O 3D atual ainda não usa esta grade.",
+    "Planta radial B ativa no 3D; o mapa de papel vem desta mesma grade.",
     "Quarto? e Crisálida ficam fora do mapa de papel.",
     "A porta do elevador do corredor continua no contrato atual."
   ]

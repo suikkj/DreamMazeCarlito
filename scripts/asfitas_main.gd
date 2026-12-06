@@ -60,6 +60,7 @@ var _topdown := false
 var debug_noprops := false
 var debug_audit := false
 var debug_noai := false
+var _maze_test := false
 var _debug_ui_mode := ""
 var _debug_look := ""
 var _debug_open_lift := false
@@ -135,6 +136,8 @@ func _ready() -> void:
 			debug_audit = true
 		if arg == "--noai":
 			debug_noai = true
+		if arg == "--maze-test":
+			_maze_test = true
 		if arg.begins_with("--ui="):
 			_debug_ui_mode = arg.split("=", true, 1)[1]
 		if arg.begins_with("--look="):
@@ -952,13 +955,16 @@ func _load_location(loc: String, entry_from := "") -> void:
 		dl.light_energy = 5.0
 		dl.omni_range = 30.0
 		dl.omni_attenuation = 1.0
-		dl.position = Vector3(0, 2.8, 0)
+		dl.position = Vector3(24.0, 3.0, 18.0) if loc == "labirinto" else Vector3(0, 2.8, 0)
 		world.add_child(dl)
 	if _topdown:
 		var cam := Camera3D.new()
-		cam.position = Vector3(0, 3.0, 0.01)
-		cam.rotation_degrees = Vector3(90, 0, 0)
-		cam.fov = 65
+		cam.position = Vector3(24.0, 24.0, 18.0)
+		cam.rotation_degrees = Vector3(-90, 0, 0)
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = 34.0
+		cam.near = 0.05
+		cam.far = 80.0
 		cam.current = true
 		world.add_child(cam)
 	current_location = loc
@@ -968,10 +974,14 @@ func _load_location(loc: String, entry_from := "") -> void:
 	var pos: Vector3 = world.spawn_position
 	var yaw: float = world.spawn_yaw
 	if loc == "labirinto" and entry_from != "":
-		pos = _maze_entry_for(entry_from)
-		yaw = 0.0
+		var pose: Dictionary = world.maze_entry_pose(entry_from)
+		pos = pose.get("pos", pos)
+		yaw = float(pose.get("yaw", 0.0))
 	player.teleport(pos, yaw)
 	player.set_cinematic(false)
+	if _maze_test:
+		_run_maze_test()
+		return
 	if _debug_look != "":
 		_apply_debug_look()
 	if _debug_open_lift and loc == "corredor" and world != null:
@@ -990,22 +1000,66 @@ func _load_location(loc: String, entry_from := "") -> void:
 	_fade_to(0.0, 0.45)
 
 
-func _maze_entry_for(from_loc: String) -> Vector3:
-	var x := 0.0
-	match from_loc:
-		"escritorio":
-			x = -11.0
-		"achados":
-			x = -5.5
-		"capela":
-			x = 0.0
-		"arquivo":
-			x = 5.5
-		"enfermaria":
-			x = 11.0
-		"maquinas":
-			x = -8.0
-	return Vector3(x, 0.05, 10.7)
+func _run_maze_test() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var text := FileAccess.get_file_as_string("res://data/labyrinth_layout.json")
+	if text == "":
+		print("MAZE_TEST no_layout")
+		get_tree().quit(2)
+		return
+	var layout: Dictionary = JSON.parse_string(text)
+	var grid: Dictionary = layout["grid"]
+	var origin: Array = grid["origin"]
+	var cell := float(grid["cell"])
+	var routes: Dictionary = layout.get("room_routes", {})
+	var state := world.get_world_3d().direct_space_state
+	var player_rid := player.get_rid()
+	var hits: Array[String] = []
+	var rays := 0
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.30
+	shape.height = 1.70
+	for room_id in routes.keys():
+		var route: Array = routes[room_id]
+		for i in range(route.size() - 1):
+			var a: Array = route[i]
+			var b: Array = route[i + 1]
+			var from := Vector3(float(origin[0]) + float(a[0]) * cell + cell * 0.5, 1.0,
+				float(origin[1]) + float(a[1]) * cell + cell * 0.5)
+			var to := Vector3(float(origin[0]) + float(b[0]) * cell + cell * 0.5, 1.0,
+				float(origin[1]) + float(b[1]) * cell + cell * 0.5)
+			var ray := PhysicsRayQueryParameters3D.create(from, to)
+			ray.collide_with_areas = false
+			ray.exclude = [player_rid]
+			var hit := state.intersect_ray(ray)
+			rays += 1
+			if not hit.is_empty():
+				hits.append("%s ray %s->%s" % [room_id, a, b])
+			var cap := PhysicsShapeQueryParameters3D.new()
+			cap.shape = shape
+			cap.transform = Transform3D(Basis(), (from + to) * 0.5)
+			cap.collide_with_areas = false
+			cap.exclude = [player_rid]
+			if not state.intersect_shape(cap, 1).is_empty():
+				hits.append("%s capsule %s->%s" % [room_id, a, b])
+	var spawn_checks := 0
+	for spawn_id in ["corredor", "escritorio", "achados", "capela", "arquivo", "enfermaria", "maquinas"]:
+		var spawn_pose: Dictionary = world.maze_entry_pose(spawn_id)
+		var spawn_pos: Vector3 = spawn_pose.get("pos", Vector3.ZERO)
+		spawn_pos.y = 0.95
+		var spawn_query := PhysicsShapeQueryParameters3D.new()
+		spawn_query.shape = shape
+		spawn_query.transform = Transform3D(Basis(), spawn_pos)
+		spawn_query.collide_with_areas = false
+		spawn_query.exclude = [player_rid]
+		spawn_checks += 1
+		if not state.intersect_shape(spawn_query, 1).is_empty():
+			hits.append("spawn %s at %s" % [spawn_id, spawn_pos])
+	print("MAZE_TEST rays=%d hits=%d spawns=%d" % [rays, hits.size(), spawn_checks])
+	for line in hits.slice(0, 24):
+		print("MAZE_HIT ", line)
+	get_tree().quit(1 if not hits.is_empty() else 0)
 
 
 func _apply_debug_look() -> void:
