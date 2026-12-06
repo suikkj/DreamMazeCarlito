@@ -507,6 +507,15 @@ func _plaque_face(color: Color, metallic: float, roughness: float) -> StandardMa
 	return m
 
 
+func _plaque_frame_material() -> StandardMaterial3D:
+	# alumínio escovado: a moldura tem de ler contra paredes escuras a 1,5–3 m
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.58, 0.60, 0.56)
+	m.metallic = 0.55
+	m.roughness = 0.34
+	return m
+
+
 func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color, kind: StringName, parent: Node3D = null) -> void:
 	var host: Node3D = parent if parent != null else self
 	var root := Node3D.new()
@@ -516,7 +525,7 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 	var w := maxf(size.x, 0.12)
 	var h := maxf(size.y, 0.08)
 	var back_mat: Material = _mat_dark_metal
-	var frame_mat: Material = _mat_metal
+	var frame_mat: Material = _plaque_frame_material()
 	var face_mat: Material
 	var text_color := color
 	var seams := false
@@ -538,6 +547,8 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 			face_mat = _gold_material()
 			frame_mat = _mat_dark_metal
 			text_color = Color(0.07, 0.05, 0.025)
+		&"corridor":
+			frame_mat = _mat_metal
 		&"label_holder":
 			var lm := _plaque_face(Color(0.70, 0.64, 0.48), 0.0, 0.92)
 			lm.emission_enabled = false
@@ -767,7 +778,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	box(Vector3(0.030, 2.24, 0.035), at + Vector3(-1.14, 1.12, 0.36), _mat_dark_metal, false, root)
 	box(Vector3(0.030, 2.24, 0.035), at + Vector3(1.14, 1.12, 0.36), _mat_dark_metal, false, root)
 	box(Vector3(2.28, 0.035, 0.035), at + Vector3(0, 2.30, 0.36), _mat_dark_metal, false, root)
-	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD)
+	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor")
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
 	var door_area := func() -> void: main.elevator_use()
 	var lift_enabled := Game.has_item("mapa")
@@ -951,7 +962,7 @@ func _build_corridor() -> void:
 	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
 	# mapa na parede ao lado, com acrílico sujo
 	_map_board(Vector3(-1.99, 1.82, -7.0), PI / 2.0)
-	_sign("MAPA DO LABIRINTO", Vector3(-1.975, 2.62, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER)
+	_sign("MAPA DO LABIRINTO", Vector3(-1.975, 2.62, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER, &"corridor")
 	# caixas encostadas e papéis rasgados: nada de props de escritório no corredor
 	# As caixas têm colisão e ficam fora do eixo; a passagem central continua
 	# com mais de 1,6 m mesmo quando o asset é escalado no limite superior.
@@ -973,7 +984,7 @@ func _build_corridor() -> void:
 	box(Vector3(0.12, 0.08, 1.18), Vector3(maint_x - 0.02, 2.18, maint_z), _mat_metal, false)
 	box(Vector3(0.18, 0.06, 1.18), Vector3(maint_x - 0.02, 0.04, maint_z), _mat_dark_metal, false)
 	box(Vector3(0.05, 0.06, 0.13), Vector3(maint_x - 0.08, 1.02, maint_z - 0.40), _mat_metal, false)
-	_sign("MANUTENÇÃO", Vector3(w * 0.5 - 0.145, 2.40, maint_z), Vector2(0.92, 0.16), -PI / 2.0, ArchiveTokens.AMBER)
+	_sign("MANUTENÇÃO", Vector3(w * 0.5 - 0.145, 2.40, maint_z), Vector2(0.92, 0.16), -PI / 2.0, ArchiveTokens.AMBER, &"corridor")
 	# pequena luz de serviço acima da porta: revela soleira e puxador sem
 	# transformar a parede lateral em foco do corredor.
 	_fixture(Vector3(w * 0.5 - 0.18, 2.55, maint_z), Vector3(0.16, 0.05, 0.28), Color(0.90, 0.74, 0.46))
@@ -1001,7 +1012,7 @@ func _build_corridor() -> void:
 	box(Vector3(0.16, 0.04, 0.24), Vector3(w * 0.5 - 0.18, 0.43, ext_z), _mat_metal, false)
 	box(Vector3(0.05, 0.05, 0.05), Vector3(ext_x + 0.02, 0.98, ext_z), _mat_metal, false)
 	box(Vector3(0.025, 0.36, 0.025), Vector3(ext_x + 0.09, 0.58, ext_z), _mat_dark_metal, false)
-	_sign("EXTINTOR", Vector3(w * 0.5 - 0.145, 1.55, ext_z), Vector2(0.78, 0.16), -PI / 2.0, Color(1.0, 0.58, 0.46))
+	_sign("EXTINTOR", Vector3(w * 0.5 - 0.145, 1.55, ext_z), Vector2(0.78, 0.16), -PI / 2.0, Color(1.0, 0.58, 0.46), &"corridor")
 
 	# corrimão contínuo na parede esquerda; o mapa foi elevado para não cruzar.
 	var rail := MeshInstance3D.new()
@@ -1691,7 +1702,7 @@ func _build_archive() -> void:
 	box(Vector3(1.5, 0.95, 1.1), Vector3(0, 0.475, 0), _mat_dark_metal, true, box13)
 	box(Vector3(1.52, 0.05, 1.12), Vector3(0, 0.98, 0), _mat_metal, false, box13)
 	box(Vector3(0.20, 0.16, 0.03), Vector3(0, 0.60, 0.565), _gold_material(), false, box13)
-	_sign("13", Vector3(-7.6, 1.18, -5.95), Vector2(0.42, 0.18), 0.0, ArchiveTokens.AMBER)
+	_sign("13", Vector3(-7.6, 0.82, -4.835), Vector2(0.42, 0.18), 0.0, ArchiveTokens.AMBER)
 	interact("box13", Vector3(-7.6, 0.65, -5.0), Vector3(1.7, 1.2, 1.4), "ABRIR A CAIXA 13", func() -> void: main.open_archive_box())
 	# documentos de lore: fichas, logs e memorando
 	box(Vector3(2.2, 2.1, 0.06), Vector3(2.0, 1.65, -d * 0.5 + 0.12), _mat_dark_metal, false)

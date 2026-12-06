@@ -1304,16 +1304,43 @@ func _apply_debug_look() -> void:
 			if current_location == "escritorio":
 				player.teleport(Vector3(-3.45, 0.05, -0.10), 0.0)
 				player.set_pitch(-0.08)
+		"door_plate":
+			if current_location == "escritorio":
+				player.teleport(Vector3(0.0, 0.05, 2.55), PI)
+				player.set_pitch(0.62)
+		"floor_sign":
+			if current_location == "floor_7":
+				player.teleport(Vector3(0.0, 0.05, -2.60), 0.0)
+				player.set_pitch(0.38)
+		"exit":
+			player.teleport(Vector3(0.0, 0.05, 2.20), PI)
+			player.set_pitch(-0.04)
+		"valves":
+			if current_location == "maquinas":
+				player.teleport(Vector3(-3.80, 0.05, 1.40), 0.0)
+				player.set_pitch(0.16)
+		"valves_b":
+			if current_location == "maquinas":
+				player.teleport(Vector3(-1.10, 0.05, 1.20), 0.0)
+				player.set_pitch(0.16)
+		"box13":
+			if current_location == "arquivo":
+				player.teleport(Vector3(-4.0, 0.05, -1.0), 0.69)
+				player.set_pitch(-0.15)
 		"map":
 			player.teleport(Vector3(-0.3, 0.05, -7.0), PI / 2.0)
 		"maint":
 			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
 		"ext":
-			player.teleport(Vector3(-0.8, 0.05, 4.3), -PI / 2.0)
+			player.teleport(Vector3(-0.20, 0.05, 4.3), -PI / 2.0)
+			player.set_pitch(-0.04)
 		"elevator":
 			player.teleport(Vector3(0, 0.05, -8.7), 0.0)
 		"elevator_near":
 			player.teleport(Vector3(0, 0.05, -10.45), 0.0)
+		"elevator_sign":
+			player.teleport(Vector3(0, 0.05, -10.20), 0.0)
+			player.set_pitch(0.58)
 		"hands":
 			player.teleport(Vector3(0, 0.05, 4.0), 0.0)
 			player.set_pitch(-0.28)
