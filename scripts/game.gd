@@ -97,6 +97,9 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"flags": {},          # flags narrativas
 		"checkpoint": {},      # {door: id} ou {spawn: true}
 		"deaths": 0,
+		"floor": -3,
+		"elevator_unlocked": false,
+		"floor7_visited": false,
 	}
 
 

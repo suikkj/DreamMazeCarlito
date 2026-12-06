@@ -60,7 +60,10 @@ func build(loc: String, ctx: Node) -> void:
 		"crisalida":
 			_build_chrysalis()
 		_:
-			_build_office()
+			if loc.begins_with("floor_"):
+				_build_floor(int(loc.trim_prefix("floor_")))
+			else:
+				_build_office()
 	set_process(true)
 
 
@@ -284,6 +287,73 @@ func _shell(w: float, d: float, h: float, floor_mat: Material, wall_mat: Materia
 	box(Vector3(w, 0.10, 0.045), Vector3(0, 0.05, d * 0.5 - t * 0.52), _mat_dark_metal, false)
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
 	spawn_yaw = 0.0
+
+
+func _service_shell(w: float, d: float, h: float) -> void:
+	# Saguão de andar: paredes em volta e um vão real para o elevador no norte.
+	box(Vector3(w, 0.20, d), Vector3(0, -0.10, 0), _mat_concrete_floor)
+	box(Vector3(w, 0.18, d), Vector3(0, h + 0.09, 0), _mat_concrete)
+	box(Vector3(0.18, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_concrete)
+	box(Vector3(0.18, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_concrete)
+	box(Vector3(w, h, 0.18), Vector3(0, h * 0.5, d * 0.5), _mat_concrete)
+	var lift_w := 2.70
+	var side := maxf(0.0, (w - lift_w) * 0.5)
+	if side > 0.01:
+		box(Vector3(side, h, 0.18), Vector3(-(lift_w * 0.5 + side * 0.5), h * 0.5, -d * 0.5), _mat_concrete)
+		box(Vector3(side, h, 0.18), Vector3(lift_w * 0.5 + side * 0.5, h * 0.5, -d * 0.5), _mat_concrete)
+	box(Vector3(lift_w, h - 2.62, 0.18), Vector3(0, 2.62 + (h - 2.62) * 0.5, -d * 0.5), _mat_concrete)
+	box(Vector3(w, 0.10, 0.045), Vector3(0, 0.05, -d * 0.5 + 0.10), _mat_dark_metal, false)
+	box(Vector3(w, 0.10, 0.045), Vector3(0, 0.05, d * 0.5 - 0.10), _mat_dark_metal, false)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.45)
+	spawn_yaw = 0.0
+
+
+func _build_floor(n: int) -> void:
+	if n == 7:
+		_build_floor7()
+		return
+	title = "ANDAR %d" % n
+	objective = "ENTRE NO ELEVADOR"
+	var w := 12.0
+	var d := 12.0
+	var h := 3.2
+	_service_shell(w, d, h)
+	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
+	_sign("ANDAR %d" % n, Vector3(0, h - 0.28, -d * 0.5 + 0.12), Vector2(2.0, 0.28), 0.0, ArchiveTokens.COLD)
+	# Marcos de passagem: cada andar tem uma leitura de lugar, não uma sala nova.
+	prop("wooden_crate", -3.2, -1.8, 0.2, 0.62, 0.0, true)
+	prop("wooden_crate", 3.1, 2.0, -0.4, 0.52, 0.0, true)
+	prop("cardboard_box_01", 2.3, -2.7, 0.6, 0.62, 0.0, true)
+	_lamp(Vector3(0, h - 0.22, 1.0), Color(0.70, 0.74, 0.58), 1.15, 6.0, true)
+	_lamp(Vector3(-3.0, 2.0, -3.2), Color(0.58, 0.66, 0.52), 0.45, 4.0, false)
+	_sign("SAÍDA PELO ELEVADOR", Vector3(0, 1.75, 4.1), Vector2(1.6, 0.20), PI, ArchiveTokens.AMBER)
+
+
+func _build_floor7() -> void:
+	title = "ANDAR 7 — DEPÓSITO"
+	objective = "ABRIR A CAIXA 034"
+	var w := 10.0
+	var d := 10.0
+	var h := 3.2
+	_service_shell(w, d, h)
+	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
+	_sign("ANDAR 7  ·  DEPÓSITO", Vector3(0, h - 0.30, -d * 0.5 + 0.12), Vector2(2.2, 0.28), 0.0, ArchiveTokens.COLD)
+	# Caixa metálica em frente ao elevador: alça, tampa, fecho de três dígitos.
+	var crate := box(Vector3(1.15, 0.78, 0.86), Vector3(0.0, 0.39, -1.8), _mat_dark_metal, true)
+	box(Vector3(1.22, 0.06, 0.93), Vector3(0.0, 0.81, -1.8), _mat_metal, true)
+	box(Vector3(0.18, 0.16, 0.06), Vector3(0.0, 0.58, -1.35), _mat_metal, true)
+	for dx in [-0.30, -0.10, 0.10, 0.30]:
+		box(Vector3(0.035, 0.05, 0.02), Vector3(dx, 0.60, -1.32), _mat_metal, false)
+	_sign("034", Vector3(0.0, 0.68, -1.325), Vector2(0.38, 0.12), 0.0, ArchiveTokens.AMBER)
+	interact("parcel_034", Vector3(0.0, 0.72, -1.30), Vector3(1.45, 1.15, 1.10), "ABRIR A CAIXA 034", func() -> void: main.open_box_034())
+	# Mesa de apoio e caixas de arquivo, para o lugar não ser um cubo vazio.
+	box(Vector3(1.65, 0.78, 0.68), Vector3(2.7, 0.39, -1.5), _mat_metal, true)
+	box(Vector3(1.70, 0.06, 0.74), Vector3(2.7, 0.80, -1.5), _mat_wood, false)
+	prop("cardboard_box_01", -3.3, 1.3, 0.3, 0.72, 0.0, true)
+	prop("wooden_crate", 3.0, 2.8, -0.2, 0.55, 0.0, true)
+	_lamp(Vector3(0.0, h - 0.25, -0.5), Color(0.96, 0.76, 0.42), 1.3, 6.5, true)
+	_lamp(Vector3(2.7, 1.55, -2.4), Color(1.0, 0.62, 0.28), 0.55, 3.4, false)
+	_sign("SAÍDA PELO ELEVADOR", Vector3(0, 1.75, 3.6), Vector2(1.6, 0.20), PI, ArchiveTokens.AMBER)
 
 
 func _door(target: String, label: String, prompt := "", locked := false, key_item := "", at := Vector3.ZERO, yaw := PI) -> void:
@@ -568,7 +638,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	box(Vector3(2.28, 0.035, 0.035), at + Vector3(0, 2.30, 0.36), _mat_dark_metal, false, root)
 	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD)
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
-	var door_area := func() -> void: main.elevator_dead()
+	var door_area := func() -> void: main.elevator_use()
 	interact("elevator", at + Vector3(0, 1.15, 0.68), Vector3(2.12, 2.25, 0.62), "CHAMAR ELEVADOR", door_area, true, yaw)
 	interact("elevator_panel", at + Vector3(0.87, 1.15, 0.55), Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, true, yaw)
 

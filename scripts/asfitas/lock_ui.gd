@@ -17,6 +17,7 @@ var _expected_pass := "PIEDADE2004"
 var _title: Label
 var _hint: Label
 var _input_text := ""
+var _code_length := 4
 var _attempts := 0
 var _max_attempts := 3
 var _locked_until := 0.0
@@ -210,11 +211,12 @@ func _build_keypad() -> void:
 		_keypad_buttons.append(b)
 
 
-func open_keypad(title: String, hint: String, code: String, max_attempts := 3) -> void:
+func open_keypad(title: String, hint: String, code: String, max_attempts := 3, code_length := 4) -> void:
 	_mode = "keypad"
 	_title.text = title
 	_hint.text = hint
 	_code = code.strip_edges()
+	_code_length = clampi(code_length, 1, 8)
 	_expected = ""
 	_input_text = ""
 	_attempts = 0
@@ -224,7 +226,7 @@ func open_keypad(title: String, hint: String, code: String, max_attempts := 3) -
 	_user_field.visible = false
 	_pass_field.visible = false
 	_display.visible = true
-	_display.text = "----"
+	_display.text = "-".repeat(_code_length)
 	_status.text = "DIGITE O CÓDIGO"
 	_lock_note.visible = false
 	visible = true
@@ -293,9 +295,9 @@ func _key_pressed(key: String) -> void:
 	elif key == "#":
 		_submit()
 		return
-	elif _input_text.length() < 4:
+	elif _input_text.length() < _code_length:
 		_input_text += key
-	_display.text = _input_text.rpad(4, "-")
+	_display.text = _input_text.rpad(_code_length, "-")
 
 
 func _submit() -> void:
@@ -349,7 +351,7 @@ func _reject(msg: String) -> void:
 		_lock_note.visible = false
 	if _mode == "keypad":
 		_input_text = ""
-		_display.text = "----"
+		_display.text = "-".repeat(_code_length)
 	elif _mode == "text":
 		_input_text = ""
 		_display.text = "_".repeat(_expected.length())
@@ -381,7 +383,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif k == KEY_BACKSPACE:
 				_input_text = _input_text.substr(0, max(0, _input_text.length() - 1))
-				_display.text = _input_text.rpad(4, "-")
+				_display.text = _input_text.rpad(_code_length, "-")
 				get_viewport().set_input_as_handled()
 		elif _mode == "text":
 			if k >= KEY_A and k <= KEY_Z:

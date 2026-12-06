@@ -18,6 +18,7 @@ const ELE_SCRIPT := preload("res://scripts/asfitas/ele_presence.gd")
 const HIDE_SCRIPT := preload("res://scripts/asfitas/hide_spot.gd")
 const INVENTORY_SCRIPT := preload("res://scripts/asfitas/inventory_ui.gd")
 const TABLET_SCRIPT := preload("res://scripts/asfitas/tablet_ui.gd")
+const FLOOR_PANEL_SCRIPT := preload("res://scripts/asfitas/floor_panel.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
 
 var world: AsFitasWorld
@@ -31,6 +32,7 @@ var pause: AsFitasPause
 var map: AsFitasMap
 var inventory: AsFitasInventory
 var tablet: AsFitasTablet
+var floor_panel: AsFitasFloorPanel
 var choice: AsFitasChoice
 var fade: ColorRect
 var vhs: ColorRect
@@ -68,6 +70,8 @@ var _maze_test := false
 var _debug_ui_mode := ""
 var _inventory_test := false
 var _tablet_test := false
+var _floor_test := false
+var _box_test := false
 var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
@@ -108,6 +112,10 @@ func _ready() -> void:
 	add_child(tablet)
 	tablet.closed.connect(_on_map_closed)
 	tablet.stored.connect(_on_tablet_stored)
+	floor_panel = FLOOR_PANEL_SCRIPT.new()
+	add_child(floor_panel)
+	floor_panel.closed.connect(_on_map_closed)
+	floor_panel.floor_selected.connect(_on_floor_selected)
 	choice = AsFitasChoice.new()
 	add_child(choice)
 	intro = INTRO_SCENE.new()
@@ -159,6 +167,12 @@ func _ready() -> void:
 		if arg == "--tablet-test":
 			_tablet_test = true
 			_debug_ui_mode = "tablet"
+		if arg == "--floor-test":
+			_floor_test = true
+			_debug_ui_mode = "floor"
+		if arg == "--box-test":
+			_box_test = true
+			_debug_ui_mode = "box"
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
@@ -872,6 +886,15 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			tablet.open()
 			if _tablet_test:
 				_tablet_test_close()
+		"floor":
+			Game.add_item("mapa")
+			open_elevator_panel()
+			if _floor_test:
+				_floor_test_close()
+		"box":
+			open_box_034()
+			if _box_test:
+				_box_test_close()
 		"pause":
 			_set_modal(true)
 			hud.visible = false
@@ -933,6 +956,29 @@ func _tablet_test_close() -> void:
 	var direct_closed := not tablet.visible
 	print("TABLET_TEST direct_closed=%s esc_synthetic=untested" % direct_closed)
 	get_tree().quit(0 if direct_closed else 1)
+
+
+func _floor_test_close() -> void:
+	await get_tree().create_timer(0.45, true).timeout
+	var buttons: Array = floor_panel.get("_buttons")
+	var open_ok := floor_panel.visible and floor_panel.is_active()
+	print("FLOOR_TEST open=%s active=%s buttons=%d" % [floor_panel.visible, floor_panel.is_active(), buttons.size()])
+	floor_panel.close()
+	await get_tree().process_frame
+	print("FLOOR_TEST closed=%s" % (not floor_panel.visible))
+	get_tree().quit(0 if open_ok and not floor_panel.visible and buttons.size() == 15 else 1)
+
+
+func _box_test_close() -> void:
+	await get_tree().create_timer(0.35, true).timeout
+	lock._input_text = "034"
+	lock._submit()
+	await get_tree().create_timer(0.35, true).timeout
+	var tablet_open := tablet.visible
+	print("BOX_TEST box=%s tablet=%s code_len=%d" % [bool(Game.get_flag("box034_open", false)), tablet_open, int(lock.get("_code_length"))])
+	if tablet.visible:
+		tablet.close()
+	get_tree().quit(0 if bool(Game.get_flag("box034_open", false)) and tablet_open else 1)
 
 
 func _start_corridor() -> void:
@@ -1048,6 +1094,13 @@ func _load_location(loc: String, entry_from := "") -> void:
 	if not visited.has(loc):
 		visited.append(loc)
 	Game.set_flag("location", loc)
+	if loc == "corredor":
+		Game.run["floor"] = -3
+	elif loc == "labirinto":
+		Game.run["floor"] = -2
+	elif loc.begins_with("floor_"):
+		Game.run["floor"] = int(loc.trim_prefix("floor_"))
+	Game.save_game(true)
 	var pos: Vector3 = world.spawn_position
 	var yaw: float = world.spawn_yaw
 	if loc == "labirinto" and entry_from != "":
@@ -1375,29 +1428,108 @@ func take_map() -> void:
 		toggle_map()
 		return
 	Game.add_item("mapa")
+	Game.run["elevator_unlocked"] = true
+	Game.save_game(true)
 	Game.set_flag("map_taken", true)
-	Game.set_flag("objective", "IR PARA O ESCRITÓRIO")
-	notify("Mapa de arquivo. Escala de merda, mas dá pra ler.")
+	Game.set_flag("objective", "ENTRE NO ELEVADOR E APERTE O PAINEL")
+	notify("Mapa de arquivo. Escala de merda, mas dá pra ler. O painel do elevador acendeu.")
 	Music.play("tension", 1.4)
 	player.set_cinematic(true)
 	hud.visible = false
-	var start := player.global_position
-	var end := Vector3(0, 0.05, -10.55)
 	var tw := create_tween()
-	tw.tween_property(player, "global_position", end, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(player, "global_position", Vector3(0, 0.05, -10.55), 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await get_tree().create_timer(2.0).timeout
 	if world != null:
 		world.open_elevator()
 	await tw.finished
 	Audio.play_sfx("door_creak", -10.0)
 	await get_tree().create_timer(1.2).timeout
-	_fade_to(1.0, 1.2)
-	await get_tree().create_timer(1.3).timeout
-	_load_location("labirinto", "corredor")
-	hud.visible = true
+	_fade_to(0.0, 0.7)
 	player.set_cinematic(false)
-	_fade_to(0.0, 0.8)
-	hud.subtitle("A câmera continua gravando. O arquivo não terminou.", 4.5)
+	hud.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	notify("As portas abriram. O painel está aceso; escolha o andar.")
+
+
+func open_box_034() -> void:
+	if Game.has_item("tablet") or bool(Game.get_flag("box034_open", false)):
+		notify("A caixa já foi aberta. O tablet não está mais aqui.")
+		return
+	lock_context = "box034"
+	_set_modal(true)
+	hud.visible = false
+	lock.open_keypad(
+		"CAIXA 034 — DEPÓSITO 7",
+		"Três dígitos. O áudio do arquivo separou o andar do fecho; aqui só o fecho importa.",
+		"034",
+		3,
+		3
+	)
+
+
+func elevator_use() -> void:
+	if mode != "game" or _modal:
+		return
+	if not Game.has_item("mapa"):
+		elevator_dead()
+		return
+	open_elevator_panel()
+
+
+func open_elevator_panel() -> void:
+	if mode != "game" or _modal:
+		return
+	if not Game.has_item("mapa"):
+		notify("O painel está morto. O mapa na parede é a única coisa que resta.")
+		return
+	_set_modal(true)
+	hud.visible = false
+	floor_panel.open(int(Game.run.get("floor", -3)), true)
+
+
+func _on_floor_selected(floor_num: int) -> void:
+	floor_panel.close()
+	if floor_num == int(Game.run.get("floor", -3)):
+		return
+	if floor_num == 11:
+		notify("O 11 está sem carga. O elevador recusa o destino.")
+		return
+	_travel_to_floor(floor_num)
+
+
+func _travel_to_floor(floor_num: int) -> void:
+	var loc := _location_for_floor(floor_num)
+	if loc == "":
+		notify("Este andar não tem parada.")
+		return
+	mode = "game"
+	_set_modal(false)
+	if player != null:
+		player.set_cinematic(true)
+	hud.visible = false
+	_fade_to(1.0, 0.42)
+	await get_tree().create_timer(0.45).timeout
+	Game.run["floor"] = floor_num
+	Game.save_game(true)
+	_load_location(loc)
+	if floor_num == 7:
+		Game.run["floor7_visited"] = true
+		Game.save_game(true)
+	if player != null:
+		player.set_cinematic(false)
+	_fade_to(0.0, 0.6)
+
+
+func _location_for_floor(floor_num: int) -> String:
+	if floor_num == -3:
+		return "corredor"
+	if floor_num == -2:
+		return "labirinto"
+	if floor_num == 7:
+		return "floor_7"
+	if floor_num in [8, 11]:
+		return ""
+	return "floor_%d" % floor_num
 
 
 func elevator_dead() -> void:
@@ -1784,6 +1916,11 @@ O diagrama das válvulas está aberto no canto da tela.
 
 C-13 — PASCOAL, CARLITO.
 C-12 — NARCISO, ORIBELA.""", "L. LYNNUS  ·  SESSÃO ATIVA")
+	elif ctx == "box034":
+		Game.set_flag("box034_open", true)
+		Game.set_flag("objective", "ABRIR O TABLET")
+		notify("O que? O meu video? Por que ele ta aqui?")
+		open_tablet()
 	elif ctx == "drawer":
 		Game.set_flag("drawer_open", true)
 		Game.add_item("caderno_achados")
