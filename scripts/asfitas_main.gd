@@ -1305,6 +1305,26 @@ func _apply_debug_look() -> void:
 		"hands":
 			player.teleport(Vector3(0, 0.05, 4.0), 0.0)
 			player.set_pitch(-0.28)
+		"table":
+			if current_location == "quarto":
+				player.teleport(Vector3(0.25, 0.05, 2.75), -0.86)
+				player.set_pitch(-0.18)
+		"drawer":
+			if current_location == "arquivo":
+				player.teleport(Vector3(6.0, 0.05, 1.1), -0.83)
+				player.set_pitch(-0.25)
+		"tape":
+			if current_location == "quarto":
+				player.teleport(Vector3(1.2, 0.05, 2.2), -0.80)
+				player.set_pitch(-0.25)
+		"plan":
+			if current_location == "quarto":
+				player.teleport(Vector3(1.75, 0.05, 2.65), 0.0)
+				player.set_pitch(-0.55)
+		"box":
+			if current_location == "floor_7":
+				player.teleport(Vector3(-2.4, 0.05, -0.10), 0.0)
+				player.set_pitch(-0.30)
 
 
 func goto_location(target: String) -> void:

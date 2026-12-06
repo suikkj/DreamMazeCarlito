@@ -338,14 +338,39 @@ func _build_floor7() -> void:
 	_service_shell(w, d, h)
 	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
 	_sign("ANDAR 7  ·  DEPÓSITO", Vector3(0, h - 0.30, -d * 0.5 + 0.12), Vector2(2.2, 0.28), 0.0, ArchiveTokens.COLD)
-	# Caixa metálica em frente ao elevador: alça, tampa, fecho de três dígitos.
-	var crate := box(Vector3(1.15, 0.78, 0.86), Vector3(0.0, 0.39, -1.8), _mat_dark_metal, true)
-	box(Vector3(1.22, 0.06, 0.93), Vector3(0.0, 0.81, -1.8), _mat_metal, true)
-	box(Vector3(0.18, 0.16, 0.06), Vector3(0.0, 0.58, -1.35), _mat_metal, true)
-	for dx in [-0.30, -0.10, 0.10, 0.30]:
-		box(Vector3(0.035, 0.05, 0.02), Vector3(dx, 0.60, -1.32), _mat_metal, false)
-	_sign("034", Vector3(0.0, 0.68, -1.325), Vector2(0.38, 0.12), 0.0, ArchiveTokens.AMBER)
-	interact("parcel_034", Vector3(0.0, 0.72, -1.30), Vector3(1.45, 1.15, 1.10), "ABRIR A CAIXA 034", func() -> void: main.open_box_034())
+	# Caixa metálica fora do eixo do elevador: alça, tampa, fecho de três dígitos.
+	var cx := -2.4
+	var crate := box(Vector3(1.15, 0.78, 0.86), Vector3(cx, 0.39, -1.8), _mat_dark_metal, true)
+	box(Vector3(1.22, 0.06, 0.93), Vector3(cx, 0.81, -1.8), _mat_metal, true)
+	box(Vector3(0.18, 0.16, 0.06), Vector3(cx, 0.58, -1.35), _mat_metal, true)
+	for dx in [-0.11, 0.0, 0.11]:
+		var dial := MeshInstance3D.new()
+		var dm := CylinderMesh.new()
+		dm.top_radius = 0.045
+		dm.bottom_radius = 0.045
+		dm.height = 0.035
+		dial.mesh = dm
+		dial.material_override = _gold_material()
+		dial.rotation.x = PI / 2.0
+		dial.position = Vector3(cx + dx, 0.54, -1.28)
+		add_child(dial)
+	box(Vector3(0.04, 0.12, 0.04), Vector3(cx - 0.10, 0.70, -1.29), _mat_metal, false)
+	box(Vector3(0.04, 0.12, 0.04), Vector3(cx + 0.10, 0.70, -1.29), _mat_metal, false)
+	box(Vector3(0.24, 0.04, 0.04), Vector3(cx, 0.76, -1.29), _mat_metal, false)
+	# corpo e haste do cadeado, abaixo dos discos e separados do letreiro
+	box(Vector3(0.30, 0.22, 0.09), Vector3(cx, 0.30, -1.24), _mat_dark_metal, false)
+	var shackle := MeshInstance3D.new()
+	var shm := TorusMesh.new()
+	shm.inner_radius = 0.070
+	shm.outer_radius = 0.095
+	shm.rings = 24
+	shackle.mesh = shm
+	shackle.material_override = _gold_material()
+	shackle.rotation.x = PI / 2.0
+	shackle.position = Vector3(cx, 0.42, -1.24)
+	add_child(shackle)
+	_sign("034", Vector3(cx, 0.68, -1.325), Vector2(0.38, 0.12), 0.0, ArchiveTokens.AMBER)
+	interact("parcel_034", Vector3(cx, 0.72, -1.30), Vector3(1.45, 1.15, 1.10), "ABRIR A CAIXA 034", func() -> void: main.open_box_034())
 	# Mesa de apoio e caixas de arquivo, para o lugar não ser um cubo vazio.
 	box(Vector3(1.65, 0.78, 0.68), Vector3(2.7, 0.39, -1.5), _mat_metal, true)
 	box(Vector3(1.70, 0.06, 0.74), Vector3(2.7, 0.80, -1.5), _mat_wood, false)
@@ -1306,8 +1331,30 @@ func _build_archive() -> void:
 	interact("crypto_table", Vector3(7.9, 0.95, 0.1), Vector3(0.7, 0.35, 0.55), "LER O MANUAL DE CRIPTOGRAFIA", func() -> void: main.read_crypto_table())
 	# gaveta do arquivista sob a mesa
 	box(Vector3(1.3, 0.26, 0.08), Vector3(7.2, 0.55, 0.53), _mat_dark_metal, false)
-	box(Vector3(0.24, 0.035, 0.035), Vector3(7.2, 0.55, 0.59), _mat_metal, false)
-	interact("crypto_drawer", Vector3(7.2, 0.58, 0.62), Vector3(1.2, 0.5, 0.4), "ABRIR A GAVETA DO ARQUIVISTA", func() -> void: main.open_crypto_drawer())
+	box(Vector3(0.30, 0.045, 0.045), Vector3(7.2, 0.55, 0.59), _gold_material(), false)
+	_sign("GAVETA 03", Vector3(7.2, 0.79, 0.575), Vector2(0.90, 0.16), 0.0, ArchiveTokens.BONE)
+	interact("crypto_drawer", Vector3(7.2, 0.58, 0.62), Vector3(1.2, 0.5, 0.4), "ABRIR A GAVETA 03", func() -> void: main.open_crypto_drawer())
+	# luminária de mesa: a gaveta precisa de luz própria, não só do teto
+	box(Vector3(0.16, 0.035, 0.16), Vector3(6.55, 0.91, 0.35), _mat_metal, false)
+	var desk_stem := MeshInstance3D.new()
+	var dsm := CylinderMesh.new()
+	dsm.top_radius = 0.012
+	dsm.bottom_radius = 0.012
+	dsm.height = 0.38
+	desk_stem.mesh = dsm
+	desk_stem.material_override = _mat_metal
+	desk_stem.position = Vector3(6.55, 1.12, 0.35)
+	add_child(desk_stem)
+	var desk_shade := MeshInstance3D.new()
+	var dshm := CylinderMesh.new()
+	dshm.top_radius = 0.07
+	dshm.bottom_radius = 0.19
+	dshm.height = 0.17
+	desk_shade.mesh = dshm
+	desk_shade.material_override = _mat_metal
+	desk_shade.position = Vector3(6.55, 1.34, 0.35)
+	add_child(desk_shade)
+	_lamp(Vector3(6.55, 1.41, 0.35), Color(1.0, 0.84, 0.55), 0.75, 3.8, false)
 	# projetor de microfilme e TV/VHS
 	box(Vector3(1.2, 1.3, 0.9), Vector3(7.7, 0.65, -4.4), _mat_dark_metal, true)
 	prop("television_02", 7.7, -4.1, 0.0, 0.85, 1.35, false)
@@ -1509,8 +1556,25 @@ func _build_quarto() -> void:
 	# mesa de apoio da maquete: planta, modelo e fita reversa
 	box(Vector3(2.2, 0.78, 0.95), Vector3(2.4, 0.39, 1.0), _mat_wood, true)
 	box(Vector3(2.25, 0.05, 1.0), Vector3(2.4, 0.81, 1.0), _mat_dark_metal, false)
-	box(Vector3(0.56, 0.018, 0.40), Vector3(1.75, 0.845, 1.2), _mat_paper, false)
-	interact("house_plan", Vector3(1.75, 0.90, 1.2), Vector3(0.65, 0.20, 0.5), "LER A PLANTA DA CASA", func() -> void: main.read_house_plan())
+	# planta legível: textura de papel, sem emissão e com leitura unshaded
+	var plan_mat := StandardMaterial3D.new()
+	plan_mat.albedo_texture = load("res://assets/textures/house_plan.png")
+	plan_mat.albedo_color = Color(0.58, 0.57, 0.52)
+	plan_mat.roughness = 1.0
+	plan_mat.emission_enabled = false
+	plan_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plan_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	box(Vector3(0.98, 0.018, 0.72), Vector3(1.75, 0.845, 1.05), _mat_paper, false)
+	var plan_mesh := MeshInstance3D.new()
+	var plan_quad := QuadMesh.new()
+	plan_quad.size = Vector2(0.96, 0.70)
+	plan_mesh.mesh = plan_quad
+	plan_mesh.material_override = plan_mat
+	plan_mesh.position = Vector3(1.75, 0.858, 1.05)
+	plan_mesh.rotation.x = -PI / 2.0
+	add_child(plan_mesh)
+	interact("house_plan", Vector3(1.75, 0.90, 1.05), Vector3(0.98, 0.20, 0.72), "LER A PLANTA DA CASA", func() -> void: main.read_house_plan())
+	# maquete: casa com telhado, janelas e porta, não uma caixa lisa
 	var maq := Node3D.new()
 	maq.position = Vector3(2.75, 0.84, 0.85)
 	add_child(maq)
@@ -1519,9 +1583,62 @@ func _build_quarto() -> void:
 	box(Vector3(0.03, 0.18, 0.52), Vector3(-0.40, 0.10, 0), _mat_wood, false, maq)
 	box(Vector3(0.03, 0.18, 0.52), Vector3(0.40, 0.10, 0), _mat_wood, false, maq)
 	box(Vector3(0.82, 0.03, 0.18), Vector3(0, 0.20, 0.15), _mat_wood, false, maq)
+	var roof := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(0.94, 0.22, 0.58)
+	roof.mesh = prism
+	roof.material_override = _mat_wood
+	roof.position = Vector3(0, 0.30, 0)
+	maq.add_child(roof)
+	for wx in [-0.26, 0.0, 0.26]:
+		box(Vector3(0.10, 0.085, 0.012), Vector3(wx, 0.13, -0.266), _mat_glass, false, maq)
+	box(Vector3(0.13, 0.16, 0.012), Vector3(0, 0.08, -0.266), _mat_dark_metal, false, maq)
 	interact("maquete", Vector3(2.75, 1.02, 0.85), Vector3(1.0, 0.35, 0.7), "MEDIR A MAQUETE", func() -> void: main.examine_maquette())
-	box(Vector3(0.42, 0.16, 0.30), Vector3(3.15, 0.90, 1.25), _mat_dark_metal, false)
-	interact("reverse_tape", Vector3(3.15, 0.99, 1.25), Vector3(0.5, 0.3, 0.4), "OUVIR A FITA REVERSA", func() -> void: main.play_reverse_tape())
+	# fita reversa física: corpo, etiqueta e dois carretéis
+	var tape := Node3D.new()
+	tape.position = Vector3(2.85, 0.88, 1.05)
+	add_child(tape)
+	box(Vector3(0.52, 0.14, 0.36), Vector3.ZERO, _mat_dark_metal, false, tape)
+	box(Vector3(0.42, 0.012, 0.24), Vector3(0, 0.076, 0), _mat_paper, false, tape)
+	for dx in [-0.13, 0.13]:
+		var reel := MeshInstance3D.new()
+		var rm := CylinderMesh.new()
+		rm.top_radius = 0.055
+		rm.bottom_radius = 0.055
+		rm.height = 0.016
+		reel.mesh = rm
+		reel.material_override = _mat_paper
+		reel.position = Vector3(dx, 0.088, 0)
+		tape.add_child(reel)
+	box(Vector3(0.30, 0.012, 0.08), Vector3(0, 0.083, 0.14), _gold_material(), false, tape)
+	interact("reverse_tape", Vector3(2.85, 0.99, 1.05), Vector3(0.58, 0.3, 0.44), "OUVIR A FITA REVERSA", func() -> void: main.play_reverse_tape())
+	# luminária de mesa sobre a maquete
+	box(Vector3(0.14, 0.03, 0.14), Vector3(2.0, 0.84, 0.65), _mat_metal, false)
+	var stem := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.012
+	sm.bottom_radius = 0.012
+	sm.height = 0.34
+	stem.mesh = sm
+	stem.material_override = _mat_metal
+	stem.position = Vector3(2.0, 1.02, 0.65)
+	add_child(stem)
+	var shade := MeshInstance3D.new()
+	var shm := CylinderMesh.new()
+	shm.top_radius = 0.06
+	shm.bottom_radius = 0.17
+	shm.height = 0.16
+	shade.mesh = shm
+	shade.material_override = _mat_metal
+	shade.position = Vector3(2.0, 1.22, 0.65)
+	add_child(shade)
+	_lamp(Vector3(2.0, 1.28, 0.65), Color(1.0, 0.86, 0.58), 0.55, 2.8, false)
+	# cama e armário: o “Quarto?” precisa ler como quarto, não só como bancada
+	box(Vector3(1.35, 0.35, 2.0), Vector3(-2.8, 0.175, 0.7), _mat_wood, true)
+	box(Vector3(1.25, 0.16, 1.9), Vector3(-2.8, 0.43, 0.7), _mat_paper, false)
+	box(Vector3(0.82, 0.10, 0.42), Vector3(-2.8, 0.56, 1.35), _mat_paper, false)
+	box(Vector3(1.4, 2.2, 0.6), Vector3(3.0, 1.1, -2.7), _mat_wood, true)
+	box(Vector3(0.035, 0.62, 0.50), Vector3(3.0, 1.10, -2.39), _mat_dark_metal, false)
 	# parede de câmeras antigas
 	for i in range(5):
 		box(Vector3(0.45, 0.30, 0.25), Vector3(-3.4 + i * 0.48, 1.85 + (i % 2) * 0.22, -3.8), _mat_dark_metal, false)
@@ -1529,8 +1646,11 @@ func _build_quarto() -> void:
 	_lamp(Vector3(0.0, 2.7, 0.0), Color(0.80, 0.12, 0.08), 1.9, 7.0, true)
 	_lamp(Vector3(0.0, 1.9, -2.6), Color(0.92, 0.30, 0.12), 1.0, 3.5, false)
 	# parede secreta atrás da bancada: painel, não porta de sala
-	var secret := box(Vector3(2.4, 2.2, 0.12), Vector3(0, 1.1, -d * 0.5 + 0.12), _mat_metal, false)
+	var secret := box(Vector3(2.4, 2.2, 0.12), Vector3(0, 1.1, -d * 0.5 + 0.12), _mat_wood, false)
 	secret.set_meta("secret_wall", true)
+	box(Vector3(0.035, 1.75, 0.02), Vector3(-1.06, 1.1, -3.81), _mat_dark_metal, false)
+	box(Vector3(0.035, 1.75, 0.02), Vector3(1.06, 1.1, -3.81), _mat_dark_metal, false)
+	box(Vector3(2.1, 0.035, 0.02), Vector3(0, 1.92, -3.81), _mat_dark_metal, false)
 	interact("secret_wall", Vector3(0, 1.1, -3.5), Vector3(2.6, 2.2, 0.5), "ATRAVESSAR A PAREDE", func() -> void: main.enter_chrysalis())
 	# fotos na parede
 	for i in range(4):
