@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `c01c1f0` (`feat(salas): planta, maquete, fita, gaveta e cadeado legiveis`)
+**HEAD de código:** `0de0869` (`feat(escritorio): casca PBR, estantes, mesa de apoio e telefone`)
 **Data:** 2026-12-06
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -440,3 +440,37 @@ animações (o `pak70` menor tem `vnmskel`/`animgraph`, mas ainda não foi
 inventariado); (3) se autoriza exportar um GLB privado e testá-lo no Godot;
 (4) qual sala vem depois do corredor. O elevador continua somente prompt; não
 integrar o Drifter nem iniciar a próxima sala sem nova autorização.
+
+## Piloto do Escritório PBR — 2026-12-06 (candidato)
+
+**Commit:** `0de0869` — `feat(escritorio): casca PBR, estantes, mesa de apoio e telefone`.
+**Escopo:** somente o Escritório (`world_builder.gd::_dress_office_shell` e
+`_build_office`); corredor e labirinto não foram tocados. O método visual é o
+corredor PBR aprovado, não o corredor de teste PSX.
+
+**Feito:** rodapé, lambril, pilastras, vigas, tubo e eletroduto; janela fria,
+grelha, tapete e placa de armário na face; `_style_prop` removido dos GLBs
+Poly Haven; estantes povoadas; mesa de apoio com telefone modelado; tampo
+escuro; luz de mesa, teto e leitura do telefone; looks de QA `phone`,
+`cabinet` e `door`.
+
+**Verificado:** `--editor` RC 0; `--audit` do Escritório/Arquivo/Achados RC 0;
+`--eo-test` todas as quatro condições; `--chain` completo; `--smoke` e
+`--flow` RC 0; gate de strings com exit 1; `git diff --check` limpo.
+`--maze-test` não fechou em 180 s (exit 124) — não é evidência de regressão,
+mas também não está verde.
+
+**Limites visuais (não declarar aprovado):** a sala ainda lê como caixa
+retangular; a mesa branca do GLB recebeu uma lâmina escura de 6 mm (risco de
+z-fighting em outros ângulos); o telefone é uma aproximação de base + fone +
+disco e não um asset Poly Haven; a cadeira atrás da mesa é uma poltrona lateral,
+não uma cadeira de escritório; a luz real fica entre 25 e 29 de luma, contra
+30 do corredor. O board candidato é
+`shots/office_final7/office_candidate_board.png`; `phone_crop.png` confirma o
+telefone em close, mas ele não é identificável na entrada.
+
+**Decal:** o decal de umidade PSX foi removido porque a leitura no render
+ficou ruim; a licença do pack permite uso dentro do jogo, mas o asset não foi
+mantido.
+**Pendências:** aprovação do usuário antes de replicar; `--maze-test`; push
+continua bloqueado por credenciais (tudo local).
