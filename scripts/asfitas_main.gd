@@ -1478,8 +1478,8 @@ A dobra esconde o começo do nome. O resto do balcão está vazio. A lanterna co
 	_show_note("CADERNO DE REGISTRO", """Tíquetes de Achados e Perdidos. As datas estão borradas, mas as séries não.
 
 A-0417 — 17/04/5863. Nome coberto pela dobra.
-B-1123 — 12/07. Nome: VOLTORN, G.
-C-0091 — sem data. Nome: NARCISO, ORIBELA.
+B-1123 — data ilegível; o nome foi apagado.
+C-0091 — etiqueta rasgada; não dá para ler o nome.
 
 O verso do A-0417 está escrito ao contrário. Há uma lanterna de mesa no balcão, ao lado do caderno. A luz pode revelar a grafite.
 
@@ -1852,6 +1852,9 @@ A terceira palavra está sublinhada a lápis: PERDICAO.""", "CAPELA  ·  ALTAR")
 func take_valve_handle() -> void:
 	if Game.has_item("cabo_valvula"):
 		notify("O confessionário está vazio.")
+		return
+	if not bool(Game.get_flag("candles_done", false)):
+		notify("O confessionário está trancado. A ordem das velas do cartão de hino ainda não foi cumprida.")
 		return
 	Game.add_item("cabo_valvula")
 	Game.set_flag("eo05_letter", true)

@@ -191,7 +191,7 @@ func _refresh() -> void:
 		var current := n == _current_floor
 		b.text = _floor_label(n)
 		b.disabled = dead or locked or current
-		b.tooltip_text = "SEM CARGA" if dead else ("SEM CARGA — O ELEVADOR RECUSA" if refused else ("PRECISA DO MAPA" if locked else ("ANDAR ATUAL" if current else "ANDAR %d" % n)))
+		b.tooltip_text = "INTERDITADO — SEM CARGA" if n == 8 else ("SEM CARGA — O ELEVADOR RECUSA" if refused else ("PRECISA DO MAPA" if locked else ("ANDAR ATUAL" if current else "ANDAR %d" % n)))
 
 
 func _floor_label(n: int) -> String:
