@@ -1064,9 +1064,9 @@ func _build_office() -> void:
 	# mesa central, laptop, telefone, luminária
 	var desk := prop("metal_office_desk", 0.0, -0.3, 0.0, 0.78, 0.0, true)
 	_style_prop(desk, _mat_metal)
-	var chair := prop("wooden_chair", 0.0, 1.0, PI, 0.92, 0.0, false)
+	var chair := prop("wooden_chair", 0.8, 0.8, PI, 0.92, 0.0, true)
 	_style_prop(chair, _mat_wood)
-	_style_prop(prop("desk_lamp_arm_01", 1.45, -0.65, -0.7, 0.62), _mat_metal)
+	_style_prop(prop("desk_lamp_arm_01", 0.65, -0.55, -0.7, 0.62, 0.78), _mat_metal)
 	_style_prop(prop("wall_clock", -4.14, -1.4, PI / 2, 0.42, 0.0, false), _mat_dark_metal)
 	# laptop cenográfico + interação
 	box(Vector3(0.52, 0.035, 0.36), Vector3(-0.15, 0.80, -0.32), _mat_dark_metal, false)
@@ -1082,7 +1082,7 @@ func _build_office() -> void:
 	sm.emission_energy_multiplier = 0.7
 	scr.material_override = sm
 	scr.position = Vector3(-0.15, 0.98, -0.466)
-	scr.rotation.y = PI
+	scr.rotation.y = 0.0
 	add_child(scr)
 	interact("laptop", Vector3(-0.15, 1.02, -0.35), Vector3(0.65, 0.5, 0.5), "USAR O LAPTOP", func() -> void: main.open_laptop())
 	var binder := prop("binder_notebook", -0.8, -0.1, 0.3, 0.06, 0.80)
@@ -1111,7 +1111,10 @@ func _build_office() -> void:
 	_style_prop(shelf, _mat_wood)
 	var sofa := prop("armchair", 3.1, -2.45, -PI / 2, 0.82, 0.0, true)
 	_style_prop(sofa, _mat_wood)
-	_style_prop(prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, false), _mat_wood)
+	_style_prop(prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, true), _mat_wood)
+	# calendário e foto do peixe: os hit_ existiam, mas não havia mesh na parede
+	box(Vector3(0.40, 0.52, 0.020), Vector3(2.5, 1.55, 3.55), _mat_paper, false)
+	box(Vector3(0.34, 0.40, 0.020), Vector3(1.85, 1.55, 3.55), _mat_paper, false)
 	box(Vector3(2.4, 1.65, 0.06), Vector3(-1.1, 1.68, -3.62), _mat_dark_metal, false)
 	# quadro de cortiça: um painel só, sem miniaturas soltas
 	box(Vector3(1.9, 1.15, 0.025), Vector3(-1.1, 1.72, -3.56), _mat_wood, false)
@@ -1120,8 +1123,10 @@ func _build_office() -> void:
 	interact("calendar", Vector3(2.5, 1.55, 3.58), Vector3(0.5, 0.55, 0.35), "EXAMINAR O CALENDÁRIO", func() -> void: main.read_calendar())
 	interact("fish_photo", Vector3(1.85, 1.55, 3.58), Vector3(0.45, 0.45, 0.35), "EXAMINAR A FOTO", func() -> void: main.read_fish_photo())
 	# telefone de discar
-	_style_prop(prop("vintage_radio_transceiver", 1.35, 1.9, -PI / 2, 0.32, 0.0, false), _mat_dark_metal)
-	interact("phone", Vector3(1.35, 0.93, 1.9), Vector3(0.55, 0.5, 0.55), "ATENDER / DISCURAR", func() -> void: main.use_phone())
+	# telefone de discar em uma mesa lateral; antes o rádio/base ficava no chão
+	box(Vector3(0.95, 0.72, 0.86), Vector3(1.75, 0.36, 1.30), _mat_wood, true)
+	_style_prop(prop("vintage_radio_transceiver", 1.75, 1.30, -PI / 2, 0.32, 0.72, false), _mat_dark_metal)
+	interact("phone", Vector3(1.75, 0.93, 1.30), Vector3(0.55, 0.5, 0.55), "ATENDER / DISCURAR", func() -> void: main.use_phone())
 	# luz de mesa quente e teto frio
 	_lamp(Vector3(1.4, 1.55, -0.65), Color(1.0, 0.68, 0.36), 2.6, 5.5, true)
 	_fixture(Vector3(0.0, h - 0.10, 0.0), Vector3(2.2, 0.06, 0.28), Color(0.90, 0.82, 0.64))
