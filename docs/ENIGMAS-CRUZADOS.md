@@ -1,4 +1,5 @@
 # ENIGMAS CRUZADOS — 6 enigmas entre o site e *As Fitas*
+> **Lote 2:** os seis novos (EC-07…EC-12) estão em `ENIGMAS-CRUZADOS-v3.md`; este arquivo permanece como lote 1.
 
 **O que é:** seis enigmas opcionais que ligam o site de enigmas do RAM ao jogo *Entre Monstros e Máquinas — As Fitas*. A **pergunta** fica no site; a **resposta** só existe dentro do jogo. O site não guarda a resposta em texto: guarda o digest, como os outros 36 pacotes.
 

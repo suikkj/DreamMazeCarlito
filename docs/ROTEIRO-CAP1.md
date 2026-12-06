@@ -214,7 +214,7 @@ Kali aparece em uma ficha, em uma nota de Roselynne (“Você é incrível, apes
 
 **Sequência v2 (canon do feedback):** o jogo abre no **menu principal** (tela `Title`, fora da ficção), com `NOVO JOGO`, `CONTINUAR`, `OPÇÕES`, `CRÉDITOS` e `SAIR`. `NOVO JOGO` mostra o aviso de conteúdo e leva ao frame 3D; o laptop liga (POST/BIOS/KALI-OS), o login pré-preenchido é `USER: KALI` e falha; a Eris troca para `USER: ERIS`, digita a senha e entra com `BEM-VINDA, ERIS`; só então o `LEIA-ME` abre. O desktop é o menu **in-game**, não o menu principal. A senha `0313` é `[PROPOSTA]`; o nome `KALI-OS` e a falha do `USER: KALI` também são `[PROPOSTA]`; o tempo e o Post-it no bezel são a pista, e a Eris digita sozinha.
 
-**A primeira tela — o menu principal (canon do feedback):** antes da moldura, uma cena 3D do Labirinto com o laptop fechado; título `ENTRE MONSTROS E MÁQUINAS` / `AS FITAS`; lista vertical; sem `DREAMMAZE`, `FITA 04`, `MORTES` ou `SEED`.
+**A primeira tela — o menu principal (canon do feedback):** antes da moldura, uma cena 3D do Labirinto com o laptop fechado; título `DREAMMAZE`; lista vertical; sem `FITA 04`, `MORTES` ou `SEED`. “Entre Monstros e Máquinas — As Fitas” é o nome do universo/documento, não do título exibido.
 
 **Duração:** 2–3 min na primeira vez; 20–40 s nas voltas entre as fitas.
 

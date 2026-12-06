@@ -121,9 +121,9 @@ Title (Menu principal)
 
 ### 5.2 Title
 
-- Cena **`Title.tscn` + `title.gd`** (camada de UI), instanciada/gerida por `asfitas_main.gd`; fundo 3D da moldura, câmera com dolly de 12 s; título `ENTRE MONSTROS E MÁQUINAS` / `AS FITAS`; menu vertical; aviso de conteúdo; opções; créditos; sair. Não criar uma segunda `main_scene`; `asfitas_main.gd` continua o dono do fluxo.
+- Cena **`Title.tscn` + `title.gd`** (camada de UI), instanciada/gerida por `asfitas_main.gd`; fundo 3D da moldura, câmera com dolly de 12 s; título `DREAMMAZE`; menu vertical; aviso de conteúdo; opções; créditos; sair. Não criar uma segunda `main_scene`; `asfitas_main.gd` continua o dono do fluxo. “Entre Monstros e Máquinas — As Fitas” é o nome do universo/documento, **não** o nome exibido no jogo.
 - `NOVO JOGO` abre aviso; `INICIAR GRAVAÇÃO` vai para `FrameLabyrinth` com push-in; `CONTINUAR` só habilita com save e mostra `FITA 01 · SALA · TEMPO`; sem `MORTES`/`SEED`.
-- Sem `DREAMMAZE`, `FITA 04`, `MORTES`, `SEED %` ou painel de cassete no título.
+- Sem `FITA 04`, `MORTES`, `SEED %` ou painel de cassete no título.
 - `SETOR 04` é lore do RAM nos mapas/prologue; **não remover sem decisão**. Se o usuário quiser tirar o meta-vazamento, substituir por `NÍVEL -3 // ARQUIVO` em todos os pontos; o gate não inclui `SETOR 04` por padrão.
 - Foco de teclado visível; mouse funcional; som de hover/clique.
 
@@ -171,7 +171,7 @@ A build atual **não tem** `FrameLabyrinth`: o frame é `MenuBackdrop` + `AsFita
 
 ### 5.6 Limpeza obrigatória
 
-- Remover do **runtime** (`scripts/`, `scenes/`, `ui/`): `DREAMMAZE`, `FITA 04`/`FITA_04`, `MORTES`, `SEED %` e `— Kali`.
+- Remover do **runtime** (`scripts/`, `scenes/`, `ui/`): `FITA 04`/`FITA_04`, `MORTES`, `SEED %` e `— Kali`.
 - **`SETOR 04` fica** como lore do RAM nos mapas/prologue até o usuário decidir; não remover sem confirmação. O gate não inclui `SETOR 04`.
 - Escolher `asfitas_main.gd` como fluxo canônico; depois da paridade, mover `main.gd`, `menu.gd`, `scenes/main.tscn`, `entity.gd`, `tape_deck.gd`, `ui/map/map_view.gd` e `ui/map/prologue_map.gd` para `_legacy/` com um `.gdignore`. **`menu_backdrop.gd` fica** (é usado pelo `asfitas_main.gd` e pelo Title/Frame). O gate roda com `--exclude-dir=_legacy` apenas.
 - Não “limpar” `map_view.gd`/`tape_deck.gd`: eles são legado e vão para `_legacy/`. `ui/map/prologue_map.gd` e `map_view.gd` só são referenciados por `main.gd`; o fluxo canônico usa `scripts/asfitas/map_ui.gd`.
@@ -276,7 +276,7 @@ Cada milestone termina com: rodar, corrigir, screenshots em 1280×720/1920×1080
 4. O HUD tem corpo ≥18 px, contraste ≥4.5:1, REC com ponto, bateria em segmentos, prompt e legendas.
 5. A pausa tem 220 px, botões 18 px, foco visível e confirmação ao fechar a fita.
 6. Nenhuma tela principal usa posições absolutas; reflui em 720p/1080p/21:9.
-7. Nenhuma string `DREAMMAZE`, `FITA 04`/`FITA_04`, `MORTES`, `SEED %` ou `— Kali` no runtime. `SETOR 04` fica como lore até decisão do usuário (ver §13).
+7. Nenhuma string `FITA 04`/`FITA_04`, `MORTES`, `SEED %` ou `— Kali` no runtime. O título exibido é `DREAMMAZE`; `SETOR 04` fica como lore até decisão do usuário (ver §13).
 8. As quatro mecânicas são opcionais, têm prompt/som/feedback e não bloqueiam puzzle.
 9. Rewind: ring buffer 8 s/10 fps/480×270; mundo continua; sem rollback; captura = checkpoint; sem “deaths” na UI.
 10. Áudio: 48 kHz stereo OGG; loops sem clique; P0 completo; sem faixa completa de terceiros.
@@ -324,7 +324,7 @@ Rodar antes de cada commit:
 
 ```bash
 cd "$PROJ"
-! grep -RInE "DREAMMAZE|FITA[ _]04|MORTES|SEED %|— Kali" scripts scenes ui --exclude-dir=_legacy
+! grep -RInE "FITA[ _]04|MORTES|SEED %|— Kali" scripts scenes ui --exclude-dir=_legacy
 ```
 
 Se retornar algo, corrigir antes de seguir. `docs/` pode conter histórico; o gate é no runtime (`scripts/`, `scenes/`, `ui/`).

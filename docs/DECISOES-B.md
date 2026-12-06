@@ -23,6 +23,12 @@
 - Materiais de cabeça, dentes, olhos e cabelo do VPK serão substituídos na
   integração; dentes/boca não podem aparecer.
 
+## Nome do jogo
+
+- Nome exibido e `config/name`: **DreamMaze**.
+- “Entre Monstros e Máquinas — As Fitas” é o nome do universo/documento; não é título de tela, logo ou `project.godot`.
+- O logo `title_logo_1100.png` ainda contém o nome longo e **não deve ser usado** até ser regenerado só com “DreamMaze”. O Title atual usa `Label` com “DreamMaze” e está correto.
+
 ## Fonte do VPK
 
 - Fonte escolhida: `C:/Users/lucas/Downloads/Drifter Ele/Final Version/pak70_dir.vpk`

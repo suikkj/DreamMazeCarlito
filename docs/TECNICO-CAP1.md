@@ -216,7 +216,7 @@ Title (Novo Jogo / Continuar / Opções / Créditos / Sair)
 
 ```ini
 [application]
-config/name="Entre Monstros e Máquinas — As Fitas"
+config/name="DreamMaze"
 run/main_scene="res://scenes/asfitas.tscn"
 
 [display]

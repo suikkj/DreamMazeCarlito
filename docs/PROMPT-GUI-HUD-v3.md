@@ -152,7 +152,7 @@ Godot --path . --write-movie shots/nv_v3/f.png --fixed-fps 10 --quit-after 30 --
 ## 5. Título — SOMA-like, identidade M&M
 
 - Fundo: `title_bg_1920.png` (corredor do próprio jogo, sem HUD residual). Não usar preto chapado nem screenshot antigo de menu.
-- **Wordmark:** `title_logo_1100.png` à esquerda. **Decisão pendente:** o nome atual do projeto é “DreamMaze”, mas o nome do documento/universo é “Entre Monstros e Máquinas — As Fitas”. Não cozinhar as duas versões no runtime; escolher uma antes do UI3. O prompt assume a versão canônica do documento.
+- **Wordmark:** `title_logo_1100.png` à esquerda. **Decidido:** o nome do jogo é **DreamMaze**; “Entre Monstros e Máquinas — As Fitas” é o nome do universo/documento, não do título. O wordmark deve conter apenas “DreamMaze”, sem o subtítulo “AS FITAS”; regenerar o PNG atual, que ainda tem o nome longo.
 - Lista: `NOVO JOGO`, `CONTINUAR`, `OPÇÕES`, `CRÉDITOS`, `SAIR`; `title_select_600.png` atrás do item focado; labels em IBM Plex Mono.
 - À direita: `title_figure_620.png` é **placeholder**; o ideal é um render do `ele.glb` ou pintura com grão/scanline. Não deixar um boneco de geometria perfeita no build final.
 - HUD de canto do Title: no máximo `ARQUIVO 01` e `03:13 / 13%`; sem controles de gameplay.
@@ -208,7 +208,7 @@ Não há GPU NVIDIA nem ComfyUI nesta máquina (verificado: `nvidia-smi` ausente
 ## 9. Integração no Godot — ordem
 
 1. **V0:** importar `assets/ui/v3`; criar `Theme` de texturas e `AtlasTexture`s; rodar `--headless --editor --quit`.
-2. **V1 (Title):** trocar o `Label` “DreamMaze” por `title_logo_1100.png`; adicionar `title_bg`, `title_panel`, `title_select`; manter labels de ação; decidir o nome.
+2. **V1 (Title):** usar `title_logo_1100.png` (regenerado só com “DreamMaze”); adicionar `title_bg`, `title_panel`, `title_select`; manter labels de ação. O nome já está decidido: **DreamMaze**.
 3. **V2 (Laptop fallback):** `laptop_bezel` + wallpaper + CRT; `Desktop.tscn` 1280×960; depois o `SubViewport` 3D.
 4. **V3 (HUD):** `hud_frame`, REC, bateria atlas, timecode, OSD, prompt, reticle; remover objetivo permanente e strings duplicadas.
 5. **V4 (NV):** shader v3 + remoção do fill verde + `--nv`; capturar 3 resoluções.
@@ -246,7 +246,7 @@ Não há GPU NVIDIA nem ComfyUI nesta máquina (verificado: `nvidia-smi` ausente
 
 ## 12. Decisões que o usuário precisa confirmar
 
-1. **Nome na tela:** “ENTRE MONSTROS E MÁQUINAS / AS FITAS” ou “DREAMMAZE”? O projeto está com `DreamMaze`, mas o canon visual usa o nome completo.
+1. **Nome na tela:** **DreamMaze** (decidido; “Entre Monstros e Máquinas — As Fitas” é o nome do universo/documento).
 2. **Arte final:** gerador de imagem externo, pintura manual ou render 3D? O scaffold atual não é final.
 3. **Figura do Title:** render do `ele.glb` ou silhueta abstrata?
 4. **NV:** a captura no engine será feita com `--nv`; se a cena não tiver luz prática suficiente, ajustar a exposição da cena, não o fill verde.

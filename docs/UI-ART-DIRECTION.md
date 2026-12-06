@@ -13,7 +13,7 @@ As capturas abaixo são do build atual e mostram por que a interface foi critica
 
 | Captura | Problema concreto |
 |---|---|
-| `shots_ui_final/menu00000000.png` | Título **DREAMMAZE** e metadados **FITA 04 / SETOR 04 / MORTES / SEED** — fora do canon. Texto de 10–14 px, contraste baixo, barra de seleção larga demais, painel de cassete competindo com o menu, versão de build visível. |
+| `shots_ui_final/menu00000000.png` | Metadados **FITA 04 / SETOR 04 / MORTES / SEED** — fora do canon. O título em si é **DREAMMAZE**, que é o nome correto. Texto de 10–14 px, contraste baixo, barra de seleção larga demais, painel de cassete competindo com o menu, versão de build visível. |
 | `shots_desktop/frame00000002.png` | Desktop em 1280×960 com ícones de 58 px e rótulos de 11 px; janela do LEIA-ME de 650×570 com texto de 17 px; três barras de status redundantes; assinatura **“— Kali”** no fim do LEIA-ME (o texto canônico não tem assinatura); nenhum boot/login. |
 | `shots_ui_final/room00000003.png` | HUD com textos de 10–14 px, `REC` sem ponto vermelho ativo, contraste irregular sobre o piso, informações sem agrupamento; parece mockup, não viewfinder. |
 | `shots_ui/pause00000000.png` | Pausa em faixa inferior com três níveis de texto minúsculos, foco fraco e “FECHAR A FITA” sem confirmação; o olho vai para a filmadora, não para a ação. |
@@ -103,9 +103,8 @@ As capturas abaixo são do build atual e mostram por que a interface foi critica
 ┌────────────────────────────────────────────────────────────────────┐
 │ T.U.R. // ARQUIVO 01                                    03:13  ▮▮▮ │
 │                                                                    │
-│   ENTRE MONSTROS                                                   │
-│   E MÁQUINAS                                                       │
-│   ── AS FITAS ────────────────────────────────                     │
+│   DREAMMAZE                                                        │
+│   ── CAPÍTULO 1 · FITA 01 ────────────────────                     │
 │                                                                    │
 │   > NOVO JOGO                                                      │
 │     CONTINUAR              FITA 01 · ESCRITÓRIO · 00:42            │
@@ -122,8 +121,8 @@ As capturas abaixo são do build atual e mostram por que a interface foi critica
 
 | Elemento | Posição | Tamanho | Estilo |
 |---|---|---|---|
-| título | x 96, y 160 | 2 linhas, 78 px | Cinzel, BONE, tracking 2 px |
-| subtítulo | x 96, y 340 | 22 px | IBM Plex Mono, AMBER, `── AS FITAS ──` |
+| título | x 96, y 160 | 1 linha, 78 px | Cinzel, BONE, tracking 2 px |
+| subtítulo | x 96, y 340 | 22 px | IBM Plex Mono, AMBER, `── CAPÍTULO 1 · FITA 01 ──` |
 | lista | x 96, y 500 | 5 itens, 56 px de altura | IBM Plex Mono 22 px, BONE |
 | item ativo | — | barra 3 px à esquerda + `>` | AMBER, fundo `rgba(201,162,39,0.08)` |
 | continuar | — | metadado à direita | 14 px, MUTED; se não há save, `[SEM GRAVAÇÃO]` e desabilitado |
@@ -375,8 +374,8 @@ HD  AUTO  F2.4                                 [E] EXAMINAR
 - `SubViewport` 1280×960 para o laptop; `crt.gdshader` no monitor 3D.
 - Foco: `focus_neighbor_*` em todos os menus; `grab_focus()` no primeiro item; `focus_mode = FOCUS_ALL`.
 - Testes de layout em 1280×720, 1920×1080, 2560×1080; screenshot e inspeção visual.
-- Remover strings legadas: `DREAMMAZE`, `FITA 04`/`FITA_04`, `MORTES`, `SEED %`; `— Kali` do LEIA-ME. **`SETOR 04` fica** como lore do RAM nos mapas/prologue até decisão do usuário; o gate não inclui `SETOR 04`.
-- Gate: `! grep -RInE "DREAMMAZE|FITA[ _]04|MORTES|SEED %|— Kali" scripts scenes ui --exclude-dir=_legacy`.
+- Remover strings legadas: `FITA 04`/`FITA_04`, `MORTES`, `SEED %`; `— Kali` do LEIA-ME. **`DREAMMAZE` é o título exibido, não é string legada.** **`SETOR 04` fica** como lore do RAM nos mapas/prologue até decisão do usuário; o gate não inclui `SETOR 04`.
+- Gate: `! grep -RInE "FITA[ _]04|MORTES|SEED %|— Kali" scripts scenes ui --exclude-dir=_legacy`.
 - Escolher um fluxo: `asfitas_main.gd` é o canônico; `main.gd`/`menu.gd`/`scenes/main.tscn`/`entity.gd`/`tape_deck.gd`/`ui/map/map_view.gd`/`prologue_map.gd` são legado e vão para `_legacy/` com `.gdignore`. **`menu_backdrop.gd` fica** (usado pelo `asfitas_main.gd`). Gate: `--exclude-dir=_legacy` apenas.
 
 ---
@@ -390,7 +389,7 @@ HD  AUTO  F2.4                                 [E] EXAMINAR
 5. O HUD tem corpo ≥18 px, contraste ≥4.5:1, REC com ponto, bateria em segmentos, prompt com keycap e legenda com backplate.
 6. A pausa tem 220 px, botões 18 px, foco visível e “Fechar a fita” com confirmação.
 7. Nenhuma tela usa posições absolutas para o layout principal; tudo reflui em 720p/1080p/21:9.
-8. Nenhuma string `DREAMMAZE`, `FITA 04`/`FITA_04`, `MORTES`, `SEED %` ou `— Kali` aparece no build. `SETOR 04` fica como lore do RAM até decisão do usuário.
+8. Nenhuma string `FITA 04`/`FITA_04`, `MORTES`, `SEED %` ou `— Kali` aparece no build. O título exibido é `DREAMMAZE`. `SETOR 04` fica como lore do RAM até decisão do usuário.
 9. Screenshots em três resoluções; nenhum texto cortado ou sobreposto; foco sempre visível.
 10. O jogo continua jogável do menu ao fim da Fita 01, com os puzzles e flags preservados.
 
@@ -398,7 +397,7 @@ HD  AUTO  F2.4                                 [E] EXAMINAR
 
 ## 14. O que não fazer
 
-- Não usar o menu antigo `DREAMMAZE` como base; ele é legado.
+- Não usar o menu antigo com HUD de cassete como base; ele é legado.
 - Não usar `Control.new()` + `position` para a tela inteira.
 - Não usar cards arredondados, sombras de dashboard, gradientes de SaaS ou ícones modernos.
 - Não colocar o menu principal dentro do desktop; são camadas diferentes.
