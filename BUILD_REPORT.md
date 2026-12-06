@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `0de0869` (`feat(escritorio): casca PBR, estantes, mesa de apoio e telefone`)
+**HEAD de código:** `179e228` (`fix(placas): molduras e vistas de QA`)
 **Data:** 2026-12-06
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -474,3 +474,44 @@ ficou ruim; a licença do pack permite uso dentro do jogo, mas o asset não foi
 mantido.
 **Pendências:** aprovação do usuário antes de replicar; `--maze-test`; push
 continua bloqueado por credenciais (tudo local).
+
+## Placas físicas e armário — `179e228`
+
+**Feito:** `_plaque` passou a montar chapa de fundo, face rebaixada, moldura em
+relevo, parafusos e etiqueta; `_sign` centraliza as 14 chamadas de placa de
+`world_builder.gd` (andares, saída, elevador, mapa, manutenção, extintor,
+gaveta, caixa, portas, armário e válvulas). `_metal_cabinet` ganhou armário
+alto de duas portas, venezianas, puxadores, fechadura e porta-etiqueta
+“ARMÁRIO”. A caixa 13 recebeu a placa na face frontal, e o elevador/andar
+foram reposicionados para a placa não ficar enterrada. O corredor usa o tipo
+`corridor` com moldura `_mat_metal`, preservando o clima escuro aprovado.
+`_plaque_face` mantém `emission = color * 0.12` e `0.25`; a moldura clara
+`_plaque_frame_material()` fica restrita às salas fora do corredor.
+
+**Verificado:** `--editor` RC 0; `--audit` Escritório/Arquivo/Achados RC 0;
+`--eo-test` quatro condições; `--chain` completo; `--smoke`/`--flow` RC 0;
+gate de strings exit 1; `git diff --check` limpo. Visão: ARMÁRIO legível e
+não espelhado; ELEVADOR confirmado na vista `elevator_sign` (y = 2,82, tipo
+`corridor`); ESCRITÓRIO, ANDAR 7 · DEPÓSITO, MAPA, MANUTENÇÃO, GAVETA 03,
+034, 13, SAÍDA PELO ELEVADOR e válvulas B/A/C aparecem nas vistas capturadas.
+O relevo da moldura não é resolvido em todas as placas pequenas.
+
+Na vista real `valves`, a parede mede luma 7,9: a legibilidade A/B/C foi
+comprovada em `--devlight`/`valves_b`, não nessa exposição.
+
+**Limites:** a placa EXTINTOR lê texto e mostra o extintor, mas a moldura
+ainda parece plana a 2,25 m; dois crops discordaram, portanto o relevo está
+**não comprovado**. Os parafusos não são discerníveis à distância e são
+omitidos de propósito em etiquetas com `w < 0.40` (válvulas A/B/C). A
+Enfermaria não possui placas de nome: os 13 berços são geometria sem `_sign`;
+não inventei nomes. `room.gd`, `maze.gd` e `prologue_corridor.gd` ainda têm
+`Label3D` solto, mas são legado fora de `asfitas.tscn`; o `Label3D` vivo está
+só em `_plaque`. **A geometria das placas do corredor mudou** (chapa +
+moldura nova); o layout e as luzes foram mantidos e as vistas `maint/map/
+elevator` variam pouco de luma, mas o corredor não foi re-aprovado. O
+`--maze-test` continua sem fechar em 450 s; não foi provado regressão. O
+Escritório segue **candidato** até aprovação do usuário.
+
+**Evidência:** `shots/plaque_final7/` (`*_900.png`), com `cabinet`, `door_plate`,
+`floor_sign`, `box13`, `exit`, `valves_b`, `ext`, `maint`, `map` e `elevator`.
+

@@ -221,8 +221,10 @@ O piloto deve:
 **Não fazer as oito salas de uma vez.**
 
 **Status 2026-12-06:** o Escritório foi executado como **candidato** PBR
-(commit `0de0869`), usando o corredor PBR aprovado como referência. A sala
+(commit `179e228`), usando o corredor PBR aprovado como referência. A sala
 ainda lê como caixa; o telefone é modelado e o tampo escuro é uma lâmina.
+As placas físicas (`_plaque`/`_sign`, incluindo o armário `ARMÁRIO`) estão
+no mesmo candidato; a Enfermaria não tem nomes de berço para converter.
 Não replicar nas outras salas antes da aprovação do usuário. Capela continua
 exigindo modelagem própria no Blender; Enfermaria é a opção intermediária.
 
