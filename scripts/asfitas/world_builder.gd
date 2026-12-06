@@ -693,7 +693,7 @@ func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void
 	box(Vector3(0.014, 0.13, 0.035), Vector3(-0.07, 0.49, 0.305), _mat_metal, false, root)
 	box(Vector3(0.014, 0.13, 0.035), Vector3(0.07, 0.49, 0.305), _mat_metal, false, root)
 	box(Vector3(0.16, 0.13, 0.02), Vector3(0, 0.78, 0.315), _mat_metal, false, root)
-	_sign(label, Vector3(x, 1.10, z + (0.29 if yaw == 0.0 else -0.29)), Vector2(0.82, 0.18), 0.0 if yaw == 0.0 else PI, ArchiveTokens.AMBER)
+	_sign(label, Vector3(x, 0.84, z + (0.29 if yaw == 0.0 else -0.29)), Vector2(0.82, 0.12), 0.0 if yaw == 0.0 else PI, ArchiveTokens.AMBER)
 	interact("cabinet", Vector3(x, 0.75, z), Vector3(1.25, 1.35, 0.9), "EXAMINAR — " + label, func() -> void: main.open_cabinet())
 
 
@@ -1212,6 +1212,123 @@ func _wax_material() -> StandardMaterial3D:
 	return m
 
 
+func _dress_office_shell(w: float, d: float, h: float) -> void:
+	# A casca do corredor aprovado tem escala e camadas: rodapé, pilastra,
+	# viga, junta, eletroduto e uma janela falsa. O escritório precisa do
+	# mesmo vocabulário, não só de props soltos no centro.
+	var base_y := 0.06
+	# rodapé norte e laterais
+	box(Vector3(w - 0.24, 0.12, 0.04), Vector3(0, base_y, -d * 0.5 + 0.10), _mat_wood, false)
+	box(Vector3(0.04, 0.12, d - 0.24), Vector3(-w * 0.5 + 0.10, base_y, 0), _mat_wood, false)
+	box(Vector3(0.04, 0.12, d - 0.24), Vector3(w * 0.5 - 0.10, base_y, 0), _mat_wood, false)
+	# rodapé sul, interrompido no vão da porta
+	var base_side := (w - 1.34) * 0.5
+	for side in [-1.0, 1.0]:
+		box(Vector3(base_side, 0.12, 0.04), Vector3(side * (0.67 + base_side * 0.5), base_y, d * 0.5 - 0.10), _mat_wood, false)
+	# lambril de madeira na parede de fundo: volume real, não linha pintada
+	var panel_z := -d * 0.5 + 0.13
+	box(Vector3(w - 0.30, 0.88, 0.035), Vector3(0, 0.56, panel_z), _mat_wood, false)
+	for px in [-3.35, -1.65, 0.05, 1.75, 3.45]:
+		box(Vector3(0.035, 0.92, 0.055), Vector3(px, 0.58, panel_z + 0.012), _mat_wood, false)
+	box(Vector3(w - 0.22, 0.06, 0.065), Vector3(0, 1.02, panel_z + 0.018), _mat_wood, false)
+	# pilastras de canto e viga transversal
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			box(Vector3(0.14, h, 0.14), Vector3(sx * (w * 0.5 - 0.17), h * 0.5, sz * (d * 0.5 - 0.17)), _mat_concrete, true)
+	box(Vector3(w, 0.22, 0.24), Vector3(0, h - 0.14, 0), _mat_concrete, false)
+	# vigas de madeira no teto: quebram a laje lisa sem inventar asset
+	for bz in [-2.25, 2.25]:
+		box(Vector3(w, 0.16, 0.14), Vector3(0, h - 0.12, bz), _mat_wood, false)
+	# tubo de maior diâmetro atravessando o teto, como no corredor
+	var bigpipe := MeshInstance3D.new()
+	var bigcyl := CylinderMesh.new()
+	bigcyl.top_radius = 0.09
+	bigcyl.bottom_radius = 0.09
+	bigcyl.height = w - 0.40
+	bigcyl.radial_segments = 12
+	bigpipe.mesh = bigcyl
+	bigpipe.rotation.z = PI / 2.0
+	bigpipe.material_override = _mat_dark_metal
+	bigpipe.position = Vector3(0, h - 0.38, -d * 0.5 + 0.36)
+	add_child(bigpipe)
+	for bx in [-3.2, 0.0, 3.2]:
+		box(Vector3(0.06, 0.18, 0.18), Vector3(bx, h - 0.38, -d * 0.5 + 0.36), _mat_metal, false)
+	# grelha de ventilação na parede de fundo
+	for vy in range(6):
+		box(Vector3(0.58, 0.035, 0.025), Vector3(-2.7, 2.55 + vy * 0.055, -d * 0.5 + 0.12), _mat_dark_metal, false)
+	# juntas de concretagem, finas, para a parede deixar de ser um plano
+	for y in [0.92, 2.18]:
+		box(Vector3(w - 0.34, 0.018, 0.025), Vector3(0, y, -d * 0.5 + 0.12), _mat_metal, false)
+		for sx in [-1.0, 1.0]:
+			box(Vector3(0.025, 0.018, d - 0.34), Vector3(sx * (w * 0.5 - 0.12), y, 0), _mat_metal, false)
+	# eletroduto aparente na parede direita, com abraçadeiras
+	var conduit_x := w * 0.5 - 0.18
+	box(Vector3(0.035, 0.035, d - 0.5), Vector3(conduit_x, 2.66, 0), _mat_dark_metal, false)
+	for z in [-2.4, 0.0, 2.4]:
+		box(Vector3(0.08, 0.08, 0.04), Vector3(conduit_x, 2.66, z), _mat_metal, false)
+	# tomada e interruptor: leitura de lugar, não decoração
+	box(Vector3(0.16, 0.13, 0.025), Vector3(-w * 0.5 + 0.12, 0.42, 0.75), _mat_metal, false)
+	box(Vector3(0.05, 0.025, 0.008), Vector3(-w * 0.5 + 0.12, 0.45, 0.765), _mat_dark_metal, false)
+	box(Vector3(0.16, 0.13, 0.025), Vector3(-w * 0.5 + 0.12, 1.32, 0.75), _mat_metal, false)
+	# tubo vertical e suportes no canto frontal, longe da estante e do armário
+	var pipe := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.065
+	cyl.bottom_radius = 0.065
+	cyl.height = h - 0.30
+	cyl.radial_segments = 12
+	pipe.mesh = cyl
+	pipe.material_override = _mat_dark_metal
+	pipe.position = Vector3(-w * 0.5 + 0.27, (h - 0.30) * 0.5, d * 0.5 - 0.35)
+	add_child(pipe)
+	for y in [0.55, 1.8, 2.75]:
+		box(Vector3(0.18, 0.04, 0.18), Vector3(-w * 0.5 + 0.27, y, d * 0.5 - 0.35), _mat_metal, false)
+	# janela falsa de observação: vidro frio com brilho baixo
+	var win_z := -d * 0.5 + 0.10
+	var win_mat := StandardMaterial3D.new()
+	win_mat.albedo_color = Color(0.10, 0.15, 0.14)
+	win_mat.metallic = 0.35
+	win_mat.roughness = 0.42
+	win_mat.emission_enabled = true
+	win_mat.emission = Color(0.10, 0.18, 0.16)
+	win_mat.emission_energy_multiplier = 0.40
+	box(Vector3(1.48, 1.18, 0.08), Vector3(2.25, 1.72, win_z), _mat_dark_metal, false)
+	box(Vector3(1.28, 0.98, 0.05), Vector3(2.25, 1.72, win_z + 0.055), win_mat, false)
+	for wx in [1.58, 2.25, 2.92]:
+		box(Vector3(0.035, 1.02, 0.025), Vector3(wx, 1.72, win_z + 0.085), _mat_metal, false)
+	box(Vector3(1.34, 0.04, 0.06), Vector3(2.25, 1.22, win_z + 0.09), _mat_metal, false)
+	_lamp(Vector3(2.25, 1.72, win_z + 0.28), Color(0.55, 0.72, 0.75), 0.55, 2.6, false)
+	# tapete gasto sob a mesa: caixa fina, sem z-fighting de plano
+	var rug_mat := StandardMaterial3D.new()
+	rug_mat.albedo_color = Color(0.20, 0.11, 0.075)
+	rug_mat.roughness = 0.98
+	box(Vector3(3.2, 0.012, 2.2), Vector3(0, 0.020, 0.10), rug_mat, false)
+	# borda do tapete
+	for sx in [-1.0, 1.0]:
+		box(Vector3(3.25, 0.012, 0.035), Vector3(0, 0.026, 0.10 + sx * 1.10), _mat_wood, false)
+	for sz in [-1.0, 1.0]:
+		box(Vector3(0.035, 0.012, 2.25), Vector3(sz * 1.60, 0.026, 0.10), _mat_wood, false)
+	# lixeira e caixas de arquivo na borda
+	var bin := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.22
+	bm.bottom_radius = 0.18
+	bm.height = 0.58
+	bm.radial_segments = 12
+	bin.mesh = bm
+	bin.material_override = _mat_dark_metal
+	bin.position = Vector3(3.75, 0.29, 2.85)
+	add_child(bin)
+	prop("box", -2.65, -3.05, 0.15, 0.35, 0.0, true)
+	prop("box", -2.10, -3.12, -0.20, 0.28, 0.0, true)
+	# livros nas prateleiras: três colunas na face aberta da estante
+	for iz in range(3):
+		var bz := -0.45 + iz * 0.45
+		var byaw := 0.0 + (iz - 1) * 0.04
+		for y in [0.55, 1.05, 1.55]:
+			prop("books", -3.80, bz, byaw, 0.17, y, false)
+
+
 func _build_office() -> void:
 	title = "ESCRITÓRIO DO DR. LINUS"
 	objective = "PROCURAR A CHAVE DO ARMÁRIO"
@@ -1230,13 +1347,19 @@ func _build_office() -> void:
 	box(Vector3(door_w, h - 2.3, 0.18), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_concrete)
 	# porta de madeira com vidro fosco; selo de Agaleon discreto
 	_door("labirinto", "ESCRITÓRIO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
+	_dress_office_shell(w, d, h)
 	# mesa central, laptop, telefone, luminária
-	var desk := prop("metal_office_desk", 0.0, -0.3, 0.0, 0.78, 0.0, true)
-	_style_prop(desk, _mat_metal)
-	var chair := prop("wooden_chair", 0.0, 0.7, 0.0, 0.92, 0.0, true)
-	_style_prop(chair, _mat_wood)
-	_style_prop(prop("desk_lamp_arm_01", 0.65, -0.55, -0.7, 0.62, 0.78), _mat_metal)
-	_style_prop(prop("wall_clock", -4.14, -1.4, PI / 2, 0.42, 0.0, false), _mat_dark_metal)
+	prop("metal_office_desk", 0.0, -0.3, 0.0, 0.78, 0.0, true)
+	# tampo de madeira escura: o tampo branco do GLB estourava sob a lâmpada
+	var top_mat := StandardMaterial3D.new()
+	top_mat.albedo_color = Color(0.14, 0.09, 0.055)
+	top_mat.roughness = 0.68
+	top_mat.metallic = 0.05
+	box(Vector3(1.90, 0.006, 0.90), Vector3(0, 0.783, -0.30), top_mat, false)
+	prop("armchair", 0.0, -1.18, PI, 0.90, 0.0, true)
+	# Não sobrescrever os materiais PBR do asset com uma cor chapada.
+	prop("desk_lamp_arm_01", 0.65, -0.55, -0.7, 0.62, 0.792)
+	prop_raw("wall_clock", Vector3(-4.18, 2.02, -1.40), -PI / 2.0, 1.35)
 	# laptop cenográfico + interação
 	box(Vector3(0.52, 0.035, 0.36), Vector3(-0.15, 0.80, -0.32), _mat_dark_metal, false)
 	# teclado e moldura da tampa: sem isso a tela parecia um retângulo solto
@@ -1257,8 +1380,15 @@ func _build_office() -> void:
 	scr.rotation.y = 0.0
 	add_child(scr)
 	interact("laptop", Vector3(-0.15, 1.02, -0.35), Vector3(0.65, 0.5, 0.5), "USAR O LAPTOP", func() -> void: main.open_laptop())
-	var binder := prop("binder_notebook", -0.8, -0.1, 0.3, 0.06, 0.80)
-	_style_prop(binder, _mat_paper)
+	# almofada de couro escura na mesa: reduz o tampo branco e dá escala aos papéis
+	var desk_pad_mat := StandardMaterial3D.new()
+	desk_pad_mat.albedo_color = Color(0.09, 0.11, 0.08)
+	desk_pad_mat.roughness = 0.92
+	box(Vector3(1.18, 0.008, 0.62), Vector3(-0.18, 0.792, -0.18), desk_pad_mat, false)
+	prop("binder_notebook", -0.8, -0.1, 0.3, 0.012, 0.792)
+	prop("clipboard", 0.92, 0.12, -0.5, 0.021, 0.792)
+	prop("stationery", 0.42, 0.02, 0.4, 0.042, 0.792)
+	prop("notepads", -1.0, 0.35, -0.2, 0.0055, 0.792)
 	_desk_paper(-0.8, 0.805, -0.55, -0.4)
 	# nota amarela da senha: POEOERR + “tabela do Arquivo”
 	var yellow := MeshInstance3D.new()
@@ -1279,14 +1409,26 @@ func _build_office() -> void:
 	# armário baixo de metal no canto (não é cofre)
 	_metal_cabinet(-3.3, -2.55, 0.0, "ARMÁRIO")
 	# estante, sofá, cortiça, janela falsa
-	var shelf := prop("wooden_bookshelf_worn", -3.9, 0.0, PI / 2, 2.05, 0.0, true)
-	_style_prop(shelf, _mat_wood)
-	var sofa := prop("armchair", 3.1, -2.45, -PI / 2, 0.82, 0.0, true)
-	_style_prop(sofa, _mat_wood)
-	_style_prop(prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, true), _mat_wood)
-	# calendário e foto do peixe: os hit_ existiam, mas não havia mesh na parede
-	box(Vector3(0.40, 0.52, 0.020), Vector3(2.5, 1.55, 3.55), _mat_paper, false)
-	box(Vector3(0.34, 0.40, 0.020), Vector3(1.85, 1.55, 3.55), _mat_paper, false)
+	prop("wooden_bookshelf_worn", -3.9, 0.0, PI / 2, 2.05, 0.0, true)
+	prop("armchair", 3.1, -2.45, -PI / 2, 0.82, 0.0, true)
+	prop("bookshelf", 3.95, -1.15, -PI / 2, 2.06, 0.0, true)
+	# a estante direita não fica vazia: livros na face aberta (-x)
+	for iz in range(3):
+		var bz := -1.55 + iz * 0.40
+		var byaw := PI + (iz - 1) * 0.035
+		for y in [0.55, 1.05, 1.55]:
+			prop("books", 3.80, bz, byaw, 0.17, y, false)
+	prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, true)
+	prop("plant", -3.85, 2.55, 0.0, 1.34, 0.0, true)
+	prop("security_camera", 4.02, 3.25, -PI / 2, 0.30, 2.25, false)
+	# calendário e foto do peixe: papel fosco com moldura, sem painel branco estourado
+	var doc_mat := StandardMaterial3D.new()
+	doc_mat.albedo_color = Color(0.38, 0.36, 0.29)
+	doc_mat.roughness = 0.96
+	box(Vector3(0.46, 0.58, 0.020), Vector3(2.5, 1.55, 3.565), _mat_dark_metal, false)
+	box(Vector3(0.38, 0.50, 0.022), Vector3(2.5, 1.55, 3.55), doc_mat, false)
+	box(Vector3(0.40, 0.46, 0.020), Vector3(1.85, 1.55, 3.565), _mat_dark_metal, false)
+	box(Vector3(0.32, 0.38, 0.022), Vector3(1.85, 1.55, 3.55), doc_mat, false)
 	box(Vector3(2.4, 1.65, 0.06), Vector3(-1.1, 1.68, -3.62), _mat_dark_metal, false)
 	# quadro de cortiça: um painel só, sem miniaturas soltas
 	box(Vector3(1.9, 1.15, 0.025), Vector3(-1.1, 1.72, -3.56), _mat_wood, false)
@@ -1294,16 +1436,47 @@ func _build_office() -> void:
 	# calendário e foto do peixe
 	interact("calendar", Vector3(2.5, 1.55, 3.58), Vector3(0.5, 0.55, 0.35), "EXAMINAR O CALENDÁRIO", func() -> void: main.read_calendar())
 	interact("fish_photo", Vector3(1.85, 1.55, 3.58), Vector3(0.45, 0.45, 0.35), "EXAMINAR A FOTO", func() -> void: main.read_fish_photo())
-	# telefone de discar
-	# telefone de discar em uma mesa lateral; antes o rádio/base ficava no chão
-	box(Vector3(0.95, 0.72, 0.86), Vector3(1.75, 0.36, 1.30), _mat_wood, true)
-	_style_prop(prop("vintage_radio_transceiver", 1.75, 1.30, -PI / 2, 0.32, 0.72, false), _mat_dark_metal)
-	interact("phone", Vector3(1.75, 0.93, 1.30), Vector3(0.55, 0.5, 0.55), "ATENDER / DISCURAR", func() -> void: main.use_phone())
+	# telefone de discar em uma mesa de apoio pequena, com quatro pernas
+	box(Vector3(0.95, 0.06, 0.62), Vector3(1.75, 0.74, 1.30), _mat_wood, true)
+	for lx in [-0.38, 0.38]:
+		for lz in [-0.24, 0.24]:
+			box(Vector3(0.07, 0.72, 0.07), Vector3(1.75 + lx, 0.36, 1.30 + lz), _mat_dark_metal, true)
+	box(Vector3(0.84, 0.035, 0.52), Vector3(1.75, 0.43, 1.30), _mat_wood, false)
+	# telefone de mesa de bakelite, modelado no lugar do rádio transceptor
+	var phone_mat := StandardMaterial3D.new()
+	phone_mat.albedo_color = Color(0.055, 0.045, 0.035)
+	phone_mat.roughness = 0.38
+	phone_mat.metallic = 0.08
+	box(Vector3(0.28, 0.08, 0.20), Vector3(1.75, 0.81, 1.30), phone_mat, false)
+	for cx in [-0.10, 0.10]:
+		box(Vector3(0.035, 0.025, 0.14), Vector3(1.75 + cx, 0.858, 1.30), _mat_metal, false)
+	var handset := MeshInstance3D.new()
+	var handset_mesh := CapsuleMesh.new()
+	handset_mesh.radius = 0.038
+	handset_mesh.height = 0.36
+	handset.mesh = handset_mesh
+	handset.material_override = phone_mat
+	handset.rotation.z = PI / 2.0
+	handset.position = Vector3(1.75, 0.895, 1.30)
+	add_child(handset)
+	var dial := MeshInstance3D.new()
+	var dial_mesh := CylinderMesh.new()
+	dial_mesh.top_radius = 0.068
+	dial_mesh.bottom_radius = 0.068
+	dial_mesh.height = 0.012
+	dial_mesh.radial_segments = 16
+	dial.mesh = dial_mesh
+	dial.material_override = _mat_metal
+	dial.position = Vector3(1.75, 0.856, 1.345)
+	add_child(dial)
+	interact("phone", Vector3(1.75, 0.96, 1.30), Vector3(0.55, 0.5, 0.55), "ATENDER / DISCAR", func() -> void: main.use_phone())
 	# luz de mesa quente e teto frio
-	_lamp(Vector3(1.4, 1.55, -0.65), Color(1.0, 0.68, 0.36), 2.6, 5.5, true)
+	_lamp(Vector3(1.25, 1.52, -0.55), Color(1.0, 0.68, 0.36), 0.95, 4.2, true)
 	_fixture(Vector3(0.0, h - 0.10, 0.0), Vector3(2.2, 0.06, 0.28), Color(0.90, 0.82, 0.64))
-	_lamp(Vector3(0, h - 0.25, 0), Color(0.82, 0.78, 0.64), 2.0, 10.0, true)
-	_lamp(Vector3(-2.4, 2.0, 2.2), Color(0.58, 0.54, 0.42), 0.85, 4.5, false)
+	_lamp(Vector3(0, h - 0.25, 0), Color(0.82, 0.78, 0.64), 1.35, 7.5, true)
+	_lamp(Vector3(-2.4, 2.0, 2.2), Color(0.58, 0.54, 0.42), 0.70, 4.5, false)
+	# luz baixa de leitura sobre o telefone, para o objeto não sumir no escuro
+	_lamp(Vector3(1.75, 1.35, 1.30), Color(1.0, 0.82, 0.58), 0.35, 1.6, false)
 	# papéis no chão: planos, não cadernos
 	_papers_on_floor(1.9, -1.0, 2)
 	_papers_on_floor(-1.1, 1.3, 1)

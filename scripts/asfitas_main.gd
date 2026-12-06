@@ -1292,6 +1292,18 @@ func _apply_debug_look() -> void:
 			if current_location == "escritorio":
 				player.teleport(Vector3(0.0, 0.05, 1.55), 0.0)
 				player.set_pitch(-0.12)
+		"phone":
+			if current_location == "escritorio":
+				player.teleport(Vector3(0.90, 0.05, 1.90), -0.96)
+				player.set_pitch(-0.62)
+		"door":
+			if current_location == "escritorio":
+				player.teleport(Vector3(0.0, 0.05, 1.85), PI)
+				player.set_pitch(-0.04)
+		"cabinet":
+			if current_location == "escritorio":
+				player.teleport(Vector3(-2.25, 0.05, -1.35), 0.68)
+				player.set_pitch(-0.35)
 		"map":
 			player.teleport(Vector3(-0.3, 0.05, -7.0), PI / 2.0)
 		"maint":
