@@ -470,31 +470,137 @@ func _door_use(target: String, label: String, locked: bool, key_item: String) ->
 	main.goto_location(target)
 
 
-func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := ArchiveTokens.BONE) -> void:
-	# Placa física com Label3D. Nada de SubViewport: uma textura de viewport
-	# que ainda não renderizou aparece como checkerboard no jogo.
-	# A chapa também precisa girar com a parede; antes ela ficava atravessada
-	# no corredor quando a placa era montada numa parede lateral.
-	var plate := box(Vector3(size.x, size.y, 0.035), pos, _mat_dark_metal, false, self, yaw)
+func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := ArchiveTokens.BONE, kind := &"") -> void:
+	# Placa física: chapa, moldura em relevo, parafusos e etiqueta. Não é
+	# mais um retângulo chapado com Label3D solto em cima.
+	if kind == &"":
+		kind = _plaque_kind(text)
+	_plaque(text, pos, size, yaw, color, kind)
+
+
+func _plaque_kind(text: String) -> StringName:
+	if text == "EXTINTOR":
+		return &"hazard_red"
+	if text.begins_with("MANUTEN"):
+		return &"hazard_yellow"
+	if text.begins_with("SAÍDA"):
+		return &"exit"
+	if text == "ARMÁRIO":
+		return &"label_holder"
+	if text.begins_with("GAVETA") or text == "034" or text == "13":
+		return &"brass"
+	if text == "MAPA DO LABIRINTO":
+		return &"enamel_blue"
+	if text.begins_with("ANDAR") or text == "ELEVADOR":
+		return &"enamel_blue"
+	return &"enamel"
+
+
+func _plaque_face(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metallic
+	m.roughness = roughness
+	m.emission_enabled = true
+	m.emission = color * 0.12
+	m.emission_energy_multiplier = 0.25
+	return m
+
+
+func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color, kind: StringName, parent: Node3D = null) -> void:
+	var host: Node3D = parent if parent != null else self
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	host.add_child(root)
+	var w := maxf(size.x, 0.12)
+	var h := maxf(size.y, 0.08)
+	var back_mat: Material = _mat_dark_metal
+	var frame_mat: Material = _mat_metal
+	var face_mat: Material
+	var text_color := color
+	var seams := false
+	match kind:
+		&"hazard_red":
+			face_mat = _plaque_face(Color(0.36, 0.035, 0.02), 0.18, 0.52)
+			text_color = Color(0.96, 0.93, 0.84)
+		&"hazard_yellow":
+			face_mat = _plaque_face(Color(0.62, 0.47, 0.045), 0.10, 0.62)
+			frame_mat = _mat_dark_metal
+			text_color = Color(0.05, 0.04, 0.025)
+		&"exit":
+			face_mat = _plaque_face(Color(0.025, 0.16, 0.075), 0.18, 0.50)
+			text_color = Color(0.88, 0.96, 0.84)
+		&"enamel_blue":
+			face_mat = _plaque_face(Color(0.035, 0.075, 0.13), 0.25, 0.48)
+			text_color = color
+		&"brass":
+			face_mat = _gold_material()
+			frame_mat = _mat_dark_metal
+			text_color = Color(0.07, 0.05, 0.025)
+		&"label_holder":
+			var lm := _plaque_face(Color(0.70, 0.64, 0.48), 0.0, 0.92)
+			lm.emission_enabled = false
+			face_mat = lm
+			frame_mat = _mat_metal
+			text_color = Color(0.07, 0.055, 0.035)
+			seams = true
+		_:
+			face_mat = _plaque_face(Color(0.065, 0.095, 0.085), 0.20, 0.55)
+			text_color = color
+	# chapa de fundo e face rebaixada
+	var back_depth := 0.014
+	box(Vector3(w, h, back_depth), Vector3.ZERO, back_mat, false, root)
+	var face_front := back_depth * 0.5 + 0.006
+	box(Vector3(w - 0.024, h - 0.024, 0.006), Vector3(0, 0, face_front), face_mat, false, root)
+	# moldura em relevo: quatro barras, sem z-fighting com a face
+	var rail := 0.014
+	var frame_z := face_front + 0.002
+	box(Vector3(w, rail, 0.008), Vector3(0, h * 0.5 - rail * 0.5, frame_z), frame_mat, false, root)
+	box(Vector3(w, rail, 0.008), Vector3(0, -h * 0.5 + rail * 0.5, frame_z), frame_mat, false, root)
+	box(Vector3(rail, h - rail * 2.0, 0.008), Vector3(-w * 0.5 + rail * 0.5, 0, frame_z), frame_mat, false, root)
+	box(Vector3(rail, h - rail * 2.0, 0.008), Vector3(w * 0.5 - rail * 0.5, 0, frame_z), frame_mat, false, root)
+	# suporte de etiqueta: moldura interna e duas travessas
+	if seams:
+		box(Vector3(w - 0.05, 0.006, 0.004), Vector3(0, h * 0.20, frame_z + 0.006), _mat_metal, false, root)
+		box(Vector3(w - 0.05, 0.006, 0.004), Vector3(0, -h * 0.20, frame_z + 0.006), _mat_metal, false, root)
+	# parafusos/rebites nos cantos; em etiquetas muito pequenas, não cobrir o texto
+	if w >= 0.40:
+		var screw_mesh := CylinderMesh.new()
+		screw_mesh.top_radius = 0.0065
+		screw_mesh.bottom_radius = 0.0065
+		screw_mesh.height = 0.008
+		screw_mesh.radial_segments = 8
+		for sx in [-1.0, 1.0]:
+			for sy in [-1.0, 1.0]:
+				var screw := MeshInstance3D.new()
+				screw.mesh = screw_mesh
+				screw.material_override = _mat_metal
+				screw.rotation.x = PI / 2.0
+				screw.position = Vector3(sx * (w * 0.5 - 0.022), sy * (h * 0.5 - 0.022), frame_z + 0.004)
+				root.add_child(screw)
+	# texto: fica na face rebaixada, 1 cm à frente da moldura
 	var lbl := Label3D.new()
 	lbl.text = text
 	lbl.font = UiFonts.mono()
-	var fs := clampi(70 - text.length() * 2, 30, 64)
+	var fs := clampi(64 - text.length() * 2, 20, 62)
+	if kind == &"label_holder":
+		fs = clampi(74 - text.length() * 2, 30, 68)
 	lbl.font_size = fs
-	lbl.pixel_size = size.y / 92.0
-	lbl.modulate = color
-	lbl.outline_size = 6
-	lbl.outline_modulate = Color(0.01, 0.015, 0.012, 0.9)
+	lbl.pixel_size = h / 100.0
+	lbl.width = int(maxf((w - 0.06) / lbl.pixel_size, 32.0))
+	lbl.modulate = text_color
+	var lum := (text_color.r + text_color.g + text_color.b) / 3.0
+	lbl.outline_size = 5
+	lbl.outline_modulate = Color(0.90, 0.86, 0.72, 0.55) if lum < 0.42 else Color(0.01, 0.012, 0.010, 0.92)
 	lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	lbl.double_sided = true
+	lbl.double_sided = false
 	lbl.no_depth_test = false
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.width = int(size.x / lbl.pixel_size)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	lbl.position = pos + Vector3(0, 0, 0.022).rotated(Vector3.UP, yaw)
-	lbl.rotation.y = yaw
-	add_child(lbl)
+	lbl.position = Vector3(0, 0, frame_z + 0.012)
+	root.add_child(lbl)
 
 
 func _map_board(pos: Vector3, yaw := PI) -> void:
@@ -683,18 +789,57 @@ func open_elevator() -> void:
 
 
 func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
+	# Arquivo de aço alto (1,86 m), não a caixa baixa de quatro tábuas.
 	var root := Node3D.new()
 	root.position = Vector3(x, 0, z)
 	root.rotation.y = yaw
 	add_child(root)
-	box(Vector3(1.06, 0.92, 0.54), Vector3(0, 0.46, 0), _mat_dark_metal, true, root)
-	box(Vector3(0.49, 0.78, 0.035), Vector3(-0.265, 0.49, 0.285), _mat_metal, false, root)
-	box(Vector3(0.49, 0.78, 0.035), Vector3(0.265, 0.49, 0.285), _mat_metal, false, root)
-	box(Vector3(0.014, 0.13, 0.035), Vector3(-0.07, 0.49, 0.305), _mat_metal, false, root)
-	box(Vector3(0.014, 0.13, 0.035), Vector3(0.07, 0.49, 0.305), _mat_metal, false, root)
-	box(Vector3(0.16, 0.13, 0.02), Vector3(0, 0.78, 0.315), _mat_metal, false, root)
-	_sign(label, Vector3(x, 0.84, z + (0.29 if yaw == 0.0 else -0.29)), Vector2(0.82, 0.12), 0.0 if yaw == 0.0 else PI, ArchiveTokens.AMBER)
-	interact("cabinet", Vector3(x, 0.75, z), Vector3(1.25, 1.35, 0.9), "EXAMINAR — " + label, func() -> void: main.open_cabinet())
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.35, 0.36, 0.33)
+	steel.metallic = 0.34
+	steel.roughness = 0.56
+	var door_mat := StandardMaterial3D.new()
+	door_mat.albedo_color = Color(0.41, 0.42, 0.38)
+	door_mat.metallic = 0.28
+	door_mat.roughness = 0.60
+	var inset_mat := StandardMaterial3D.new()
+	inset_mat.albedo_color = Color(0.24, 0.25, 0.22)
+	inset_mat.metallic = 0.40
+	inset_mat.roughness = 0.58
+	var trim := _mat_dark_metal
+	var chrome := _mat_metal
+	# pés recuados
+	for sx in [-0.43, 0.43]:
+		for sz in [-0.20, 0.20]:
+			box(Vector3(0.08, 0.10, 0.08), Vector3(sx, 0.05, sz), trim, false, root)
+	# corpo e topo com borda
+	box(Vector3(1.02, 1.76, 0.50), Vector3(0, 0.98, 0), steel, true, root)
+	box(Vector3(1.06, 0.05, 0.56), Vector3(0, 1.885, 0), trim, false, root)
+	for sx in [-0.50, 0.50]:
+		box(Vector3(0.04, 1.76, 0.04), Vector3(sx, 0.98, 0.25), trim, false, root)
+	# duas portas com folga central, painel rebaixado e venezianas
+	for sx: float in [-1.0, 1.0]:
+		var cx: float = sx * 0.25
+		box(Vector3(0.47, 1.66, 0.035), Vector3(cx, 0.98, 0.27), door_mat, false, root)
+		box(Vector3(0.39, 1.52, 0.012), Vector3(cx, 0.98, 0.288), inset_mat, false, root)
+		box(Vector3(0.47, 0.028, 0.045), Vector3(cx, 0.17, 0.292), trim, false, root)
+		box(Vector3(0.47, 0.028, 0.045), Vector3(cx, 1.79, 0.292), trim, false, root)
+		for vy in [0.30, 0.34, 0.38, 1.62, 1.66, 1.70]:
+			box(Vector3(0.28, 0.012, 0.007), Vector3(cx, vy, 0.296), trim, false, root)
+		for hy in [0.30, 0.98, 1.64]:
+			box(Vector3(0.035, 0.10, 0.025), Vector3(sx * 0.485, hy, 0.292), chrome, false, root)
+		# puxador interno, com dois afastadores
+		box(Vector3(0.035, 0.20, 0.04), Vector3(sx * 0.075, 1.02, 0.312), chrome, false, root)
+		for hy in [0.94, 1.10]:
+			box(Vector3(0.045, 0.030, 0.030), Vector3(sx * 0.075, hy, 0.298), chrome, false, root)
+	# fresta central e fechadura
+	box(Vector3(0.020, 1.66, 0.035), Vector3(0, 0.98, 0.289), trim, false, root)
+	box(Vector3(0.12, 0.16, 0.020), Vector3(0, 1.02, 0.305), chrome, false, root)
+	box(Vector3(0.024, 0.055, 0.012), Vector3(0, 1.02, 0.318), trim, false, root)
+	# suporte de etiqueta na altura dos olhos, na porta esquerda
+	box(Vector3(0.60, 0.20, 0.012), Vector3(-0.24, 1.52, 0.294), trim, false, root)
+	_plaque(label, Vector3(-0.24, 1.52, 0.308), Vector2(0.54, 0.15), 0.0, ArchiveTokens.AMBER, &"label_holder", root)
+	interact("cabinet", Vector3(x, 1.10, z), Vector3(1.25, 2.0, 0.95), "EXAMINAR — " + label, func() -> void: main.open_cabinet())
 
 
 func _papers_on_floor(x: float, z: float, count := 3) -> void:
@@ -1406,8 +1551,11 @@ func _build_office() -> void:
 	interact("note_poeoerr", Vector3(0.52, 0.86, -0.22), Vector3(0.35, 0.18, 0.3), "LER A NOTA AMARELA", func() -> void: main.read_poeoerr())
 	# nota da Glados em cima da mesa
 	interact("glados_note", Vector3(0.65, 0.85, -0.2), Vector3(0.35, 0.15, 0.4), "LER O BILHETE", func() -> void: main.read_glados_note())
-	# armário baixo de metal no canto (não é cofre)
-	_metal_cabinet(-3.3, -2.55, 0.0, "ARMÁRIO")
+	# armário alto de aço no canto (não é cofre)
+	_metal_cabinet(-3.45, -2.55, 0.0, "ARMÁRIO")
+	# luminária de arquivo acima da frente do armário, para a etiqueta não sumir
+	_fixture(Vector3(-3.2, h - 0.10, -2.2), Vector3(0.75, 0.06, 0.20), Color(0.88, 0.78, 0.58))
+	_lamp(Vector3(-3.2, h - 0.25, -2.2), Color(1.0, 0.80, 0.58), 0.65, 3.2, true)
 	# estante, sofá, cortiça, janela falsa
 	prop("wooden_bookshelf_worn", -3.9, 0.0, PI / 2, 2.05, 0.0, true)
 	prop("armchair", 3.1, -2.45, -PI / 2, 0.82, 0.0, true)
