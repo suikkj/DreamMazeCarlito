@@ -1817,13 +1817,27 @@ func _build_machine_room() -> void:
 		var col: Color = spec[3]
 		_machine_valve(x, z, nm, col)
 		interact("valve_" + nm, Vector3(x, 1.2, z + 0.38), Vector3(0.7, 0.9, 0.45), "GIRAR VÁLVULA " + nm, func() -> void: main.valve_step(nm))
-	# elevador de carga no fundo: grade, sem porta de sala flutuando
+	# elevador de carga: aço galvanizado, moldura, grade e sinalização física
 	var ez := -d * 0.5 + 0.18
+	var gate_mat := StandardMaterial3D.new()
+	gate_mat.albedo_color = Color(0.36, 0.39, 0.35)
+	gate_mat.metallic = 0.42
+	gate_mat.roughness = 0.48
+	var gate_hazard := StandardMaterial3D.new()
+	gate_hazard.albedo_color = Color(0.54, 0.36, 0.055)
+	gate_hazard.metallic = 0.25
+	gate_hazard.roughness = 0.60
 	box(Vector3(2.4, 2.8, 0.10), Vector3(0, 1.4, ez), _mat_dark_metal, false)
+	for sx: float in [-1.0, 1.0]:
+		box(Vector3(0.14, 2.8, 0.20), Vector3(sx * 1.18, 1.4, ez + 0.03), gate_mat, false)
+	box(Vector3(2.55, 0.16, 0.20), Vector3(0, 2.84, ez + 0.03), gate_mat, false)
+	box(Vector3(2.55, 0.08, 0.26), Vector3(0, 0.05, ez + 0.06), gate_mat, false)
 	for i in range(6):
-		box(Vector3(2.2, 0.035, 0.035), Vector3(0, 0.25 + i * 0.44, ez + 0.08), _mat_metal, false)
-	box(Vector3(0.06, 2.8, 0.06), Vector3(-1.05, 1.4, ez + 0.08), _mat_metal, false)
-	box(Vector3(0.06, 2.8, 0.06), Vector3(1.05, 1.4, ez + 0.08), _mat_metal, false)
+		box(Vector3(2.2, 0.035, 0.035), Vector3(0, 0.25 + i * 0.44, ez + 0.08), gate_mat, false)
+	for gx: float in [-0.52, 0.0, 0.52]:
+		box(Vector3(0.035, 2.45, 0.035), Vector3(gx, 1.4, ez + 0.08), gate_mat, false)
+	box(Vector3(2.2, 0.10, 0.035), Vector3(0, 0.18, ez + 0.10), gate_hazard, false)
+	_sign("CARGA", Vector3(0, 2.64, ez + 0.18), Vector2(0.82, 0.18), 0.0, ArchiveTokens.AMBER)
 	interact("freight", Vector3(0, 1.2, ez + 0.4), Vector3(2.2, 2.2, 0.8), "ENTRAR NO ELEVADOR DE CARGA", func() -> void: main.freight_elevator())
 	# chão/fosso e vapor
 	for i in range(4):
@@ -2025,7 +2039,8 @@ func _machine_tank(x: float, z: float, tint: Color, label: String) -> void:
 	dome_mi.position = Vector3(x, 3.13, z)
 	dome_mi.scale = Vector3(1.0, 0.45, 1.0)
 	add_child(dome_mi)
-	# chaminé: 0,82 m; topo em 3,83 m, sem interseção com tubos (z = -6,5)
+	# chaminé: 3,42 ± 0,41 => topo 3,83 m. O tubo está em z=-6,5 e a viga em z=-4,7;
+	# a caldeira está em z=-3,8, portanto não há interseção de geometria.
 	_machine_cyl(0.19, 0.82, Vector3(x + 0.50, 3.42, z), _mat_metal)
 	_machine_cyl(0.28, 0.08, Vector3(x + 0.50, 3.85, z), band)
 	# porta de inspeção e fecho
