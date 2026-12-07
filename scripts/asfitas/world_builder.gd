@@ -829,6 +829,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	# touchpad interno: placa física com teclado de andares, dentro da cabine
 	var pad_x := 0.64
 	var pad_z := -1.49
+	var pad_area_pos: Vector3 = at + Vector3(pad_x, 1.28, pad_z + 0.20).rotated(Vector3.UP, yaw)
 	var pad_mat := StandardMaterial3D.new()
 	pad_mat.albedo_color = Color(0.12, 0.15, 0.13)
 	pad_mat.metallic = 0.12
@@ -879,7 +880,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	pad_label.modulate = ArchiveTokens.COLD
 	pad_label.position = Vector3(pad_x, 1.73, pad_z + 0.05)
 	root.add_child(pad_label)
-	interact("elevator_pad", at + Vector3(pad_x, 1.28, pad_z + 0.20), Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw)
+	interact("elevator_pad", pad_area_pos, Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(-1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(2.58, 0.18, 0.38), Vector3(0, 2.62, 0.02), _mat_metal, true, root)
@@ -905,12 +906,19 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	inner.omni_range = 0.8
 	inner.shadow_enabled = false
 	root.add_child(inner)
-	_lamp(at + Vector3(0, 2.43, 0.95), Color(0.62, 0.76, 0.64), 0.0, 2.4, false)
-	_fixture(at + Vector3(0, 2.57, 0.42), Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06)
+	# A raiz do elevador é rotacionada por yaw; tudo que é criado fora dela
+	# (luzes, placa e áreas de interação) também precisa girar o offset.
+	var sign_pos: Vector3 = at + Vector3(0, 2.82, 0.23).rotated(Vector3.UP, yaw)
+	var lamp_pos: Vector3 = at + Vector3(0, 2.43, 0.95).rotated(Vector3.UP, yaw)
+	var fixture_pos: Vector3 = at + Vector3(0, 2.57, 0.42).rotated(Vector3.UP, yaw)
+	var door_area_pos: Vector3 = at + Vector3(0, 1.15, 0.68).rotated(Vector3.UP, yaw)
+	var panel_area_pos: Vector3 = at + Vector3(0.87, 1.15, 0.55).rotated(Vector3.UP, yaw)
+	_lamp(lamp_pos, Color(0.62, 0.76, 0.64), 0.0, 2.4, false)
+	_fixture(fixture_pos, Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06)
 	# O vão central já é fechado pela fenda do GLB. As antigas caixas de
 	# "sombra de contato" ficavam 25 cm à frente das portas e apareciam como
 	# retângulos soltos no corredor; foram removidas.
-	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor")
+	_sign("ELEVADOR", sign_pos, Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor")
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
 	var here_floor := int(Game.run.get("floor", -3))
 	var default_lift := -2 if here_floor == -3 else here_floor
@@ -919,8 +927,8 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	var call_label := "ABRIR ELEVADOR" if at_here else "CHAMAR ELEVADOR"
 	var door_area := func() -> void: main.elevator_use()
 	var lift_enabled := Game.has_item("mapa")
-	interact("elevator", at + Vector3(0, 1.15, 0.68), Vector3(2.12, 2.25, 0.62), call_label, door_area, lift_enabled, yaw)
-	interact("elevator_panel", at + Vector3(0.87, 1.15, 0.55), Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw)
+	interact("elevator", door_area_pos, Vector3(2.12, 2.25, 0.62), call_label, door_area, lift_enabled, yaw)
+	interact("elevator_panel", panel_area_pos, Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw)
 
 
 func elevator_probe_point() -> Vector3:

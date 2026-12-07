@@ -62,18 +62,21 @@ void fragment() {
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(col, vec3(l), desaturate);
 
-	// visão noturna v3: intensificador escuro, sem lanterna; verde baixo, altas pálidas
+	// visão noturna v3: intensificador real; ganho em curva, piso de sombra
+	// e verdes mais altos. A cena continua a mesma, sem lanterna presa à câmera.
 	if (nv > 0.001) {
 		float lum = dot(col, vec3(0.299, 0.587, 0.114));
-		float gain = pow(clamp(lum * 2.40, 0.0, 1.0), 0.92);
-		gain = min(gain, 0.94);
-		vec3 shadow = vec3(0.004, 0.012, 0.006);
-		vec3 mid = vec3(0.050, 0.320, 0.100);
-		vec3 high = vec3(0.580, 0.800, 0.560);
+		float gain = 1.0 - exp(-lum * 5.0);
+		gain = pow(clamp(gain, 0.0, 1.0), 0.65);
+		gain = clamp(max(gain, 0.08), 0.0, 0.96);
+		vec3 shadow = vec3(0.010, 0.022, 0.012);
+		vec3 mid = vec3(0.080, 0.450, 0.120);
+		vec3 high = vec3(0.580, 0.820, 0.540);
 		vec3 nvc = mix(shadow, mid, smoothstep(0.0, 0.48, gain));
 		nvc = mix(nvc, high, smoothstep(0.48, 1.0, gain));
 		vec3 pre_nv = col;
 		col = mix(col, nvc, nv);
+		col += vec3(0.003, 0.010, 0.004) * nv * (1.0 - lum);
 		float red = smoothstep(0.08, 0.30, pre_nv.r - max(pre_nv.g, pre_nv.b));
 		col = mix(col, pre_nv, red * nv);
 		col += (n - 0.5) * 0.022 * nv;
@@ -81,7 +84,7 @@ void fragment() {
 	}
 
 	float v = 1.0 - smoothstep(0.28, 0.95, length(centered));
-	col *= mix(1.0, v, vignette_strength);
+	col *= mix(1.0, v, vignette_strength * (1.0 - 0.65 * nv));
 
 	COLOR = vec4(col, 1.0) * intensity;
 }

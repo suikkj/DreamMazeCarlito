@@ -730,4 +730,37 @@ instalado.
 **Este commit do relatório** é posterior a `4108ea6`; o `ls-remote` final
 deve ser conferido depois do push do relatório.
 
+## Feedback 2 — 2026-12-07
+
+**Feito:** o touchpad interno do elevador foi corrigido na raiz: as áreas de
+interação, a placa, o lamp e o fixture estavam em offsets locais sem a rotação
+do elevador. Agora usam `.rotated(Vector3.UP, yaw)`; `PAD_TEST loc=labirinto
+reach=true` e `loc=corredor reach=true`, ambos com `opened=true` e
+`fov_restored=true`. A visão noturna ganhou um intensificador real (shader) e
+um boost global de ambiente/exposição, sem spotlight presa à câmera:
+luma normal `14,29/centro 34,93` → NV `71,19/centro 118,97`, sem estourar o
+máximo. O desktop deixou de desenhar teclado, base e bezel; ganhou taskbar com
+INICIAR, lista de janelas e bandeja, e o boot passou a ocupar a tela. O
+`TEXTOS-DO-JOGO.md` reúne notificações, notas, objetivos, prompts, placas,
+strings de UI e o `ROTEIRO-CAP1.md` integral; 192 KB, espelhado no Desktop.
+
+**Verificado:** `--headless --editor` 0; `--pad-test` nos dois locais;
+`--call-test`; `--travel-test`; `--flow`; `--smoke`; `--chain`; gate de strings
+escopado `1`; save `b72253…` restaurado e `cmp 0`. Capturas: desktop sem
+teclado/bezel, NV `final_nv`, normal `final_normal`.
+
+**Não provado / pendente:** ESC real, animação da viagem do elevador e o
+aspecto do OS numa janela real continuam sem teste de janela; o elevador do
+labirinto em luz normal ainda está escuro; o touchpad é procedural com textura
+Vinish, não um GLB novo; o layout JSON ainda põe todas as salas no nível -2, e
+o mapa por andar depende dessa distribuição do autor. A NV foi ajustada por
+métricas e precisa do julgamento visual do autor. `LaptopBase`, `LaptopDeck` e
+`BootFrame` ficaram como classes não instanciadas (sem desenho em runtime).
+
+**Riscos:** o boost de ambiente da NV usa `_ambient_base`; uma troca de sala
+com NV ligada depende de `_apply_location_lighting` reaplicar a base. O
+desktop ainda é uma interface autoral, não um tema de SO real. Os 12 docs
+antigos continuam não rastreados e fora do commit.
+
+
 

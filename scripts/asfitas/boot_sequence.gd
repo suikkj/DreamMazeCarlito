@@ -60,16 +60,13 @@ func _build() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
 
-	_frame = BootFrame.new()
-	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_frame)
-
+	# A tela de boot também é uma tela de sistema, não a tampa de um laptop:
+	# sem teclado, sem base e sem moldura física fingindo profundidade.
 	var screen := Control.new()
-	screen.anchor_left = 0.12
-	screen.anchor_top = 0.08
-	screen.anchor_right = 0.88
-	screen.anchor_bottom = 0.78
+	screen.anchor_left = 0.04
+	screen.anchor_top = 0.04
+	screen.anchor_right = 0.96
+	screen.anchor_bottom = 0.96
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(screen)
 

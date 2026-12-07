@@ -38,6 +38,9 @@ var fade: ColorRect
 var vhs: ColorRect
 var vhs_mat: ShaderMaterial
 var env_node: WorldEnvironment
+var _ambient_base := 1.0
+var _nv_env_applied := false
+const BASE_EXPOSURE := 1.08
 var backdrop: MenuBackdrop
 var title: AsFitasTitle
 var boot: AsFitasBoot
@@ -332,6 +335,8 @@ func _apply_location_lighting(loc: String) -> void:
 		env.fog_light_color = Color(0.08, 0.10, 0.09)
 		if fill != null:
 			fill.light_energy = 0.18
+	_ambient_base = env.ambient_light_energy
+	env.tonemap_exposure = BASE_EXPOSURE
 
 
 func _build_vhs() -> void:
@@ -772,12 +777,19 @@ func _run_pad_test() -> void:
 	if world != null:
 		world.open_elevator()
 		world.set_prompt("elevator_pad", "USAR O PAINEL INTERNO", true)
-	if player != null:
-		player.teleport(Vector3(0.0, 0.05, -12.15), -0.49)
-		player.set_pitch(-0.10)
+	var pad_area := world.find_child("hit_elevator_pad", true, false) as Area3D if world != null else null
+	var center: Vector3 = world.elevator_center_point() if world != null else Vector3.ZERO
+	if player != null and pad_area != null:
+		var stand := Vector3(center.x, 0.05, center.z)
+		var eye := Vector3(stand.x, 1.58, stand.z)
+		var dir := pad_area.global_position - eye
+		var yaw := atan2(-dir.x, -dir.z)
+		var pitch := atan2(dir.y, Vector2(dir.x, dir.z).length())
+		player.teleport(stand, yaw)
+		player.set_pitch(pitch)
 	await get_tree().create_timer(0.35, true).timeout
 	var reach := player != null and player.current_prompt == "USAR O PAINEL INTERNO"
-	print("PAD_TEST reach=%s prompt=%s" % [reach, player.current_prompt if player != null else ""])
+	print("PAD_TEST loc=%s reach=%s prompt=%s" % [current_location, reach, player.current_prompt if player != null else ""])
 	var fov_before := player.camera.fov if player != null else 74.0
 	elevator_pad_use()
 	await get_tree().create_timer(0.55, true).timeout
@@ -2853,6 +2865,21 @@ func _process(delta: float) -> void:
 		if player != null:
 			nv = player.nv_blend
 		vhs_mat.set_shader_parameter("nv", nv)
+	# A NV não é uma lanterna presa à câmera: sobe a exposição/ambiente
+	# global enquanto o intensificador está ativo e volta ao normal ao desligar.
+	if env_node != null and env_node.environment != null and not _devlight:
+		var nv_env := 0.0
+		if player != null:
+			nv_env = clampf(player.nv_blend, 0.0, 1.0)
+		if nv_env > 0.001:
+			env_node.environment.ambient_light_energy = _ambient_base + nv_env * 0.35
+			env_node.environment.tonemap_exposure = BASE_EXPOSURE + nv_env * 0.08
+			_nv_env_applied = true
+		elif _nv_env_applied:
+			# Restaura uma vez, sem reescrever o ambiente em todos os frames.
+			env_node.environment.ambient_light_energy = _ambient_base
+			env_node.environment.tonemap_exposure = BASE_EXPOSURE
+			_nv_env_applied = false
 	if mode == "frame" or mode == "title":
 		if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

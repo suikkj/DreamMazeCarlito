@@ -89,24 +89,12 @@ func _build() -> void:
 
 	_build_topbar()
 	_build_icons()
-	_build_menubar()
+	_build_taskbar()
 	_build_leia()
 	_build_fitas()
 	_build_settings()
 	_build_status()
 	_build_off_overlay()
-	var bezel := LaptopBezel.new()
-	bezel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bezel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bezel.z_index = 40
-	_root.add_child(bezel)
-	var base := LaptopBase.new()
-	base.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	base.offset_top = -92
-	base.offset_bottom = 0
-	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	base.z_index = 41
-	_root.add_child(base)
 
 
 func _build_topbar() -> void:
@@ -253,6 +241,87 @@ func _build_menubar() -> void:
 	stamp.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(stamp)
+
+
+func _build_taskbar() -> void:
+	var bar := Panel.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -46
+	bar.offset_bottom = 0
+	bar.add_theme_stylebox_override("panel", _flat(Color(0.008, 0.016, 0.014, 0.98), Color(0.28, 0.40, 0.33, 0.65), 1))
+	bar.z_index = 6
+	_screen.add_child(bar)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 5)
+	margin.add_theme_constant_override("margin_bottom", 5)
+	bar.add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	margin.add_child(row)
+
+	var start_menu := PopupMenu.new()
+	for entry in [["FITAS", 0], ["LEIA-ME.txt", 1], ["SISTEMA", 2], ["DESLIGAR", 3]]:
+		start_menu.add_item(str(entry[0]), int(entry[1]))
+	start_menu.id_pressed.connect(_on_start_menu)
+	_screen.add_child(start_menu)
+
+	var start := Button.new()
+	start.text = "◈  INICIAR"
+	start.custom_minimum_size = Vector2(118, 32)
+	start.add_theme_font_override("font", UiFonts.mono())
+	start.add_theme_font_size_override("font_size", 14)
+	start.add_theme_color_override("font_color", Color(0.84, 0.95, 0.84))
+	start.add_theme_color_override("font_hover_color", ArchiveTokens.AMBER)
+	start.add_theme_stylebox_override("normal", _flat(Color(0.05, 0.10, 0.08, 0.9), Color(0.30, 0.45, 0.35, 0.8), 1))
+	start.add_theme_stylebox_override("hover", _flat(Color(0.08, 0.14, 0.10, 1.0), ArchiveTokens.AMBER, 1))
+	start.pressed.connect(func() -> void:
+		var screen_size := get_viewport().get_visible_rect().size
+		start_menu.position = Vector2i(10, maxi(0, int(screen_size.y) - 220))
+		start_menu.popup())
+	row.add_child(start)
+
+	for spec in [["FITAS", _open_fitas], ["LEIA-ME", _open_leia], ["PLAYER", _open_player], ["SISTEMA", _open_settings]]:
+		var b := Button.new()
+		b.text = str(spec[0])
+		b.custom_minimum_size = Vector2(92, 32)
+		b.add_theme_font_override("font", UiFonts.mono())
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_color_override("font_color", Color(0.68, 0.79, 0.69))
+		b.add_theme_color_override("font_hover_color", ArchiveTokens.AMBER)
+		b.add_theme_stylebox_override("normal", _flat(Color(0.02, 0.045, 0.038, 0.75), Color(0.20, 0.30, 0.24, 0.45), 1))
+		b.add_theme_stylebox_override("hover", _flat(Color(0.06, 0.10, 0.07, 0.95), ArchiveTokens.AMBER, 1))
+		b.pressed.connect(spec[1])
+		row.add_child(b)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
+
+	var tray := Label.new()
+	tray.text = "⊘ SEM REDE"
+	tray.add_theme_font_override("font", UiFonts.mono())
+	tray.add_theme_font_size_override("font_size", 13)
+	tray.add_theme_color_override("font_color", Color(0.52, 0.62, 0.52))
+	tray.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(tray)
+
+
+func _on_start_menu(id: int) -> void:
+	match id:
+		0:
+			_open_fitas()
+		1:
+			_open_leia()
+		2:
+			_open_settings()
+		3:
+			_power_off()
 
 
 func _build_leia() -> void:
