@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `4c75546` (`fix(maquinas): luz do painel, porta e acabamento`)
+**HEAD de código:** `8a776d6` (`feat(elevador): porta solida, cabine com interior e interacao so em E`)
 **Data:** 2026-12-07
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -569,4 +569,42 @@ bloqueado por credenciais; nada foi enviado.
 `shots/maq_final7/`, `shots/maq_final8/`, `shots/maq_final9/` e
 `shots/maq_final10/`; comparação `shots/maq_before_after.png` (ANTES/DEPOIS
 na mesma câmera, inspecionada).
+
+## Elevador — porta sólida, cabine e tecla E (`8a776d6`)
+
+**Feito:** o `_elevator()` agora tem um `StaticBody3D` no plano da porta, ativo
+enquanto as portas estão fechadas e desativado por `open_elevator()`. A cabine
+tem 1,60 m de profundidade, com piso, fundo, laterais e teto em `box(...,
+true)`; o corrimão foi alongado e recebeu uma luz de preenchimento no fundo.
+A ação `interact` ficou só com `KEY_E`; `KEY_ENTER` foi removido do mapa
+runtime. O teste `--elevator-test` foi adicionado para medir a colisão e o
+mapeamento.
+
+**Verificado:** `--editor` RC 0; `--elevator-test` imprimiu
+`closed_hit=true open_hit=false back_hit=true side_hit=true center_hit=false
+capsule_hit=false threshold_cap_hit=false no_map=true interact_only_e=true
+inputmap_only_e=true`. `--chain`, `--travel-test` (labirinto/-2, 7 e retorno a
+-3), `--smoke`, `--flow`, `--eo-test`, gate de strings exit 1 e
+`git diff --check` passaram. A porta fechada é sólida e o vão libera quando
+abre; a cápsula do jogador cabe no centro e na soleira depois de abrir.
+
+**Limites:** a leitura visual do interior é parcial. No frame frontal aberto
+veem-se fundo, piso e teto; o corrimão não é distinguível. O frame oblíquo
+sugere clipping das folhas no batente; o close anterior (antes do último
+aumento de luz) ainda lia como “chapa escura”. São análises de visão com
+timeouts e descrições contraditórias — não trato isso como aprovação. Falta
+confirmar o clipping, o corrimão e a leitura no close depois do ajuste final
+de luz. O `freight` e os elevadores de andar usam o mesmo `_elevator`, mas só
+o do corredor foi inspecionado visualmente. Não há animação de descida; a
+porta do elevador do labirinto continua sendo a porta de saída, não recebeu
+esta cabine. `KEY_ENTER` continua a fechar notas e fechaduras modais, por
+opção. O frame time das luzes novas não foi medido; push e `--maze-test`
+continuam pendentes (exit 124). O save do utilizador foi restaurado para
+`corredor`, andar -3, com `mapa` no inventário; `--loc=` cria run nova e
+sobrescreve o save, por isso há backups em
+`C:/Users/lucas/AppData/Local/hermes/cache/scratch/`.
+
+**Evidência:** `shots/elevator_apply/`, `shots/elevator_apply_final/`,
+`shots/elevator_release/`, `shots/elevator_release2/`; frames finais
+`elevator_open_480`, `elevator_oblique_open_480`, `elevator_closed_900`.
 
