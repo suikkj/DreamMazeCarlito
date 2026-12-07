@@ -1,7 +1,7 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `8a776d6` (`feat(elevador): porta solida, cabine com interior e interacao so em E`)
+**HEAD de código:** `170b888` (`fix(corredor): ESC unico, prompt [E], mapa sai da parede e touchpad de andares`)
 **Data:** 2026-12-07
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -609,7 +609,7 @@ sobrescreve o save, por isso há backups em
 `elevator_open_480`, `elevator_oblique_open_480`, `elevator_closed_900`.
 
 
-## Feedback do corredor — ESC, prompt, mapa e touchpad (`f1288db` + esta rodada)
+## Feedback do corredor — ESC, prompt, mapa e touchpad (`170b888`)
 
 **Feito:** a pausa passou a ter um dono único do ESC (`_handle_escape`), com os
 handlers duplicados de `pause_ui.gd` e `floor_panel.gd` neutralizados; o HUD
