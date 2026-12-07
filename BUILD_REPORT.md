@@ -1,7 +1,8 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `170b888` (`fix(corredor): ESC unico, prompt [E], mapa sai da parede e touchpad de andares`)
+**HEAD de código:** `467d07b` (`fix(noite): NV mais estreito e look de porta a 2,2 m para validacao visual`)
+**Relatório anterior:** `4108ea6` (`docs: registrar fecho do feedback, evidencias e pendencias do corredor`)
 **Data:** 2026-12-07
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
@@ -51,7 +52,9 @@ de verdade e o que continua aberto.
 - `333f939` — feat: corredor D com porta de manutenção, extintor, corrimão e banco.
 - `9e7311d` — fix: mapa do corredor passa a ser a planta do labirinto.
 
-`master` não foi mesclada e nada foi enviado ao remoto.
+`master` não foi mesclada. Em 2026-12-07, `ui-v2` foi publicado em
+`origin/ui-v2` até `4108ea6` (fast-forward, sem `--force`); ver a seção
+“Publicação — 2026-12-07” no fim.
 
 ## Verificado de verdade
 
@@ -691,9 +694,9 @@ passa no teste mas não foi capturada numa janela real; as imagens de
 prompt, não a leitura da placa; o touchpad é geométrico/procedural com a
 textura Vinish, não um GLB novo de keypad; o `show_camera` só é exercitado
 pelo teste e `take_map` ainda usa o caminho antigo; `--maze-test` continua
-exit 124 e `--pause-event-test` continua a falhar em headless; push continua
-bloqueado por credenciais. Não existe pasta Desktop `DreamMaze*` para
-sincronizar.
+exit 124 e `--pause-event-test` continua a falhar em headless; push concluído
+até `4108ea6` (ver “Publicação — 2026-12-07”). Não existe pasta Desktop
+`DreamMaze*` para sincronizar.
 
 **Riscos:** os testes `--loc=` sobrescrevem o save (backup e restauração
 foram repetidos); as vistas `door:` a 2,2 m podem ficar dentro de parede em
@@ -706,5 +709,25 @@ backup `shots/final_sweep/save.before`.
 
 **Evidência adicional:** `shots/batch14_full/`, `shots/batch15_visual/`,
 `shots/batch16_visual/`, `shots/batch17_nv/` e `shots/final_sweep/`.
+
+## Publicação — 2026-12-07
+
+**Feito:** `GIT_TERMINAL_PROMPT=0 git push origin ui-v2` concluiu
+`f1288db..4108ea6` (fast-forward, sem `--force`). `git ls-remote --heads
+origin ui-v2` devolveu `4108ea6332ce396fc9bf13bae9494359ed6fbe34`. O Git
+Credential Manager já tinha um token válido; o erro antigo
+`could not read Username` era do ambiente não interativo das execuções
+anteriores, não de falta de credencial. Nenhum valor de token foi impresso,
+gravado em log ou colocado em URL.
+
+**Excluído do push:** `assets_sourced/private/`, `*.ogv`, `shots/` e mockups
+(`git ls-files` não encontrou nenhum). Os 12 docs não rastreados continuam
+fora. `master` local está 4 commits à frente de `origin/main` e não foi
+enviada. O PR manual pode ser aberto em
+`https://github.com/suikkj/DreamMazeCarlito/pull/new/ui-v2`; `gh` não está
+instalado.
+
+**Este commit do relatório** é posterior a `4108ea6`; o `ls-remote` final
+deve ser conferido depois do push do relatório.
 
 
