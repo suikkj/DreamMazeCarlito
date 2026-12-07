@@ -1323,6 +1323,38 @@ func _apply_debug_look() -> void:
 			if current_location == "maquinas":
 				player.teleport(Vector3(-1.10, 0.05, 1.20), 0.0)
 				player.set_pitch(0.16)
+		"valves_wide":
+			if current_location == "maquinas":
+				player.teleport(Vector3(-3.80, 0.05, 2.40), 0.0)
+				player.set_pitch(0.12)
+		"boiler1":
+			if current_location == "maquinas":
+				player.teleport(Vector3(-6.00, 0.05, 0.20), 0.0)
+				player.set_pitch(0.10)
+		"boiler3":
+			if current_location == "maquinas":
+				player.teleport(Vector3(5.40, 0.05, 0.20), 0.0)
+				player.set_pitch(0.10)
+		"boiler_side":
+			if current_location == "maquinas":
+				player.teleport(Vector3(-8.30, 0.05, -3.80), -PI / 2.0)
+				player.set_pitch(0.10)
+		"freight":
+			if current_location == "maquinas":
+				player.teleport(Vector3(0.0, 0.05, -4.20), 0.0)
+				player.set_pitch(0.0)
+		"panel":
+			if current_location == "maquinas":
+				player.teleport(Vector3(7.50, 0.05, -0.30), 0.0)
+				player.set_pitch(0.0)
+		"boiler":
+			if current_location == "maquinas":
+				player.teleport(Vector3(-2.80, 0.05, 0.20), 0.0)
+				player.set_pitch(0.12)
+		"catwalk":
+			if current_location == "maquinas":
+				player.teleport(Vector3(-1.0, 0.05, 4.50), 0.0)
+				player.set_pitch(0.18)
 		"box13":
 			if current_location == "arquivo":
 				player.teleport(Vector3(-4.0, 0.05, -1.0), 0.69)
