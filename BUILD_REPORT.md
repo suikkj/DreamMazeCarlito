@@ -762,5 +762,38 @@ com NV ligada depende de `_apply_location_lighting` reaplicar a base. O
 desktop ainda é uma interface autoral, não um tema de SO real. Os 12 docs
 antigos continuam não rastreados e fora do commit.
 
+## Revisão textual — 2026-12-07
+
+**Feito:** aplicadas 48 substituições de texto da revisão do autor em
+`asfitas_main.gd`, `world_builder.gd`, `desktop_ui.gd` e `inventory_ui.gd`
+(descrições mais curtas, remoção de pistas redundantes, C-12 como Estudante,
+C-12 chamando Carlito, log do Linus criptografado, gaveta do Doutor, bateria
+inicial em 89%, lixeira vazia e nomes completos das fitas). No
+`ROTEIRO-CAP1.md`, só a linha da moldura foi ajustada. `TEXTOS-DO-JOGO.md` é a
+revisão do autor preservada; não foi regenerado para não sobrescrever a
+intenção.
+
+**Verificado:** `--headless --editor` 0; `[FLOW] ok`; `[SMOKE]` locations/AI/
+rewind/UI; `[CHAIN] ok`; `DOORS_TEST 6/6`; `CALL_TEST` com
+`pad_enabled=true`; `PAD_TEST` `reach=true`/`opened=true`/`closed=true` nos
+dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
+`cmp 0`.
+
+**Pendente / decisão do autor:**
+- A nota da gaveta foi provisoriamente mantida como **ARQUIVISTA**, porque a
+  revisão do autor diz **MINERVA**, mas a fechadura, o título, o item e o
+  teste ainda usam ARQUIVISTA; MINERVA tem 7 letras e a UI fala em oito.
+  Se MINERVA for a nova senha, é preciso mudar lock, título/item, teste,
+  contagens e docs/site.
+- As pistas removidas (chave de fenda na capela, cabo, manômetros, bilhete
+  dos Achados) podem deixar enigmas sem solução; o `--chain` força estado e
+  não prova dedução.
+- `ROTEIRO-CAP1.md` ainda tem C-12 como `vaso`/Jericó e os nomes abreviados
+  das fitas; isso não foi alterado porque não estava na revisão textual.
+- `TEXTOS-DO-JOGO.md` tem números de linha antigos e `-MODIFICADO.md` é uma
+  cópia idêntica não rastreada; nenhum dos dois foi regenerado.
+- Sem prova em janela real para ESC, viagem animada e leitura em jogo.
+
+
 
 

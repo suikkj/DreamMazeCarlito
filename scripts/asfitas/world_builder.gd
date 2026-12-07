@@ -466,7 +466,7 @@ func _door_use(target: String, label: String, locked: bool, key_item: String) ->
 		main.notify("O elevador de carga não responde. Feche a válvula principal primeiro.")
 		return
 	if target == "crisalida" and location == "quarto" and not bool(Game.get_flag("memory_done", false)):
-		main.notify("A parede está fechada. A bancada espera uma resposta.")
+		main.notify("A parede está fechada.")
 		return
 	if locked:
 		if key_item != "" and main.has_item(key_item):
@@ -1204,7 +1204,7 @@ func _build_corridor() -> void:
 	box(Vector3(0.18, 0.06, 1.18), Vector3(maint_x - 0.02, 0.04, maint_z), _mat_dark_metal, false)
 	box(Vector3(0.05, 0.06, 0.13), Vector3(maint_x - 0.08, 1.02, maint_z - 0.40), _mat_metal, false)
 	var maint_cb := func() -> void:
-		main.notify("A porta está soldada por dentro. O cheiro de óleo vem da fresta.")
+		main.notify("A porta parece soldada por dentro.")
 		Audio.play_sfx("door_locked", -10.0)
 	interact("maintenance_door", Vector3(maint_x - 0.18, 1.06, maint_z), Vector3(0.38, 2.18, 1.16), "PORTA DA MANUTENÇÃO — TRANCADA", maint_cb, true, -PI / 2.0)
 	_sign("MANUTENÇÃO", Vector3(w * 0.5 - 0.145, 2.40, maint_z), Vector2(0.92, 0.16), -PI / 2.0, ArchiveTokens.AMBER, &"corridor")
@@ -1364,7 +1364,7 @@ func _build_maze() -> void:
 	var s := box(Vector3(0.48, 1.88, 0.35), Vector3(0, 0.94, 0), _mat_dark_metal, false, shadow)
 	s.material_override = _dark_silhouette()
 	interact("shadow_scene", Vector3(37.0, 1.0, 26.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
-		main.notify("A silhueta não se move enquanto você filma. A voz: “Não olhe. Prossiga.”"))
+		main.notify("A silhueta não se move enquanto você filma."))
 	# Luz fixa de leitura do elevador de entrada, no saguão, não presa ao
 	# jogador; substitui as luzes rasantes por porta que pareciam seguir a câmera.
 	_lamp(Vector3(25.0, 2.45, 28.55), Color(0.84, 0.70, 0.48), 0.42, 3.8, false)
@@ -1476,7 +1476,7 @@ func _build_lost_found() -> void:
 	prop("cardboard_box_01", 7.0, 3.8, 0.3, 0.7)
 	prop("cardboard_box_01", 6.4, 3.6, -0.2, 0.5)
 	interact("teddy", Vector3(4.2, 0.35, -4.8), Vector3(0.55, 0.6, 0.45), "EXAMINAR O URSO", func() -> void:
-		main.notify("Um urso de pelúcia com etiqueta C-09. A criança não está aqui."))
+		main.notify("Um urso de pelúcia com etiqueta C-09."))
 	# luz industrial, metade dos reatores mortos
 	_fixture(Vector3(0, h - 0.08, 1.8), Vector3(2.6, 0.06, 0.22), Color(0.88, 0.83, 0.63))
 	_lamp(Vector3(0, h - 0.2, 1.8), Color(0.86, 0.75, 0.54), 2.8, 12.0, true)
@@ -1490,7 +1490,7 @@ func _build_lost_found() -> void:
 	var sm := box(Vector3(0.45, 1.9, 0.35), Vector3(0, 0.95, 0), _dark_silhouette(), false, s)
 	sm.visible = bool(Game.get_flag("drawer_open", false))
 	interact("lost_shadow", Vector3(-8.2, 1.0, 5.2), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
-		main.notify("Ele não atravessa o selo da capela. A voz: “Ele gosta de pessoas.”"))
+		main.notify("Ele não atravessa o selo da capela."))
 	spawn_position = Vector3(0, 0.05, 2.8)
 
 
@@ -1539,7 +1539,7 @@ func _build_chapel() -> void:
 	tri.position = Vector3(0, 1.12, 0.32)
 	st.add_child(tri)
 	interact("agaleon", Vector3(0, 1.1, -2.8), Vector3(1.2, 2.0, 0.7), "EXAMINAR AGALEON", func() -> void:
-		main.notify("Um olho fechado dentro de um triângulo. A pedra está morna."))
+		main.notify("Um olho fechado dentro de um triângulo."))
 	# missal no altar
 	box(Vector3(0.55, 0.08, 0.40), Vector3(0, 1.07, -3.55), _mat_wood, false)
 	interact("missal", Vector3(0, 1.12, -3.55), Vector3(0.6, 0.3, 0.45), "LER O MISSAL", func() -> void: main.read_missal())
@@ -1571,7 +1571,7 @@ func _build_chapel() -> void:
 			main.candle_step(candle_name))
 	# sino na parede, sem uso — a corda quebra
 	interact("chapel_bell", Vector3(4.7, 2.0, 3.7), Vector3(0.5, 0.8, 0.4), "TOCAR O SINO", func() -> void:
-		main.notify("O sino ecoa por toda a estação. A corda quebra. O corredor escuta."))
+		main.notify("O sino ecoa por toda a estação."))
 	# janela falsa e luz de claraboia
 	box(Vector3(1.9, 1.3, 0.04), Vector3(2.8, 2.8, -4.75), _mat_glass, false)
 	_fixture(Vector3(0, h - 0.08, 0.0), Vector3(1.2, 0.06, 3.0), Color(0.72, 0.74, 0.58))
@@ -1967,7 +1967,7 @@ func _build_archive() -> void:
 	var sm := box(Vector3(0.45, 1.95, 0.35), Vector3(0, 0.98, 0), _dark_silhouette(), false, s)
 	sm.visible = bool(Game.get_flag("archive_open", false))
 	interact("archive_shadow", Vector3(-2.0, 1.0, -6.2), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
-		main.notify("O vulto está entre as estantes. Quando a câmera sobe, ele já não está."))
+		main.notify("O vulto está entre as estantes."))
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
 
 
@@ -2020,7 +2020,7 @@ func _build_nursery() -> void:
 	add_child(s)
 	var sm := box(Vector3(0.45, 1.9, 0.30), Vector3(0, 0.95, 0), _dark_silhouette(), false, s)
 	interact("nursery_shadow", Vector3(5.4, 1.0, -4.4), Vector3(3.0, 2.0, 0.6), "OLHAR PELO VIDRO", func() -> void:
-		main.notify("O vulto está atrás do vidro. Você levanta a câmera. Ele recua."))
+		main.notify("O vulto está atrás do vidro."))
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
 
 

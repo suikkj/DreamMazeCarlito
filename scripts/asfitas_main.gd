@@ -467,7 +467,7 @@ func _stop_rewind() -> void:
 	if mode == "game":
 		hud.visible = true
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	notify("REBOBINADO. O MUNDO NÃO VOLTOU.")
+	notify("REBOBINADO...")
 
 
 # ---------------------------------------------------------------- moldura
@@ -1862,7 +1862,7 @@ func has_item(id: String) -> bool:
 func read_ledger() -> void:
 	if bool(Game.get_flag("eo02_front", false)):
 		if not bool(Game.get_flag("eo02_lamp", false)):
-			notify("A lanterna de mesa está apagada. Acenda-a antes de tentar ler o verso.")
+			notify("A lanterna de mesa está apagada. Acenda antes de tentar ler o verso.")
 			return
 		Game.set_flag("eo02_clue", true)
 		_show_note("TÍQUETE A-0417 — VERSO", """Você vira o tíquete e encosta o papel no vidro da lanterna de mesa. A luz atravessa a fibra.
@@ -1889,7 +1889,7 @@ A gaveta ao lado tem um cadeado de quatro dígitos. O adesivo diz MMDD.""", "ACH
 func use_ticket_lamp() -> void:
 	Game.set_flag("eo02_lamp", true)
 	Audio.play_sfx("switch", -12.0)
-	notify("A lanterna de mesa acende. O vidro está sujo; a luz é suficiente para o papel.")
+	notify("A lanterna de mesa acende.")
 
 
 func read_hymn_card() -> void:
@@ -1922,10 +1922,10 @@ A tabela não resolve a nota por você. A primeira palavra da oração é a chav
 
 func open_crypto_drawer() -> void:
 	if bool(Game.get_flag("eo06_solved", false)):
-		notify("A gaveta está aberta. Só o cheiro de papel úmido.")
+		notify("A gaveta está aberta.")
 		return
 	if not bool(Game.get_flag("saw_crypto_table", false)):
-		notify("A gaveta tem uma fechadura de palavra. O manual na mesa explica o método.")
+		notify("A gaveta tem uma fechadura de palavra.")
 		return
 	lock_context = "crypto"
 	_set_modal(true)
@@ -1944,7 +1944,7 @@ A maquete sobre a mesa está na escala 1:50. O papel está úmido e cheira a ser
 
 func examine_maquette() -> void:
 	if not bool(Game.get_flag("eo04_plan", false)):
-		notify("A maquete tem uma parede a menos que a planta. Leia a planta primeiro.")
+		notify("A maquete tem uma parede a menos que a planta.")
 		return
 	Game.set_flag("eo04_solved", true)
 	_show_note("MAQUETE — ESCALA 1:50", """Você mede a maquete com a régua de papel.
@@ -1958,7 +1958,7 @@ Atrás dela, uma fita cassete gira ao contrário. O áudio, invertido, diz: “E
 
 func play_reverse_tape() -> void:
 	if not bool(Game.get_flag("eo04_solved", false)):
-		notify("A fita está presa atrás da parede falsa. A maquete ainda não foi medida.")
+		notify("A fita está presa atrás da parede falsa.")
 		return
 	Game.set_flag("eo04_tape", true)
 	_show_note("FITA REVERSA", """A fita gira ao contrário. A voz do Carlito, gravada de dentro da casa, se desenrola:
@@ -1972,9 +1972,9 @@ A última repetição é mais nova. A fita continua girando depois que você sol
 func read_archive_docs() -> void:
 	_show_note("ARQUIVO MORTO — DOCUMENTOS", """FICHA C-13: “Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim.”
 
-FICHA C-12: “Nome: Oribela Narciso. Idade: 29. Entrada: 5874. Função: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
+FICHA C-12: “Nome: Oribela Narciso. Idade: 29. Entrada: 5874. Função: Estudante. Estado: estável. Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.”
 
-LOG DO LINUS: “A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.”
+LOG DO LINUS: “[CRIPTOGRAFADO]”
 
 MEMORANDO T.U.R.: “EXPEDIÇÃO DE RECUPERAÇÃO. Objetivo: reconhecimento do Nível -3. Pagamento: 45 dias.”""", "ARQUIVO MORTO  ·  MESA DE LEITURA")
 
@@ -1985,20 +1985,18 @@ func read_subject_file(code: String) -> void:
 Idade: 34. Função: guia. Estado: cooperativo.
 Memória recente: 87% intacta.
 Remorso: sim.
-Observação: a forma alegre ainda tenta. Sedar se necessário.""", "ARQUIVO MORTO  ·  FICHA")
+Observação: Clama por Desi às vezes.""", "ARQUIVO MORTO  ·  FICHA")
 	else:
 		_show_note("FICHA C-12", """NARCISO, ORIBELA.
-Idade: 29. Entrada: 5874. Função: vaso. Estado: estável.
-Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.""", "ARQUIVO MORTO  ·  FICHA")
+Idade: 29. Entrada: 5874. Função: Estudante. Estado: estável.
+Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.""", "ARQUIVO MORTO  ·  FICHA")
 
 
 func play_archive_tape() -> void:
 	if Game.has_item("fita_cassete_oribela"):
 		_show_note("TOCADOR DE FITAS", """A fita da Oribela gira.
 
-“Eles não são crianças. Eles são o que sobra depois que a crisálida termina.”
-
-A voz não está com raiva. É pior: está cansada.""", "ARQUIVO MORTO  ·  VHS")
+“POR FAVOR, VOLTA. POR FAVOR. NÃO ME DEIXA SOZINHA.”""", "ARQUIVO MORTO  ·  VHS")
 	elif Game.has_item("fita_02"):
 		_show_note("TOCADOR DE FITAS", """A fita FITA 02 — O. NARCISO não deve ser reproduzida.
 
@@ -2006,7 +2004,7 @@ Você insere mesmo assim. A tela mostra a Oribela de costas, olhando para uma pa
 
 “Carlito, eu confiei em você.”""", "ARQUIVO MORTO  ·  VHS")
 	else:
-		notify("O tocador está vazio. O cabo da TV ainda está quente.")
+		notify("O tocador está vazio.")
 
 
 # ---------------------------------------------------------------- interações do mundo
@@ -2026,7 +2024,7 @@ func take_map() -> void:
 		world.set_prompt("elevator_panel", "APERTAR O PAINEL", true)
 		world.set_prompt("elevator_pad", "USAR O PAINEL INTERNO", true)
 	Audio.play_sfx("map_paper", -6.0)
-	notify("Mapa de arquivo. Escala de merda, mas dá pra ler. O painel do elevador acendeu.")
+	notify("Mapa de arquivo. Escala de merda, mas dá pra ler.")
 	Music.play("tension", 1.4)
 	player.set_cinematic(true)
 	hud.visible = false
@@ -2041,7 +2039,7 @@ func take_map() -> void:
 	player.set_cinematic(false)
 	hud.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	notify("As portas abriram. O painel está aceso; escolha o andar.")
+	notify("As portas abriram.")
 
 
 func _start_cinematic_camera(pos: Vector3, target: Vector3, fov := 58.0) -> Camera3D:
@@ -2230,7 +2228,7 @@ func elevator_use() -> void:
 	if mode == "game":
 		hud.visible = true
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	notify("As portas abriram. Entre e aperte o painel interno.")
+	notify("As portas abriram.")
 	_elevator_calling = false
 
 
@@ -2390,7 +2388,7 @@ Glados Voltorn""", "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO")
 
 
 func read_corkboard() -> void:
-	_show_note("QUADRO DE CORTIÇA", """Fotos da equipe. Um mapa da estação com o nível -3 riscado. Um recorte de jornal: “DESAPARECIMENTOS NO SUBTERRÂNEO — T.U.R. NÃO COMENTA”.
+	_show_note("QUADRO DE CORTIÇA", """Fotos da equipe. Um mapa da estação com o nível -3 riscado. Um recorte de jornal: “DESAPARECIMENTOS NO SUBTERRÂNEO”.
 
 No canto, a foto de Linus com um peixe dourado. No verso, a caneta: “Piedade — 1998–2004”.""", "ESCRITÓRIO  ·  PAREDE NORTE")
 
@@ -2445,7 +2443,7 @@ O diagrama das válvulas está aberto no canto da tela.""", "L. LYNNUS  ·  SESS
 func open_cabinet() -> void:
 	if not Game.has_item("armario_key"):
 		Game.set_flag("objective", "ENCONTRE A CHAVE DO ARMÁRIO NO ARQUIVO")
-		notify("Trancado. A chave não está aqui. O bilhete fala dos Achados; o caderno dos Achados corrige: Arquivo, caixa 13.")
+		notify("Trancado. Merda. A chave não tá aqui.")
 		return
 	Game.add_item("fusivel_1")
 	Game.add_item("foto_polaroid")
@@ -2460,7 +2458,7 @@ Um cartão de oração: AGALEON → PIEDADE → PERDIÇÃO.""", "ARMÁRIO  ·  E
 
 func open_drawer() -> void:
 	if bool(Game.get_flag("drawer_open", false)):
-		notify("A gaveta está vazia. Só o cheiro de metal.")
+		notify("A gaveta tá vazia. Só o cheiro de metal.")
 		return
 	lock_context = "drawer"
 	_set_modal(true)
@@ -2473,7 +2471,7 @@ func open_archive_lock() -> void:
 		goto_location("arquivo")
 		return
 	if not bool(Game.get_flag("knows_perdicao", false)):
-		notify("Oito discos. A palavra não está aqui. A capela é o único lugar onde ele não entra.")
+		notify("Oito discos. A palavra não está aqui.")
 		return
 	lock_context = "archive"
 	_set_modal(true)
@@ -2499,15 +2497,15 @@ func take_valve_handle() -> void:
 		notify("O confessionário está vazio.")
 		return
 	if not bool(Game.get_flag("candles_done", false)):
-		notify("O confessionário está trancado. A ordem das velas do cartão de hino ainda não foi cumprida.")
+		notify("O confessionário está trancado.")
 		return
 	Game.add_item("cabo_valvula")
 	Game.set_flag("eo05_letter", true)
 	_show_note("CONFESSIONÁRIO", """Um cabo de válvula, ainda com graxa.
 
-Uma nota do Linus, presa na madeira: “Eu não sou religioso. Mas essa capela é o único lugar onde ele não entra. Se você chegou até aqui, pegue o cabo. A máquina precisa dele. E não confie na Piedade.”
+Uma nota do Linus, presa na madeira: “Eu não sou religioso. Mas essa capela é o único lugar onde ele não entra.”
 
-Sob a nota, uma carta antiga: “A salvação era um acordo, não uma promessa. — Agaleon.” Os quatro símbolos do selo estão no rodapé.""", "CAPELA  ·  CONFESSIONÁRIO")
+Sob a nota, uma carta antiga: “A salvação era um acordo, não uma promessa.” Os quatro símbolos do selo estão no rodapé.""", "CAPELA  ·  CONFESSIONÁRIO")
 
 
 func candle_step(name: String) -> void:
@@ -2523,7 +2521,7 @@ func candle_step(name: String) -> void:
 			break
 	if not ok:
 		_candle_input.clear()
-		notify("As velas apagam. Um coro invertido vem da porta. Ele espera.")
+		notify("As velas apagam.")
 		Audio.play_sfx("stinger_low", -10.0)
 		Game.set_flag("shadow_near", true)
 		return
@@ -2547,7 +2545,7 @@ func open_archive_box() -> void:
 		notify("A caixa 13 está vazia.")
 		return
 	if not Game.has_item("chave_fenda"):
-		notify("O selo de Agaleon está intacto. A chave de fenda está na capela.")
+		notify("O selo de Agaleon está intacto.")
 		return
 	Game.set_flag("archive_box_open", true)
 	Game.add_item("armario_key")
@@ -2583,7 +2581,7 @@ func machine_panel() -> void:
 		notify("Faltam fusíveis. O painel tem três slots; você tem %d." % fuses)
 		return
 	Game.set_flag("fuses_inserted", true)
-	notify("Os três fusíveis entram. O painel ainda está apagado. A válvula principal precisa ser fechada.")
+	notify("Os três fusíveis entram. O painel ainda está apagado.")
 	Game.set_flag("objective", "FECHE A VÁLVULA: C → A → B")
 
 
@@ -2601,7 +2599,7 @@ func valve_step(name: String) -> void:
 	for i in range(_candle_input.size()):
 		if i >= order.size() or _candle_input[i] != order[i]:
 			_candle_input.clear()
-			notify("Vapor. A ordem está errada. Os manômetros dizem A=2, B=3, C=1.")
+			notify("Vapor. A ordem está errada.")
 			Audio.play_sfx("stinger_low", -10.0)
 			return
 	if _candle_input.size() == 3:
@@ -2759,9 +2757,9 @@ C-12 — NARCISO, ORIBELA. Entrada: 5874.""", "L. LYNNUS  ·  SESSÃO ATIVA")
 		Game.add_item("cifra_arquivista")
 		_show_note("GAVETA DO ARQUIVISTA", """A palavra ARQUIVISTA entra nos oito discos. A gaveta abre.
 
-Dentro, uma ficha sem número e uma fotografia de Oribela com a ficha C-12. No verso: “A última — antes”.
+Dentro, uma ficha sem número e uma fotografia de Oribela com a ficha C-12. No verso: “A última”.
 
-O arquivista não assina. O nome está carimbado na madeira, como se alguém o tivesse arrancado.""", "ARQUIVO MORTO  ·  GAVETA")
+O Doutor não assina. O nome está carimbado na madeira, como se alguém o tivesse arrancado.""", "ARQUIVO MORTO  ·  GAVETA")
 	elif ctx == "drawer":
 		Game.set_flag("drawer_open", true)
 		Game.add_item("caderno_achados")
@@ -2772,7 +2770,7 @@ O arquivista não assina. O nome está carimbado na madeira, como se alguém o t
 
 “Chave do armário do Dr. Linus — recebida em 12/07; transferida para o Arquivo Morto, caixa 13. A porta do Arquivo abre com a terceira palavra da oração de Agaleon.”
 
-Também: um grampo de cabelo da Oribela e uma fita VHS: FITA 02 — O. NARCISO — NÃO REPRODUZIR.""", "ACHADOS E PERDIDOS  ·  GAVETA")
+Também: um grampo de cabelo da Oribela e uma fita VHS: FITA 02 — ORIBELA NARCISO — NÃO REPRODUZIR.""", "ACHADOS E PERDIDOS  ·  GAVETA")
 	elif ctx == "archive":
 		Game.set_flag("archive_open", true)
 		_show_note("PORTA DO ARQUIVO", """Os oito discos giram. A palavra PERDICAO abre a boca.

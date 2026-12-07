@@ -24,7 +24,7 @@ var _leia_open := true
 var _fitas_open := false
 var _settings_open := false
 var _selected := 0
-var _battery := 13.0
+var _battery := 89.0
 var _file_size := 184.0
 var _tick := 0.0
 var _tape01_done := false
@@ -140,7 +140,7 @@ func _build_topbar() -> void:
 	row.add_child(net)
 
 	_battery_label = Label.new()
-	_battery_label.text = "BAT 13%"
+	_battery_label.text = "BAT 89%"
 	_battery_label.add_theme_font_override("font", UiFonts.mono())
 	_battery_label.add_theme_font_size_override("font_size", 14)
 	_battery_label.add_theme_color_override("font_color", ArchiveTokens.AMBER)
@@ -168,7 +168,7 @@ func _build_icons() -> void:
 	_icon("▤", "LEIA-ME.txt", func() -> void: _open_leia(), icons)
 	_icon("▶", "PLAYER", func() -> void: _open_player(), icons)
 	_icon("⚙", "SISTEMA", func() -> void: _open_settings(), icons)
-	_icon("▧", "LIXEIRA", func() -> void: _toast("A lixeira contém 1 arquivo: nao_abra.txt"), icons)
+	_icon("▧", "LIXEIRA", func() -> void: _toast("Lixeira Vazia"), icons)
 	_icon("⏻", "DESLIGAR", func() -> void: _power_off(), icons)
 
 
@@ -622,14 +622,14 @@ func _open_settings() -> void:
 func _on_tape_pressed(index: int) -> void:
 	if index == 0:
 		if _tape01_done:
-			_status.text = "FITA_01 — C. PASCOAL  ·  VISTO"
+			_status.text = "FITA_01 — CARLITO PASCOAL  ·  VISTO"
 		tape_selected.emit(1)
 		return
 	if index == 1:
 		if not _tape01_done:
 			_toast("O arquivo está bloqueado até a FITA_01 terminar.")
 			return
-		_toast("FITA_02 — O. NARCISO  ·  CAPÍTULO 2 AINDA NÃO GRAVADO.")
+		_toast("FITA_02 — ORIBELA NARCISO  ·  CAPÍTULO 2 AINDA NÃO GRAVADO.")
 		return
 	_toast("O arquivo está em uso. Não é possível reproduzir\nenquanto a gravação não terminar.")
 
@@ -637,15 +637,15 @@ func _on_tape_pressed(index: int) -> void:
 func _update_tape_rows() -> void:
 	if _tape_rows.size() < 3:
 		return
-	_tape_rows[0].text = "  ▶  FITA_01 — C. PASCOAL             " + ("[VISTO]" if _tape01_done else "[ABRIR]")
+	_tape_rows[0].text = "  ▶  FITA_01 — CARLITO PASCOAL             " + ("[VISTO]" if _tape01_done else "[ABRIR]")
 	_tape_rows[0].add_theme_color_override("font_color", ArchiveTokens.BONE)
 	if _tape01_done:
-		_tape_rows[1].text = "  ▶  FITA_02 — O. NARCISO            [DISPONÍVEL]"
+		_tape_rows[1].text = "  ▶  FITA_02 — ORIBELA NARCISO            [DISPONÍVEL]"
 		_tape_rows[1].add_theme_color_override("font_color", ArchiveTokens.BONE)
 	else:
-		_tape_rows[1].text = "  ▣  FITA_02 — O. NARCISO            [BLOQUEADA]"
+		_tape_rows[1].text = "  ▣  FITA_02 — ORIBELA NARCISO            [BLOQUEADA]"
 		_tape_rows[1].add_theme_color_override("font_color", Color(0.35, 0.34, 0.28))
-	_tape_rows[2].text = "  ●  FITA_03 — K. MINERVA             [GRAVANDO]  " + "%.1f MB" % _file_size
+	_tape_rows[2].text = "  ●  FITA_03 — DR. MINERVA             [GRAVANDO]  " + "%.1f MB" % _file_size
 	_tape_rows[2].add_theme_color_override("font_color", ArchiveTokens.RECORD)
 
 

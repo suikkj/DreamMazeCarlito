@@ -22,7 +22,7 @@
 
 - **asfitas_main.gd:120** — A fechadura travou. Algo se aproxima do corredor.
 - **asfitas_main.gd:443** — A fita ainda não tem imagem suficiente para rebobinar.
-- **asfitas_main.gd:469** — REBOBINADO. O MUNDO NÃO VOLTOU.
+- **asfitas_main.gd:469** — REBOBINADO...
 - **asfitas_main.gd:1360** — A bateria da câmera morreu.
 - **asfitas_main.gd:1369** — ESCONDIDO. C PRENDE A RESPIRAÇÃO. E SAI.
 - **asfitas_main.gd:1371** — FORA DO ESCONDERIJO.
@@ -32,19 +32,19 @@
 - **asfitas_main.gd:1381** — FOCO LIBERADO.
 - **asfitas_main.gd:1822** — Você ainda não tem um mapa.
 - **asfitas_main.gd:1848** — O tablet foi guardado. A tela ainda está quente.
-- **asfitas_main.gd:1864** — A lanterna de mesa está apagada. Acenda-a antes de tentar ler o verso.
-- **asfitas_main.gd:1891** — A lanterna de mesa acende. O vidro está sujo; a luz é suficiente para o papel.
-- **asfitas_main.gd:1924** — A gaveta está aberta. Só o cheiro de papel úmido.
-- **asfitas_main.gd:1927** — A gaveta tem uma fechadura de palavra. O manual na mesa explica o método.
-- **asfitas_main.gd:1946** — A maquete tem uma parede a menos que a planta. Leia a planta primeiro.
-- **asfitas_main.gd:1960** — A fita está presa atrás da parede falsa. A maquete ainda não foi medida.
-- **asfitas_main.gd:2008** — O tocador está vazio. O cabo da TV ainda está quente.
-- **asfitas_main.gd:2028** — Mapa de arquivo. Escala de merda, mas dá pra ler. O painel do elevador acendeu.
-- **asfitas_main.gd:2043** — As portas abriram. O painel está aceso; escolha o andar.
+- **asfitas_main.gd:1864** — A lanterna de mesa está apagada. Acenda antes de tentar ler o verso.
+- **asfitas_main.gd:1891** — A lanterna de mesa acende.
+- **asfitas_main.gd:1924** — A gaveta está aberta. 
+- **asfitas_main.gd:1927** — A gaveta tem uma fechadura de palavra. 
+- **asfitas_main.gd:1946** — A maquete tem uma parede a menos que a planta.
+- **asfitas_main.gd:1960** — A fita está presa atrás da parede falsa.
+- **asfitas_main.gd:2008** — O tocador está vazio. 
+- **asfitas_main.gd:2028** — Mapa de arquivo. Escala de merda, mas dá pra ler. 
+- **asfitas_main.gd:2043** — As portas abriram. 
 - **asfitas_main.gd:2180** — A caixa já foi aberta. O tablet não está mais aqui.
 - **asfitas_main.gd:2209** — O elevador já está neste andar. Entre e use o painel interno.
 - **asfitas_main.gd:2218** — O elevador está vindo. Aguarde as portas.
-- **asfitas_main.gd:2232** — As portas abriram. Entre e aperte o painel interno.
+- **asfitas_main.gd:2232** — As portas abriram. E
 - **asfitas_main.gd:2240** — O painel interno está sem energia. O mapa na parede é a única coisa que resta.
 - **asfitas_main.gd:2286** — O painel está morto. O mapa na parede é a única coisa que resta.
 - **asfitas_main.gd:2298** — O 11 está sem carga. O elevador recusa o destino.
@@ -52,22 +52,22 @@
 - **asfitas_main.gd:2373** — Não responde.
 - **asfitas_main.gd:2375** — O painel está morto. O mapa na parede é a única coisa que resta.
 - **asfitas_main.gd:2424** — Não há linha externa. A voz do outro lado é a sua.
-- **asfitas_main.gd:2447** — Trancado. A chave não está aqui. O bilhete fala dos Achados; o caderno dos Achados corrige: Arquivo, caixa 13.
-- **asfitas_main.gd:2462** — A gaveta está vazia. Só o cheiro de metal.
-- **asfitas_main.gd:2475** — Oito discos. A palavra não está aqui. A capela é o único lugar onde ele não entra.
+- **asfitas_main.gd:2447** — Trancado. Merda. A chave não tá aqui.
+- **asfitas_main.gd:2462** — A gaveta tá vazia. Só o cheiro de metal.
+- **asfitas_main.gd:2475** — Oito discos. A palavra não está aqui.
 - **asfitas_main.gd:2498** — O confessionário está vazio.
-- **asfitas_main.gd:2501** — O confessionário está trancado. A ordem das velas do cartão de hino ainda não foi cumprida.
+- **asfitas_main.gd:2501** — O confessionário está trancado. 
 - **asfitas_main.gd:2514** — As velas já estão acesas.
-- **asfitas_main.gd:2525** — As velas apagam. Um coro invertido vem da porta. Ele espera.
+- **asfitas_main.gd:2525** — As velas apagam. 
 - **asfitas_main.gd:2541** — A vela de
 - **asfitas_main.gd:2546** — A caixa 13 está vazia.
-- **asfitas_main.gd:2549** — O selo de Agaleon está intacto. A chave de fenda está na capela.
+- **asfitas_main.gd:2549** — O selo de Agaleon está intacto. 
 - **asfitas_main.gd:2568** — A caixa de música está aberta. O fusível já foi levado.
 - **asfitas_main.gd:2582** — Faltam fusíveis. O painel tem três slots; você tem %d.
-- **asfitas_main.gd:2585** — Os três fusíveis entram. O painel ainda está apagado. A válvula principal precisa ser fechada.
+- **asfitas_main.gd:2585** — Os três fusíveis entram. O painel ainda está apagado. 
 - **asfitas_main.gd:2593** — A válvula não gira. Falta o cabo do confessionário.
 - **asfitas_main.gd:2596** — O painel está morto. Três fusíveis primeiro.
-- **asfitas_main.gd:2603** — Vapor. A ordem está errada. Os manômetros dizem A=2, B=3, C=1.
+- **asfitas_main.gd:2603** — Vapor. A ordem está errada.
 - **asfitas_main.gd:2610** — O vapor para. O gerador liga. O elevador de carga abre.
 - **asfitas_main.gd:2624** — A parede se abre. O corredor de metal e ouro espera.
 - **asfitas_main.gd:2629** — O elevador de carga está morto. A válvula principal ainda não foi fechada.
@@ -76,23 +76,23 @@
 - **asfitas_main.gd:2793** — A fechadura recusa. Tentativa %d. O corredor parece mais perto.
 - **world_builder.gd:463** — A porta está emperrada. A caixa de música ainda não foi aberta.
 - **world_builder.gd:466** — O elevador de carga não responde. Feche a válvula principal primeiro.
-- **world_builder.gd:469** — A parede está fechada. A bancada espera uma resposta.
+- **world_builder.gd:469** — A parede está fechada. 
 - **world_builder.gd:473** — A fechadura cede.
 - **world_builder.gd:476** — Trancada.
 - **world_builder.gd:476** — A chave não está aqui.
 - **world_builder.gd:476** — Não cede.
-- **world_builder.gd:1207** — A porta está soldada por dentro. O cheiro de óleo vem da fresta.
+- **world_builder.gd:1207** — A porta parece soldada por dentro. 
 - **world_builder.gd:1359** — O rádio chia. Uma voz muito baixa: “...não olhe...”
-- **world_builder.gd:1367** — A silhueta não se move enquanto você filma. A voz: “Não olhe. Prossiga.”
+- **world_builder.gd:1367** — A silhueta não se move enquanto você filma.
 - **world_builder.gd:1453** — O sino toca sozinho. A luz pisca. Alguma coisa parou na porta.
-- **world_builder.gd:1479** — Um urso de pelúcia com etiqueta C-09. A criança não está aqui.
-- **world_builder.gd:1493** — Ele não atravessa o selo da capela. A voz: “Ele gosta de pessoas.”
-- **world_builder.gd:1542** — Um olho fechado dentro de um triângulo. A pedra está morna.
-- **world_builder.gd:1574** — O sino ecoa por toda a estação. A corda quebra. O corredor escuta.
-- **world_builder.gd:1970** — O vulto está entre as estantes. Quando a câmera sobe, ele já não está.
+- **world_builder.gd:1479** — Um urso de pelúcia com etiqueta C-09. 
+- **world_builder.gd:1493** — Ele não atravessa o selo da capela.
+- **world_builder.gd:1542** — Um olho fechado dentro de um triângulo.
+- **world_builder.gd:1574** — O sino ecoa por toda a estação.
+- **world_builder.gd:1970** — O vulto está entre as estantes. 
 - **world_builder.gd:2007** — C-13 está riscado. C-12 tem uma flor desenhada ao lado. Os outros nomes foram apagados.
 - **world_builder.gd:2010** — Urso de pelúcia com etiqueta C-09. O pelo está úmido.
-- **world_builder.gd:2023** — O vulto está atrás do vidro. Você levanta a câmera. Ele recua.
+- **world_builder.gd:2023** — O vulto está atrás do vidro. 
 
 _Total de notificações extraídas: 73._
 
@@ -217,9 +217,9 @@ A última repetição é mais nova. A fita continua girando depois que você sol
 ````text
 FICHA C-13: “Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim.”
 
-FICHA C-12: “Nome: Oribela Narciso. Idade: 29. Entrada: 5874. Função: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
+FICHA C-12: “Nome: Oribela Narciso. Idade: 29. Entrada: 5874. Função: Estudante. Estado: estável. Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.”
 
-LOG DO LINUS: “A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.”
+LOG DO LINUS: “[CRIPTOGRAFADO]”
 
 MEMORANDO T.U.R.: “EXPEDIÇÃO DE RECUPERAÇÃO. Objetivo: reconhecimento do Nível -3. Pagamento: 45 dias.”
 ````
@@ -233,7 +233,7 @@ PASCOAL, CARLITO.
 Idade: 34. Função: guia. Estado: cooperativo.
 Memória recente: 87% intacta.
 Remorso: sim.
-Observação: a forma alegre ainda tenta. Sedar se necessário.
+Observação: Clama por Desi às vezes.
 ````
 
 #### FICHA C-12
@@ -242,8 +242,8 @@ Observação: a forma alegre ainda tenta. Sedar se necessário.
 
 ````text
 NARCISO, ORIBELA.
-Idade: 29. Entrada: 5874. Função: vaso. Estado: estável.
-Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.
+Idade: 29. Entrada: 5874. Função: Estudante. Estado: estável.
+Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.
 ````
 
 #### TOCADOR DE FITAS
@@ -253,9 +253,7 @@ Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor
 ````text
 A fita da Oribela gira.
 
-“Eles não são crianças. Eles são o que sobra depois que a crisálida termina.”
-
-A voz não está com raiva. É pior: está cansada.
+“POR FAVOR, VOLTA. POR FAVOR. NÃO ME DEIXA SOZINHA.”
 ````
 
 #### TOCADOR DE FITAS
@@ -288,7 +286,7 @@ Glados Voltorn
 **asfitas_main.gd:2392**
 
 ````text
-Fotos da equipe. Um mapa da estação com o nível -3 riscado. Um recorte de jornal: “DESAPARECIMENTOS NO SUBTERRÂNEO — T.U.R. NÃO COMENTA”.
+Fotos da equipe. Um mapa da estação com o nível -3 riscado. Um recorte de jornal: “DESAPARECIMENTOS NO SUBTERRÂNEO”.
 
 No canto, a foto de Linus com um peixe dourado. No verso, a caneta: “Piedade — 1998–2004”.
 ````
@@ -375,9 +373,9 @@ A terceira palavra está sublinhada a lápis: PERDICAO.
 ````text
 Um cabo de válvula, ainda com graxa.
 
-Uma nota do Linus, presa na madeira: “Eu não sou religioso. Mas essa capela é o único lugar onde ele não entra. Se você chegou até aqui, pegue o cabo. A máquina precisa dele. E não confie na Piedade.”
+Uma nota do Linus, presa na madeira: “Eu não sou religioso, mas essa capela é o único lugar onde ele não entra. Se você chegou até aqui, pegue o cabo. A máquina precisa dele.”
 
-Sob a nota, uma carta antiga: “A salvação era um acordo, não uma promessa. — Agaleon.” Os quatro símbolos do selo estão no rodapé.
+Sob a nota, uma carta antiga: “A salvação era um acordo, não uma promessa.” Os quatro símbolos do selo estão no rodapé.
 ````
 
 #### ALTAR DE AGALEON
@@ -443,11 +441,11 @@ C-12 — NARCISO, ORIBELA. Entrada: 5874.
 **asfitas_main.gd:2759**
 
 ````text
-A palavra ARQUIVISTA entra nos oito discos. A gaveta abre.
+A palavra MINERVA entra nos oito discos. A gaveta abre.
 
-Dentro, uma ficha sem número e uma fotografia de Oribela com a ficha C-12. No verso: “A última — antes”.
+Dentro, uma ficha sem número e uma fotografia de Oribela com a ficha C-12. No verso: “A última”.
 
-O arquivista não assina. O nome está carimbado na madeira, como se alguém o tivesse arrancado.
+O Doutor não assina. O nome está carimbado na madeira, como se alguém o tivesse arrancado.
 ````
 
 #### GAVETA — VOLTORN, G.
@@ -556,7 +554,7 @@ _Total de strings de placa: 11._
 - **desktop_ui.gd:14** — Eris, ⏎  ⏎ Só você teria o acesso pra ler isso então... Você estar aqui e ler isso é porque deu muita merda, não é? Não vou me precipitar e pensar que você veio parar aqui. Então vou ser rápido. ⏎  ⏎ Basicamente, eu achei duas fitas aqui. Uma do Carlito e uma da Oribela. Não sei se você já sabe sobre mas Carlito era uma pessoa que eu achei uns vídeos a um tempo atrás. Tava tudo no server da base. Os da Oribela também. Provavelmente se você já saiu você já leu mas ok ta bom. Enfim, tem fitas. ⏎  ⏎ Eu vou sair do 4 andar e tentar concluir uma teoria minha. Vou deixar uma câmera no peito gravando minha visão e deixar aqui a gravação. Se der bosta então você vai ver o porquê.
 - **desktop_ui.gd:129** — KALI-OS  //  ARQUIVO PESSOAL
 - **desktop_ui.gd:141** — ⊘ SEM REDE
-- **desktop_ui.gd:148** — BAT 13%
+- **desktop_ui.gd:148** — BAT 89%
 - **desktop_ui.gd:172** — ▣
 - **desktop_ui.gd:172** — FITAS
 - **desktop_ui.gd:173** — ▤
@@ -567,7 +565,7 @@ _Total de strings de placa: 11._
 - **desktop_ui.gd:175** — SISTEMA
 - **desktop_ui.gd:176** — ▧
 - **desktop_ui.gd:176** — LIXEIRA
-- **desktop_ui.gd:176** — A lixeira contém 1 arquivo: nao_abra.txt
+- **desktop_ui.gd:176** — Lixeira Vazia
 - **desktop_ui.gd:177** — ⏻
 - **desktop_ui.gd:177** — DESLIGAR
 - **desktop_ui.gd:235** — FITAS   ·   LEIA-ME.txt   ·   PLAYER
@@ -608,16 +606,16 @@ _Total de strings de placa: 11._
 - **desktop_ui.gd:617** — FITA_01 — VISTO  ·  FITA_02 — DISPONÍVEL  ·  A BATERIA CAIU
 - **desktop_ui.gd:618** — O arquivo terminou. A FITA_02 está disponível.
 - **desktop_ui.gd:624** — SISTEMA  ·  CONFIGURAÇÕES
-- **desktop_ui.gd:630** — FITA_01 — C. PASCOAL  ·  VISTO
+- **desktop_ui.gd:630** — FITA_01 — CARLITO PASCOAL  ·  VISTO
 - **desktop_ui.gd:635** — O arquivo está bloqueado até a FITA_01 terminar.
-- **desktop_ui.gd:637** — FITA_02 — O. NARCISO  ·  CAPÍTULO 2 AINDA NÃO GRAVADO.
+- **desktop_ui.gd:637** — FITA_02 — ORIBELA NARCISO  ·  CAPÍTULO 2 AINDA NÃO GRAVADO.
 - **desktop_ui.gd:639** — O arquivo está em uso. Não é possível reproduzir\nenquanto a gravação não terminar.
-- **desktop_ui.gd:645** — ▶  FITA_01 — C. PASCOAL
+- **desktop_ui.gd:645** — ▶  FITA_01 — CARLITO PASCOAL
 - **desktop_ui.gd:645** — [VISTO]
 - **desktop_ui.gd:645** — [ABRIR]
-- **desktop_ui.gd:648** — ▶  FITA_02 — O. NARCISO            [DISPONÍVEL]
-- **desktop_ui.gd:651** — ▣  FITA_02 — O. NARCISO            [BLOQUEADA]
-- **desktop_ui.gd:653** — ●  FITA_03 — K. MINERVA             [GRAVANDO]
+- **desktop_ui.gd:648** — ▶  FITA_02 — ORIBELA NARCISO            [DISPONÍVEL]
+- **desktop_ui.gd:651** — ▣  FITA_02 — ORIBELA NARCISO            [BLOQUEADA]
+- **desktop_ui.gd:653** — ●  FITA_03 — DR. MINERVA             [GRAVANDO]
 - **desktop_ui.gd:653** — %.1f MB
 - **desktop_ui.gd:674** — SISTEMA REINICIADO  ·  A BATERIA CAIU
 - **desktop_ui.gd:710** — [X]
@@ -775,7 +773,7 @@ _Total de strings de placa: 11._
 - **inventory_ui.gd:40** — Uma entrega antiga, com o nome de Jericó.
 - **inventory_ui.gd:41** — Transferências de chaves e objetos.
 - **inventory_ui.gd:42** — Um grampo de cabelo. Ainda tem fio escuro.
-- **inventory_ui.gd:43** — O. NARCISO — NÃO REPRODUZIR.
+- **inventory_ui.gd:43** — ORIBELA NARCISO — NÃO REPRODUZIR.
 - **inventory_ui.gd:44** — Uma cassete de áudio. A fita está tensa.
 - **inventory_ui.gd:45** — Um desenho técnico do painel das máquinas.
 - **inventory_ui.gd:46** — O nome decifrado na gaveta do arquivo. A palavra que abre o que estava escondido.
@@ -889,7 +887,7 @@ _Total de strings de UI: 284._
 
 > Um guia de expedição acorda num corredor de pedra com uma câmera no rosto e uma voz que o chama pelo nome. Para sair, ele precisa atravessar o arquivo de uma instalação que transforma pessoas em crisálidas — e descobrir que ele mesmo entregou a próxima.
 >
-> **A moldura:** a Eris encontrou o laptop do Kali no Labirinto. As três fitas estão nele. Ela abre a primeira — e o jogo entra na gravação.
+> **A moldura:** a Eris encontrou o laptop do Kali no Labirinto. As três fitas estão nele. 
 
 **Pitch de uma frase:** *Outlast* encontra *IMSCARED* num laptop achado no Labirinto, onde a memória é a moeda e a câmera é a única testemunha.
 

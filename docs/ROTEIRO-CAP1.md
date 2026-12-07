@@ -43,7 +43,7 @@
 
 > Um guia de expedição acorda num corredor de pedra com uma câmera no rosto e uma voz que o chama pelo nome. Para sair, ele precisa atravessar o arquivo de uma instalação que transforma pessoas em crisálidas — e descobrir que ele mesmo entregou a próxima.
 >
-> **A moldura:** a Eris encontrou o laptop do Kali no Labirinto. As três fitas estão nele. Ela abre a primeira — e o jogo entra na gravação.
+> **A moldura:** a Eris encontrou o laptop do Kali no Labirinto. As três fitas estão nele.
 
 **Pitch de uma frase:** *Outlast* encontra *IMSCARED* num laptop achado no Labirinto, onde a memória é a moeda e a câmera é a única testemunha.
 

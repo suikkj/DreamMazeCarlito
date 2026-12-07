@@ -40,7 +40,7 @@ const ITEM_DESCRIPTIONS := {
 	"recibo_jerico": "Uma entrega antiga, com o nome de Jericó.",
 	"caderno_achados": "Transferências de chaves e objetos.",
 	"grampo_oribela": "Um grampo de cabelo. Ainda tem fio escuro.",
-	"fita_02": "O. NARCISO — NÃO REPRODUZIR.",
+	"fita_02": "ORIBELA NARCISO — NÃO REPRODUZIR.",
 	"fita_cassete_oribela": "Uma cassete de áudio. A fita está tensa.",
 	"diagrama_valvulas": "Um desenho técnico do painel das máquinas.",
 	"cifra_arquivista": "O nome decifrado na gaveta do arquivo. A palavra que abre o que estava escondido.",
