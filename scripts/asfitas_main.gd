@@ -81,6 +81,7 @@ var _debug_ui_mode := ""
 var _inventory_test := false
 var _tablet_test := false
 var _floor_test := false
+var _floor_open_test := false
 var _box_test := false
 var _travel_test := false
 var _eo_test := false
@@ -191,6 +192,9 @@ func _ready() -> void:
 			_debug_ui_mode = "tablet"
 		if arg == "--floor-test":
 			_floor_test = true
+			_debug_ui_mode = "floor"
+		if arg == "--floor-open":
+			_floor_open_test = true
 			_debug_ui_mode = "floor"
 		if arg == "--box-test":
 			_box_test = true
@@ -1152,6 +1156,8 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			open_elevator_panel()
 			if _floor_test:
 				_floor_test_close()
+			if _floor_open_test:
+				_floor_open_hold()
 		"box":
 			open_box_034()
 			if _box_test:
@@ -1227,7 +1233,13 @@ func _floor_test_close() -> void:
 	floor_panel.close()
 	await get_tree().process_frame
 	print("FLOOR_TEST closed=%s" % (not floor_panel.visible))
-	get_tree().quit(0 if open_ok and not floor_panel.visible and buttons.size() == 15 else 1)
+	get_tree().quit(0 if open_ok and not floor_panel.visible and buttons.size() == Game.FLOOR_ORDER.size() else 1)
+
+
+func _floor_open_hold() -> void:
+	await get_tree().create_timer(0.7, true).timeout
+	var buttons: Array = floor_panel.get("_buttons")
+	print("FLOOR_OPEN active=%s buttons=%d" % [floor_panel.is_active(), buttons.size()])
 
 
 func _box_test_close() -> void:
@@ -1252,12 +1264,12 @@ func _run_travel_test() -> void:
 	await get_tree().create_timer(0.25, true).timeout
 	var panel_map := floor_panel.visible
 	var buttons: Array = floor_panel.get("_buttons")
-	var dead_8 := bool(buttons[11].disabled)
-	var eleven_enabled := not bool(buttons[14].disabled)
+	var dead_8 := bool(buttons[Game.FLOOR_ORDER.find(8)].disabled)
+	var eleven_enabled := not bool(buttons[Game.FLOOR_ORDER.find(11)].disabled)
 	var before_refuse := current_location
 	_on_floor_selected(11)
 	await get_tree().create_timer(0.12, true).timeout
-	var refused_11 := current_location == before_refuse and int(Game.run.get("floor", 0)) == -3
+	var refused_11 := current_location == before_refuse and int(Game.run.get("floor", 0)) == 0
 	floor_panel.close()
 	await get_tree().create_timer(0.2, true).timeout
 	await _travel_to_floor(-2)
@@ -1274,11 +1286,42 @@ func _run_travel_test() -> void:
 		at_7, current_location, int(Game.run.get("floor", 0)),
 		bool(Game.run.get("floor7_visited", false)),
 	])
-	await _travel_to_floor(-3)
+	await _travel_to_floor(0)
 	await get_tree().create_timer(0.9, true).timeout
-	var back := current_location == "corredor" and int(Game.run.get("floor", 0)) == -3
+	var back := current_location == "corredor" and int(Game.run.get("floor", 0)) == 0
+	var all_ok := true
+	var visits: Array[String] = []
+	for f in [1, 2, 3, 4, 5, 6, 9, 10]:
+		await _travel_to_floor(f)
+		await get_tree().create_timer(0.9, true).timeout
+		var expected: String = Game.location_for_floor(f)
+		var ok: bool = current_location == expected and int(Game.run.get("floor", 0)) == f and player != null and world != null and player.global_position.length() > 0.1
+		if not ok:
+			all_ok = false
+		visits.append("%d:%s" % [f, "ok" if ok else "FAIL"])
+	await _travel_to_floor(0)
+	await get_tree().create_timer(0.9, true).timeout
+	var back2 := current_location == "corredor" and int(Game.run.get("floor", 0)) == 0
+	print("TRAVEL_ALL_TEST ok=%s back=%s visits=%s" % [all_ok, back2, ",".join(visits)])
+	print("FLOOR_GATE_TEST blocked3=%s blocked6=%s blocked9=%s blocked10=%s" % [
+		_floor_gate_reason(3) != "",
+		_floor_gate_reason(6) != "",
+		_floor_gate_reason(9) != "",
+		_floor_gate_reason(10) != "",
+	])
+	var gate_ok := _floor_gate_reason(3) != "" and _floor_gate_reason(6) != "" and _floor_gate_reason(9) != "" and _floor_gate_reason(10) != ""
+	var layers_ok := Game.rooms_for(1).has("ESCRITÓRIO") and Game.rooms_for(2).has("ACHADOS E PERDIDOS") and Game.rooms_for(3).has("ARQUIVO MORTO") and Game.rooms_for(4).has("ENFERMARIA") and Game.rooms_for(5).has("CAPELA") and Game.rooms_for(6).has("SALA DE MÁQUINAS") and Game.rooms_for(9).has("QUARTO?") and Game.rooms_for(10).has("CRISÁLIDA")
+	print("ROOM_LAYER_TEST ok=%s" % layers_ok)
+	var mapping_ok := true
+	for f in Game.FLOOR_ORDER:
+		if f in [-3, -1, 8, 11]:
+			continue
+		var loc: String = Game.location_for_floor(f)
+		if loc == "" or Game.floor_for_location(loc) != f:
+			mapping_ok = false
+	print("FLOOR_MAP_TEST ok=%s floors=%d" % [mapping_ok, Game.FLOOR_ORDER.size()])
 	print("TRAVEL_TEST back=%s loc=%s floor=%s" % [back, current_location, int(Game.run.get("floor", 0))])
-	get_tree().quit(0 if gate_no_map and panel_map and dead_8 and eleven_enabled and refused_11 and at_lab and at_7 and back else 1)
+	get_tree().quit(0 if gate_no_map and panel_map and dead_8 and eleven_enabled and refused_11 and at_lab and at_7 and back and mapping_ok and all_ok and back2 and layers_ok and gate_ok else 1)
 
 
 func _run_eo_test() -> void:
@@ -1433,12 +1476,9 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	if not visited.has(loc):
 		visited.append(loc)
 	Game.set_flag("location", loc)
-	if loc == "corredor":
-		Game.run["floor"] = -3
-	elif loc == "labirinto":
-		Game.run["floor"] = -2
-	elif loc.begins_with("floor_"):
-		Game.run["floor"] = int(loc.trim_prefix("floor_"))
+	var mapped_floor: int = Game.floor_for_location(loc)
+	if mapped_floor != -99:
+		Game.run["floor"] = mapped_floor
 	Game.save_game(true)
 	var pos: Vector3 = world.spawn_position
 	var yaw: float = world.spawn_yaw
@@ -2129,7 +2169,7 @@ func _run_doors_test() -> void:
 func _run_call_test() -> void:
 	await get_tree().create_timer(0.5, true).timeout
 	Game.add_item("mapa")
-	Game.run["floor"] = -3
+	Game.run["floor"] = 0
 	Game.run["elevator_floor"] = -2
 	var before_panel := floor_panel.visible
 	await elevator_use()
@@ -2154,7 +2194,7 @@ func _run_call_test() -> void:
 		pad_enabled = bool((pad_area.get_meta("interaction", {}) as Dictionary).get("enabled", false))
 	print("CALL_TEST lift_floor=%d open=%s prompt=%s prompt_enabled=%s panel_before=%s panel_after=%s panel_again=%s pad_enabled=%s" % [
 		lift_floor, lift_open, prompt, prompt_enabled, before_panel, after_panel, again_panel, pad_enabled])
-	get_tree().quit(0 if lift_floor == -3 and lift_open and not prompt_enabled and not before_panel and not after_panel and not again_panel and pad_enabled else 1)
+	get_tree().quit(0 if lift_floor == 0 and lift_open and not prompt_enabled and not before_panel and not after_panel and not again_panel and pad_enabled else 1)
 
 
 func _run_map_open_test() -> void:
@@ -2196,8 +2236,8 @@ func elevator_use() -> void:
 	if not Game.has_item("mapa"):
 		elevator_dead()
 		return
-	var here := int(Game.run.get("floor", -3))
-	var default_lift := -2 if here == -3 else here
+	var here := int(Game.run.get("floor", 0))
+	var default_lift := -2 if here == 0 else here
 	var lift_floor := int(Game.run.get("elevator_floor", default_lift))
 	if lift_floor == here:
 		if world != null:
@@ -2251,7 +2291,7 @@ func elevator_pad_use() -> void:
 		tw.tween_property(player.camera, "fov", 46.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		await tw.finished
 	if _pad_active:
-		floor_panel.open(int(Game.run.get("floor", -3)), true)
+		floor_panel.open(int(Game.run.get("floor", 0)), true)
 
 
 func _cancel_pad() -> void:
@@ -2286,15 +2326,37 @@ func open_elevator_panel() -> void:
 		return
 	_set_modal(true)
 	hud.visible = false
-	floor_panel.open(int(Game.run.get("floor", -3)), true)
+	floor_panel.open(int(Game.run.get("floor", 0)), true)
+
+
+func _floor_gate_reason(floor_num: int) -> String:
+	match floor_num:
+		3:
+			if not bool(Game.get_flag("archive_open", false)):
+				return "O Arquivo Morto está trancado. Abra a passagem pelo labirinto primeiro."
+		6:
+			if not bool(Game.get_flag("music_box_open", false)):
+				return "A Sala de Máquinas está isolada. A caixa de música ainda não foi aberta."
+		9:
+			if not bool(Game.get_flag("valves_done", false)):
+				return "O Quarto? não responde. Feche a válvula principal primeiro."
+		10:
+			if not bool(Game.get_flag("memory_done", false)):
+				return "A Crisálida está selada. A bancada de memória espera uma resposta."
+	return ""
 
 
 func _on_floor_selected(floor_num: int) -> void:
 	floor_panel.close()
-	if floor_num == int(Game.run.get("floor", -3)):
+	if floor_num == int(Game.run.get("floor", 0)):
 		return
 	if floor_num == 11:
 		notify("O 11 está sem carga. O elevador recusa o destino.")
+		return
+	var gate := _floor_gate_reason(floor_num)
+	if gate != "":
+		notify(gate)
+		Audio.play_sfx("door_locked", -10.0)
 		return
 	_travel_to_floor(floor_num)
 
@@ -2355,15 +2417,7 @@ func _travel_to_floor(floor_num: int) -> void:
 
 
 func _location_for_floor(floor_num: int) -> String:
-	if floor_num == -3:
-		return "corredor"
-	if floor_num == -2:
-		return "labirinto"
-	if floor_num == 7:
-		return "floor_7"
-	if floor_num in [8, 11]:
-		return ""
-	return "floor_%d" % floor_num
+	return Game.location_for_floor(floor_num)
 
 
 func elevator_dead() -> void:

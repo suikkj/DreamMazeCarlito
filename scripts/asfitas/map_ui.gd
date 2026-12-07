@@ -5,11 +5,6 @@ extends CanvasLayer
 signal closed
 
 const MAP_TEXTURE := "res://assets/textures/map_board.png"
-const FLOOR_LIST := [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-const ROOM_FLOORS := {
-	-3: ["CORREDOR"],
-	-2: ["ESCRITÓRIO", "ACHADOS E PERDIDOS", "CAPELA", "ARQUIVO MORTO", "ENFERMARIA", "SALA DE MÁQUINAS"],
-}
 
 var _active := false
 var _current := ""
@@ -19,8 +14,8 @@ var _root: Control
 var _drawing: Control
 var _hint: Label
 var _layer_label: Label
-var _layer_floor := -3
-var _player_floor := -3
+var _layer_floor := -2
+var _player_floor := 0
 var _player_pos := Vector3.ZERO
 var _player_yaw := 0.0
 
@@ -53,6 +48,7 @@ func _build() -> void:
 	_layer_label.add_theme_font_override("font", UiFonts.mono())
 	_layer_label.add_theme_font_size_override("font_size", 15)
 	_layer_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.52))
+	_layer_label.visible = false
 	_root.add_child(_layer_label)
 
 	_drawing = MapPaper.new()
@@ -65,19 +61,19 @@ func _build() -> void:
 	hint_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hint_margin.add_theme_constant_override("margin_left", 24)
 	hint_margin.add_theme_constant_override("margin_right", 24)
-	hint_margin.add_theme_constant_override("margin_bottom", 46)
+	hint_margin.add_theme_constant_override("margin_bottom", 60)
 	hint_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(hint_margin)
 
 	_hint = Label.new()
-	_hint.text = "[M]  FECHAR   ·   ← →  CAMADA   ·   A PLANTA NÃO MOSTRA O QUE SE MOVE"
+	_hint.text = "[M] FECHAR   ·   ← → ANDAR"
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 14)
-	_hint.add_theme_color_override("font_color", Color(0.78, 0.72, 0.55))
+	_hint.add_theme_font_size_override("font_size", 16)
+	_hint.add_theme_color_override("font_color", Color(0.95, 0.88, 0.66))
 	hint_margin.add_child(_hint)
 
 
@@ -86,12 +82,9 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	_visited = visited.duplicate()
 	_objective = objective
 	var p := get_tree().get_first_node_in_group("player") as Node3D
-	_player_floor = int(Game.run.get("floor", -3))
-	_player_pos = p.global_position if p != null else Vector3.ZERO
-	_player_yaw = p.rotation.y if p != null else 0.0
-	# Se a localização é uma sala canônica, ela pertence à camada -2.
-	if location in ["labirinto", "escritorio", "achados", "capela", "arquivo", "enfermaria", "maquinas"]:
-		_player_floor = -2
+	_player_floor = int(Game.run.get("floor", 0))
+	_player_pos = p.global_position if p != null and location == "labirinto" else Vector3.ZERO
+	_player_yaw = p.rotation.y if p != null and location == "labirinto" else 0.0
 	_layer_floor = _player_floor
 	_update_layer_label()
 	_set_drawing_pose()
@@ -102,7 +95,7 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 
 
 func rooms_for(floor_num: int) -> Array:
-	return ROOM_FLOORS.get(floor_num, [])
+	return Game.rooms_for(floor_num)
 
 
 func _set_drawing_pose() -> void:
@@ -115,16 +108,16 @@ func _set_drawing_pose() -> void:
 
 func _update_layer_label() -> void:
 	var rooms: Array = rooms_for(_layer_floor)
-	var room_text := "SEM SALAS MAPEADAS" if rooms.is_empty() else ", ".join(rooms)
-	_layer_label.text = "CAMADA %d  ·  %s" % [_layer_floor, room_text]
+	var room_text := "LABIRINTO" if _layer_floor == -2 else ("SEM SALAS MAPEADAS" if rooms.is_empty() else ", ".join(rooms))
+	_layer_label.text = "ANDAR %d  ·  %s" % [_layer_floor, room_text]
 
 
 func cycle_layer(step: int) -> void:
-	var idx := FLOOR_LIST.find(_layer_floor)
+	var idx: int = Game.FLOOR_ORDER.find(_layer_floor)
 	if idx < 0:
-		idx = FLOOR_LIST.find(_player_floor)
-	idx = (idx + step + FLOOR_LIST.size()) % FLOOR_LIST.size()
-	_layer_floor = FLOOR_LIST[idx]
+		idx = Game.FLOOR_ORDER.find(_player_floor)
+	idx = (idx + step + Game.FLOOR_ORDER.size()) % Game.FLOOR_ORDER.size()
+	_layer_floor = Game.FLOOR_ORDER[idx]
 	_update_layer_label()
 	_set_drawing_pose()
 
@@ -147,14 +140,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
 		if k == KEY_LEFT or k == KEY_RIGHT or k == KEY_BRACKETLEFT or k == KEY_BRACKETRIGHT:
-			var idx := FLOOR_LIST.find(_layer_floor)
-			if idx < 0:
-				idx = FLOOR_LIST.find(_player_floor)
-			var go_right := k == KEY_RIGHT or k == KEY_BRACKETRIGHT
-			idx = (idx + (1 if go_right else -1) + FLOOR_LIST.size()) % FLOOR_LIST.size()
-			_layer_floor = FLOOR_LIST[idx]
-			_update_layer_label()
-			_set_drawing_pose()
+			cycle_layer(1 if (k == KEY_RIGHT or k == KEY_BRACKETRIGHT) else -1)
 			get_viewport().set_input_as_handled()
 			return
 		if k == KEY_ESCAPE or k == KEY_M:
@@ -165,8 +151,8 @@ func _input(event: InputEvent) -> void:
 class MapPaper extends Control:
 	var map_view: AsFitasMap
 	var _texture: Texture2D
-	var layer_floor := -3
-	var player_floor := -3
+	var layer_floor := -2
+	var player_floor := 0
 	var player_pos := Vector3.ZERO
 	var player_yaw := 0.0
 
@@ -192,18 +178,32 @@ class MapPaper extends Control:
 			return
 		var rooms: Array = map_view.rooms_for(layer_floor) if map_view != null else []
 		if layer_floor != -2:
+			var room_name: String = str(rooms[0]) if not rooms.is_empty() else "SEM SALA MAPEADA"
 			draw_string(font, page.position + Vector2(24, 42),
-				"CAMADA %d" % layer_floor, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+				"ANDAR %d  ·  %s" % [layer_floor, room_name], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+			draw_line(page.position + Vector2(24, 56), page.position + Vector2(page.size.x - 24, 56), ink, 1.0)
 			if rooms.is_empty():
-				draw_string(font, page.position + Vector2(24, 86),
-					"SEM PLANTA MAPEADA NESTA CAMADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
-			else:
-				for i in range(rooms.size()):
-					draw_string(font, page.position + Vector2(32, 88 + i * 28),
-						"· " + str(rooms[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+				draw_string(font, page.position + Vector2(24, 92),
+					"SEM PLANTA MAPEADA NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+				return
+			var plan := Rect2(page.position + Vector2(80, 110), page.size - Vector2(160, 210))
+			draw_rect(plan, Color(0.66, 0.60, 0.45, 0.55), true)
+			draw_rect(plan, ink, false, 3.0)
+			var door_w := 64.0
+			var door_rect := Rect2(
+				Vector2(plan.position.x + plan.size.x * 0.5 - door_w * 0.5,
+					plan.position.y + plan.size.y - 4.0),
+				Vector2(door_w, 8.0))
+			draw_rect(door_rect, Color(0.73, 0.67, 0.51), true)
+			draw_string(font, page.position + Vector2(24, page.size.y - 20),
+				"PLANTA ESQUEMÁTICA · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
+			draw_string(font, Vector2(plan.position.x + plan.size.x * 0.5 - 26, plan.position.y + plan.size.y - 16),
+				"PORTA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+			draw_string(font, Vector2(plan.position.x + plan.size.x * 0.5 - 34, plan.position.y + plan.size.y + 26),
+				"ENTRADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.45, 0.12, 0.06))
 			if player_floor == layer_floor:
-				draw_string(font, page.position + Vector2(24, page.size.y - 24),
-					"VOCÊ ESTÁ NESTA CAMADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.45, 0.12, 0.06))
+				draw_string(font, page.position + Vector2(24, page.size.y - 42),
+					"VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.45, 0.12, 0.06))
 			return
 		var area := Rect2(page.position + Vector2(16, 16), page.size - Vector2(32, 32))
 		var scl := minf(area.size.x / _texture.get_width(), area.size.y / _texture.get_height())

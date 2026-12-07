@@ -84,6 +84,64 @@ func _setup_input() -> void:
 			InputMap.action_add_event(action, ev)
 
 
+const FLOOR_ORDER := [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+const FLOOR_LOCATIONS := {
+	-2: "labirinto",
+	0: "corredor",
+	1: "escritorio",
+	2: "achados",
+	3: "arquivo",
+	4: "enfermaria",
+	5: "capela",
+	6: "maquinas",
+	7: "floor_7",
+	9: "quarto",
+	10: "crisalida",
+}
+const ROOM_FLOORS := {
+	-3: [],
+	-2: [],  # o mapa do labirinto usa a planta, não uma lista de sala
+	-1: [],
+	0: ["CORREDOR"],
+	1: ["ESCRITÓRIO"],
+	2: ["ACHADOS E PERDIDOS"],
+	3: ["ARQUIVO MORTO"],
+	4: ["ENFERMARIA"],
+	5: ["CAPELA"],
+	6: ["SALA DE MÁQUINAS"],
+	7: ["ANDAR 7"],
+	8: [],
+	9: ["QUARTO?"],
+	10: ["CRISÁLIDA"],
+	11: [],
+}
+
+
+func location_for_floor(floor_num: int) -> String:
+	return str(FLOOR_LOCATIONS.get(floor_num, ""))
+
+
+static func rooms_for(floor_num: int) -> Array:
+	return ROOM_FLOORS.get(floor_num, [])
+
+
+func floor_for_location(loc: String) -> int:
+	match loc:
+		"corredor": return 0
+		"labirinto": return -2
+		"escritorio": return 1
+		"achados": return 2
+		"arquivo": return 3
+		"enfermaria": return 4
+		"capela": return 5
+		"maquinas": return 6
+		"floor_7": return 7
+		"quarto": return 9
+		"crisalida": return 10
+		"manutencao": return 0
+		_: return -99
+
+
 func _fresh_run(seed_value: int) -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
@@ -97,7 +155,7 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"flags": {},          # flags narrativas
 		"checkpoint": {},      # {door: id} ou {spawn: true}
 		"deaths": 0,
-		"floor": -3,
+		"floor": 0,
 		"elevator_unlocked": false,
 		"floor7_visited": false,
 	}
@@ -137,6 +195,16 @@ func load_run() -> bool:
 	for k: String in run.keys():
 		if d.has(k):
 			run[k] = d[k]
+	# Migração dos andares antigos: o corredor era -3; o labirinto continua
+	# em -2, mas as salas agora têm andares próprios.
+	var loc := str(run.get("flags", {}).get("location", ""))
+	var old_floor := int(run.get("floor", 0))
+	if old_floor == -3:
+		run["floor"] = 0 if loc == "" or loc == "corredor" else floor_for_location(loc)
+	elif old_floor == -2 and loc != "" and loc != "labirinto":
+		var mapped := floor_for_location(loc)
+		if mapped != -99:
+			run["floor"] = mapped
 	in_game = true
 	has_save = true
 	state_changed.emit()

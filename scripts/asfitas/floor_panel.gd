@@ -7,12 +7,12 @@ extends CanvasLayer
 signal floor_selected(floor_num: int)
 signal closed
 
-const FLOORS := [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-const DEAD_FLOORS := [8]
+var _floors: Array = []
+const DEAD_FLOORS := [-3, -1, 8]
 const MAP_FLOOR := 7
 
 var _active := false
-var _current_floor := -3
+var _current_floor := 0
 var _has_map := false
 var _root: Control
 var _grid: GridContainer
@@ -23,6 +23,7 @@ var _buttons: Array[Button] = []
 func _ready() -> void:
 	layer = 146
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_floors = Game.FLOOR_ORDER.duplicate()
 	_build()
 	visible = false
 
@@ -105,7 +106,7 @@ func _build() -> void:
 	_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(_grid)
 
-	for n in FLOORS:
+	for n in _floors:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(116, 52)
 		b.focus_mode = Control.FOCUS_ALL
@@ -146,7 +147,7 @@ func _build() -> void:
 	actions.add_child(close_button)
 
 	var note := Label.new()
-	note.text = "BOTÕES 8 E 11 SEM CARGA. O 11 NÃO ABRE."
+	note.text = "-3/-1/8: SEM ACESSO  ·  11: RECUSA"
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	note.add_theme_font_override("font", UiFonts.mono())
@@ -180,10 +181,10 @@ func is_active() -> bool:
 func _refresh() -> void:
 	_status.text = "ANDAR ATUAL: %d  ·  %s" % [
 		_current_floor,
-		"MAPA NA MÃO: 7 LIBERADO" if _has_map else "MAPA AUSENTE: SÓ -3 RESPONDE",
+		"MAPA NA MÃO: 7 LIBERADO" if _has_map else "ANDAR 7 PRECISA DO MAPA",
 	]
-	for i in range(FLOORS.size()):
-		var n: int = FLOORS[i]
+	for i in range(_floors.size()):
+		var n: int = _floors[i]
 		var b: Button = _buttons[i]
 		var dead := n in DEAD_FLOORS
 		var refused := n == 11

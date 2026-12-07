@@ -920,8 +920,8 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	# retângulos soltos no corredor; foram removidas.
 	_sign("ELEVADOR", sign_pos, Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor")
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
-	var here_floor := int(Game.run.get("floor", -3))
-	var default_lift := -2 if here_floor == -3 else here_floor
+	var here_floor := int(Game.run.get("floor", 0))
+	var default_lift := -2 if here_floor == 0 else here_floor
 	var lift_floor := int(Game.run.get("elevator_floor", default_lift))
 	var at_here := lift_floor == here_floor
 	var call_label := "ABRIR ELEVADOR" if at_here else "CHAMAR ELEVADOR"

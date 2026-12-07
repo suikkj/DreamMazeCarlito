@@ -695,10 +695,10 @@ _Total de strings de placa: 11._
 - **floor_panel.gd:77** — SELETOR DE ANDAR
 - **floor_panel.gd:90** — 15 PARADAS  ·  -3 A 11  ·  O MAPA LIBERA O ACESSO
 - **floor_panel.gd:141** — [ESC] FECHAR
-- **floor_panel.gd:149** — BOTÕES 8 E 11 SEM CARGA. O 11 NÃO ABRE.
+- **floor_panel.gd:149** — -3/-1/8: SEM ACESSO  ·  11: RECUSA
 - **floor_panel.gd:181** — ANDAR ATUAL: %d  ·  %s
 - **floor_panel.gd:183** — MAPA NA MÃO: 7 LIBERADO
-- **floor_panel.gd:183** — MAPA AUSENTE: SÓ -3 RESPONDE
+- **floor_panel.gd:183** — ANDAR 7 PRECISA DO MAPA
 - **floor_panel.gd:194** — INTERDITADO — SEM CARGA
 - **floor_panel.gd:194** — SEM CARGA — O ELEVADOR RECUSA
 - **floor_panel.gd:194** — PRECISA DO MAPA
@@ -713,15 +713,18 @@ _Total de strings de placa: 11._
 - **map_ui.gd:11** — ARQUIVO MORTO
 - **map_ui.gd:11** — ENFERMARIA
 - **map_ui.gd:11** — SALA DE MÁQUINAS
-- **map_ui.gd:73** — [M]  FECHAR   ·   ← →  CAMADA   ·   A PLANTA NÃO MOSTRA O QUE SE MOVE
+- **map_ui.gd:73** — [M] FECHAR   ·   ← → ANDAR
 - **map_ui.gd:118** — SEM SALAS MAPEADAS
 - **map_ui.gd:118** — ,
-- **map_ui.gd:119** — CAMADA %d  ·  %s
+- **map_ui.gd:119** — ANDAR %d  ·  %s
 - **map_ui.gd:191** — PLANTA INDISPONÍVEL
-- **map_ui.gd:196** — CAMADA %d
-- **map_ui.gd:199** — SEM PLANTA MAPEADA NESTA CAMADA
+- **map_ui.gd:196** — ANDAR %d  ·  %s
+- **map_ui.gd:196** — PLANTA ESQUEMÁTICA · SEM ESCALA
+- **map_ui.gd:196** — PORTA
+- **map_ui.gd:196** — ENTRADA
+- **map_ui.gd:199** — SEM PLANTA MAPEADA NESTE ANDAR
 - **map_ui.gd:203** — ·
-- **map_ui.gd:206** — VOCÊ ESTÁ NESTA CAMADA
+- **map_ui.gd:206** — VOCÊ ESTÁ NESTE ANDAR
 - **map_ui.gd:214** — NÍVEL -3
 - **map_ui.gd:219** — PLANTA DO LABIRINTO  ·  NÍVEL %d
 - **map_ui.gd:231** — VOCÊ
@@ -2747,10 +2750,10 @@ No fim do jogo inteiro, depois da Fita 03, o desktop do laptop ganha um quarto a
 - **floor_panel.gd:77** — SELETOR DE ANDAR
 - **floor_panel.gd:90** — 15 PARADAS  ·  -3 A 11  ·  O MAPA LIBERA O ACESSO
 - **floor_panel.gd:141** — [ESC] FECHAR
-- **floor_panel.gd:149** — BOTÕES 8 E 11 SEM CARGA. O 11 NÃO ABRE.
+- **floor_panel.gd:149** — -3/-1/8: SEM ACESSO  ·  11: RECUSA
 - **floor_panel.gd:181** — ANDAR ATUAL: %d  ·  %s
 - **floor_panel.gd:183** — MAPA NA MÃO: 7 LIBERADO
-- **floor_panel.gd:183** — MAPA AUSENTE: SÓ -3 RESPONDE
+- **floor_panel.gd:183** — ANDAR 7 PRECISA DO MAPA
 - **floor_panel.gd:194** — INTERDITADO — SEM CARGA
 - **floor_panel.gd:194** — SEM CARGA — O ELEVADOR RECUSA
 - **floor_panel.gd:194** — PRECISA DO MAPA
@@ -2768,15 +2771,18 @@ No fim do jogo inteiro, depois da Fita 03, o desktop do laptop ganha um quarto a
 - **map_ui.gd:11** — ARQUIVO MORTO
 - **map_ui.gd:11** — ENFERMARIA
 - **map_ui.gd:11** — SALA DE MÁQUINAS
-- **map_ui.gd:73** — [M]  FECHAR   ·   ← →  CAMADA   ·   A PLANTA NÃO MOSTRA O QUE SE MOVE
+- **map_ui.gd:73** — [M] FECHAR   ·   ← → ANDAR
 - **map_ui.gd:118** — SEM SALAS MAPEADAS
 - **map_ui.gd:118** — ,
-- **map_ui.gd:119** — CAMADA %d  ·  %s
+- **map_ui.gd:119** — ANDAR %d  ·  %s
 - **map_ui.gd:191** — PLANTA INDISPONÍVEL
-- **map_ui.gd:196** — CAMADA %d
-- **map_ui.gd:199** — SEM PLANTA MAPEADA NESTA CAMADA
+- **map_ui.gd:196** — ANDAR %d  ·  %s
+- **map_ui.gd:196** — PLANTA ESQUEMÁTICA · SEM ESCALA
+- **map_ui.gd:196** — PORTA
+- **map_ui.gd:196** — ENTRADA
+- **map_ui.gd:199** — SEM PLANTA MAPEADA NESTE ANDAR
 - **map_ui.gd:203** — ·
-- **map_ui.gd:206** — VOCÊ ESTÁ NESTA CAMADA
+- **map_ui.gd:206** — VOCÊ ESTÁ NESTE ANDAR
 - **map_ui.gd:214** — NÍVEL -3
 - **map_ui.gd:219** — PLANTA DO LABIRINTO  ·  NÍVEL %d
 - **map_ui.gd:231** — VOCÊ
