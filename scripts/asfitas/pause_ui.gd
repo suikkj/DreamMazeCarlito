@@ -289,10 +289,7 @@ func _toggle_settings() -> void:
 	_settings.visible = not _settings.visible
 
 
-func _input(event: InputEvent) -> void:
-	if not _active:
-		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		if (event as InputEventKey).keycode == KEY_ESCAPE:
-			resume()
-			get_viewport().set_input_as_handled()
+func _input(_event: InputEvent) -> void:
+	# ESC da pausa é tratado por AsFitasMain, dono único do toggle. Manter
+	# outro handler aqui fazia o mesmo ESC fechar e reabrir o menu.
+	pass

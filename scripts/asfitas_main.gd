@@ -58,6 +58,8 @@ var visited: Array[String] = []
 var lock_context := ""
 var _modal := false
 var _elevator_attempts := 0
+var _pad_active := false
+var _pad_fov := 74.0
 var _candle_input: Array[String] = []
 var _music_state := ""
 var _has_started := false
@@ -75,6 +77,9 @@ var _box_test := false
 var _travel_test := false
 var _eo_test := false
 var _elevator_test := false
+var _pause_test := false
+var _pad_test := false
+var _map_test := false
 var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
@@ -118,6 +123,7 @@ func _ready() -> void:
 	floor_panel = FLOOR_PANEL_SCRIPT.new()
 	add_child(floor_panel)
 	floor_panel.closed.connect(_on_map_closed)
+	floor_panel.closed.connect(_on_pad_closed)
 	floor_panel.floor_selected.connect(_on_floor_selected)
 	choice = AsFitasChoice.new()
 	add_child(choice)
@@ -182,6 +188,12 @@ func _ready() -> void:
 			_eo_test = true
 		if arg == "--elevator-test":
 			_elevator_test = true
+		if arg == "--pause-test":
+			_pause_test = true
+		if arg == "--pad-test":
+			_pad_test = true
+		if arg == "--map-test":
+			_map_test = true
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
@@ -574,6 +586,12 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_eo_test")
 	if _elevator_test:
 		call_deferred("_run_elevator_test")
+	if _pause_test:
+		call_deferred("_run_pause_test")
+	if _pad_test:
+		call_deferred("_run_pad_test")
+	if _map_test:
+		call_deferred("_run_map_test")
 
 
 func _run_smoke() -> void:
@@ -660,6 +678,128 @@ func _elevator_probe_shape(point: Vector3, shape: Shape3D) -> bool:
 	if player != null:
 		q.exclude = [player.get_rid()]
 	return not world.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _run_pause_test() -> void:
+	await get_tree().create_timer(0.5, true).timeout
+	var before := pause != null and pause.visible
+	_send_escape(true)
+	await get_tree().process_frame
+	_send_escape(false)
+	await get_tree().create_timer(0.2, true).timeout
+	var opened := pause != null and pause.visible
+	var opened_modal := _modal
+	var opened_paused := get_tree().paused
+	print("PAUSE_TEST before=%s opened=%s mode=%s modal=%s paused=%s" % [before, opened, mode, opened_modal, opened_paused])
+	_send_escape(true)
+	await get_tree().process_frame
+	_send_escape(false)
+	await get_tree().create_timer(0.2, true).timeout
+	var closed := pause == null or not pause.visible
+	var closed_modal := _modal
+	var closed_paused := get_tree().paused
+	print("PAUSE_TEST closed=%s modal=%s paused=%s" % [closed, closed_modal, closed_paused])
+	get_tree().quit(0 if not before and opened and opened_modal and opened_paused and closed and not closed_modal and not closed_paused else 1)
+
+
+func _run_map_test() -> void:
+	await get_tree().create_timer(0.5, true).timeout
+	var before := world._map_board_nodes.size() if world != null else 0
+	var paper := ResourceLoader.exists("res://assets/audio/map_paper.ogg")
+	if world != null:
+		world.hide_map_board()
+	await get_tree().create_timer(0.5, true).timeout
+	var after := world._map_board_nodes.size() if world != null else -1
+	print("MAP_TEST before=%d after=%d paper=%s" % [before, after, paper])
+	get_tree().quit(0 if before > 0 and after == 0 and paper else 1)
+
+
+func _run_pad_test() -> void:
+	await get_tree().create_timer(0.5, true).timeout
+	if not Game.has_item("mapa"):
+		Game.add_item("mapa")
+	Game.run["elevator_unlocked"] = true
+	if world != null:
+		world.open_elevator()
+		world.set_prompt("elevator_pad", "USAR O PAINEL INTERNO", true)
+	if player != null:
+		player.teleport(Vector3(0.0, 0.05, -12.15), -0.49)
+		player.set_pitch(-0.10)
+	await get_tree().create_timer(0.35, true).timeout
+	var reach := player != null and player.current_prompt == "USAR O PAINEL INTERNO"
+	print("PAD_TEST reach=%s prompt=%s" % [reach, player.current_prompt if player != null else ""])
+	var fov_before := player.camera.fov if player != null else 74.0
+	elevator_pad_use()
+	await get_tree().create_timer(0.55, true).timeout
+	var opened := floor_panel != null and floor_panel.is_active()
+	var zoomed := player != null and absf(player.camera.fov - 46.0) < 2.0
+	var opened_modal := _modal and get_tree().paused
+	print("PAD_TEST opened=%s zoomed=%s fov=%.2f modal=%s paused=%s" % [opened, zoomed, player.camera.fov if player != null else -1.0, opened_modal, get_tree().paused])
+	if floor_panel != null:
+		floor_panel.close()
+	await get_tree().create_timer(0.2, true).timeout
+	var closed := floor_panel == null or not floor_panel.is_active()
+	var restored := player != null and absf(player.camera.fov - fov_before) < 2.0
+	var cinematic := player != null and player.cinematic
+	print("PAD_TEST closed=%s fov_restored=%s fov=%.2f cinematic=%s modal=%s paused=%s" % [closed, restored, player.camera.fov if player != null else -1.0, cinematic, _modal, get_tree().paused])
+	get_tree().quit(0 if reach and opened and zoomed and opened_modal and closed and restored and not cinematic and not _modal and not get_tree().paused else 1)
+
+
+func _has_visible_modal() -> bool:
+	if pause != null and pause.visible:
+		return true
+	if floor_panel != null and floor_panel.visible:
+		return true
+	if note != null and note.visible:
+		return true
+	if lock != null and lock.visible:
+		return true
+	if map != null and map.visible:
+		return true
+	if inventory != null and inventory.visible:
+		return true
+	if tablet != null and tablet.visible:
+		return true
+	if choice != null and choice.visible:
+		return true
+	return false
+
+
+func _handle_escape() -> bool:
+	if _modal:
+		if pause != null and pause.visible:
+			pause.resume()
+			return true
+		if _pad_active:
+			if floor_panel != null and floor_panel.is_active():
+				floor_panel.close()
+			else:
+				_cancel_pad()
+			return true
+		if floor_panel != null and floor_panel.is_active():
+			floor_panel.close()
+			return true
+		if _has_visible_modal():
+			return false
+		if player != null and player.cinematic:
+			return false
+		# uma flag modal presa não pode bloquear o menu para sempre
+		_modal = false
+		get_tree().paused = false
+	if player != null and player.cinematic:
+		return false
+	if mode == "game":
+		toggle_pause()
+		return true
+	return false
+
+
+func _send_escape(pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_ESCAPE
+	ev.physical_keycode = KEY_ESCAPE
+	ev.pressed = pressed
+	_input(ev)
 
 
 func _run_ai_smoke() -> void:
@@ -1416,6 +1556,9 @@ func _apply_debug_look() -> void:
 				player.set_pitch(-0.15)
 		"map":
 			player.teleport(Vector3(-0.3, 0.05, -7.0), PI / 2.0)
+		"map_board":
+			player.teleport(Vector3(-0.25, 0.05, -7.0), PI / 2.0)
+			player.set_pitch(0.0)
 		"maint":
 			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
 		"ext":
@@ -1429,6 +1572,14 @@ func _apply_debug_look() -> void:
 			if current_location == "corredor":
 				player.teleport(Vector3(1.45, 0.05, -9.55), 0.52)
 				player.set_pitch(0.02)
+		"elevator_pad":
+			if current_location == "corredor":
+				player.teleport(Vector3(0.0, 0.05, -11.35), 0.0)
+				player.set_pitch(-0.02)
+		"elevator_cabin":
+			if current_location == "corredor":
+				player.teleport(Vector3(0.0, 0.05, -11.20), 0.0)
+				player.set_pitch(-0.02)
 		"elevator_sign":
 			player.teleport(Vector3(0, 0.05, -10.20), 0.0)
 			player.set_pitch(0.58)
@@ -1771,8 +1922,11 @@ func take_map() -> void:
 	Game.set_flag("map_taken", true)
 	Game.set_flag("objective", "ENTRE NO ELEVADOR E APERTE O PAINEL")
 	if world != null:
+		world.hide_map_board()
 		world.set_prompt("elevator", "CHAMAR ELEVADOR", true)
 		world.set_prompt("elevator_panel", "APERTAR O PAINEL", true)
+		world.set_prompt("elevator_pad", "USAR O PAINEL INTERNO", true)
+	Audio.play_sfx("map_paper", -6.0)
 	notify("Mapa de arquivo. Escala de merda, mas dá pra ler. O painel do elevador acendeu.")
 	Music.play("tension", 1.4)
 	player.set_cinematic(true)
@@ -1815,6 +1969,52 @@ func elevator_use() -> void:
 		elevator_dead()
 		return
 	open_elevator_panel()
+
+
+func elevator_pad_use() -> void:
+	if mode != "game" or _modal:
+		return
+	if not Game.has_item("mapa"):
+		notify("O painel interno está sem energia. O mapa na parede é a única coisa que resta.")
+		return
+	if _pad_active:
+		return
+	_pad_active = true
+	if player != null:
+		_pad_fov = player.camera.fov
+		player.set_cinematic(true)
+	hud.visible = false
+	_set_modal(true)
+	if player != null:
+		var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(player.camera, "fov", 46.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await tw.finished
+	if _pad_active:
+		floor_panel.open(int(Game.run.get("floor", -3)), true)
+
+
+func _cancel_pad() -> void:
+	_pad_active = false
+	if player != null:
+		player.camera.fov = _pad_fov
+		player.set_cinematic(false)
+	_modal = false
+	get_tree().paused = false
+	if mode == "game":
+		hud.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_pad_closed() -> void:
+	if not _pad_active:
+		return
+	_pad_active = false
+	if player != null:
+		player.camera.fov = _pad_fov
+		player.set_cinematic(false)
+	if mode == "game":
+		hud.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func open_elevator_panel() -> void:
@@ -2357,6 +2557,10 @@ func _process(delta: float) -> void:
 		hud.set_time(Game.playtime_text())
 		hud.set_battery(player.battery_ratio())
 		hud.set_breath(player.hidden and player.holding_breath)
+		if not _modal and not player.cinematic:
+			hud.set_prompt(player.current_prompt)
+		else:
+			hud.set_prompt("")
 	if vhs_mat != null:
 		var nv := 0.0
 		if player != null:
@@ -2385,11 +2589,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
 		if k == KEY_ESCAPE:
-			if _modal:
-				return
-			if mode == "game":
-				toggle_pause()
+			if _handle_escape():
 				get_viewport().set_input_as_handled()
+			return
 		elif k == KEY_M:
 			if mode == "game" and not _modal:
 				toggle_map()

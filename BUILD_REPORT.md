@@ -608,3 +608,47 @@ sobrescreve o save, por isso há backups em
 `shots/elevator_release/`, `shots/elevator_release2/`; frames finais
 `elevator_open_480`, `elevator_oblique_open_480`, `elevator_closed_900`.
 
+
+## Feedback do corredor — ESC, prompt, mapa e touchpad (`f1288db` + esta rodada)
+
+**Feito:** a pausa passou a ter um dono único do ESC (`_handle_escape`), com os
+handlers duplicados de `pause_ui.gd` e `floor_panel.gd` neutralizados; o HUD
+mostra `[E] para interagir — <ação>` e o estado do prompt é limpo em modais;
+o mapa é removido da parede por `hide_map_board()` (inclui a placa, desativa a
+`Area3D` antes do tween e toca `map_paper`); a cabine ganhou um touchpad físico
+com tela, teclado 3×3 e etiqueta `ANDARES`, com interação `E`, zoom de FOV
+74→46 e o painel de 15 andares reutilizado.
+
+**Verificado:** `--editor` RC 0; `--pause-test`
+`before=false opened=true mode=game modal=true paused=true` e
+`closed=true modal=false paused=false`; `--pad-test`
+`reach=true prompt=USAR O PAINEL INTERNO`, `opened=true zoomed=true fov=46.00`,
+`closed=true fov_restored=true fov=74.00`; `--map-test before=7 after=0
+paper=true`; `--elevator-test` mantém `closed_hit=true open_hit=false
+back_hit=true side_hit=true no_map=true interact_only_e=true`; `--audit`,
+`--eo-test`, `--chain`, `--smoke`, `--flow`, gate de strings (exit 1) e
+`git diff --check` passaram. A captura `map_board_prompt2` mostra o mapa físico
+e `[E] para interagir — RETIRAR MAPA` legível, sem duplicação; a captura
+`elevator_oblique_open4_900` lê o elevador aberto com cabine, piso e batente;
+a captura `elevator_pad_corridor5` mostra o painel `ANDARES`, mas o enquadramento
+de corredor não prova sozinho a cabine.
+
+**Não provado:** o ESC de teclado real não foi exercitado por injeção do SO —
+os testes chamam o handler diretamente. O caminho de input foi reduzido a um
+único dono e o duplo toggle foi removido, mas isso precisa de confirmação na
+janela real. Também não foi ouvido o `map_paper`, não foi observada a animação
+do mapa numa janela e a legibilidade do `ANDARES` a partir do corredor é
+limitada. O `--maze-test` continua exit 124; push continua bloqueado por
+credenciais; nada foi enviado.
+
+**Riscos:** `--loc=` cria run nova e sobrescreve o save (backup do estado
+anterior em `C:/Users/lucas/AppData/Local/hermes/cache/scratch/`); o tween de
+`hide_map_board` é iniciado sem `await` e pressupõe que o mundo continue vivo
+até os 0,30 s; o touchpad está no fundo da cabine (z local -1,49), não no
+batente. O save atual está em `corredor`, andar -3, com `mapa` no inventário.
+
+**Evidência:** `shots/user_feedback_visual2/map_board/`,
+`shots/user_feedback_visual4/elevator_oblique/`,
+`shots/user_feedback_visual5/`, `shots/user_feedback_final/` e
+`shots/user_feedback_regression/`.
+

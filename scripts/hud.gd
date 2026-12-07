@@ -336,7 +336,8 @@ func set_prompt(text: String) -> void:
 		_prompt_root.visible = false
 		return
 	_prompt_root.visible = true
-	_prompt_text.text = text
+	_prompt_key.visible = false
+	_prompt_text.text = "[E] para interagir — " + text
 	_prompt_icon.texture = _icon_for_prompt(text)
 
 

@@ -31,6 +31,7 @@ var _tick := 0.0
 var _lift_left: Node3D
 var _lift_right: Node3D
 var _lift_blocker_shape: CollisionShape3D
+var _map_board_nodes: Array[Node] = []
 var _elevator_open := false
 
 
@@ -618,9 +619,12 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 func _map_board(pos: Vector3, yaw := PI) -> void:
 	# A prancha é um objeto plano contra a parede. O bug anterior era rotacionar
 	# só a imagem: a caixa de 1,24 m continuava enfiada 1,24 m dentro da sala.
+	var nodes: Array[Node] = []
 	var inward := Vector3(0, 0, 1).rotated(Vector3.UP, yaw)
 	var board := box(Vector3(1.90, 1.24, 0.045), pos, _mat_dark_metal, false, self, yaw)
+	nodes.append(board)
 	var paper := box(Vector3(1.76, 1.10, 0.012), pos + inward * 0.028, _mat_paper, false, self, yaw)
+	nodes.append(paper)
 	var mi := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2(1.70, 1.04)
@@ -637,16 +641,45 @@ func _map_board(pos: Vector3, yaw := PI) -> void:
 	mi.position = pos + inward * 0.037
 	mi.rotation.y = yaw
 	add_child(mi)
+	nodes.append(mi)
 	# acrílico sujo, uma lâmina fina à frente do papel
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.42, 0.48, 0.44, 0.10)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.roughness = 0.42
 	glass.metallic = 0.0
-	box(Vector3(1.82, 1.14, 0.008), pos + inward * 0.050, glass, false, self, yaw)
+	var pane := box(Vector3(1.82, 1.14, 0.008), pos + inward * 0.050, glass, false, self, yaw)
+	nodes.append(pane)
 	if location == "corredor":
-		_lamp(pos + inward * 0.7 + Vector3(0, 0.22, 0), Color(0.86, 0.78, 0.52), 0.55, 2.6, false)
-	interact("map_board", pos + inward * 0.30, Vector3(1.78, 1.20, 0.42), "RETIRAR MAPA", func() -> void: main.take_map(), true, yaw)
+		var lamp := _lamp(pos + inward * 0.7 + Vector3(0, 0.22, 0), Color(0.86, 0.78, 0.52), 0.55, 2.6, false)
+		nodes.append(lamp)
+	var area := interact("map_board", pos + inward * 0.30, Vector3(1.78, 1.20, 0.42), "RETIRAR MAPA", func() -> void: main.take_map(), true, yaw)
+	nodes.append(area)
+	_map_board_nodes = nodes
+
+
+func hide_map_board() -> void:
+	if _map_board_nodes.is_empty():
+		return
+	var nodes := _map_board_nodes.duplicate()
+	_map_board_nodes.clear()
+	for node in nodes:
+		if node is Area3D:
+			# corta o prompt no mesmo instante em que o mapa começa a sair
+			(node as Area3D).collision_layer = 0
+			(node as Area3D).set_deferred("monitoring", false)
+			(node as Area3D).set_deferred("monitorable", false)
+	var tw := create_tween()
+	var has_motion := false
+	for node in nodes:
+		if node is Node3D:
+			tw.parallel().tween_property(node, "position", node.position + Vector3(0.0, -0.30, 0.10), 0.30)
+			has_motion = true
+	if has_motion:
+		await tw.finished
+	for node in nodes:
+		if is_instance_valid(node):
+			node.queue_free()
 
 
 func interact(id: String, pos: Vector3, size: Vector3, prompt: String, cb: Callable, enabled := true, rot_y := 0.0) -> Area3D:
@@ -762,7 +795,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	cab.position = Vector3(0, 2.36, cab_z)
 	cab.rotation_degrees = Vector3(-90, 0, 0)
 	cab.light_color = Color(0.86, 0.78, 0.58)
-	cab.light_energy = 2.0
+	cab.light_energy = 2.4
 	cab.spot_range = 3.2
 	cab.spot_angle = 58.0
 	cab.shadow_enabled = false
@@ -772,11 +805,37 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(0, 1.90, -0.95)
 	fill.light_color = Color(0.82, 0.72, 0.54)
-	fill.light_energy = 2.20
+	fill.light_energy = 2.8
 	fill.omni_range = 3.0
 	fill.omni_attenuation = 1.30
 	fill.shadow_enabled = false
 	root.add_child(fill)
+	# touchpad interno: placa física com teclado de andares, dentro da cabine
+	var pad_x := 0.64
+	var pad_z := -1.49
+	var pad_mat := StandardMaterial3D.new()
+	pad_mat.albedo_color = Color(0.12, 0.15, 0.13)
+	pad_mat.metallic = 0.12
+	pad_mat.roughness = 0.54
+	var screen_mat := StandardMaterial3D.new()
+	screen_mat.albedo_color = Color(0.06, 0.14, 0.11)
+	screen_mat.emission_enabled = true
+	screen_mat.emission = Color(0.24, 0.58, 0.40)
+	screen_mat.emission_energy_multiplier = 0.85
+	screen_mat.roughness = 0.58
+	box(Vector3(0.56, 0.82, 0.045), Vector3(pad_x, 1.28, pad_z), pad_mat, false, root)
+	box(Vector3(0.44, 0.22, 0.018), Vector3(pad_x, 1.55, pad_z + 0.032), screen_mat, false, root)
+	for row in range(3):
+		for col in range(3):
+			box(Vector3(0.055, 0.045, 0.018), Vector3(pad_x - 0.12 + col * 0.12, 1.34 - row * 0.09, pad_z + 0.038), _mat_metal, false, root)
+	var pad_label := Label3D.new()
+	pad_label.text = "ANDARES"
+	pad_label.font_size = 24
+	pad_label.pixel_size = 0.0035
+	pad_label.modulate = ArchiveTokens.COLD
+	pad_label.position = Vector3(pad_x, 1.73, pad_z + 0.05)
+	root.add_child(pad_label)
+	interact("elevator_pad", at + Vector3(pad_x, 1.28, pad_z + 0.20), Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(-1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(2.58, 0.18, 0.38), Vector3(0, 2.62, 0.02), _mat_metal, true, root)
@@ -1028,9 +1087,14 @@ func _build_corridor() -> void:
 	# elevador de aço no fim: asset real (Vinish, CC BY 4.0), com portas
 	# deslizantes, botão de chamada e soleira. O vão na parede é real.
 	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
-	# mapa na parede ao lado, com acrílico sujo
-	_map_board(Vector3(-1.99, 1.82, -7.0), PI / 2.0)
-	_sign("MAPA DO LABIRINTO", Vector3(-1.975, 2.62, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER, &"corridor")
+	# mapa na parede ao lado, com acrílico sujo. Depois de retirado, não
+	# ressuscita ao recarregar o corredor.
+	if not Game.has_item("mapa"):
+		_map_board(Vector3(-1.99, 1.82, -7.0), PI / 2.0)
+		var sign_before := get_child_count()
+		_sign("MAPA DO LABIRINTO", Vector3(-1.975, 2.62, -7.0), Vector2(1.20, 0.20), PI / 2.0, ArchiveTokens.AMBER, &"corridor")
+		for i in range(sign_before, get_child_count()):
+			_map_board_nodes.append(get_child(i))
 	# caixas encostadas e papéis rasgados: nada de props de escritório no corredor
 	# As caixas têm colisão e ficam fora do eixo; a passagem central continua
 	# com mais de 1,6 m mesmo quando o asset é escalado no limite superior.
