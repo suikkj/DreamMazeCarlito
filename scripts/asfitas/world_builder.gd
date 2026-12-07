@@ -1876,9 +1876,9 @@ func _build_machine_room() -> void:
 	_lamp(Vector3(0, h - 0.44, -5.20), Color(0.86, 0.72, 0.50), 0.90, 5.5, false)
 	# preenchimento baixo dentro do vão: revela a grade sem lavar a sala
 	_lamp(Vector3(0, 1.40, -6.15), Color(0.82, 0.66, 0.46), 1.60, 3.0, false)
-	_fixture(Vector3(0, 0.14, -6.56), Vector3(1.55, 0.035, 0.06), Color(0.62, 0.52, 0.38), null, 0.35)
+	_fixture(Vector3(0, 0.14, -6.56), Vector3(1.55, 0.035, 0.06), Color(0.62, 0.52, 0.38), null, 0.80)
 	# preenchimento local de leitura: painel aberto, banco de válvulas e etiqueta da caldeira
-	_lamp(Vector3(7.45, 1.80, -1.55), Color(0.92, 0.82, 0.62), 0.75, 3.2, false)
+	_lamp(Vector3(7.45, 1.98, -1.70), Color(0.92, 0.82, 0.62), 1.15, 2.4, false)
 	_lamp(Vector3(-3.8, 1.55, -0.10), Color(0.90, 0.72, 0.45), 0.55, 3.0, false)
 	_lamp(Vector3(-2.8, 2.15, -1.55), Color(0.88, 0.74, 0.52), 0.55, 2.6, false)
 	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
@@ -2039,8 +2039,8 @@ func _machine_tank(x: float, z: float, tint: Color, label: String) -> void:
 	dome_mi.position = Vector3(x, 3.13, z)
 	dome_mi.scale = Vector3(1.0, 0.45, 1.0)
 	add_child(dome_mi)
-	# chaminé: 3,42 ± 0,41 => topo 3,83 m. O tubo está em z=-6,5 e a viga em z=-4,7;
-	# a caldeira está em z=-3,8, portanto não há interseção de geometria.
+	# chaminé: topo em 3,83 m; tubos em z=-6,5, viga em z=-4,7, caldeira em z=-3,8.
+	# A vista frontal sugere contato; não há captura lateral conclusiva da folga.
 	_machine_cyl(0.19, 0.82, Vector3(x + 0.50, 3.42, z), _mat_metal)
 	_machine_cyl(0.28, 0.08, Vector3(x + 0.50, 3.85, z), band)
 	# porta de inspeção e fecho
@@ -2108,7 +2108,7 @@ func _machine_fuse_panel() -> void:
 		box(Vector3(0.08, 1.72, 0.30), Vector3(px + sx * 0.96, 1.55, pz), _mat_metal, false)
 	# porta aberta rente à lateral esquerda, sem cobrir os bornes
 	var door_root := Node3D.new()
-	door_root.position = Vector3(px - 0.86, 1.55, pz + 0.16)
+	door_root.position = Vector3(px - 1.02, 1.55, pz + 0.16)
 	door_root.rotation.y = -PI / 2.0
 	add_child(door_root)
 	box(Vector3(0.90, 1.40, 0.04), Vector3(0.45, 0, 0), _mat_metal, false, door_root)

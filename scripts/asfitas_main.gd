@@ -1345,8 +1345,8 @@ func _apply_debug_look() -> void:
 				player.set_pitch(0.0)
 		"panel":
 			if current_location == "maquinas":
-				player.teleport(Vector3(7.50, 0.05, -0.30), 0.0)
-				player.set_pitch(0.0)
+				player.teleport(Vector3(7.50, 0.05, -1.15), 0.0)
+				player.set_pitch(0.16)
 		"boiler":
 			if current_location == "maquinas":
 				player.teleport(Vector3(-2.80, 0.05, 0.20), 0.0)
