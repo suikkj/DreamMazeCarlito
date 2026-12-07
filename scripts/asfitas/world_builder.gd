@@ -442,17 +442,9 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 	if label != "":
 		var inward := Vector3(0, 0, 0.12).rotated(Vector3.UP, yaw)
 		_sign(label, at + Vector3(0, 2.56, 0) + inward, Vector2(1.46, 0.25), yaw)
-	# luz baixa rasante à face da porta: ilumina a folha, não o letreiro.
-	# Só no labirinto: as salas aprovadas mantêm a iluminação que já tinham.
-	if location == "labirinto":
-		var face_light := OmniLight3D.new()
-		face_light.position = at + Vector3(0, 1.55, 0) + Vector3(0, 0, 1.25).rotated(Vector3.UP, yaw)
-		face_light.light_color = Color(0.88, 0.72, 0.46)
-		face_light.light_energy = 0.95
-		face_light.omni_range = 2.45
-		face_light.omni_attenuation = 1.70
-		face_light.shadow_enabled = false
-		add_child(face_light)
+	# A luz rasante de cada porta foi removida: a soma de todas as portas
+	# fazia parecer que uma luz seguia o jogador. Ficam os lamps fixos de
+	# batente, que não se movem nem acendem ao passar.
 	# área de interação ligeiramente à frente da folha
 	var use_prompt := prompt
 	if use_prompt == "":
@@ -921,7 +913,8 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor")
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
 	var here_floor := int(Game.run.get("floor", -3))
-	var lift_floor := int(Game.run.get("elevator_floor", here_floor))
+	var default_lift := -2 if here_floor == -3 else here_floor
+	var lift_floor := int(Game.run.get("elevator_floor", default_lift))
 	var at_here := lift_floor == here_floor
 	var call_label := "ABRIR ELEVADOR" if at_here else "CHAMAR ELEVADOR"
 	var door_area := func() -> void: main.elevator_use()
@@ -1364,6 +1357,9 @@ func _build_maze() -> void:
 	s.material_override = _dark_silhouette()
 	interact("shadow_scene", Vector3(37.0, 1.0, 26.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
 		main.notify("A silhueta não se move enquanto você filma. A voz: “Não olhe. Prossiga.”"))
+	# Luz fixa de leitura do elevador de entrada, no saguão, não presa ao
+	# jogador; substitui as luzes rasantes por porta que pareciam seguir a câmera.
+	_lamp(Vector3(25.0, 2.45, 28.55), Color(0.84, 0.70, 0.48), 0.42, 3.8, false)
 	spawn_position = Vector3(25.0, 0.05, 28.4)
 	spawn_yaw = 0.0
 

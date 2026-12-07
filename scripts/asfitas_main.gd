@@ -87,6 +87,8 @@ var _pad_test := false
 var _map_test := false
 var _camera_test := false
 var _doors_test := false
+var _call_test := false
+var _map_open_test := false
 var _debug_look := ""
 var _debug_nv := false
 var _debug_open_lift := false
@@ -206,6 +208,10 @@ func _ready() -> void:
 			_camera_test = true
 		if arg == "--doors-test":
 			_doors_test = true
+		if arg == "--call-test" or arg == "--elevator-call-test":
+			_call_test = true
+		if arg == "--map-open":
+			_map_open_test = true
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--nv":
@@ -622,6 +628,10 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_camera_test")
 	if _doors_test:
 		call_deferred("_run_doors_test")
+	if _call_test:
+		call_deferred("_run_call_test")
+	if _map_open_test:
+		call_deferred("_run_map_open_test")
 	if _eo_test:
 		call_deferred("_run_eo_test")
 	if _elevator_test:
@@ -1623,6 +1633,10 @@ func _apply_debug_look() -> void:
 		"maquinas_door":
 			player.teleport(Vector3(19.0, 0.05, 8.5), 0.0)
 			player.set_pitch(0.02)
+		"lab_elevator":
+			if current_location == "labirinto":
+				player.teleport(Vector3(25.0, 0.05, 28.3), PI)
+				player.set_pitch(0.02)
 		"maint":
 			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
 		"maintenance":
@@ -2102,6 +2116,46 @@ func _run_doors_test() -> void:
 	get_tree().quit(0 if passed == doors.size() and doors.size() == 6 else 1)
 
 
+func _run_call_test() -> void:
+	await get_tree().create_timer(0.5, true).timeout
+	Game.add_item("mapa")
+	Game.run["floor"] = -3
+	Game.run["elevator_floor"] = -2
+	var before_panel := floor_panel.visible
+	await elevator_use()
+	await get_tree().create_timer(2.0, true).timeout
+	var lift_floor := int(Game.run.get("elevator_floor", -99))
+	var lift_open := bool(world.get("_elevator_open"))
+	var area := world.find_child("hit_elevator", true, false) as Area3D
+	var prompt := ""
+	var prompt_enabled := true
+	if area != null:
+		var data: Dictionary = area.get_meta("interaction", {})
+		prompt = str(data.get("prompt", ""))
+		prompt_enabled = bool(data.get("enabled", true))
+	var after_panel := floor_panel.visible
+	# Chamar de novo no mesmo andar não pode abrir o seletor de andar.
+	elevator_use()
+	await get_tree().create_timer(0.2, true).timeout
+	var again_panel := floor_panel.visible
+	var pad_area := world.find_child("hit_elevator_pad", true, false) as Area3D
+	var pad_enabled := false
+	if pad_area != null:
+		pad_enabled = bool((pad_area.get_meta("interaction", {}) as Dictionary).get("enabled", false))
+	print("CALL_TEST lift_floor=%d open=%s prompt=%s prompt_enabled=%s panel_before=%s panel_after=%s panel_again=%s pad_enabled=%s" % [
+		lift_floor, lift_open, prompt, prompt_enabled, before_panel, after_panel, again_panel, pad_enabled])
+	get_tree().quit(0 if lift_floor == -3 and lift_open and not prompt_enabled and not before_panel and not after_panel and not again_panel and pad_enabled else 1)
+
+
+func _run_map_open_test() -> void:
+	await get_tree().create_timer(0.5, true).timeout
+	Game.add_item("mapa")
+	toggle_map()
+	await get_tree().create_timer(0.3, true).timeout
+	print("MAP_OPEN active=%s layer=%s player_floor=%s" % [
+		map.is_active(), int(map.get("_layer_floor")), int(map.get("_player_floor"))])
+
+
 func _end_cinematic_camera() -> void:
 	if _cine_camera != null and is_instance_valid(_cine_camera):
 		_cine_camera.queue_free()
@@ -2133,11 +2187,14 @@ func elevator_use() -> void:
 		elevator_dead()
 		return
 	var here := int(Game.run.get("floor", -3))
-	var lift_floor := int(Game.run.get("elevator_floor", here))
+	var default_lift := -2 if here == -3 else here
+	var lift_floor := int(Game.run.get("elevator_floor", default_lift))
 	if lift_floor == here:
 		if world != null:
 			world.open_elevator()
-			world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", true)
+			world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", false)
+			world.set_prompt("elevator_panel", "ELEVADOR JÁ ESTÁ AQUI", false)
+			world.set_prompt("elevator_pad", "USAR O PAINEL INTERNO", true)
 		notify("O elevador já está neste andar. Entre e use o painel interno.")
 		return
 	if _elevator_calling:
@@ -2153,8 +2210,9 @@ func elevator_use() -> void:
 	Game.save_game(true)
 	if world != null:
 		world.open_elevator()
-		world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", true)
-		world.set_prompt("elevator_panel", "APERTAR O PAINEL", true)
+		world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", false)
+		world.set_prompt("elevator_panel", "ELEVADOR JÁ ESTÁ AQUI", false)
+		world.set_prompt("elevator_pad", "USAR O PAINEL INTERNO", true)
 	if player != null:
 		player.set_cinematic(false)
 	if mode == "game":

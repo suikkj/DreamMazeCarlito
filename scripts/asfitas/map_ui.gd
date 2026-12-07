@@ -5,6 +5,11 @@ extends CanvasLayer
 signal closed
 
 const MAP_TEXTURE := "res://assets/textures/map_board.png"
+const FLOOR_LIST := [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+const ROOM_FLOORS := {
+	-3: ["CORREDOR"],
+	-2: ["ESCRITÓRIO", "ACHADOS E PERDIDOS", "CAPELA", "ARQUIVO MORTO", "ENFERMARIA", "SALA DE MÁQUINAS"],
+}
 
 var _active := false
 var _current := ""
@@ -13,6 +18,11 @@ var _objective := ""
 var _root: Control
 var _drawing: Control
 var _hint: Label
+var _layer_label: Label
+var _layer_floor := -3
+var _player_floor := -3
+var _player_pos := Vector3.ZERO
+var _player_yaw := 0.0
 
 
 func _ready() -> void:
@@ -33,6 +43,18 @@ func _build() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
 
+	_layer_label = Label.new()
+	_layer_label.z_index = 10
+	_layer_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_layer_label.position = Vector2(-360, 18)
+	_layer_label.size = Vector2(720, 30)
+	_layer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_layer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer_label.add_theme_font_override("font", UiFonts.mono())
+	_layer_label.add_theme_font_size_override("font_size", 15)
+	_layer_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.52))
+	_root.add_child(_layer_label)
+
 	_drawing = MapPaper.new()
 	_drawing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_drawing.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -48,7 +70,7 @@ func _build() -> void:
 	_root.add_child(hint_margin)
 
 	_hint = Label.new()
-	_hint.text = "[M]  FECHAR   ·   A PLANTA NÃO MOSTRA O QUE SE MOVE"
+	_hint.text = "[M]  FECHAR   ·   ← →  CAMADA   ·   A PLANTA NÃO MOSTRA O QUE SE MOVE"
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -63,10 +85,48 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	_current = location
 	_visited = visited.duplicate()
 	_objective = objective
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	_player_floor = int(Game.run.get("floor", -3))
+	_player_pos = p.global_position if p != null else Vector3.ZERO
+	_player_yaw = p.rotation.y if p != null else 0.0
+	# Se a localização é uma sala canônica, ela pertence à camada -2.
+	if location in ["labirinto", "escritorio", "achados", "capela", "arquivo", "enfermaria", "maquinas"]:
+		_player_floor = -2
+	_layer_floor = _player_floor
+	_update_layer_label()
+	_set_drawing_pose()
 	visible = true
 	_active = true
 	_drawing.queue_redraw()
 	Audio.play_sfx("map_paper", -12.0)
+
+
+func rooms_for(floor_num: int) -> Array:
+	return ROOM_FLOORS.get(floor_num, [])
+
+
+func _set_drawing_pose() -> void:
+	_drawing.set("layer_floor", _layer_floor)
+	_drawing.set("player_floor", _player_floor)
+	_drawing.set("player_pos", _player_pos)
+	_drawing.set("player_yaw", _player_yaw)
+	_drawing.queue_redraw()
+
+
+func _update_layer_label() -> void:
+	var rooms: Array = rooms_for(_layer_floor)
+	var room_text := "SEM SALAS MAPEADAS" if rooms.is_empty() else ", ".join(rooms)
+	_layer_label.text = "CAMADA %d  ·  %s" % [_layer_floor, room_text]
+
+
+func cycle_layer(step: int) -> void:
+	var idx := FLOOR_LIST.find(_layer_floor)
+	if idx < 0:
+		idx = FLOOR_LIST.find(_player_floor)
+	idx = (idx + step + FLOOR_LIST.size()) % FLOOR_LIST.size()
+	_layer_floor = FLOOR_LIST[idx]
+	_update_layer_label()
+	_set_drawing_pose()
 
 
 func close() -> void:
@@ -77,11 +137,26 @@ func close() -> void:
 	closed.emit()
 
 
+func is_active() -> bool:
+	return _active
+
+
 func _input(event: InputEvent) -> void:
 	if not _active:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
+		if k == KEY_LEFT or k == KEY_RIGHT or k == KEY_BRACKETLEFT or k == KEY_BRACKETRIGHT:
+			var idx := FLOOR_LIST.find(_layer_floor)
+			if idx < 0:
+				idx = FLOOR_LIST.find(_player_floor)
+			var go_right := k == KEY_RIGHT or k == KEY_BRACKETRIGHT
+			idx = (idx + (1 if go_right else -1) + FLOOR_LIST.size()) % FLOOR_LIST.size()
+			_layer_floor = FLOOR_LIST[idx]
+			_update_layer_label()
+			_set_drawing_pose()
+			get_viewport().set_input_as_handled()
+			return
 		if k == KEY_ESCAPE or k == KEY_M:
 			close()
 			get_viewport().set_input_as_handled()
@@ -90,21 +165,45 @@ func _input(event: InputEvent) -> void:
 class MapPaper extends Control:
 	var map_view: AsFitasMap
 	var _texture: Texture2D
+	var layer_floor := -3
+	var player_floor := -3
+	var player_pos := Vector3.ZERO
+	var player_yaw := 0.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if ResourceLoader.exists("res://assets/textures/map_board.png"):
 			_texture = load("res://assets/textures/map_board.png") as Texture2D
 
+	func _process(_delta: float) -> void:
+		if map_view != null and map_view.visible:
+			queue_redraw()
+
 	func _draw() -> void:
 		var r := get_rect()
 		var page := Rect2(Vector2(48, 26), r.size - Vector2(96, 82))
 		draw_rect(page, Color(0.73, 0.67, 0.51))
 		draw_rect(page, Color(0.28, 0.22, 0.13), false, 2.0)
+		var font := UiFonts.mono()
+		var ink := Color(0.14, 0.12, 0.08)
 		if _texture == null:
-			draw_string(UiFonts.mono(), page.position + Vector2(24, 40),
-				"PLANTA INDISPONÍVEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
-				Color(0.14, 0.12, 0.08))
+			draw_string(font, page.position + Vector2(24, 40),
+				"PLANTA INDISPONÍVEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
+			return
+		var rooms: Array = map_view.rooms_for(layer_floor) if map_view != null else []
+		if layer_floor != -2:
+			draw_string(font, page.position + Vector2(24, 42),
+				"CAMADA %d" % layer_floor, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+			if rooms.is_empty():
+				draw_string(font, page.position + Vector2(24, 86),
+					"SEM PLANTA MAPEADA NESTA CAMADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+			else:
+				for i in range(rooms.size()):
+					draw_string(font, page.position + Vector2(32, 88 + i * 28),
+						"· " + str(rooms[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+			if player_floor == layer_floor:
+				draw_string(font, page.position + Vector2(24, page.size.y - 24),
+					"VOCÊ ESTÁ NESTA CAMADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.45, 0.12, 0.06))
 			return
 		var area := Rect2(page.position + Vector2(16, 16), page.size - Vector2(32, 32))
 		var scl := minf(area.size.x / _texture.get_width(), area.size.y / _texture.get_height())
@@ -112,3 +211,21 @@ class MapPaper extends Control:
 		var pos := area.position + (area.size - size) * 0.5
 		draw_rect(Rect2(pos - Vector2(5, 5), size + Vector2(10, 10)), Color(0.16, 0.12, 0.07, 0.45))
 		draw_texture_rect(_texture, Rect2(pos, size), false)
+		# O PNG tem "NÍVEL -3" queimado; substituir o cabeçalho pela
+		# camada realmente selecionada, sem editar o asset original.
+		var header := Rect2(pos, Vector2(size.x, size.y * 0.075))
+		draw_rect(header, Color(0.73, 0.67, 0.51))
+		draw_string(font, pos + Vector2(24, size.y * 0.052),
+			"PLANTA DO LABIRINTO  ·  NÍVEL %d" % layer_floor,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+		if player_floor == layer_floor and player_pos != Vector3.ZERO:
+			# Calibração pelas portas vermelhas da textura 2048×1256:
+			# (8,13)→(392,492); escala 24 px/m em x e z.
+			var px := Vector2(392.0 + (player_pos.x - 8.0) * 24.0,
+				492.0 + (player_pos.z - 13.0) * 24.0)
+			var mp := pos + (px / Vector2(2048.0, 1256.0)) * size
+			var dir := Vector2(-sin(player_yaw), -cos(player_yaw))
+			draw_circle(mp, 8.0, Color(0.10, 0.72, 0.82))
+			draw_arc(mp, 12.0, 0.0, TAU, 24, Color(0.92, 0.98, 1.0), 2.0)
+			draw_line(mp, mp + dir * 20.0, Color(0.92, 0.98, 1.0), 2.0)
+			draw_string(font, mp + Vector2(15, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.98, 1.0))
