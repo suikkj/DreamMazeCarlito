@@ -1521,9 +1521,9 @@ func _apply_debug_look() -> void:
 					var area := node as Area3D
 					if area != null:
 						var rot := area.global_rotation.y
-						var offset := Vector3(0, 0, 1.4).rotated(Vector3.UP, rot)
+						var offset := Vector3(0, 0, 2.2).rotated(Vector3.UP, rot)
 						player.teleport(Vector3(area.global_position.x + offset.x, 0.05, area.global_position.z + offset.z), rot)
-						player.set_pitch(0.02)
+						player.set_pitch(0.10)
 						return
 		return
 	match _debug_look:

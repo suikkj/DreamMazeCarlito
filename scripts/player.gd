@@ -263,9 +263,9 @@ func _ready() -> void:
 	_nv_light = SpotLight3D.new()
 	_nv_light.light_color = Color(0.62, 0.86, 0.68)
 	_nv_light.light_energy = 0.0
-	_nv_light.spot_range = 9.0
-	_nv_light.spot_angle = 60.0
-	_nv_light.spot_attenuation = 2.0
+	_nv_light.spot_range = 12.0
+	_nv_light.spot_angle = 68.0
+	_nv_light.spot_attenuation = 2.1
 	_nv_light.shadow_enabled = false
 	var nv_parent: Node3D = camera if camera != null else self
 	nv_parent.add_child(_nv_light)
@@ -536,7 +536,7 @@ func _update_night_vision(delta: float) -> void:
 	var target := 1.0 if night_vision else 0.0
 	nv_blend = move_toward(nv_blend, target, delta * 4.5)
 	if _nv_light != null:
-		_nv_light.light_energy = nv_blend * 1.0
+		_nv_light.light_energy = nv_blend * 0.55
 
 
 func set_night_vision(on: bool) -> void:
