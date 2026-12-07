@@ -64,6 +64,7 @@ var _step_wood: Array[AudioStream] = []
 var _breath: AudioStreamPlayer
 var _step_player: AudioStreamPlayer3D
 var _nv_player: AudioStreamPlayer
+var _nv_light: SpotLight3D
 var _nv_on_sound: AudioStream = null
 var _nv_off_sound: AudioStream = null
 
@@ -257,6 +258,18 @@ func _ready() -> void:
 	_nv_player.bus = &"UI"
 	_nv_player.volume_db = -12.0
 	add_child(_nv_player)
+	# Iluminador IR da câmara: o modo noturno não é só um filtro verde.
+	# O alcance curto evita revelar o corredor inteiro.
+	_nv_light = SpotLight3D.new()
+	_nv_light.light_color = Color(0.62, 0.86, 0.68)
+	_nv_light.light_energy = 0.0
+	_nv_light.spot_range = 14.0
+	_nv_light.spot_angle = 52.0
+	_nv_light.spot_attenuation = 1.4
+	_nv_light.shadow_enabled = false
+	var nv_parent: Node3D = camera if camera != null else self
+	nv_parent.add_child(_nv_light)
+	_nv_light.position = Vector3(0.08, 0.0, -0.02)
 
 	_load_audio()
 	randomize()
@@ -522,6 +535,8 @@ func _update_battery(delta: float) -> void:
 func _update_night_vision(delta: float) -> void:
 	var target := 1.0 if night_vision else 0.0
 	nv_blend = move_toward(nv_blend, target, delta * 4.5)
+	if _nv_light != null:
+		_nv_light.light_energy = nv_blend * 3.4
 
 
 func set_night_vision(on: bool) -> void:

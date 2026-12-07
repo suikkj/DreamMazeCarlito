@@ -141,18 +141,23 @@ func box(size: Vector3, pos: Vector3, mat: Material, collide := true, parent: No
 	mi.rotation.y = rot_y
 	parent.add_child(mi)
 	if collide:
-		var body := StaticBody3D.new()
-		body.collision_layer = 1
-		body.collision_mask = 0
-		var cs := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = size
-		cs.shape = shape
-		body.add_child(cs)
-		body.position = pos
-		body.rotation.y = rot_y
-		parent.add_child(body)
+		_collision_box(size, pos, parent, rot_y)
 	return mi
+
+
+func _collision_box(size: Vector3, pos: Vector3, parent: Node3D = null, rot_y := 0.0) -> void:
+	var host: Node3D = parent if parent != null else self
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	body.position = pos
+	body.rotation.y = rot_y
+	host.add_child(body)
 
 
 func prop(key: String, x: float, z: float, yaw := 0.0, height := 0.9, y := 0.0, collide := false) -> Node3D:
@@ -561,6 +566,13 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 		_:
 			face_mat = _plaque_face(Color(0.065, 0.095, 0.085), 0.20, 0.55)
 			text_color = color
+	# A face da placa tem uma emissão muito baixa: continua a ler-se como
+	# tinta/metal, mas o nome não desaparece no corredor escuro.
+	if kind != &"label_holder" and face_mat is StandardMaterial3D:
+		var fm := face_mat as StandardMaterial3D
+		fm.emission_enabled = true
+		fm.emission = color * 0.22
+		fm.emission_energy_multiplier = 0.42
 	# chapa de fundo e face rebaixada
 	var back_depth := 0.014
 	box(Vector3(w, h, back_depth), Vector3.ZERO, back_mat, false, root)
@@ -795,19 +807,20 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	cab.position = Vector3(0, 2.36, cab_z)
 	cab.rotation_degrees = Vector3(-90, 0, 0)
 	cab.light_color = Color(0.86, 0.78, 0.58)
-	cab.light_energy = 2.4
-	cab.spot_range = 3.2
+	cab.light_energy = 1.25
+	cab.spot_range = 2.8
 	cab.spot_angle = 58.0
 	cab.shadow_enabled = false
 	root.add_child(cab)
-	_fixture(Vector3(0, 2.38, cab_z - 0.18), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 1.1)
-	# preenchimento de leitura do fundo: o spot superior não chega à chapa
+	_fixture(Vector3(0, 2.38, cab_z - 0.18), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 0.65)
+	# preenchimento de leitura do fundo: fica dentro da cabine e com alcance
+	# curto para não vazar pela fresta e criar o hotspot no cabeçalho.
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, 1.90, -0.95)
+	fill.position = Vector3(0, 1.78, -1.20)
 	fill.light_color = Color(0.82, 0.72, 0.54)
-	fill.light_energy = 2.8
-	fill.omni_range = 3.0
-	fill.omni_attenuation = 1.30
+	fill.light_energy = 0.75
+	fill.omni_range = 1.10
+	fill.omni_attenuation = 1.55
 	fill.shadow_enabled = false
 	root.add_child(fill)
 	# touchpad interno: placa física com teclado de andares, dentro da cabine
@@ -817,17 +830,45 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	pad_mat.albedo_color = Color(0.12, 0.15, 0.13)
 	pad_mat.metallic = 0.12
 	pad_mat.roughness = 0.54
-	var screen_mat := StandardMaterial3D.new()
-	screen_mat.albedo_color = Color(0.06, 0.14, 0.11)
-	screen_mat.emission_enabled = true
-	screen_mat.emission = Color(0.24, 0.58, 0.40)
-	screen_mat.emission_energy_multiplier = 0.85
-	screen_mat.roughness = 0.58
 	box(Vector3(0.56, 0.82, 0.045), Vector3(pad_x, 1.28, pad_z), pad_mat, false, root)
-	box(Vector3(0.44, 0.22, 0.018), Vector3(pad_x, 1.55, pad_z + 0.032), screen_mat, false, root)
-	for row in range(3):
+	# Face do touchpad: textura de keypad metálico da Vinish (CC BY 4.0),
+	# não mais uma grade de cubos. A interação e o zoom continuam iguais.
+	var keypad_mat := StandardMaterial3D.new()
+	keypad_mat.albedo_color = Color(0.74, 0.78, 0.70)
+	keypad_mat.roughness = 0.42
+	keypad_mat.metallic = 0.18
+	var keypad_path := "res://assets_sourced/vinish/steel-security-door_keypad.jpg"
+	if ResourceLoader.exists(keypad_path):
+		keypad_mat.albedo_texture = load(keypad_path)
+	keypad_mat.emission_enabled = true
+	keypad_mat.emission = Color(0.10, 0.16, 0.11)
+	keypad_mat.emission_energy_multiplier = 0.12
+	var keypad_face := MeshInstance3D.new()
+	var keypad_quad := QuadMesh.new()
+	keypad_quad.size = Vector2(0.40, 0.54)
+	keypad_face.mesh = keypad_quad
+	keypad_face.material_override = keypad_mat
+	keypad_face.position = Vector3(pad_x, 1.32, pad_z + 0.034)
+	root.add_child(keypad_face)
+	# Ecrã e botões físicos: o painel deixa de ser só uma imagem plana.
+	var screen_mat := StandardMaterial3D.new()
+	screen_mat.albedo_color = Color(0.06, 0.18, 0.10)
+	screen_mat.emission_enabled = true
+	screen_mat.emission = Color(0.22, 0.78, 0.38)
+	screen_mat.emission_energy_multiplier = 0.55
+	box(Vector3(0.26, 0.105, 0.012), Vector3(pad_x, 1.56, pad_z + 0.043), screen_mat, false, root)
+	var screen_num := Label3D.new()
+	screen_num.text = "3"
+	screen_num.font_size = 26
+	screen_num.pixel_size = 0.0018
+	screen_num.modulate = Color(0.62, 1.0, 0.66)
+	screen_num.position = Vector3(pad_x, 1.56, pad_z + 0.052)
+	root.add_child(screen_num)
+	for row in range(4):
 		for col in range(3):
-			box(Vector3(0.055, 0.045, 0.018), Vector3(pad_x - 0.12 + col * 0.12, 1.34 - row * 0.09, pad_z + 0.038), _mat_metal, false, root)
+			var bx := pad_x + (col - 1) * 0.086
+			var by := 1.42 - row * 0.072
+			box(Vector3(0.060, 0.052, 0.020), Vector3(bx, by, pad_z + 0.052), _mat_metal, false, root)
 	var pad_label := Label3D.new()
 	pad_label.text = "ANDARES"
 	pad_label.font_size = 24
@@ -861,8 +902,8 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	inner.omni_range = 0.8
 	inner.shadow_enabled = false
 	root.add_child(inner)
-	_lamp(at + Vector3(0, 2.43, 0.95), Color(0.62, 0.76, 0.64), 0.10, 2.4, false)
-	_fixture(at + Vector3(0, 2.57, 0.42), Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.25)
+	_lamp(at + Vector3(0, 2.43, 0.95), Color(0.62, 0.76, 0.64), 0.0, 2.4, false)
+	_fixture(at + Vector3(0, 2.57, 0.42), Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06)
 	# fenda central escura + sombras de contato nas bordas das duas folhas
 	box(Vector3(0.055, 2.20, 0.030), at + Vector3(0, 1.10, 0.40), _mat_dark_metal, false, root)
 	box(Vector3(0.030, 2.24, 0.035), at + Vector3(-1.14, 1.12, 0.36), _mat_dark_metal, false, root)
@@ -904,6 +945,17 @@ func elevator_center_point() -> Vector3:
 	return elevator.global_transform * Vector3(0, 1.18, -0.80)
 
 
+func elevator_wall_points() -> Array[Vector3]:
+	var elevator := find_child("Elevator", true, false) as Node3D
+	if elevator == null:
+		return []
+	return [
+		elevator.global_transform * Vector3(-1.45, 1.18, 0.13),
+		elevator.global_transform * Vector3(1.45, 1.18, 0.13),
+		elevator.global_transform * Vector3(0, 2.48, 0.13),
+	]
+
+
 func elevator_threshold_point() -> Vector3:
 	var elevator := find_child("Elevator", true, false) as Node3D
 	if elevator == null:
@@ -924,6 +976,19 @@ func open_elevator() -> void:
 	tw.tween_property(_lift_left, "position:x", _lift_left.position.x - 0.54, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(_lift_right, "position:x", _lift_right.position.x + 0.54, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	Audio.play_sfx("door_creak", -10.0)
+
+
+func close_elevator() -> void:
+	if not _elevator_open or _lift_left == null or _lift_right == null:
+		return
+	_elevator_open = false
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_lift_left, "position:x", _lift_left.position.x + 0.54, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_lift_right, "position:x", _lift_right.position.x - 0.54, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	if _lift_blocker_shape != null and is_instance_valid(_lift_blocker_shape):
+		_lift_blocker_shape.set_deferred("disabled", false)
 
 
 func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
@@ -1017,6 +1082,12 @@ func _build_corridor() -> void:
 	box(Vector3(lift_side, h, 0.24), Vector3(-(lift_w * 0.5 + lift_side * 0.5), h * 0.5, -d * 0.5), _mat_stone)
 	box(Vector3(lift_side, h, 0.24), Vector3(lift_w * 0.5 + lift_side * 0.5, h * 0.5, -d * 0.5), _mat_stone)
 	box(Vector3(lift_w, h - lift_h, 0.24), Vector3(0, lift_h + (h - lift_h) * 0.5, -d * 0.5), _mat_stone)
+	# Reforço de colisão independente do visual: o vão do asset (2,58 m)
+	# é ligeiramente maior que o da parede. Sem estes batentes o jogador
+	# atravessa a parede ao lado da moldura.
+	_collision_box(Vector3(0.12, h, 0.26), Vector3(-(lift_w * 0.5 + 0.06), h * 0.5, -d * 0.5))
+	_collision_box(Vector3(0.12, h, 0.26), Vector3(lift_w * 0.5 + 0.06, h * 0.5, -d * 0.5))
+	_collision_box(Vector3(lift_w + 0.24, 0.14, 0.26), Vector3(0, lift_h + 0.07, -d * 0.5))
 	# blocos de pedra salientes: dão escala e irregularidade sem asset solto
 	for side in [-1, 1]:
 		for i in range(9):
@@ -1073,8 +1144,8 @@ func _build_corridor() -> void:
 	var bulb := _fixture(Vector3(0, h - 1.0, -7.8), Vector3(0.16, 0.06, 0.16), Color(1.0, 0.72, 0.38))
 	_lamp(Vector3(0, h - 1.05, -7.8), Color(1.0, 0.66, 0.34), 2.4, 12.0, true)
 	# luz de porta: separa o elevador da parede sem virar lanterna
-	_lamp(Vector3(0, 2.2, -10.8), Color(0.62, 0.70, 0.56), 0.85, 4.8, false)
-	_fixture(Vector3(0, 2.35, -11.0), Vector3(0.9, 0.05, 0.08), Color(0.64, 0.78, 0.62), null, 0.85)
+	_lamp(Vector3(0, 2.2, -10.8), Color(0.62, 0.70, 0.56), 0.38, 3.0, false)
+	_fixture(Vector3(0, 2.35, -11.0), Vector3(0.9, 0.05, 0.08), Color(0.64, 0.78, 0.62), null, 0.38)
 	# duas práticas no meio do corredor: escuridão legível, não breu absoluto
 	for z in [-4.2, 0.8, 3.8, 7.0]:
 		box(Vector3(0.42, 0.06, 0.28), Vector3(0, h - 0.10, z), _mat_dark_metal, false)
@@ -1106,21 +1177,27 @@ func _build_corridor() -> void:
 	for i in range(3):
 		box(Vector3(0.025, 0.025, 9.0), Vector3(-0.9 + i * 0.9, h - 0.18, -2.0), _mat_dark_metal, false)
 
-	# porta de manutenção morta: moldura, soleira e puxador integrados à parede.
-	# Não é interagível e não abre; é leitura de lugar, não uma promessa falsa.
+	# porta de manutenção: chapa metálica sólida e interactiva, não uma
+	# moldura sem colisão atravessável.
 	var maint_z := -5.8
 	var maint_x := w * 0.5 - 0.18
-	box(Vector3(0.08, 2.12, 1.02), Vector3(maint_x, 1.06, maint_z), _mat_dark_metal, false)
+	box(Vector3(0.08, 2.12, 1.02), Vector3(maint_x, 1.06, maint_z), _mat_metal, true)
+	box(Vector3(0.02, 0.72, 0.72), Vector3(maint_x - 0.055, 1.42, maint_z), _mat_dark_metal, false)
+	box(Vector3(0.02, 0.48, 0.72), Vector3(maint_x - 0.055, 0.48, maint_z), _mat_dark_metal, false)
 	for frame_side in [-1, 1]:
-		box(Vector3(0.12, 2.24, 0.08), Vector3(maint_x - 0.02, 1.12, maint_z + frame_side * 0.55), _mat_metal, false)
-	box(Vector3(0.12, 0.08, 1.18), Vector3(maint_x - 0.02, 2.18, maint_z), _mat_metal, false)
+		box(Vector3(0.12, 2.24, 0.08), Vector3(maint_x - 0.02, 1.12, maint_z + frame_side * 0.55), _mat_metal, true)
+	box(Vector3(0.12, 0.08, 1.18), Vector3(maint_x - 0.02, 2.18, maint_z), _mat_metal, true)
 	box(Vector3(0.18, 0.06, 1.18), Vector3(maint_x - 0.02, 0.04, maint_z), _mat_dark_metal, false)
 	box(Vector3(0.05, 0.06, 0.13), Vector3(maint_x - 0.08, 1.02, maint_z - 0.40), _mat_metal, false)
+	var maint_cb := func() -> void:
+		main.notify("A porta está soldada por dentro. O cheiro de óleo vem da fresta.")
+		Audio.play_sfx("door_locked", -10.0)
+	interact("maintenance_door", Vector3(maint_x - 0.18, 1.06, maint_z), Vector3(0.38, 2.18, 1.16), "PORTA DA MANUTENÇÃO — TRANCADA", maint_cb, true, -PI / 2.0)
 	_sign("MANUTENÇÃO", Vector3(w * 0.5 - 0.145, 2.40, maint_z), Vector2(0.92, 0.16), -PI / 2.0, ArchiveTokens.AMBER, &"corridor")
 	# pequena luz de serviço acima da porta: revela soleira e puxador sem
 	# transformar a parede lateral em foco do corredor.
 	_fixture(Vector3(w * 0.5 - 0.18, 2.55, maint_z), Vector3(0.16, 0.05, 0.28), Color(0.90, 0.74, 0.46))
-	_lamp(Vector3(w * 0.5 - 0.28, 2.48, maint_z), Color(0.86, 0.68, 0.42), 0.42, 2.4, false)
+	_lamp(Vector3(w * 0.5 - 0.28, 2.48, maint_z), Color(0.86, 0.68, 0.42), 0.82, 3.6, false)
 
 	# extintor de incêndio: parede direita, longe do corrimão e do mapa.
 	var ext_x := w * 0.5 - 0.22
@@ -1240,12 +1317,14 @@ func _build_maze() -> void:
 			label = "CORREDOR"
 		var prompt := "VOLTAR AO CORREDOR" if target == "corredor" else "ENTRAR — " + label
 		_door(target, label, prompt, false, "", at, yaw)
+		# lâmpada baixa de batente: o corredor fica escuro, mas a porta é achável
+		_lamp(at + Vector3(0, 2.48, 0), Color(0.86, 0.70, 0.44), 0.85, 4.2, false)
 	# Iluminação prática: quatro pontos no hub, alternando os lados.
 	for i in range(4):
 		var lx := x0 + (4.0 + i * 3.0) * cell
 		var lz := z0 + (1.5 + i * 3.0) * cell
-		_fixture(Vector3(lx, h - 0.06, lz), Vector3(1.8, 0.06, 0.22), Color(0.76, 0.86, 0.72))
-		_lamp(Vector3(lx, h - 0.16, lz), Color(0.62, 0.77, 0.66), 1.25, 8.0, true, i != 2)
+		_fixture(Vector3(lx, h - 0.06, lz), Vector3(1.8, 0.06, 0.22), Color(0.76, 0.86, 0.72), null, 0.80)
+		_lamp(Vector3(lx, h - 0.16, lz), Color(0.62, 0.77, 0.66), 0.80, 7.0, true, i != 2)
 	# Cenário de arquivo, sem loot e sem o mapa antigo.
 	prop("wooden_chair", 23.0, 9.0, 1.2, 0.92, 0.0, true)
 	prop("radio", 37.0, 9.0, -0.4, 0.32, 0.0, true)

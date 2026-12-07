@@ -58,8 +58,12 @@ var visited: Array[String] = []
 var lock_context := ""
 var _modal := false
 var _elevator_attempts := 0
+var _esc_down := false
+var _esc_block_until := 0
+var _traveling := false
 var _pad_active := false
 var _pad_fov := 74.0
+var _cine_camera: Camera3D
 var _candle_input: Array[String] = []
 var _music_state := ""
 var _has_started := false
@@ -81,6 +85,7 @@ var _pause_test := false
 var _pad_test := false
 var _map_test := false
 var _debug_look := ""
+var _debug_nv := false
 var _debug_open_lift := false
 var _smoke := false
 var _flow := false
@@ -196,6 +201,8 @@ func _ready() -> void:
 			_map_test = true
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
+		if arg == "--nv":
+			_debug_nv = true
 		if arg == "--smoke":
 			_smoke = true
 		if arg == "--flow":
@@ -293,6 +300,25 @@ func _setup_environment() -> void:
 	fill.shadow_enabled = false
 	fill.rotation_degrees = Vector3(-38, 142, 0)
 	add_child(fill)
+
+
+func _apply_location_lighting(loc: String) -> void:
+	if env_node == null or env_node.environment == null:
+		return
+	var env := env_node.environment
+	var fill := get_node_or_null("GlobalFill") as DirectionalLight3D
+	if loc == "labirinto":
+		env.ambient_light_energy = 0.55
+		env.volumetric_fog_density = 0.035
+		env.fog_light_color = Color(0.012, 0.018, 0.015)
+		if fill != null:
+			fill.light_energy = 0.08
+	else:
+		env.ambient_light_energy = 1.0
+		env.volumetric_fog_density = 0.018
+		env.fog_light_color = Color(0.08, 0.10, 0.09)
+		if fill != null:
+			fill.light_energy = 0.18
 
 
 func _build_vhs() -> void:
@@ -559,6 +585,9 @@ func _start_immediate(loc: String, fresh := true) -> void:
 	if fresh:
 		Game.new_run()
 	_clear_game()
+	if intro != null:
+		intro.visible = false
+		intro.set("_running", false)
 	Game.in_game = true
 	if title != null:
 		title.visible = false
@@ -657,8 +686,12 @@ func _run_elevator_test() -> void:
 	var capsule_hit := _elevator_probe_shape(center + Vector3(0, -0.28, 0), cap)
 	var threshold: Vector3 = world.elevator_threshold_point()
 	var threshold_cap_hit := _elevator_probe_shape(threshold + Vector3(0, -0.28, 0), cap)
-	print("ELEVATOR_TEST point=%s closed_hit=%s open_hit=%s back_hit=%s side_hit=%s center_hit=%s capsule_hit=%s threshold_cap_hit=%s no_map=%s interact_only_e=%s inputmap_only_e=%s" % [point, closed_hit, open_hit, back_hit, side_hit, center_hit, capsule_hit, threshold_cap_hit, no_map, only_e, im_only_e])
-	get_tree().quit(0 if closed_hit and not open_hit and back_hit and side_hit and not center_hit and not capsule_hit and not threshold_cap_hit and no_map and only_e and im_only_e else 1)
+	var wall_hits: Array[bool] = []
+	for wp in world.elevator_wall_points():
+		wall_hits.append(_elevator_probe(wp))
+	var wall_ok := wall_hits.size() == 3 and not wall_hits.has(false)
+	print("ELEVATOR_TEST point=%s closed_hit=%s open_hit=%s back_hit=%s side_hit=%s center_hit=%s capsule_hit=%s threshold_cap_hit=%s wall_hits=%s no_map=%s interact_only_e=%s inputmap_only_e=%s" % [point, closed_hit, open_hit, back_hit, side_hit, center_hit, capsule_hit, threshold_cap_hit, wall_hits, no_map, only_e, im_only_e])
+	get_tree().quit(0 if closed_hit and not open_hit and back_hit and side_hit and not center_hit and not capsule_hit and not threshold_cap_hit and wall_ok and no_map and only_e and im_only_e else 1)
 
 
 func _elevator_probe(point: Vector3) -> bool:
@@ -683,17 +716,13 @@ func _elevator_probe_shape(point: Vector3, shape: Shape3D) -> bool:
 func _run_pause_test() -> void:
 	await get_tree().create_timer(0.5, true).timeout
 	var before := pause != null and pause.visible
-	_send_escape(true)
-	await get_tree().process_frame
-	_send_escape(false)
+	_handle_escape()
 	await get_tree().create_timer(0.2, true).timeout
 	var opened := pause != null and pause.visible
 	var opened_modal := _modal
 	var opened_paused := get_tree().paused
 	print("PAUSE_TEST before=%s opened=%s mode=%s modal=%s paused=%s" % [before, opened, mode, opened_modal, opened_paused])
-	_send_escape(true)
-	await get_tree().process_frame
-	_send_escape(false)
+	_handle_escape()
 	await get_tree().create_timer(0.2, true).timeout
 	var closed := pause == null or not pause.visible
 	var closed_modal := _modal
@@ -766,6 +795,8 @@ func _has_visible_modal() -> bool:
 
 
 func _handle_escape() -> bool:
+	if Time.get_ticks_msec() < _esc_block_until:
+		return false
 	if _modal:
 		if pause != null and pause.visible:
 			pause.resume()
@@ -781,25 +812,17 @@ func _handle_escape() -> bool:
 			return true
 		if _has_visible_modal():
 			return false
-		if player != null and player.cinematic:
-			return false
 		# uma flag modal presa não pode bloquear o menu para sempre
 		_modal = false
 		get_tree().paused = false
-	if player != null and player.cinematic:
-		return false
 	if mode == "game":
 		toggle_pause()
 		return true
 	return false
 
 
-func _send_escape(pressed: bool) -> void:
-	var ev := InputEventKey.new()
-	ev.keycode = KEY_ESCAPE
-	ev.physical_keycode = KEY_ESCAPE
-	ev.pressed = pressed
-	_input(ev)
+func _send_escape(_pressed: bool) -> void:
+	pass
 
 
 func _run_ai_smoke() -> void:
@@ -1338,7 +1361,7 @@ func _hud_on() -> void:
 
 # ---------------------------------------------------------------- salas
 
-func _load_location(loc: String, entry_from := "") -> void:
+func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	_clear_ai()
 	if player == null:
 		_ensure_player()
@@ -1349,6 +1372,7 @@ func _load_location(loc: String, entry_from := "") -> void:
 	world.name = "World"
 	add_child(world)
 	world.build(loc, self)
+	_apply_location_lighting(loc)
 	if debug_audit:
 		world.audit_report()
 		get_tree().quit()
@@ -1390,7 +1414,10 @@ func _load_location(loc: String, entry_from := "") -> void:
 		pos = pose.get("pos", pos)
 		yaw = float(pose.get("yaw", 0.0))
 	player.teleport(pos, yaw)
-	player.set_cinematic(false)
+	if _debug_nv and player != null:
+		player.set_night_vision(true)
+	if not keep_black:
+		player.set_cinematic(false)
 	if _maze_test:
 		_run_maze_test()
 		return
@@ -1409,7 +1436,8 @@ func _load_location(loc: String, entry_from := "") -> void:
 		Music.play("tension", 1.8)
 	if loc == "quarto" or loc == "crisalida":
 		Music.play("tension", 1.8)
-	_fade_to(0.0, 0.45)
+	if not keep_black:
+		_fade_to(0.0, 0.45)
 
 
 func _run_maze_test() -> void:
@@ -1559,8 +1587,17 @@ func _apply_debug_look() -> void:
 		"map_board":
 			player.teleport(Vector3(-0.25, 0.05, -7.0), PI / 2.0)
 			player.set_pitch(0.0)
+		"office_door":
+			player.teleport(Vector3(9.0, 0.05, 13.0), PI / 2.0)
+			player.set_pitch(0.0)
 		"maint":
 			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
+		"maintenance":
+			player.teleport(Vector3(0.85, 0.05, -5.8), -PI / 2.0)
+			player.set_pitch(0.0)
+		"maintenance2":
+			player.teleport(Vector3(-0.85, 0.05, -5.8), PI / 2.0)
+			player.set_pitch(0.0)
 		"ext":
 			player.teleport(Vector3(-0.20, 0.05, 4.3), -PI / 2.0)
 			player.set_pitch(-0.04)
@@ -1685,6 +1722,7 @@ func _on_modal_closed() -> void:
 	_set_modal(false)
 	hud.visible = mode == "game"
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mode == "game" else Input.MOUSE_MODE_VISIBLE
+	_esc_block_until = Time.get_ticks_msec() + 160
 
 
 func _show_note(note_title: String, body: String, meta := "ARQUIVO CONFIDENCIAL  ·  T.U.R.") -> void:
@@ -1699,6 +1737,7 @@ func _on_pause_resumed() -> void:
 	if mode == "game":
 		hud.visible = true
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_esc_block_until = Time.get_ticks_msec() + 160
 
 
 func _on_map_closed() -> void:
@@ -1706,6 +1745,7 @@ func _on_map_closed() -> void:
 	if mode == "game":
 		hud.visible = true
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_esc_block_until = Time.get_ticks_msec() + 160
 
 
 func toggle_pause() -> void:
@@ -1931,19 +1971,43 @@ func take_map() -> void:
 	Music.play("tension", 1.4)
 	player.set_cinematic(true)
 	hud.visible = false
-	var tw := create_tween()
-	tw.tween_property(player, "global_position", Vector3(0, 0.05, -10.55), 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await get_tree().create_timer(2.0).timeout
+	# Corte de câmera para o elevador: o jogador fica onde está; a câmera
+	# temporária mostra as portas abrindo e depois devolve a câmera do player.
+	_start_cinematic_camera(Vector3(1.30, 1.82, -9.20), Vector3(0, 1.25, -12.0), 58.0)
+	await get_tree().create_timer(0.35).timeout
 	if world != null:
 		world.open_elevator()
-	await tw.finished
-	Audio.play_sfx("door_creak", -10.0)
-	await get_tree().create_timer(1.2).timeout
-	_fade_to(0.0, 0.7)
+	await get_tree().create_timer(1.85).timeout
+	_end_cinematic_camera()
 	player.set_cinematic(false)
 	hud.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	notify("As portas abriram. O painel está aceso; escolha o andar.")
+
+
+func _start_cinematic_camera(pos: Vector3, target: Vector3, fov := 58.0) -> Camera3D:
+	_end_cinematic_camera()
+	_cine_camera = Camera3D.new()
+	_cine_camera.name = "CinematicCamera"
+	_cine_camera.fov = fov
+	_cine_camera.near = 0.05
+	_cine_camera.far = 90.0
+	if world != null:
+		world.add_child(_cine_camera)
+	else:
+		add_child(_cine_camera)
+	_cine_camera.global_position = pos
+	_cine_camera.look_at(target, Vector3.UP)
+	_cine_camera.make_current()
+	return _cine_camera
+
+
+func _end_cinematic_camera() -> void:
+	if _cine_camera != null and is_instance_valid(_cine_camera):
+		_cine_camera.queue_free()
+	_cine_camera = null
+	if player != null and player.camera != null:
+		player.camera.make_current()
 
 
 func open_box_034() -> void:
@@ -2043,22 +2107,50 @@ func _travel_to_floor(floor_num: int) -> void:
 	if loc == "":
 		notify("Este andar não tem parada.")
 		return
+	if _traveling:
+		return
+	_traveling = true
 	mode = "game"
 	_set_modal(false)
+	hud.visible = false
 	if player != null:
 		player.set_cinematic(true)
-	hud.visible = false
-	_fade_to(1.0, 0.42)
+	if world != null and player != null:
+		var board_center: Vector3 = world.elevator_center_point()
+		if board_center != Vector3.ZERO:
+			player.teleport(Vector3(board_center.x, 0.05, board_center.z), PI)
+	# Sequência real: portas fecham, cabine roda, fade, troca de andar,
+	# e as portas do novo andar abrem antes de devolver o controle.
+	if world != null:
+		await world.close_elevator()
+	Audio.play_sfx("door_creak", -10.0)
+	await get_tree().create_timer(0.55).timeout
+	Audio.play_sfx("stinger_low", -18.0)
+	_fade_to(1.0, 0.38)
 	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(0.65).timeout
 	Game.run["floor"] = floor_num
 	Game.save_game(true)
-	_load_location(loc)
+	_load_location(loc, "", true)
 	if floor_num == 7:
 		Game.run["floor7_visited"] = true
 		Game.save_game(true)
 	if player != null:
+		player.set_cinematic(true)
+	if world != null and player != null:
+		var center: Vector3 = world.elevator_center_point()
+		if center != Vector3.ZERO:
+			player.teleport(Vector3(center.x, 0.05, center.z), PI)
+	hud.visible = false
+	if world != null:
+		world.open_elevator()
+	await get_tree().create_timer(0.85).timeout
+	_fade_to(0.0, 0.55)
+	if player != null:
 		player.set_cinematic(false)
-	_fade_to(0.0, 0.6)
+	hud.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_traveling = false
 
 
 func _location_for_floor(floor_num: int) -> String:
@@ -2533,6 +2625,10 @@ func _fade_to(alpha: float, seconds: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var esc_now := Input.is_key_pressed(KEY_ESCAPE)
+	if esc_now and not _esc_down:
+		_handle_escape()
+	_esc_down = esc_now
 	if _devlight:
 		env_node.environment.ambient_light_energy = 2.5
 		env_node.environment.volumetric_fog_enabled = false
@@ -2588,11 +2684,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
-		if k == KEY_ESCAPE:
-			if _handle_escape():
-				get_viewport().set_input_as_handled()
-			return
-		elif k == KEY_M:
+		if k == KEY_M:
 			if mode == "game" and not _modal:
 				toggle_map()
 				get_viewport().set_input_as_handled()
