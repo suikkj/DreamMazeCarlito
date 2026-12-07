@@ -446,11 +446,11 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 	# Só no labirinto: as salas aprovadas mantêm a iluminação que já tinham.
 	if location == "labirinto":
 		var face_light := OmniLight3D.new()
-		face_light.position = at + Vector3(0, 1.45, 0) + Vector3(0, 0, 1.05).rotated(Vector3.UP, yaw)
+		face_light.position = at + Vector3(0, 1.55, 0) + Vector3(0, 0, 1.25).rotated(Vector3.UP, yaw)
 		face_light.light_color = Color(0.88, 0.72, 0.46)
-		face_light.light_energy = 1.35
-		face_light.omni_range = 2.7
-		face_light.omni_attenuation = 1.55
+		face_light.light_energy = 0.95
+		face_light.omni_range = 2.45
+		face_light.omni_attenuation = 1.70
 		face_light.shadow_enabled = false
 		add_child(face_light)
 	# área de interação ligeiramente à frente da folha
@@ -579,11 +579,11 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 			text_color = color
 	# A face da placa tem uma emissão muito baixa: continua a ler-se como
 	# tinta/metal, mas o nome não desaparece no corredor escuro.
-	if kind != &"label_holder" and kind != &"corridor" and face_mat is StandardMaterial3D:
+	if kind != &"label_holder" and kind != &"corridor" and location == "labirinto" and face_mat is StandardMaterial3D:
 		var fm := face_mat as StandardMaterial3D
 		fm.emission_enabled = true
-		fm.emission = color * 0.12
-		fm.emission_energy_multiplier = 0.20
+		fm.emission = color * 0.10
+		fm.emission_energy_multiplier = 0.18
 	# chapa de fundo e face rebaixada
 	var back_depth := 0.014
 	box(Vector3(w, h, back_depth), Vector3.ZERO, back_mat, false, root)

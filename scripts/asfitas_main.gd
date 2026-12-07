@@ -84,6 +84,8 @@ var _elevator_test := false
 var _pause_test := false
 var _pad_test := false
 var _map_test := false
+var _camera_test := false
+var _doors_test := false
 var _debug_look := ""
 var _debug_nv := false
 var _debug_open_lift := false
@@ -199,6 +201,10 @@ func _ready() -> void:
 			_pad_test = true
 		if arg == "--map-test":
 			_map_test = true
+		if arg == "--camera-test":
+			_camera_test = true
+		if arg == "--doors-test":
+			_doors_test = true
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--nv":
@@ -611,6 +617,10 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_chain_smoke")
 	if _travel_test:
 		call_deferred("_run_travel_test")
+	if _camera_test:
+		call_deferred("_run_camera_test")
+	if _doors_test:
+		call_deferred("_run_doors_test")
 	if _eo_test:
 		call_deferred("_run_eo_test")
 	if _elevator_test:
@@ -1503,6 +1513,19 @@ func _run_maze_test() -> void:
 
 
 func _apply_debug_look() -> void:
+	if _debug_look.begins_with("door:"):
+		var key := _debug_look.substr(5)
+		if world != null:
+			for node in world.find_children("hit_door_*", "Area3D", true, false):
+				if String(node.name).contains(key):
+					var area := node as Area3D
+					if area != null:
+						var rot := area.global_rotation.y
+						var offset := Vector3(0, 0, 1.4).rotated(Vector3.UP, rot)
+						player.teleport(Vector3(area.global_position.x + offset.x, 0.05, area.global_position.z + offset.z), rot)
+						player.set_pitch(0.02)
+						return
+		return
 	match _debug_look:
 		"entry":
 			# QA: volta ao ponto de entrada da sala, sem alterar a pose normal do jogador.
@@ -1589,6 +1612,15 @@ func _apply_debug_look() -> void:
 			player.set_pitch(0.0)
 		"office_door":
 			player.teleport(Vector3(10.5, 0.05, 13.0), PI / 2.0)
+			player.set_pitch(0.02)
+		"arquivo_door":
+			player.teleport(Vector3(37.5, 0.05, 21.0), -PI / 2.0)
+			player.set_pitch(0.02)
+		"enfermaria_door":
+			player.teleport(Vector3(37.5, 0.05, 11.0), -PI / 2.0)
+			player.set_pitch(0.02)
+		"maquinas_door":
+			player.teleport(Vector3(19.0, 0.05, 8.5), 0.0)
 			player.set_pitch(0.02)
 		"maint":
 			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
@@ -2016,6 +2048,57 @@ func show_camera(pos: Vector3, target: Vector3, duration := 2.0, fov := 58.0) ->
 	_end_cinematic_camera()
 	player.teleport(saved_pos, saved_yaw)
 	player.set_cinematic(was_cinematic)
+
+
+func _run_camera_test() -> void:
+	await get_tree().create_timer(0.5, true).timeout
+	var before_pos := player.global_position
+	var before_yaw := player.rotation.y
+	var before_cine := player.cinematic
+	await show_camera(Vector3(1.5, 1.8, -9.2), Vector3(0, 1.2, -12.0), 0.55, 58.0)
+	await get_tree().create_timer(0.1, true).timeout
+	var after_pos := player.global_position
+	var after_yaw := player.rotation.y
+	var restored := player.cinematic == before_cine
+	var pos_ok := before_pos.distance_to(after_pos) < 0.001
+	var yaw_ok := absf(wrapf(before_yaw - after_yaw, -PI, PI)) < 0.001
+	var camera_ok := _cine_camera == null
+	print("CAMERA_TEST pos_saved=%s yaw_saved=%s cinematic_restored=%s cine_null=%s" % [pos_ok, yaw_ok, restored, camera_ok])
+	get_tree().quit(0 if pos_ok and yaw_ok and restored and camera_ok else 1)
+
+
+func _run_doors_test() -> void:
+	await get_tree().create_timer(0.5, true).timeout
+	var doors := world.find_children("hit_door_*", "Area3D", true, false)
+	var passed := 0
+	for node in doors:
+		var area := node as Area3D
+		if area == null:
+			continue
+		var data: Dictionary = area.get_meta("interaction", {})
+		var prompt := str(data.get("prompt", ""))
+		var rot := area.global_rotation.y
+		var live := ""
+		var used_side := 0.0
+		# A porta de entrada pode ter a área virada para o lado do corredor;
+		# testar as duas faces evita classificar como falha um problema de pose.
+		for side in [1.0, -1.0]:
+			var offset := Vector3(0, 0, 1.2 * side).rotated(Vector3.UP, rot)
+			player.current_prompt = ""
+			player.teleport(Vector3(area.global_position.x + offset.x, 0.05, area.global_position.z + offset.z), rot if side > 0.0 else rot + PI)
+			player.set_pitch(0.0)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			live = player.current_prompt
+			if live != "" and (prompt == "" or live.contains(prompt)):
+				used_side = side
+				break
+		var ok := live != "" and (prompt == "" or live.contains(prompt))
+		if ok:
+			passed += 1
+		print("DOOR_TEST name=%s ok=%s side=%s prompt=%s live=%s" % [area.name, ok, used_side, prompt, live])
+	print("DOORS_TEST total=%d passed=%d" % [doors.size(), passed])
+	get_tree().quit(0 if passed == doors.size() and doors.size() > 0 else 1)
 
 
 func _end_cinematic_camera() -> void:
