@@ -1588,8 +1588,8 @@ func _apply_debug_look() -> void:
 			player.teleport(Vector3(-0.25, 0.05, -7.0), PI / 2.0)
 			player.set_pitch(0.0)
 		"office_door":
-			player.teleport(Vector3(9.0, 0.05, 13.0), PI / 2.0)
-			player.set_pitch(0.0)
+			player.teleport(Vector3(10.5, 0.05, 13.0), PI / 2.0)
+			player.set_pitch(0.02)
 		"maint":
 			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
 		"maintenance":
@@ -2000,6 +2000,22 @@ func _start_cinematic_camera(pos: Vector3, target: Vector3, fov := 58.0) -> Came
 	_cine_camera.look_at(target, Vector3.UP)
 	_cine_camera.make_current()
 	return _cine_camera
+
+
+func show_camera(pos: Vector3, target: Vector3, duration := 2.0, fov := 58.0) -> void:
+	# Corte de câmara reutilizável: mostra outro ponto do mapa sem mover
+	# o jogador. A posição/yaw do jogador é guardada e restaurada no fim.
+	if player == null:
+		return
+	var saved_pos := player.global_position
+	var saved_yaw := player.rotation.y
+	var was_cinematic := player.cinematic
+	player.set_cinematic(true)
+	_start_cinematic_camera(pos, target, fov)
+	await get_tree().create_timer(maxf(0.1, duration)).timeout
+	_end_cinematic_camera()
+	player.teleport(saved_pos, saved_yaw)
+	player.set_cinematic(was_cinematic)
 
 
 func _end_cinematic_camera() -> void:

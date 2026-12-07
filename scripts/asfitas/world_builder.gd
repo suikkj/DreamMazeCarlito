@@ -442,6 +442,17 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 	if label != "":
 		var inward := Vector3(0, 0, 0.12).rotated(Vector3.UP, yaw)
 		_sign(label, at + Vector3(0, 2.56, 0) + inward, Vector2(1.46, 0.25), yaw)
+	# luz baixa rasante à face da porta: ilumina a folha, não o letreiro.
+	# Só no labirinto: as salas aprovadas mantêm a iluminação que já tinham.
+	if location == "labirinto":
+		var face_light := OmniLight3D.new()
+		face_light.position = at + Vector3(0, 1.45, 0) + Vector3(0, 0, 1.05).rotated(Vector3.UP, yaw)
+		face_light.light_color = Color(0.88, 0.72, 0.46)
+		face_light.light_energy = 1.35
+		face_light.omni_range = 2.7
+		face_light.omni_attenuation = 1.55
+		face_light.shadow_enabled = false
+		add_child(face_light)
 	# área de interação ligeiramente à frente da folha
 	var use_prompt := prompt
 	if use_prompt == "":
@@ -568,11 +579,11 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 			text_color = color
 	# A face da placa tem uma emissão muito baixa: continua a ler-se como
 	# tinta/metal, mas o nome não desaparece no corredor escuro.
-	if kind != &"label_holder" and face_mat is StandardMaterial3D:
+	if kind != &"label_holder" and kind != &"corridor" and face_mat is StandardMaterial3D:
 		var fm := face_mat as StandardMaterial3D
 		fm.emission_enabled = true
-		fm.emission = color * 0.22
-		fm.emission_energy_multiplier = 0.42
+		fm.emission = color * 0.12
+		fm.emission_energy_multiplier = 0.20
 	# chapa de fundo e face rebaixada
 	var back_depth := 0.014
 	box(Vector3(w, h, back_depth), Vector3.ZERO, back_mat, false, root)
@@ -1196,8 +1207,17 @@ func _build_corridor() -> void:
 	_sign("MANUTENÇÃO", Vector3(w * 0.5 - 0.145, 2.40, maint_z), Vector2(0.92, 0.16), -PI / 2.0, ArchiveTokens.AMBER, &"corridor")
 	# pequena luz de serviço acima da porta: revela soleira e puxador sem
 	# transformar a parede lateral em foco do corredor.
-	_fixture(Vector3(w * 0.5 - 0.18, 2.55, maint_z), Vector3(0.16, 0.05, 0.28), Color(0.90, 0.74, 0.46))
-	_lamp(Vector3(w * 0.5 - 0.28, 2.48, maint_z), Color(0.86, 0.68, 0.42), 0.82, 3.6, false)
+	_fixture(Vector3(w * 0.5 - 0.18, 2.55, maint_z), Vector3(0.16, 0.05, 0.28), Color(0.90, 0.74, 0.46), null, 0.12)
+	_lamp(Vector3(w * 0.5 - 0.28, 2.48, maint_z), Color(0.86, 0.68, 0.42), 0.20, 3.6, false)
+	# luz rasante na chapa da manutenção; a placa fica fora do cone quente.
+	var maint_face := OmniLight3D.new()
+	maint_face.position = Vector3(maint_x - 1.05, 1.45, maint_z)
+	maint_face.light_color = Color(0.86, 0.70, 0.44)
+	maint_face.light_energy = 0.95
+	maint_face.omni_range = 2.1
+	maint_face.omni_attenuation = 1.65
+	maint_face.shadow_enabled = false
+	add_child(maint_face)
 
 	# extintor de incêndio: parede direita, longe do corrimão e do mapa.
 	var ext_x := w * 0.5 - 0.22
@@ -1317,8 +1337,8 @@ func _build_maze() -> void:
 			label = "CORREDOR"
 		var prompt := "VOLTAR AO CORREDOR" if target == "corredor" else "ENTRAR — " + label
 		_door(target, label, prompt, false, "", at, yaw)
-		# lâmpada baixa de batente: o corredor fica escuro, mas a porta é achável
-		_lamp(at + Vector3(0, 2.48, 0), Color(0.86, 0.70, 0.44), 0.85, 4.2, false)
+		# A face da porta leva luz rasante em _door; não repetir um omni
+		# por cima do lintel (era o hotspot do letreiro).
 	# Iluminação prática: quatro pontos no hub, alternando os lados.
 	for i in range(4):
 		var lx := x0 + (4.0 + i * 3.0) * cell
