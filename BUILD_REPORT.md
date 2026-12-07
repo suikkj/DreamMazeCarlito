@@ -1,8 +1,8 @@
 # BUILD REPORT — DreamMaze / contrato v2
 
 **Branch:** `ui-v2`
-**HEAD de código:** `179e228` (`fix(placas): molduras e vistas de QA`)
-**Data:** 2026-12-06
+**HEAD de código:** `4c75546` (`fix(maquinas): luz do painel, porta e acabamento`)
+**Data:** 2026-12-07
 **Estado:** **NÃO COMPLETO.** O milestone de UI, áudio e mecânicas mínimas
 existe e roda, mas o Capítulo 1 inteiro e o critério de layout sem posições
 absolutas ainda não estão fechados. Este relatório lista o que foi verificado
@@ -514,4 +514,59 @@ Escritório segue **candidato** até aprovação do usuário.
 
 **Evidência:** `shots/plaque_final7/` (`*_900.png`), com `cabinet`, `door_plate`,
 `floor_sign`, `box13`, `exit`, `valves_b`, `ext`, `maint`, `map` e `elevator`.
+
+## Sala de Máquinas — candidato (`4938d26` + `8187f6a` + `4c75546`)
+
+**Aprovação:** Escritório e armário de aço aprovados pelo usuário em
+2026-12-06. A Sala de Máquinas é o novo candidato e **não está aprovada**.
+
+**Feito:** a casca ganhou pilastras, vigas, tubulação de teto, ralos, manchas
+de óleo, leito de cabos e grade de ventilação. As três caldeiras passaram de
+caixas a cilindros com base, cintas, domo, chaminé, manômetro, porta de
+inspeção e placa física `CALDEIRA 1/2/3`; a colisão invisível mantém a pegada
+antiga. As válvulas mantêm a base com colisão e a ordem C-A-B, agora com
+pedestal, flanges, tubo, volante com raios e etiqueta física. O painel de
+fusíveis virou armário com porta aberta, nove fusíveis cerâmicos, barramentos
+de cobre, LEDs e placa `FUSÍVEIS`. A passarela ganhou guarda-corpo, piso de
+grade e postes finos; o elevador de carga ganhou moldura, grade, faixa de
+perigo e placa nova `CARGA`. As luzes vermelhas de emergência foram mantidas
+e receberam locais de leitura para válvulas, painel, caldeiras e carga.
+`interact()` de painel, válvulas, carga e porta foi preservado.
+
+**Verificado:** `--editor` RC 0; `--audit --loc=maquinas` RC 0 com hits em
+`fuse_panel`, `valve_C`, `valve_A`, `valve_B`, `freight` e na porta do
+labirinto; `--eo-test` quatro condições; `--chain` completo; `--smoke`;
+`--flow`; gate de strings exit 1; `git diff --check` limpo. Luma real:
+entrada 33,7; caldeira central 30,6; caldeiras 1/3 25,9/25,7; válvulas wide
+23,5; painel 30,3; carga 31,7. Na captura `maq_final10/panel_actual` a placa
+`FUSÍVEIS` está legível, aparecem os nove fusíveis e três LEDs; o texto
+pequeno acima da placa não é legível e o fusível central tem brilho
+estourado. Na `maq_final8/freight_actual` a base do elevador aparece, com
+faixa laranja na soleira, e a placa `CARGA` está legível e não espelhada. A
+caldeira 1 lê como objeto industrial e as placas `CALDEIRA 1/3` estão
+normais; a placa central não foi confirmada.
+
+**Não provado:** a junta da porta aberta com o batente não foi confirmada
+sem clipping: a vista real sugere contato e a devlight não mostra a junta
+com nitidez. A vista wide das válvulas não foi analisada; a etiqueta B foi
+lida isoladamente, não A/B/C juntas. O `catwalk` não tem captura de luma
+válida; o valor 31,4 não deve ser usado. A vista lateral da chaminé foi
+inconclusiva.
+
+**Limites:** a chaminé tem topo em 3,83 m, com tubos em z = -6,5 e viga em
+z = -4,7; a visão frontal sugere contato e a vista lateral foi inconclusiva.
+**Não foi provado** que exista folga; também não foi provado o contrário. A
+porta do painel ficou afastada da lateral (dobradiça em `px - 1,02`), mas não
+há captura que prove a ausência de clipping. As caldeiras ainda leem como
+cilindros simplificados, um pouco “barril”. Não foi feito teste de
+caminhada/colisão na sala; há postes de 0,12 m com colisão na passarela e o
+`--maze-test` continua exit 124 e não cobre a Sala de Máquinas. Não houve
+medição de frame time para as novas OmniLights. O corredor não foi tocado
+nesta etapa, mas as placas dele seguem sem re-aprovação. Push continua
+bloqueado por credenciais; nada foi enviado.
+
+**Evidência:** `shots/maq_before/`, `shots/maq_final4/`, `shots/maq_final5/`,
+`shots/maq_final7/`, `shots/maq_final8/`, `shots/maq_final9/` e
+`shots/maq_final10/`; comparação `shots/maq_before_after.png` (ANTES/DEPOIS
+na mesma câmera, inspecionada).
 

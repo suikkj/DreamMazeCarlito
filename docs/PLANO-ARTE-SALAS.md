@@ -220,11 +220,10 @@ O piloto deve:
 
 **Não fazer as oito salas de uma vez.**
 
-**Status 2026-12-06:** o Escritório foi executado como **candidato** PBR
-(commit `179e228`), usando o corredor PBR aprovado como referência. A sala
-ainda lê como caixa; o telefone é modelado e o tampo escuro é uma lâmina.
-As placas físicas (`_plaque`/`_sign`, incluindo o armário `ARMÁRIO`) estão
-no mesmo candidato; a Enfermaria não tem nomes de berço para converter.
-Não replicar nas outras salas antes da aprovação do usuário. Capela continua
-exigindo modelagem própria no Blender; Enfermaria é a opção intermediária.
+**Status 2026-12-06:** o Escritório e o armário de aço foram **aprovados pelo
+usuário**. A Sala de Máquinas é o novo **candidato** (commits `4938d26` e
+`8187f6a`): caldeiras cilíndricas, válvulas com etiquetas físicas, painel de
+fusíveis aberto, passarela e elevador de carga `CARGA`. Ainda não replicar
+nas outras salas antes da aprovação. Capela continua exigindo modelagem
+própria no Blender; Enfermaria/Arquivo são as próximas opções.
 
