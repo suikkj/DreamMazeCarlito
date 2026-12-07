@@ -652,3 +652,59 @@ batente. O save atual está em `corredor`, andar -3, com `mapa` no inventário.
 `shots/user_feedback_visual5/`, `shots/user_feedback_final/` e
 `shots/user_feedback_regression/`.
 
+## Fecho do feedback do corredor — 2026-12-07 (HEAD 467d07b)
+
+**Feito neste ciclo:** luz rasante (OmniLight) na face das portas do
+labirinto, sem mexer nas salas aprovadas; a lâmpada de batente antiga foi
+removida. Correção do hotspot do elevador, touchpad interno com ecrã verde e
+botões físicos sobre a textura Vinish, modo noturno com iluminador IR próprio
+e ajuste de ganho, portas do labirinto com prompts de E e teste automático,
+câmara cinematográfica reutilizável (`show_camera`) com pose do jogador
+guardada/restaurada, posicionamento do jogador no centro da cabine antes de
+fechar as portas e no novo andar, e escurecimento do labirinto por ambiente
+(.55) sem lâmpadas de batente extra.
+
+**Verificado por teste (headless):** `shots/final_sweep/` — `editor:0`,
+`doors:0` com `DOORS_TEST total=7 passed=7`, `camera:0` com
+`CAMERA_TEST pos_saved=true yaw_saved=true cinematic_restored=true
+cine_null=true`, `pause:0` (`opened=true` / `closed=true`), `travel:0`
+(`lab=true`, `at7=true`, `back=true`), `elevator:0` com
+`wall_hits=[true, true, true]`, `pad:0` (`fov=46.00` → `74.00`), `map:0`
+(`before=7 after=0 paper=true`), `chain:0`, `smoke:0`, `flow:0`, gate de
+strings RC 1 e `git diff --check` RC 0. O save foi restaurado e comparado
+(`cmp 0`). Em `shots/batch14_full/` também passaram `audit:0` e `eo:0`.
+
+**Verificado por imagem:** `dm11_office` mostra a placa ESCRITÓRIO e o prompt
+`[E] para interagir - ENTRAR - ESCRITÓRIO`, mas só nessa pose específica; a
+mesma placa não ficou legível em `dm16_escritorio`/`dm17_normal`. `dm7_maintenance`
+mostra a chapa com travessas e `MANUTENÇÃO` legível, com hotspot reduzido;
+`dm5_pad` mostra o painel com ecrã verde, grelha de botões e ANDARES; `dm5_light`
+não tem hotspot no cabeçalho do elevador; `dm17_normal`/`dm17_nv` mostram NV
+mais claro (médias de luma 22,43 → 56,65), mas com bloom localizado — é
+plausível, não um A/B limpo.
+
+**Não provado / pendente:** o ESC de teclado real continua sem teste de janela
+(os testes chamam o handler); não ouvi o `map_paper`; a viagem do elevador
+passa no teste mas não foi capturada numa janela real; as imagens de
+`door:` em `dm16` para arquivo/enfermaria/máquinas e o escritório em
+`dm16_escritorio`/`dm17_normal` continuam sem placa legível — o teste prova o
+prompt, não a leitura da placa; o touchpad é geométrico/procedural com a
+textura Vinish, não um GLB novo de keypad; o `show_camera` só é exercitado
+pelo teste e `take_map` ainda usa o caminho antigo; `--maze-test` continua
+exit 124 e `--pause-event-test` continua a falhar em headless; push continua
+bloqueado por credenciais. Não existe pasta Desktop `DreamMaze*` para
+sincronizar.
+
+**Riscos:** os testes `--loc=` sobrescrevem o save (backup e restauração
+foram repetidos); as vistas `door:` a 2,2 m podem ficar dentro de parede em
+salas estreitas; há pequenos glints nas luzes rasantes; o custo de várias
+OmniLights no labirinto não foi medido; os 12 docs não rastreados continuam
+fora deste commit.
+
+**Save:** `corredor`, andar -3, `mapa` no inventário, `cmp 0` contra o
+backup `shots/final_sweep/save.before`.
+
+**Evidência adicional:** `shots/batch14_full/`, `shots/batch15_visual/`,
+`shots/batch16_visual/`, `shots/batch17_nv/` e `shots/final_sweep/`.
+
+
