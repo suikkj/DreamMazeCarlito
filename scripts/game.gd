@@ -23,7 +23,7 @@ const ACTIONS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"sprint": [KEY_SHIFT],
 	"crouch": [KEY_CTRL],
-	"interact": [KEY_E, KEY_ENTER],
+	"interact": [KEY_E],
 	"night_vision": [KEY_F],
 	"hold_breath": [KEY_C],
 	"mic": [KEY_Q],

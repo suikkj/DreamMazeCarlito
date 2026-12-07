@@ -30,6 +30,7 @@ var _flicker_base: Array[float] = []
 var _tick := 0.0
 var _lift_left: Node3D
 var _lift_right: Node3D
+var _lift_blocker_shape: CollisionShape3D
 var _elevator_open := false
 
 
@@ -724,20 +725,41 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	root.position = at
 	root.rotation.y = yaw
 	add_child(root)
-	# cabine atrás das portas: quando elas abrem, não aparece um vazio preto
-	box(Vector3(2.28, 2.46, 0.10), Vector3(0, 1.23, -0.62), _mat_metal, false, root)
-	box(Vector3(0.08, 2.46, 0.86), Vector3(-1.10, 1.23, -0.18), _mat_dark_metal, false, root)
-	box(Vector3(0.08, 2.46, 0.86), Vector3(1.10, 1.23, -0.18), _mat_dark_metal, false, root)
-	box(Vector3(2.28, 0.10, 0.86), Vector3(0, 2.48, -0.18), _mat_dark_metal, false, root)
-	box(Vector3(2.24, 0.07, 0.86), Vector3(0, 0.035, -0.18), _mat_metal, false, root)
+	# A porta fechada é um corpo sólido até o mapa/painel abrir as folhas.
+	# A máscara do raio de interação é outro layer; isto só bloqueia o corpo.
+	var blocker := StaticBody3D.new()
+	blocker.name = "LiftDoorBlocker"
+	blocker.collision_layer = 1
+	blocker.collision_mask = 0
+	var blocker_shape := CollisionShape3D.new()
+	var blocker_box := BoxShape3D.new()
+	blocker_box.size = Vector3(2.24, 2.36, 0.12)
+	blocker_shape.shape = blocker_box
+	blocker_shape.position = Vector3(0, 1.18, 0.13)
+	blocker.add_child(blocker_shape)
+	root.add_child(blocker)
+	_lift_blocker_shape = blocker_shape
+	# Cabine atrás das portas: 1,60 m de profundidade, com piso, fundo,
+	# laterais e teto sólidos. O piso fica na altura do corredor.
+	var cab_z := -0.80
+	var cab_depth := 1.60
+	var cab_wall := StandardMaterial3D.new()
+	cab_wall.albedo_color = Color(0.34, 0.35, 0.32)
+	cab_wall.metallic = 0.38
+	cab_wall.roughness = 0.58
+	box(Vector3(2.28, 2.46, 0.12), Vector3(0, 1.23, -1.58), cab_wall, true, root)
+	box(Vector3(0.10, 2.46, cab_depth), Vector3(-1.10, 1.23, cab_z), cab_wall, true, root)
+	box(Vector3(0.10, 2.46, cab_depth), Vector3(1.10, 1.23, cab_z), cab_wall, true, root)
+	box(Vector3(2.28, 0.10, cab_depth), Vector3(0, 2.48, cab_z), _mat_dark_metal, true, root)
+	box(Vector3(2.24, 0.04, cab_depth), Vector3(0, -0.02, cab_z), _mat_metal, true, root)
 	# corrimão interno
-	box(Vector3(0.035, 0.035, 0.62), Vector3(-0.98, 1.02, -0.18), _mat_metal, false, root)
-	box(Vector3(0.035, 0.035, 0.62), Vector3(0.98, 1.02, -0.18), _mat_metal, false, root)
-	box(Vector3(0.02, 0.98, 0.02), Vector3(-0.98, 1.02, -0.18), _mat_metal, false, root)
-	box(Vector3(0.02, 0.98, 0.02), Vector3(0.98, 1.02, -0.18), _mat_metal, false, root)
+	box(Vector3(0.035, 0.035, 1.30), Vector3(-0.98, 1.02, cab_z), _mat_metal, false, root)
+	box(Vector3(0.035, 0.035, 1.30), Vector3(0.98, 1.02, cab_z), _mat_metal, false, root)
+	box(Vector3(0.02, 0.98, 0.02), Vector3(-0.98, 1.02, cab_z), _mat_metal, false, root)
+	box(Vector3(0.02, 0.98, 0.02), Vector3(0.98, 1.02, cab_z), _mat_metal, false, root)
 	# luz da cabine: spot para baixo, não um omni que vaza pela fresta das portas
 	var cab := SpotLight3D.new()
-	cab.position = Vector3(0, 2.36, -0.38)
+	cab.position = Vector3(0, 2.36, cab_z)
 	cab.rotation_degrees = Vector3(-90, 0, 0)
 	cab.light_color = Color(0.86, 0.78, 0.58)
 	cab.light_energy = 2.0
@@ -745,7 +767,16 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	cab.spot_angle = 58.0
 	cab.shadow_enabled = false
 	root.add_child(cab)
-	_fixture(Vector3(0, 2.38, -0.56), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 1.1)
+	_fixture(Vector3(0, 2.38, cab_z - 0.18), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 1.1)
+	# preenchimento de leitura do fundo: o spot superior não chega à chapa
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(0, 1.90, -0.95)
+	fill.light_color = Color(0.82, 0.72, 0.54)
+	fill.light_energy = 2.20
+	fill.omni_range = 3.0
+	fill.omni_attenuation = 1.30
+	fill.shadow_enabled = false
+	root.add_child(fill)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(-1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(2.58, 0.18, 0.38), Vector3(0, 2.62, 0.02), _mat_metal, true, root)
@@ -786,11 +817,48 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	interact("elevator_panel", at + Vector3(0.87, 1.15, 0.55), Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw)
 
 
+func elevator_probe_point() -> Vector3:
+	var elevator := find_child("Elevator", true, false) as Node3D
+	if elevator == null:
+		return Vector3.ZERO
+	return elevator.global_transform * Vector3(0, 1.18, 0.13)
+
+
+func elevator_back_point() -> Vector3:
+	var elevator := find_child("Elevator", true, false) as Node3D
+	if elevator == null:
+		return Vector3.ZERO
+	return elevator.global_transform * Vector3(0, 1.18, -1.45)
+
+
+func elevator_side_point() -> Vector3:
+	var elevator := find_child("Elevator", true, false) as Node3D
+	if elevator == null:
+		return Vector3.ZERO
+	return elevator.global_transform * Vector3(1.05, 1.18, -0.80)
+
+
+func elevator_center_point() -> Vector3:
+	var elevator := find_child("Elevator", true, false) as Node3D
+	if elevator == null:
+		return Vector3.ZERO
+	return elevator.global_transform * Vector3(0, 1.18, -0.80)
+
+
+func elevator_threshold_point() -> Vector3:
+	var elevator := find_child("Elevator", true, false) as Node3D
+	if elevator == null:
+		return Vector3.ZERO
+	return elevator.global_transform * Vector3(0, 1.18, 0.20)
+
+
 func open_elevator() -> void:
 	if _elevator_open or _lift_left == null or _lift_right == null:
 		print("[LIFT] open ignored left=%s right=%s" % [_lift_left, _lift_right])
 		return
 	_elevator_open = true
+	if _lift_blocker_shape != null and is_instance_valid(_lift_blocker_shape):
+		_lift_blocker_shape.set_deferred("disabled", true)
 	print("[LIFT] opening ", _lift_left.name, " ", _lift_right.name)
 	var tw := create_tween()
 	tw.set_parallel(true)

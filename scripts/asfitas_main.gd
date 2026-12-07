@@ -74,6 +74,7 @@ var _floor_test := false
 var _box_test := false
 var _travel_test := false
 var _eo_test := false
+var _elevator_test := false
 var _debug_look := ""
 var _debug_open_lift := false
 var _smoke := false
@@ -179,6 +180,8 @@ func _ready() -> void:
 			_travel_test = true
 		if arg == "--eo-test":
 			_eo_test = true
+		if arg == "--elevator-test":
+			_elevator_test = true
 		if arg.begins_with("--look="):
 			_debug_look = arg.split("=", true, 1)[1]
 		if arg == "--smoke":
@@ -569,6 +572,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_travel_test")
 	if _eo_test:
 		call_deferred("_run_eo_test")
+	if _elevator_test:
+		call_deferred("_run_elevator_test")
 
 
 func _run_smoke() -> void:
@@ -605,6 +610,56 @@ func _run_smoke() -> void:
 	choice.chosen.emit(0)
 	print("[SMOKE] UI ok")
 	get_tree().quit(0)
+
+
+func _run_elevator_test() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var point: Vector3 = world.elevator_probe_point()
+	var back: Vector3 = world.elevator_back_point()
+	var side: Vector3 = world.elevator_side_point()
+	var center: Vector3 = world.elevator_center_point()
+	var closed_hit := _elevator_probe(point)
+	var no_map := not Game.has_item("mapa")
+	var bind: Array = Game.ACTIONS.get("interact", [])
+	var only_e := bind.size() == 1 and int(bind[0]) == KEY_E
+	var im_only_e := true
+	for ev in InputMap.action_get_events("interact"):
+		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == KEY_ENTER:
+			im_only_e = false
+	world.open_elevator()
+	await get_tree().create_timer(1.35).timeout
+	var open_hit := _elevator_probe(point)
+	var back_hit := _elevator_probe(back)
+	var side_hit := _elevator_probe(side)
+	var center_hit := _elevator_probe(center)
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.34
+	cap.height = 1.70
+	var capsule_hit := _elevator_probe_shape(center + Vector3(0, -0.28, 0), cap)
+	var threshold: Vector3 = world.elevator_threshold_point()
+	var threshold_cap_hit := _elevator_probe_shape(threshold + Vector3(0, -0.28, 0), cap)
+	print("ELEVATOR_TEST point=%s closed_hit=%s open_hit=%s back_hit=%s side_hit=%s center_hit=%s capsule_hit=%s threshold_cap_hit=%s no_map=%s interact_only_e=%s inputmap_only_e=%s" % [point, closed_hit, open_hit, back_hit, side_hit, center_hit, capsule_hit, threshold_cap_hit, no_map, only_e, im_only_e])
+	get_tree().quit(0 if closed_hit and not open_hit and back_hit and side_hit and not center_hit and not capsule_hit and not threshold_cap_hit and no_map and only_e and im_only_e else 1)
+
+
+func _elevator_probe(point: Vector3) -> bool:
+	var shape := SphereShape3D.new()
+	shape.radius = 0.16
+	return _elevator_probe_shape(point, shape)
+
+
+func _elevator_probe_shape(point: Vector3, shape: Shape3D) -> bool:
+	if world == null:
+		return false
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis(), point)
+	q.collision_mask = 1
+	q.collide_with_areas = false
+	if player != null:
+		q.exclude = [player.get_rid()]
+	return not world.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func _run_ai_smoke() -> void:
@@ -1370,6 +1425,10 @@ func _apply_debug_look() -> void:
 			player.teleport(Vector3(0, 0.05, -8.7), 0.0)
 		"elevator_near":
 			player.teleport(Vector3(0, 0.05, -10.45), 0.0)
+		"elevator_oblique":
+			if current_location == "corredor":
+				player.teleport(Vector3(1.45, 0.05, -9.55), 0.52)
+				player.set_pitch(0.02)
 		"elevator_sign":
 			player.teleport(Vector3(0, 0.05, -10.20), 0.0)
 			player.set_pitch(0.58)
