@@ -915,16 +915,18 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	root.add_child(inner)
 	_lamp(at + Vector3(0, 2.43, 0.95), Color(0.62, 0.76, 0.64), 0.0, 2.4, false)
 	_fixture(at + Vector3(0, 2.57, 0.42), Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06)
-	# fenda central escura + sombras de contato nas bordas das duas folhas
-	box(Vector3(0.055, 2.20, 0.030), at + Vector3(0, 1.10, 0.40), _mat_dark_metal, false, root)
-	box(Vector3(0.030, 2.24, 0.035), at + Vector3(-1.14, 1.12, 0.36), _mat_dark_metal, false, root)
-	box(Vector3(0.030, 2.24, 0.035), at + Vector3(1.14, 1.12, 0.36), _mat_dark_metal, false, root)
-	box(Vector3(2.28, 0.035, 0.035), at + Vector3(0, 2.30, 0.36), _mat_dark_metal, false, root)
+	# O vão central já é fechado pela fenda do GLB. As antigas caixas de
+	# "sombra de contato" ficavam 25 cm à frente das portas e apareciam como
+	# retângulos soltos no corredor; foram removidas.
 	_sign("ELEVADOR", at + Vector3(0, 2.82, 0.23), Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor")
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
+	var here_floor := int(Game.run.get("floor", -3))
+	var lift_floor := int(Game.run.get("elevator_floor", here_floor))
+	var at_here := lift_floor == here_floor
+	var call_label := "ABRIR ELEVADOR" if at_here else "CHAMAR ELEVADOR"
 	var door_area := func() -> void: main.elevator_use()
 	var lift_enabled := Game.has_item("mapa")
-	interact("elevator", at + Vector3(0, 1.15, 0.68), Vector3(2.12, 2.25, 0.62), "CHAMAR ELEVADOR", door_area, lift_enabled, yaw)
+	interact("elevator", at + Vector3(0, 1.15, 0.68), Vector3(2.12, 2.25, 0.62), call_label, door_area, lift_enabled, yaw)
 	interact("elevator_panel", at + Vector3(0.87, 1.15, 0.55), Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw)
 
 
@@ -1333,8 +1335,8 @@ func _build_maze() -> void:
 			_:
 				yaw = PI
 		if target == "entrada":
-			target = "corredor"
-			label = "CORREDOR"
+			_elevator(at, yaw)
+			continue
 		var prompt := "VOLTAR AO CORREDOR" if target == "corredor" else "ENTRAR — " + label
 		_door(target, label, prompt, false, "", at, yaw)
 		# A face da porta leva luz rasante em _door; não repetir um omni
@@ -1459,9 +1461,10 @@ func _build_lost_found() -> void:
 	box(Vector3(0.9, 0.22, 0.62), Vector3(2.1, 1.12, 4.1), _mat_metal, false)
 	box(Vector3(0.12, 0.04, 0.02), Vector3(2.1, 1.15, 3.77), _mat_dark_metal, false)
 	interact("drawer", Vector3(2.1, 1.05, 3.98), Vector3(0.9, 0.5, 0.4), "ABRIR A GAVETA", func() -> void: main.open_drawer())
-	# portas: voltar ao labirinto e tentar o Arquivo; ambas na parede sul, com vão real
+	# portas: voltar ao labirinto; a antiga porta do Arquivo Morto foi removida
+	# da Achados e Perdidos (o Arquivo continua acessível pelo labirinto).
 	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(-4.4, 0, d * 0.5), PI)
-	_door("arquivo", "ARQUIVO MORTO", "TENTAR A FECHADURA", false, "", Vector3(4.4, 0, d * 0.5), PI)
+	box(Vector3(1.32, 2.32, 0.18), Vector3(4.4, 1.16, d * 0.5), _mat_concrete, true)
 	# roupas penduradas, caixas, urso e objetos perdidos: cena, não loot
 	for i in range(4):
 		box(Vector3(1.3, 0.04, 0.04), Vector3(-7.2 + i * 0.62, 1.9, -4.8), _mat_dark_metal, false)

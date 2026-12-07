@@ -62,6 +62,7 @@ var _esc_down := false
 var _esc_block_until := 0
 var _traveling := false
 var _pad_active := false
+var _elevator_calling := false
 var _pad_fov := 74.0
 var _cine_camera: Camera3D
 var _candle_input: Array[String] = []
@@ -2098,7 +2099,7 @@ func _run_doors_test() -> void:
 			passed += 1
 		print("DOOR_TEST name=%s ok=%s side=%s prompt=%s live=%s" % [area.name, ok, used_side, prompt, live])
 	print("DOORS_TEST total=%d passed=%d" % [doors.size(), passed])
-	get_tree().quit(0 if passed == doors.size() and doors.size() > 0 else 1)
+	get_tree().quit(0 if passed == doors.size() and doors.size() == 6 else 1)
 
 
 func _end_cinematic_camera() -> void:
@@ -2131,7 +2132,36 @@ func elevator_use() -> void:
 	if not Game.has_item("mapa"):
 		elevator_dead()
 		return
-	open_elevator_panel()
+	var here := int(Game.run.get("floor", -3))
+	var lift_floor := int(Game.run.get("elevator_floor", here))
+	if lift_floor == here:
+		if world != null:
+			world.open_elevator()
+			world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", true)
+		notify("O elevador já está neste andar. Entre e use o painel interno.")
+		return
+	if _elevator_calling:
+		return
+	_elevator_calling = true
+	if player != null:
+		player.set_cinematic(true)
+	hud.visible = false
+	Audio.play_sfx("stinger_low", -16.0)
+	notify("O elevador está vindo. Aguarde as portas.")
+	await get_tree().create_timer(1.65).timeout
+	Game.run["elevator_floor"] = here
+	Game.save_game(true)
+	if world != null:
+		world.open_elevator()
+		world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", true)
+		world.set_prompt("elevator_panel", "APERTAR O PAINEL", true)
+	if player != null:
+		player.set_cinematic(false)
+	if mode == "game":
+		hud.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	notify("As portas abriram. Entre e aperte o painel interno.")
+	_elevator_calling = false
 
 
 func elevator_pad_use() -> void:
@@ -2229,6 +2259,7 @@ func _travel_to_floor(floor_num: int) -> void:
 	await get_tree().create_timer(0.45).timeout
 	await get_tree().create_timer(0.65).timeout
 	Game.run["floor"] = floor_num
+	Game.run["elevator_floor"] = floor_num
 	Game.save_game(true)
 	_load_location(loc, "", true)
 	if floor_num == 7:
@@ -2243,6 +2274,9 @@ func _travel_to_floor(floor_num: int) -> void:
 	hud.visible = false
 	if world != null:
 		world.open_elevator()
+		world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", true)
+		world.set_prompt("elevator_panel", "APERTAR O PAINEL", true)
+		world.set_prompt("elevator_pad", "USAR O PAINEL INTERNO", true)
 	await get_tree().create_timer(0.85).timeout
 	_fade_to(0.0, 0.55)
 	if player != null:

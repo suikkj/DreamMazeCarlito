@@ -64,7 +64,6 @@ var _step_wood: Array[AudioStream] = []
 var _breath: AudioStreamPlayer
 var _step_player: AudioStreamPlayer3D
 var _nv_player: AudioStreamPlayer
-var _nv_light: SpotLight3D
 var _nv_on_sound: AudioStream = null
 var _nv_off_sound: AudioStream = null
 
@@ -224,28 +223,8 @@ func _ready() -> void:
 				if ap.size() == 3 and arms != null:
 					arms.position = Vector3(float(ap[0]), float(ap[1]), float(ap[2]))
 
-	# preenchimento de exposição da câmera: não é lanterna, só tira o breu absoluto
-	var cam_fill := OmniLight3D.new()
-	cam_fill.name = "CameraExposureFill"
-	cam_fill.light_color = Color(0.52, 0.64, 0.56)
-	cam_fill.light_energy = 0.0
-	cam_fill.omni_range = 7.0
-	cam_fill.omni_attenuation = 1.6
-	cam_fill.shadow_enabled = false
-	camera.add_child(cam_fill)
-
-	# luz só do viewmodel: ilumina a pele das mãos, não o cenário.
-	var vm_fill := OmniLight3D.new()
-	vm_fill.name = "ViewModelFill"
-	vm_fill.position = Vector3(0.0, -0.22, -0.55)
-	vm_fill.light_color = Color(0.90, 0.66, 0.48)
-	vm_fill.light_energy = 0.75
-	vm_fill.omni_range = 1.5
-	vm_fill.omni_attenuation = 1.4
-	vm_fill.shadow_enabled = false
-	vm_fill.light_cull_mask = 2
-	camera.add_child(vm_fill)
-
+	# preenchimento de exposição da câmera removido: a luz acompanhava o
+	# jogador e clareava o cenário. A exposição agora é só do ambiente.
 	_step_player = AudioStreamPlayer3D.new()
 	_step_player.bus = &"SFX"
 	_step_player.unit_size = 4.0
@@ -258,18 +237,6 @@ func _ready() -> void:
 	_nv_player.bus = &"UI"
 	_nv_player.volume_db = -12.0
 	add_child(_nv_player)
-	# Iluminador IR da câmara: o modo noturno não é só um filtro verde.
-	# O alcance curto evita revelar o corredor inteiro.
-	_nv_light = SpotLight3D.new()
-	_nv_light.light_color = Color(0.62, 0.86, 0.68)
-	_nv_light.light_energy = 0.0
-	_nv_light.spot_range = 12.0
-	_nv_light.spot_angle = 68.0
-	_nv_light.spot_attenuation = 2.1
-	_nv_light.shadow_enabled = false
-	var nv_parent: Node3D = camera if camera != null else self
-	nv_parent.add_child(_nv_light)
-	_nv_light.position = Vector3(0.08, 0.0, -0.02)
 
 	_load_audio()
 	randomize()
@@ -535,8 +502,6 @@ func _update_battery(delta: float) -> void:
 func _update_night_vision(delta: float) -> void:
 	var target := 1.0 if night_vision else 0.0
 	nv_blend = move_toward(nv_blend, target, delta * 4.5)
-	if _nv_light != null:
-		_nv_light.light_energy = nv_blend * 0.55
 
 
 func set_night_vision(on: bool) -> void:
