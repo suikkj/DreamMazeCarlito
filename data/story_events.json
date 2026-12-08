@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "note": "Gatilhos autorais do Lote 3. Offsets em metros, relativos a world.spawn_position. Não usar RNG.",
+  "events": [
+    {
+      "id": "escritorio_presenca",
+      "location": "escritorio",
+      "action": "enemy_spawn",
+      "once": false,
+      "enabled": true,
+      "payload": {
+        "offset": [1.7, 0.0, -2.2],
+        "hide_offset": [-1.7, 0.0, 0.4],
+        "hide_exit_offset": [-1.0, 0.0, -0.9],
+        "hide_exit_yaw": 0.0,
+        "config": {
+          "catch_mode": "scare",
+          "use_navigation": true
+        }
+      }
+    },
+    {
+      "id": "exemplo_objetivo_armario",
+      "location": "escritorio",
+      "objective_contains": "ARMÁRIO",
+      "action": "enemy_activate",
+      "once": true,
+      "enabled": false,
+      "payload": {
+        "mode": "patrol",
+        "why_disabled": "Exemplo de gatilho por objetivo. Desligado até o roteiro definir quando O Ele deve acordar; ligar mudaria o pacing atual do escritório."
+      }
+    }
+  ]
+}

@@ -44,6 +44,7 @@ lights_and_shadows/positional_shadow/atlas_size=2048
 [audio]
 
 buses/default_bus_layout="res://audio_bus_layout.tres"
+driver/enable_input=true
 
 [physics]
 

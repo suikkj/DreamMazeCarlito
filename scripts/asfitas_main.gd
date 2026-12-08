@@ -16,6 +16,9 @@ const BOOT_SCRIPT := preload("res://scripts/asfitas/boot_sequence.gd")
 const THREAT_SCRIPT := preload("res://scripts/asfitas/threat_director.gd")
 const ELE_SCRIPT := preload("res://scripts/asfitas/ele_presence.gd")
 const HIDE_SCRIPT := preload("res://scripts/asfitas/hide_spot.gd")
+const MIC_SCRIPT := preload("res://scripts/asfitas/mic_monitor.gd")
+const STORY_SCRIPT := preload("res://scripts/asfitas/story_events.gd")
+const DISCORD_SCRIPT := preload("res://scripts/asfitas/discord_presence.gd")
 const INVENTORY_SCRIPT := preload("res://scripts/asfitas/inventory_ui.gd")
 const TABLET_SCRIPT := preload("res://scripts/asfitas/tablet_ui.gd")
 const FLOOR_PANEL_SCRIPT := preload("res://scripts/asfitas/floor_panel.gd")
@@ -47,6 +50,9 @@ var boot: AsFitasBoot
 var threat: ThreatDirector
 var ele: ElePresence
 var hide_spot: HideSpot
+var mic: MicMonitor
+var story: StoryEvents
+var discord: DiscordPresence
 var rewind: RewindBuffer
 var _rewind_layer: CanvasLayer
 var _rewind_view: TextureRect
@@ -167,6 +173,17 @@ func _ready() -> void:
 	threat = THREAT_SCRIPT.new()
 	threat.name = "ThreatDirector"
 	add_child(threat)
+	mic = MIC_SCRIPT.new()
+	mic.name = "MicMonitor"
+	add_child(mic)
+	mic.state_changed.connect(_on_mic_state)
+	story = STORY_SCRIPT.new()
+	story.name = "StoryEvents"
+	add_child(story)
+	story.event_fired.connect(_on_story_event)
+	discord = DISCORD_SCRIPT.new()
+	discord.name = "DiscordPresence"
+	add_child(discord)
 	rewind = REWIND_SCRIPT.new()
 	rewind.name = "RewindBuffer"
 	add_child(rewind)
@@ -1452,8 +1469,11 @@ func _ensure_player() -> void:
 		player.set_night_vision(true)
 	player.caught.connect(_on_caught)
 	player.battery_empty.connect(func() -> void: notify("A bateria da câmera morreu."))
+	if mic != null:
+		mic.setup(player, threat)
 	player.hide_changed.connect(_on_hide_changed)
 	player.mic_changed.connect(_on_mic_changed)
+	player.scared.connect(_on_player_scared)
 	player.focus_changed.connect(_on_focus_changed)
 	hud.set_battery(player.battery_ratio())
 
@@ -1466,6 +1486,10 @@ func _on_hide_changed(is_hidden: bool) -> void:
 
 
 func _on_mic_changed(on: bool) -> void:
+	if on and mic != null and not mic.enabled:
+		# O MicMonitor vai emitir state_changed(no_device); ele decide a
+		# mensagem correta e não inventa "MICROFONE LIGADO".
+		return
 	notify("MICROFONE LIGADO." if on else "MICROFONE DESLIGADO.")
 	if hud != null:
 		hud.set_mic(on)
@@ -1550,7 +1574,7 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	if _debug_open_lift and loc == "corredor" and world != null:
 		world.open_elevator()
 	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
-	_spawn_ai(loc)
+	_spawn_ai(loc, world.objective)
 	hud.set_room("%s · %s" % [("NÍVEL %d" % mapped_floor) if mapped_floor < 0 else ("ANDAR %d" % mapped_floor), world.title])
 	var objective_text := Game.story_objective(loc)
 	if objective_text == "":
@@ -1562,6 +1586,8 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	hud.subtitle("OBJETIVO: " + objective_text, 4.0)
 	Game.set_flag("objective", objective_text)
 	Game.save_game(true)
+	if discord != null:
+		discord.set_activity("DreamMaze — Fita 01", "Explorando: " + world.title)
 	Music.play("safe" if loc in ["escritorio", "capela"] else ("office" if loc == "arquivo" else "explore"), 1.8)
 	if loc == "maquinas":
 		Music.play("tension", 1.8)
@@ -1875,24 +1901,86 @@ func _clear_ai() -> void:
 	ele = null
 
 
-func _spawn_ai(loc: String) -> void:
+func _spawn_ai(loc: String, objective := "") -> void:
 	if debug_noai or debug_audit or debug_noprops or _debug_look == "desk":
 		return
-	if loc != "escritorio" or world == null or player == null:
+	if world == null or player == null or story == null:
 		return
-	var base := world.spawn_position
+	# Quem decide o quê/onde é a tabela de roteiro; nenhum sorteio aqui.
+	story.notify_location(loc, objective)
+
+
+func _on_story_event(event: Dictionary) -> void:
+	var action := str(event.get("action", ""))
+	var payload: Dictionary = event.get("payload", {})
+	match action:
+		"enemy_spawn":
+			_spawn_ele(payload)
+		"enemy_activate":
+			if ele != null and is_instance_valid(ele):
+				ele.activate(str(payload.get("mode", "patrol")))
+		"enemy_dormant":
+			if ele != null and is_instance_valid(ele):
+				ele.set_dormant()
+		"enemy_teleport":
+			if ele != null and is_instance_valid(ele) and world != null:
+				ele.teleport(world.spawn_position + _payload_vec(payload, "position", Vector3.ZERO), float(payload.get("yaw", 0.0)))
+		"noise":
+			if world != null:
+				threat.emit_noise(world.spawn_position + _payload_vec(payload, "position", Vector3.ZERO), float(payload.get("loudness", 0.7)))
+		"subtitle":
+			notify(str(payload.get("text", "")))
+		"flag":
+			Game.set_flag(str(payload.get("key", event.get("id", "story"))), true)
+		"clear_enemy":
+			_clear_ai()
+
+
+func _spawn_ele(payload: Dictionary) -> void:
+	if ele != null or hide_spot != null or world == null or player == null:
+		return
+	var base: Vector3 = world.spawn_position
+	var off := _payload_vec(payload, "offset", Vector3(1.7, 0.0, -2.2))
+	var hide_off := _payload_vec(payload, "hide_offset", Vector3(-1.7, 0.0, 0.4))
+	var exit_off := _payload_vec(payload, "hide_exit_offset", Vector3(-1.0, 0.0, -0.9))
 	hide_spot = HIDE_SCRIPT.new()
 	hide_spot.name = "HideSpot"
-	hide_spot.position = base + Vector3(-1.7, 0.0, 0.4)
+	hide_spot.position = base + hide_off
 	world.add_child(hide_spot)
-	hide_spot.setup(player, hide_spot.global_position, base + Vector3(-0.7, 0.0, 1.2), 0.0)
+	hide_spot.setup(player, hide_spot.global_position, base + exit_off, float(payload.get("hide_exit_yaw", 0.0)))
 	ele = ELE_SCRIPT.new()
 	ele.name = "ElePresence"
-	ele.position = base + Vector3(1.7, 0.0, -2.2)
+	ele.position = base + off
 	ele.rotation.y = 0.0
-	ele.visible = false  # só aparece quando sai de DORMANT; evita cápsula na entrada
+	ele.visible = false  # só aparece quando sai de DORMANT
 	world.add_child(ele)
 	ele.setup(player, threat)
+	var cfg: Variant = payload.get("config", {})
+	if cfg is Dictionary and not (cfg as Dictionary).is_empty():
+		ele.configure(cfg)
+
+
+func _payload_vec(payload: Dictionary, key: String, fallback: Vector3) -> Vector3:
+	var raw: Variant = payload.get(key, [])
+	if raw is Array and (raw as Array).size() == 3:
+		var arr: Array = raw
+		return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+	return fallback
+
+
+func _on_mic_state(available: bool, _is_enabled: bool, reason: String) -> void:
+	if available:
+		return
+	if player != null and is_instance_valid(player):
+		player.mic_on = false
+	if hud != null:
+		hud.set_mic(false)
+	if reason == "no_device":
+		notify("MICROFONE INDISPONÍVEL — SEM DISPOSITIVO/PERMISSÃO.")
+
+
+func _on_player_scared(_strength: float) -> void:
+	notify("ELE SENTIU VOCÊ.")
 
 
 # ---------------------------------------------------------------- modais

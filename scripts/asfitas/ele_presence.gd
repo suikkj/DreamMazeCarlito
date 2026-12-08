@@ -1,130 +1,666 @@
 class_name ElePresence
 extends Node3D
-## Presença mínima do "Ele" para o M0. Sem navmesh nos quartos procedurais:
-## a perseguição usa movimento direto como fallback declarado no BUILD_LOG.
-## Sem combate e sem game over.
+## "Ele" — drifter do DreamMaze.
+##
+## IA configurável para quartos procedurais: patrulha por waypoints, escuta
+## ruído pelo ThreatDirector, investiga, persegue com linha de visão (raycast)
+## e caminho em grade A* (DrifterNavGrid). Sem navmesh assada: a grade é
+## amostrada do espaço físico do quarto.
+##
+## A silhueta é procedural (sem asset Source 2/Valve). Se um GLB do drifter
+## for fornecido em user://enemy/drifter.glb ou res://assets/enemy/drifter.glb,
+## ele substitui o placeholder — ver _try_load_drifter().
+##
+## Captura: padrão "scare" (susto, sem game over); "kill" só por configuração.
+## O jogo fechado não ganha combate nem morte silenciosa.
 
-enum State { DORMANT, STALK, CHASE, RETREAT }
+signal state_changed(from_state: int, to_state: int)
+signal spotted_player
+signal caught_player(mode: String)
+
+enum State { DORMANT, PATROL, INVESTIGATE, STALK, CHASE, SEARCH, RETREAT, CATCH }
+
+const DRIFTER_PATHS := [
+	"user://enemy/drifter.glb",
+	"res://assets/enemy/drifter.glb",
+]
 
 var player: PlayerCharacter
 var director: ThreatDirector
 var state := State.DORMANT
 var state_time := 0.0
 var last_noise := Vector3.ZERO
-var speed_stalk := 1.65
-var speed_chase := 2.75
+var last_seen := Vector3.ZERO
+var home_position := Vector3.ZERO
+var activated := false
+var asset_source := "procedural"
+
+## Todos os números são ajustáveis por configure({...}) — inclusive em runtime.
+var config := {
+	"enabled": true,
+	"patrol_speed": 1.15,
+	"stalk_speed": 1.65,
+	"chase_speed": 2.75,
+	"vision_range": 18.0,
+	"vision_fov_deg": 62.0,
+	"hearing_range": 16.0,
+	"catch_distance": 0.9,
+	"catch_mode": "scare",       # "scare" (default) | "kill"
+	"use_navigation": true,
+	"grid_cell": 0.45,
+	"grid_half_extent": 5.5,
+	"patrol_radius": 3.8,
+	"patrol_wait": 1.6,
+	"investigate_time": 4.0,
+	"search_time": 6.0,
+	"lose_sight_time": 3.0,
+	"retreat_time": 3.0,
+	"catch_freeze": 1.1,
+	"patrol_points": [],
+	"drifter_scale": 1.0,
+	"drifter_model": "",
+}
+
 var _visual: Node3D
-var _eyes: MeshInstance3D
+var _procedural: Node3D
+var _eyes: Array[MeshInstance3D] = []
+var _arm_l: Node3D
+var _arm_r: Node3D
+var _head: MeshInstance3D
+var _anim_time := 0.0
+var _nav: DrifterNavGrid
+var _path := PackedVector3Array()
+var _path_index := 0
+var _repath_timer := 0.0
+var _los_timer := 0.0
+var _lost_time := 0.0
+var _patrol_points: Array[Vector3] = []
+var _patrol_index := 0
+var _patrol_wait := 0.0
+var _search_index := 0
+var _search_wait := 0.0
+var _catch_cooldown := 0.0
 
 
 func _ready() -> void:
+	home_position = global_position
 	_build_visual()
+	call_deferred("_deferred_build_nav")
 
 
 func setup(p: PlayerCharacter, d: ThreatDirector) -> void:
 	player = p
 	director = d
 	if director != null:
-		director.heard_noise.connect(_on_heard_noise)
-		director.saw_player.connect(_on_saw_player)
+		if not director.heard_noise.is_connected(_on_heard_noise):
+			director.heard_noise.connect(_on_heard_noise)
+		if not director.saw_player.is_connected(_on_saw_player):
+			director.saw_player.connect(_on_saw_player)
 
+
+func configure(values: Dictionary) -> void:
+	for key: String in values.keys():
+		config[key] = values[key]
+	if _visual != null:
+		_visual.scale = Vector3.ONE * float(config.get("drifter_scale", 1.0))
+	_repath_timer = 0.0
+
+
+# ------------------------------------------------------------------ visual
 
 func _build_visual() -> void:
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.31
-	cap.height = 1.85
-	body.mesh = cap
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.012, 0.014, 0.012)
-	mat.roughness = 0.98
-	body.material_override = mat
-	body.position.y = 0.92
-	add_child(body)
-	_eyes = MeshInstance3D.new()
-	var eye_mesh := SphereMesh.new()
-	eye_mesh.radius = 0.032
-	eye_mesh.height = 0.064
-	_eyes.mesh = eye_mesh
-	var eye_mat := StandardMaterial3D.new()
-	eye_mat.albedo_color = Color(0.65, 0.03, 0.02)
-	eye_mat.emission_enabled = true
-	eye_mat.emission = Color(0.9, 0.02, 0.01)
-	eye_mat.emission_energy_multiplier = 2.2
-	_eyes.material_override = eye_mat
-	_eyes.position = Vector3(0.10, 1.66, -0.24)
-	add_child(_eyes)
+	_visual = Node3D.new()
+	_visual.name = "DrifterVisual"
+	add_child(_visual)
+	_procedural = Node3D.new()
+	_procedural.name = "ProceduralSilhouette"
+	_visual.add_child(_procedural)
 
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color(0.011, 0.013, 0.011)
+	cloth.roughness = 0.97
+	cloth.metallic = 0.0
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.026, 0.028, 0.024)
+	skin.roughness = 0.93
+
+	# tronco alongado e corcunda
+	var torso := MeshInstance3D.new()
+	var tc := CylinderMesh.new()
+	tc.top_radius = 0.20
+	tc.bottom_radius = 0.30
+	tc.height = 1.06
+	tc.radial_segments = 10
+	torso.mesh = tc
+	torso.material_override = cloth
+	torso.position = Vector3(0, 1.30, 0.02)
+	torso.rotation.x = 0.10
+	_procedural.add_child(torso)
+
+	# casaco esfarrapado, mais largo na barra
+	var coat := MeshInstance3D.new()
+	var cc := CylinderMesh.new()
+	cc.top_radius = 0.29
+	cc.bottom_radius = 0.43
+	cc.height = 0.66
+	cc.radial_segments = 10
+	coat.mesh = cc
+	coat.material_override = cloth
+	coat.position = Vector3(0, 0.62, 0.03)
+	_procedural.add_child(coat)
+
+	# tiras da barra: silhueta irregular, sem textura
+	for i in 5:
+		var strip := MeshInstance3D.new()
+		var sb := BoxMesh.new()
+		sb.size = Vector3(0.075, 0.30 + 0.03 * float(i % 3), 0.02)
+		strip.mesh = sb
+		strip.material_override = cloth
+		var ang := TAU * float(i) / 5.0
+		strip.position = Vector3(cos(ang) * 0.37, 0.20, sin(ang) * 0.37)
+		strip.rotation.y = -ang
+		_procedural.add_child(strip)
+
+	# ombros estreitos
+	var shoulders := MeshInstance3D.new()
+	var sh := BoxMesh.new()
+	sh.size = Vector3(0.58, 0.14, 0.24)
+	shoulders.mesh = sh
+	shoulders.material_override = cloth
+	shoulders.position = Vector3(0, 1.82, 0.03)
+	_procedural.add_child(shoulders)
+
+	var neck := MeshInstance3D.new()
+	var nc := CylinderMesh.new()
+	nc.top_radius = 0.055
+	nc.bottom_radius = 0.075
+	nc.height = 0.16
+	nc.radial_segments = 8
+	neck.mesh = nc
+	neck.material_override = skin
+	neck.position = Vector3(0, 1.93, 0.02)
+	_procedural.add_child(neck)
+
+	_head = MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.16
+	hm.height = 0.40
+	_head.mesh = hm
+	_head.material_override = skin
+	_head.position = Vector3(0.015, 2.10, 0.02)
+	_head.scale = Vector3(0.92, 1.18, 0.95)
+	_head.rotation.z = 0.10
+	_procedural.add_child(_head)
+
+	# braços longos, pendurados, com pivô no ombro
+	_arm_l = _make_arm(Vector3(-0.31, 1.80, 0.02), 1.0, skin)
+	_arm_r = _make_arm(Vector3(0.31, 1.80, 0.02), -1.0, skin)
+
+	# pernas finas, quase cobertas pelo casaco
+	for side in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.06
+		lm.bottom_radius = 0.045
+		lm.height = 0.78
+		lm.radial_segments = 7
+		leg.mesh = lm
+		leg.material_override = cloth
+		leg.position = Vector3(0.13 * side, 0.40, 0.02)
+		_procedural.add_child(leg)
+
+	# olhos: leitura da silhueta no escuro
+	for side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		var em := SphereMesh.new()
+		em.radius = 0.022
+		em.height = 0.044
+		eye.mesh = em
+		var eye_mat := StandardMaterial3D.new()
+		eye_mat.albedo_color = Color(0.55, 0.025, 0.015)
+		eye_mat.emission_enabled = true
+		eye_mat.emission = Color(0.9, 0.02, 0.01)
+		eye_mat.emission_energy_multiplier = 2.4
+		eye.material_override = eye_mat
+		eye.position = Vector3(0.065 * side, 2.12, -0.135)
+		_procedural.add_child(eye)
+		_eyes.append(eye)
+
+	# A visibilidade é controlada pelo nó raiz em _set_state(); o filho
+	# visual continua ligado para não sumir em PATROL/CHASE.
+	_try_load_drifter()
+
+
+func _make_arm(at: Vector3, side: float, mat: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = at
+	pivot.rotation.z = 0.16 * side
+	pivot.rotation.x = 0.08
+	_procedural.add_child(pivot)
+	var upper := MeshInstance3D.new()
+	var uc := CylinderMesh.new()
+	uc.top_radius = 0.052
+	uc.bottom_radius = 0.043
+	uc.height = 0.62
+	uc.radial_segments = 7
+	upper.mesh = uc
+	upper.material_override = mat
+	upper.position = Vector3(0, -0.31, 0)
+	pivot.add_child(upper)
+	var fore := MeshInstance3D.new()
+	var fc := CylinderMesh.new()
+	fc.top_radius = 0.042
+	fc.bottom_radius = 0.030
+	fc.height = 0.58
+	fc.radial_segments = 7
+	fore.mesh = fc
+	fore.material_override = mat
+	fore.position = Vector3(0, -0.59, 0.02)
+	fore.rotation.x = -0.10
+	pivot.add_child(fore)
+	return pivot
+
+
+func _try_load_drifter() -> void:
+	var path := str(config.get("drifter_model", ""))
+	if path == "":
+		for candidate in DRIFTER_PATHS:
+			if FileAccess.file_exists(candidate):
+				path = candidate
+				break
+	if path == "":
+		return
+	var root := _load_gltf(path)
+	if root == null:
+		push_warning("Drifter GLB não carregou: %s — usando silhueta procedural." % path)
+		return
+	root.name = "DrifterModel"
+	root.scale = Vector3.ONE * float(config.get("drifter_scale", 1.0))
+	_visual.add_child(root)
+	_procedural.visible = false
+	asset_source = path
+
+
+func _load_gltf(path: String) -> Node3D:
+	var real := path
+	if path.begins_with("user://"):
+		real = ProjectSettings.globalize_path(path)
+	if not FileAccess.file_exists(real):
+		return null
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(real, st) != OK:
+		return null
+	return doc.generate_scene(st) as Node3D
+
+
+func _animate(delta: float) -> void:
+	_anim_time += delta
+	if _visual == null:
+		return
+	_visual.position.y = sin(_anim_time * 1.25) * 0.012
+	_visual.rotation.z = sin(_anim_time * 0.63) * 0.012
+	if _head != null:
+		_head.rotation.z = 0.10 + sin(_anim_time * 0.71) * 0.045
+	if _arm_l != null:
+		_arm_l.rotation.x = 0.08 + sin(_anim_time * 0.85) * 0.05
+	if _arm_r != null:
+		_arm_r.rotation.x = 0.08 - sin(_anim_time * 0.85) * 0.05
+
+
+# ------------------------------------------------------------------ grade
+
+func _deferred_build_nav() -> void:
+	# Os collision shapes do quarto entram no espaço físico depois do build.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	if not bool(config.get("use_navigation", true)):
+		return
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return
+	var nav := DrifterNavGrid.new()
+	var ok := nav.build_from_space(
+		space,
+		global_position,
+		float(config.get("grid_half_extent", 5.5)),
+		float(config.get("grid_cell", 0.45)),
+		1
+	)
+	if not ok:
+		return
+	_nav = nav
+	_make_patrol_points()
+
+
+func _make_patrol_points() -> void:
+	_patrol_points.clear()
+	var configured: Array = config.get("patrol_points", [])
+	if not configured.is_empty():
+		for p in configured:
+			if p is Vector3:
+				_patrol_points.append(p)
+		return
+	if _nav == null or not _nav.built:
+		return
+	var radius := float(config.get("patrol_radius", 3.8))
+	var candidates: Array[Vector3] = []
+	for id in _nav.walkable_cells():
+		var p := _nav.cell_to_world(id, home_position.y)
+		var d := Vector2(p.x - home_position.x, p.z - home_position.z).length()
+		if d > 1.1 and d <= radius:
+			candidates.append(p)
+	if candidates.is_empty():
+		return
+	candidates.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return atan2(a.z - home_position.z, a.x - home_position.x) < atan2(b.z - home_position.z, b.x - home_position.x)
+	)
+	var count := mini(6, candidates.size())
+	for i in count:
+		_patrol_points.append(candidates[int(float(i) * float(candidates.size()) / float(count))])
+
+
+## Recalcula a grade (usado depois de um teleporte por evento de roteiro).
+func rebuild_navigation() -> void:
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return
+	var nav := DrifterNavGrid.new()
+	if nav.build_from_space(space, global_position, float(config.get("grid_half_extent", 5.5)), float(config.get("grid_cell", 0.45)), 1):
+		_nav = nav
+		_patrol_points.clear()
+		_make_patrol_points()
+
+
+# ------------------------------------------------------------------ loop
 
 func _physics_process(delta: float) -> void:
-	if player == null or not is_inside_tree():
+	if not bool(config.get("enabled", true)):
+		return
+	if player == null or not is_instance_valid(player) or not is_inside_tree():
 		return
 	state_time += delta
-	if state == State.DORMANT:
-		_scan()
+	_catch_cooldown = maxf(0.0, _catch_cooldown - delta)
+	_animate(delta)
+	match state:
+		State.DORMANT:
+			if activated:
+				_set_state(State.PATROL)
+			else:
+				_scan()
+		State.PATROL:
+			_do_patrol(delta)
+			_scan()
+		State.STALK:
+			_move_to(last_noise, float(config.get("stalk_speed", 1.65)), delta)
+			if _flat_distance(last_noise) < 0.5 or state_time > 8.0:
+				_set_state(State.INVESTIGATE)
+			_scan()
+		State.INVESTIGATE:
+			_look_around(delta)
+			if state_time >= float(config.get("investigate_time", 4.0)):
+				_set_state(State.PATROL if activated else State.DORMANT)
+		State.CHASE:
+			_do_chase(delta)
+		State.SEARCH:
+			_do_search(delta)
+		State.RETREAT:
+			_do_retreat(delta)
+		State.CATCH:
+			_face_player(delta)
+			if state_time >= float(config.get("catch_freeze", 1.1)):
+				_set_state(State.RETREAT)
+
+
+func _do_patrol(delta: float) -> void:
+	if _patrol_points.is_empty():
+		_look_around(delta)
 		return
-	if state == State.STALK:
-		_move_toward(last_noise, speed_stalk, delta)
-		if state_time > 5.0:
-			_set_state(State.RETREAT)
-		_scan()
+	if _patrol_wait > 0.0:
+		_patrol_wait -= delta
+		_look_around(delta)
 		return
-	if state == State.CHASE:
-		_move_toward(player.global_position, speed_chase, delta)
-		if state_time > 6.5 or player.hidden:
-			_set_state(State.RETREAT)
+	var target := _patrol_points[_patrol_index % _patrol_points.size()]
+	if _move_to(target, float(config.get("patrol_speed", 1.15)), delta):
+		_patrol_index = (_patrol_index + 1) % _patrol_points.size()
+		_patrol_wait = float(config.get("patrol_wait", 1.6))
+
+
+func _do_chase(delta: float) -> void:
+	if player.hidden:
+		_lost_time += delta
+	else:
+		_los_timer -= delta
+		if _los_timer <= 0.0:
+			_los_timer = 0.1
+			if _can_see_player():
+				last_seen = player.global_position
+				_lost_time = 0.0
+			else:
+				_lost_time += delta
+	if _lost_time >= float(config.get("lose_sight_time", 3.0)):
+		_set_state(State.SEARCH)
 		return
-	if state == State.RETREAT:
-		var away := global_position + (global_position - player.global_position).normalized() * 4.0
-		_move_toward(away, speed_chase, delta)
-		if state_time > 3.0:
-			_set_state(State.DORMANT)
+	_move_to(last_seen, float(config.get("chase_speed", 2.75)), delta)
+	if not player.hidden and _catch_cooldown <= 0.0 and _can_see_player() and _flat_distance(player.global_position) <= float(config.get("catch_distance", 0.9)):
+		_catch()
+
+
+func _do_search(delta: float) -> void:
+	if state_time >= float(config.get("search_time", 6.0)):
+		_set_state(State.PATROL if activated else State.DORMANT)
+		return
+	if _search_wait > 0.0:
+		_search_wait -= delta
+		_look_around(delta)
+		return
+	var offsets := [
+		Vector3(1.6, 0, 0.4), Vector3(-0.6, 0, 1.7), Vector3(-1.8, 0, -0.7),
+		Vector3(0.4, 0, -1.9), Vector3(0.0, 0, 0.0),
+	]
+	var off: Vector3 = offsets[_search_index % offsets.size()]
+	_search_index += 1
+	last_noise = last_seen + off
+	if _move_to(last_noise, float(config.get("patrol_speed", 1.15)), delta):
+		_search_wait = 1.2
+
+
+func _do_retreat(delta: float) -> void:
+	var away := global_position
+	if player != null and not player.hidden:
+		var dir := global_position - player.global_position
+		dir.y = 0.0
+		if dir.length() > 0.01:
+			away = global_position + dir.normalized() * 5.0
+	else:
+		away = home_position
+	_move_to(away, float(config.get("chase_speed", 2.75)), delta)
+	if state_time >= float(config.get("retreat_time", 3.0)):
+		_set_state(State.PATROL if activated else State.DORMANT)
+
+
+func _look_around(delta: float) -> void:
+	rotation.y += sin(state_time * 0.9) * delta * 0.9
+	_scan()
 
 
 func _scan() -> void:
 	if player == null or player.hidden:
 		return
-	var to := player.global_position - global_position
-	if to.length() > 22.0:
+	if _flat_distance(player.global_position) > float(config.get("vision_range", 18.0)):
 		return
-	var forward := -global_transform.basis.z
-	if forward.dot(to.normalized()) < cos(deg_to_rad(30.0)):
+	if not is_in_cone(-global_transform.basis.z, player.global_position - global_position, float(config.get("vision_fov_deg", 62.0))):
 		return
-	if director != null:
+	if not _can_see_player():
+		return
+	spotted_player.emit()
+	if director != null and is_instance_valid(director):
 		director.report_sight()
+	last_seen = player.global_position
+	activated = true
 	_set_state(State.CHASE)
 
 
+func _can_see_player() -> bool:
+	if player == null or player.hidden:
+		return false
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return false
+	var from := global_position + Vector3(0, 1.92, 0)
+	var to := player.global_position + Vector3(0, 1.45, 0)
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.collision_mask = 1
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	var hit := space.intersect_ray(query)
+	return hit.is_empty()
+
+
+func _catch() -> void:
+	_catch_cooldown = 6.0
+	var mode := str(config.get("catch_mode", "scare"))
+	caught_player.emit(mode)
+	if mode == "kill" and player.has_method("die"):
+		player.die()
+	elif player.has_method("scare"):
+		player.scare(1.0)
+	_set_state(State.CATCH)
+
+
+# ------------------------------------------------------------------ eventos
+
+func activate(mode := "patrol") -> void:
+	activated = true
+	match mode:
+		"chase":
+			_set_state(State.CHASE)
+		"stalk":
+			_set_state(State.STALK)
+		_:
+			_set_state(State.PATROL)
+
+
+func set_dormant() -> void:
+	activated = false
+	_set_state(State.DORMANT)
+
+
+func teleport(pos: Vector3, yaw := 0.0) -> void:
+	global_position = pos
+	home_position = pos
+	rotation.y = yaw
+	_path.clear()
+	rebuild_navigation()
+
+
 func _on_heard_noise(pos: Vector3, loudness: float) -> void:
-	if player == null:
+	if player == null or not is_instance_valid(player):
 		return
-	var range_m := 16.0 * player.hearing_multiplier
-	var d := global_position.distance_to(pos)
-	if loudness < 0.15 or d > range_m:
+	if loudness < 0.15 or state == State.CHASE or state == State.CATCH:
+		return
+	var range_m := float(config.get("hearing_range", 16.0)) * player.hearing_multiplier
+	if global_position.distance_to(pos) > range_m:
 		return
 	last_noise = pos
+	last_seen = pos
+	activated = true
+	if state == State.STALK:
+		# Ruído contínuo (mic) não reinicia o relógio para sempre: o estado
+		# ainda expira e vira INVESTIGATE.
+		return
 	_set_state(State.STALK)
 
 
 func _on_saw_player() -> void:
 	if player != null and not player.hidden:
+		last_seen = player.global_position
+		activated = true
 		_set_state(State.CHASE)
 
 
+# ------------------------------------------------------------------ movimento
+
+func _move_to(target: Vector3, speed: float, delta: float) -> bool:
+	var flat_target := Vector3(target.x, global_position.y, target.z)
+	if _flat_distance(target) < 0.30:
+		return true
+	var step_target := flat_target
+	if bool(config.get("use_navigation", true)) and _nav != null and _nav.built:
+		_repath_timer -= delta
+		if _repath_timer <= 0.0 or _path.is_empty():
+			_path = _nav.find_path(global_position, target)
+			_path_index = 0
+			_repath_timer = 0.45
+		if not _path.is_empty():
+			while _path_index < _path.size() and _flat_distance(_path[_path_index]) < 0.22:
+				_path_index += 1
+			if _path_index < _path.size():
+				step_target = _path[_path_index]
+	var dir := Vector3(step_target.x - global_position.x, 0.0, step_target.z - global_position.z)
+	if dir.length() > 0.001:
+		global_position += dir.normalized() * speed * delta
+		_face(dir, delta)
+	return false
+
+
+func _face(dir: Vector3, delta: float) -> void:
+	var look := Vector3(dir.x, 0.0, dir.z)
+	if look.length() < 0.001:
+		return
+	var target_yaw := atan2(-look.x, -look.z)
+	rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-8.0 * delta))
+
+
+func _face_player(delta: float) -> void:
+	if player == null:
+		return
+	_face(player.global_position - global_position, delta)
+
+
+func _flat_distance(point: Vector3) -> float:
+	return Vector2(point.x - global_position.x, point.z - global_position.z).length()
+
+
 func _set_state(next: State) -> void:
+	if next == state:
+		# Reentrar no mesmo estado (ex.: novo ruído durante STALK) reinicia
+		# o relógio e o caminho, mas não reemite o sinal.
+		state_time = 0.0
+		_path.clear()
+		_path_index = 0
+		return
+	var prev := state
 	state = next
 	state_time = 0.0
+	_path.clear()
+	_path_index = 0
+	_lost_time = 0.0
+	_search_index = 0
+	_search_wait = 0.0
 	visible = next != State.DORMANT
-	if _eyes != null:
-		_eyes.visible = next != State.DORMANT
+	state_changed.emit(prev, next)
 
 
-func _move_toward(target: Vector3, speed: float, delta: float) -> void:
-	var flat_target := Vector3(target.x, global_position.y, target.z)
-	var direction := flat_target - global_position
-	if direction.length() < 0.05:
-		return
-	global_position += direction.normalized() * speed * delta
-	var look := Vector3(direction.x, 0.0, direction.z)
-	if look.length() > 0.01:
-		rotation.y = atan2(-look.x, -look.z)
+# ------------------------------------------------------------------ testes
+
+static func is_in_cone(forward: Vector3, to_target: Vector3, fov_deg: float) -> bool:
+	if to_target.length_squared() < 0.000001:
+		return true
+	return forward.normalized().dot(to_target.normalized()) >= cos(deg_to_rad(clampf(fov_deg, 1.0, 360.0) * 0.5))
+
+
+func debug_snapshot() -> Dictionary:
+	return {
+		"state": state,
+		"activated": activated,
+		"asset_source": asset_source,
+		"patrol_points": _patrol_points.size(),
+		"nav_built": _nav != null and _nav.built,
+		"catch_mode": str(config.get("catch_mode", "scare")),
+	}

@@ -12,6 +12,7 @@ signal caught
 signal night_vision_changed(on: bool)
 signal hide_changed(hidden: bool)
 signal mic_changed(on: bool)
+signal scared(strength: float)
 signal focus_changed(on: bool)
 
 const WALK_SPEED := 2.15
@@ -49,6 +50,14 @@ var _bob := 0.0
 var _sway := Vector3.ZERO
 var _step_timer := 0.0
 var _hurt_cooldown := 0.0
+var _scare_time := 0.0
+var _scare_strength := 0.0
+var _scare_duration := 1.2
+var _transitioning := false
+var _hide_tween: Tween
+var _saved_near := 0.04
+var _saved_collision_layer := 2
+var _saved_collision_mask := 1
 
 var head: Node3D
 var camera: Camera3D
@@ -341,6 +350,12 @@ func _load_audio() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if cinematic:
 		return
+	if _transitioning:
+		# Durante a entrada ainda dá para abortar com E; o mouse fica
+		# bloqueado para o tween conduzir a câmera.
+		if event.is_action_pressed("interact") and hidden:
+			exit_hide()
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
 		_target_yaw -= mm.relative.x * mouse_sens
@@ -351,8 +366,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		mic_on = not mic_on
 		if Audio != null:
 			Audio.play_sfx("switch", -20.0)
-		if mic_on:
-			get_tree().call_group("threat_director", "emit_noise", global_position, 0.55)
+		# Quem transforma o microfone em ruído é o MicMonitor; sem
+		# dispositivo ele fica em silêncio, sem emitir ruído fantasma.
 		mic_changed.emit(mic_on)
 	if event.is_action_pressed("interact"):
 		if hidden:
@@ -371,16 +386,21 @@ func _physics_process(delta: float) -> void:
 	_hurt_cooldown = maxf(0.0, _hurt_cooldown - delta)
 	_update_battery(delta)
 	_update_night_vision(delta)
-
 	if hidden:
 		holding_breath = Input.is_action_pressed("hold_breath")
 		hearing_multiplier = 0.08 if holding_breath else 0.3
 		noise_level = 0.0
 		velocity = Vector3.ZERO
-		rotation.y = lerp_angle(rotation.y, _target_yaw, 1.0 - exp(-17.0 * delta))
+		if not _transitioning:
+			rotation.y = lerp_angle(rotation.y, _target_yaw, 1.0 - exp(-17.0 * delta))
 		_pitch = lerpf(_pitch, _target_pitch, 1.0 - exp(-17.0 * delta))
 		head.rotation.x = _pitch
 		_update_interaction()
+		return
+	if _transitioning:
+		# A posição da câmera é conduzida pelo tween de entrada/saída do
+		# armário; movimento e gravidade ficam suspensos por ~0,4 s.
+		velocity = Vector3.ZERO
 		return
 	holding_breath = false
 	hearing_multiplier = 1.0
@@ -451,6 +471,12 @@ func _physics_process(delta: float) -> void:
 	var target_roll := -input_dir.x * 0.018 + sin(_bob * 0.37) * 0.007
 	camera.rotation.z = lerpf(camera.rotation.z, target_roll, 6.0 * delta)
 	camera.fov = lerpf(camera.fov, (58.0 if focusing else 74.0) + (4.0 if running and speed > 1.0 and not focusing else 0.0), 5.0 * delta)
+	if _scare_time > 0.0:
+		_scare_time = maxf(0.0, _scare_time - delta)
+		var k := _scare_strength * (_scare_time / _scare_duration)
+		camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * 0.022 * k
+		camera.rotation.x += randf_range(-1.0, 1.0) * 0.016 * k
+		camera.rotation.z += randf_range(-1.0, 1.0) * 0.022 * k
 	if _breath != null and _breath.playing:
 		_breath.volume_db = lerpf(_breath.volume_db, -25.0 + noise_level * 4.0, 2.0 * delta)
 
@@ -525,6 +551,8 @@ func battery_ratio() -> float:
 
 
 func teleport(pos: Vector3, yaw: float) -> void:
+	if hidden or _transitioning:
+		cancel_hide_transition()
 	global_position = pos
 	rotation.y = yaw
 	_target_yaw = yaw
@@ -548,28 +576,101 @@ func set_viewmodel_visible(on: bool) -> void:
 
 
 func enter_hide(hide_pos: Vector3, hide_yaw: float, exit_pos: Vector3, exit_yaw: float) -> void:
-	if hidden:
+	if hidden or _transitioning:
 		return
 	_hide_exit_pos = exit_pos
 	_hide_exit_yaw = exit_yaw
-	global_position = hide_pos
-	rotation.y = hide_yaw
-	_target_yaw = hide_yaw
-	velocity = Vector3.ZERO
+	_saved_near = camera.near if camera != null else 0.04
+	_saved_collision_layer = collision_layer
+	_saved_collision_mask = collision_mask
+	if camera != null:
+		camera.near = 0.014
+	collision_layer = 0
+	collision_mask = 0
 	hidden = true
+	_transitioning = true
+	holding_breath = false
+	_target_yaw = hide_yaw
+	_target_pitch = 0.0
+	_pitch = 0.0
+	velocity = Vector3.ZERO
+	_kill_hide_tween()
+	_hide_tween = create_tween()
+	_hide_tween.set_process_mode(Tween.TWEEN_PROCESS_IDLE)
+	# A porta do armário abre antes de a câmera entrar (evita clipping).
+	_hide_tween.tween_interval(0.16)
+	_hide_tween.tween_property(self, "global_position", hide_pos, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_hide_tween.parallel().tween_method(Callable(self, "_set_hide_yaw"), rotation.y, hide_yaw, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_hide_tween.tween_callback(_finish_hide_enter)
 	hide_changed.emit(true)
 
 
+func _set_hide_yaw(value: float) -> void:
+	rotation.y = value
+	_target_yaw = value
+
+
+func _finish_hide_enter() -> void:
+	_transitioning = false
+	rotation.y = _target_yaw
+	_pitch = 0.0
+	head.rotation.x = 0.0
+
+
 func exit_hide() -> void:
+	# Pode interromper a transição de entrada: o smoke e o jogador podem
+	# apertar E de novo antes de a câmera terminar de entrar.
 	if not hidden:
 		return
-	global_position = _hide_exit_pos
+	# O estado lógico sai na hora (a IA e o HUD não podem ficar presos no
+	# armário); só a câmera desliza até a posição de saída.
+	hidden = false
+	_transitioning = true
+	holding_breath = false
+	hearing_multiplier = 1.0
+	_target_yaw = _hide_exit_yaw
+	velocity = Vector3.ZERO
+	_kill_hide_tween()
+	_hide_tween = create_tween()
+	_hide_tween.set_process_mode(Tween.TWEEN_PROCESS_IDLE)
+	_hide_tween.tween_interval(0.14)
+	_hide_tween.tween_property(self, "global_position", _hide_exit_pos, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_hide_tween.parallel().tween_method(Callable(self, "_set_hide_yaw"), rotation.y, _hide_exit_yaw, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_hide_tween.tween_callback(_finish_hide_exit)
+	hide_changed.emit(false)
+
+
+func _finish_hide_exit() -> void:
+	_transitioning = false
 	rotation.y = _hide_exit_yaw
 	_target_yaw = _hide_exit_yaw
+	_restore_hide_camera()
+
+
+func _kill_hide_tween() -> void:
+	if _hide_tween != null and _hide_tween.is_valid():
+		_hide_tween.kill()
+	_hide_tween = null
+
+
+func _restore_hide_camera() -> void:
+	if camera != null:
+		camera.near = _saved_near
+	collision_layer = _saved_collision_layer
+	collision_mask = _saved_collision_mask
+
+
+## Cancela uma transição pendente (teleporte, morte, troca de sala).
+func cancel_hide_transition() -> void:
+	var was_hidden := hidden
+	_kill_hide_tween()
+	_transitioning = false
 	hidden = false
 	holding_breath = false
 	hearing_multiplier = 1.0
-	hide_changed.emit(false)
+	_restore_hide_camera()
+	if was_hidden:
+		hide_changed.emit(false)
 
 
 func set_cinematic(on: bool) -> void:
@@ -597,9 +698,23 @@ func set_surface(surface: String) -> void:
 func die() -> void:
 	if not alive:
 		return
+	if hidden or _transitioning:
+		cancel_hide_transition()
 	alive = false
 	caught.emit()
 	Game.die()
+
+
+## Susto do drifter: tremor de câmera e sting, sem game over.
+func scare(strength := 1.0) -> void:
+	if not alive:
+		return
+	_scare_strength = clampf(strength, 0.0, 2.0)
+	_scare_time = _scare_duration
+	scared.emit(_scare_strength)
+	if Audio != null:
+		Audio.play_sfx("chase", -8.0)
+		Audio.play_sfx("creature_breath", -8.0)
 
 
 func heal() -> void:
