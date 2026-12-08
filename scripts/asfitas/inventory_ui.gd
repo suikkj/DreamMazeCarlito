@@ -22,7 +22,7 @@ const ITEM_NAMES := {
 	"fita_02": "FITA 02 — O. NARCISO",
 	"fita_cassete_oribela": "CASSETE — ORIBELA",
 	"diagrama_valvulas": "DIAGRAMA DAS VÁLVULAS",
-	"cifra_arquivista": "CIFRA — ARQUIVISTA",
+	"cifra_arquivista": "CIFRA — MINERVA",
 	"tablet": "TABLET",
 }
 

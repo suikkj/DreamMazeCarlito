@@ -441,7 +441,7 @@ C-12 — NARCISO, ORIBELA. Entrada: 5874.
 **asfitas_main.gd:2759**
 
 ````text
-A palavra MINERVA entra nos oito discos. A gaveta abre.
+A palavra MINERVA entra nos discos. A gaveta abre.
 
 Dentro, uma ficha sem número e uma fotografia de Oribela com a ficha C-12. No verso: “A última”.
 
@@ -761,7 +761,7 @@ _Total de strings de placa: 11._
 - **inventory_ui.gd:22** — FITA 02 — O. NARCISO
 - **inventory_ui.gd:23** — CASSETE — ORIBELA
 - **inventory_ui.gd:24** — DIAGRAMA DAS VÁLVULAS
-- **inventory_ui.gd:25** — CIFRA — ARQUIVISTA
+- **inventory_ui.gd:25** — CIFRA — MINERVA
 - **inventory_ui.gd:26** — TABLET
 - **inventory_ui.gd:30** — A planta que estava na parede do corredor. Sem rota.
 - **inventory_ui.gd:31** — Chave pequena, fria, com a etiqueta do Dr. Linus.
@@ -2825,7 +2825,7 @@ No fim do jogo inteiro, depois da Fita 03, o desktop do laptop ganha um quarto a
 - **inventory_ui.gd:22** — FITA 02 — O. NARCISO
 - **inventory_ui.gd:23** — CASSETE — ORIBELA
 - **inventory_ui.gd:24** — DIAGRAMA DAS VÁLVULAS
-- **inventory_ui.gd:25** — CIFRA — ARQUIVISTA
+- **inventory_ui.gd:25** — CIFRA — MINERVA
 - **inventory_ui.gd:26** — TABLET
 - **inventory_ui.gd:30** — A planta que estava na parede do corredor. Sem rota.
 - **inventory_ui.gd:31** — Chave pequena, fria, com a etiqueta do Dr. Linus.

@@ -1357,7 +1357,7 @@ func _run_eo_test() -> void:
 	note.close()
 	open_crypto_drawer()
 	await get_tree().create_timer(0.08, true).timeout
-	lock._input_text = "ARQUIVISTA"
+	lock._input_text = "MINERVA"
 	lock._submit()
 	await get_tree().create_timer(0.10, true).timeout
 	note.close()
@@ -1984,7 +1984,7 @@ func open_crypto_drawer() -> void:
 	lock_context = "crypto"
 	_set_modal(true)
 	hud.visible = false
-	lock.open_text("GAVETA DO ARQUIVISTA", "A palavra decifrada. Oito letras. O manual e as quatro conclusões são a chave.", "ARQUIVISTA", 3)
+	lock.open_text("GAVETA DO ARQUIVISTA", "A palavra decifrada. Sete letras. O manual e as quatro conclusões são a chave.", "MINERVA", 3)
 
 
 func read_house_plan() -> void:
@@ -2823,7 +2823,7 @@ C-12 — NARCISO, ORIBELA. Entrada: 5874.""", "L. LYNNUS  ·  SESSÃO ATIVA")
 	elif ctx == "crypto":
 		Game.set_flag("eo06_solved", true)
 		Game.add_item("cifra_arquivista")
-		_show_note("GAVETA DO ARQUIVISTA", """A palavra ARQUIVISTA entra nos oito discos. A gaveta abre.
+		_show_note("GAVETA DO ARQUIVISTA", """A palavra MINERVA entra nos discos. A gaveta abre.
 
 Dentro, uma ficha sem número e uma fotografia de Oribela com a ficha C-12. No verso: “A última”.
 

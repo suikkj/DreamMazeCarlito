@@ -779,12 +779,7 @@ rewind/UI; `[CHAIN] ok`; `DOORS_TEST 6/6`; `CALL_TEST` com
 dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 `cmp 0`.
 
-**Pendente / decisão do autor:**
-- A nota da gaveta foi provisoriamente mantida como **ARQUIVISTA**, porque a
-  revisão do autor diz **MINERVA**, mas a fechadura, o título, o item e o
-  teste ainda usam ARQUIVISTA; MINERVA tem 7 letras e a UI fala em oito.
-  Se MINERVA for a nova senha, é preciso mudar lock, título/item, teste,
-  contagens e docs/site.
+**Resolvido em 2026-12-07:** a gaveta foi trocada para **MINERVA**; lock, teste `--eo-test`, nota, item e docs foram atualizados. A cifra do site ainda decodifica **ARQUIVISTA**, então o puzzle por dedução fica inconsistente até reencodar a cifra; não inventei uma cifra nova.
 - As pistas removidas (chave de fenda na capela, cabo, manômetros, bilhete
   dos Achados) podem deixar enigmas sem solução; o `--chain` força estado e
   não prova dedução.
@@ -805,7 +800,7 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 
 **Verificado por execução real:** `floors_final6` — `EDITOR:0`, `LOAD:0`; `TRAVEL_ALL_TEST ok=true` com visitas `1:ok,2:ok,3:ok,4:ok,5:ok,6:ok,9:ok,10:ok` e volta ao corredor; `ROOM_LAYER_TEST ok=true`; `FLOOR_MAP_TEST ok=true floors=15`; `FLOOR_GATE_TEST blocked3=true blocked6=true blocked9=true blocked10=true`; `FLOOR_TEST open=true active=true buttons=15`; `CALL_TEST` com `pad_enabled=true`; `MAP_TEST before=7 after=0`; `MAP_OPEN layer=-2 player_floor=-2`; `PAD_TEST reach/opened/closed` nos dois locais; `DOORS_TEST 6/6`; `[SMOKE]`, `[CHAIN]` e `[FLOW]` ok; gate de strings exit 1; `git diff --check` 0; save `b72253…` restaurado com `cmp 0`. Capturas analisadas: seletor com os 15 botões e nota legível; mapas `ANDAR 1 · ESCRITÓRIO` e `ANDAR 4 · ENFERMARIA` com rodapé legível; planta do labirinto com marcador ciano.
 
-**O que falta / riscos:** as plantas por andar são **esquemáticas**, não plantas reais das salas; a numeração 3/4/5 da planta foi corrigida na seção seguinte. `data/labyrinth_layout.json` continua com todas as salas em -2 e não é usado pelas camadas. A lógica de desbloqueio foi coberta pelo `FLOOR_UNLOCK_TEST` na seção seguinte; a viagem animada após cada puzzle continua sendo prova de jogo. A migração de save antigo `floor -3 → 0` não foi exercitada com um save real nessa condição. A senha da gaveta continua em **ARQUIVISTA** contra **MINERVA** no texto do autor (7 letras contra 8). Continuam não comprovados em janela real: ESC, placas a pé, touchpad por interação a pé, `--maze-test` (exit 124) e `--pause-event-test`.
+**O que falta / riscos:** as plantas por andar são **esquemáticas**, não plantas reais das salas; a numeração 3/4/5 da planta foi corrigida na seção seguinte. `data/labyrinth_layout.json` continua com todas as salas em -2 e não é usado pelas camadas. A lógica de desbloqueio foi coberta pelo `FLOOR_UNLOCK_TEST` na seção seguinte; a viagem animada após cada puzzle continua sendo prova de jogo. A migração de save antigo `floor -3 → 0` não foi exercitada com um save real nessa condição. A senha da gaveta foi alterada para **MINERVA**; a cifra do site ainda decodifica ARQUIVISTA (puzzle por dedução inconsistente). Continuam não comprovados em janela real: ESC, placas a pé, touchpad por interação a pé, `--maze-test` (exit 124) e `--pause-event-test`.
 
 
 ## Renumeração do mapa e desbloqueio — 2026-12-07
@@ -814,4 +809,4 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 
 **Verificado:** `unlock_gate` e `floors_final7` — `TRAVEL:0`, `TRAVEL_ALL_TEST ok=true`, `FLOOR_GATE_TEST blocked3/6/9/10=true`, `FLOOR_UNLOCK_TEST ok=true`, `ROOM_LAYER_TEST ok=true`, `FLOOR_MAP_TEST ok=true floors=15`; `FLOOR_TEST` 15 botões; `CALL`, `MAP`, `MAP_OPEN`, `PAD_TEST`, `DOORS_TEST 6/6`, `[SMOKE]`, `[CHAIN]` e `[FLOW]` ok. Gate de strings exit 1; save `b72253…` restaurado com `cmp 0`. Três recortes analisados mostram **Capela 5**, **Arquivo 3** e **Enfermaria 4**, sem resíduo visível do número antigo. A conferência visual foi em 1280×720; 1920×1080 não foi repetido.
 
-**Ainda é limite, não “pronto”:** o teste de desbloqueio prova a lógica da razão de bloqueio, não a viagem animada pelo elevador após cada puzzle. As plantas 1–6/9/10 continuam esquemáticas. `labyrinth_layout.json` continua com todas as salas em -2. A migração de save antigo (`-3 → 0`) não foi exercitada. A senha da gaveta continua **ARQUIVISTA** (8 letras) contra **MINERVA** (7) do texto do autor. ESC, placas a pé, touchpad a pé, `--maze-test` e `--pause-event-test` continuam sem prova em janela real/headless.
+**Ainda é limite, não “pronto”:** o teste de desbloqueio prova a lógica da razão de bloqueio, não a viagem animada pelo elevador após cada puzzle. As plantas 1–6/9/10 continuam esquemáticas. `labyrinth_layout.json` continua com todas as salas em -2. A migração de save antigo (`-3 → 0`) não foi exercitada. A senha da gaveta foi alterada para **MINERVA**; a cifra do site ainda decodifica ARQUIVISTA (puzzle por dedução inconsistente). ESC, placas a pé, touchpad a pé, `--maze-test` e `--pause-event-test` continuam sem prova em janela real/headless.
