@@ -82,7 +82,8 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	_visited = visited.duplicate()
 	_objective = objective
 	var p := get_tree().get_first_node_in_group("player") as Node3D
-	_player_floor = Game.current_floor()
+	var mapped := Game.floor_for_location(location)
+	_player_floor = mapped if mapped != -99 else Game.current_floor()
 	_player_pos = p.global_position if p != null and location == "labirinto" else Vector3.ZERO
 	_player_yaw = p.rotation.y if p != null and location == "labirinto" else 0.0
 	_layer_floor = _player_floor
@@ -213,12 +214,12 @@ class MapPaper extends Control:
 		var pos := area.position + (area.size - size) * 0.5
 		draw_rect(Rect2(pos - Vector2(5, 5), size + Vector2(10, 10)), Color(0.16, 0.12, 0.07, 0.45))
 		draw_texture_rect(_texture, Rect2(pos, size), false)
-		# A textura foi desenhada para a numeração antiga. Os nomes das salas
-		# continuam corretos; só os números 3/4/5 precisam ser trocados.
+		# A numeração é derivada de Game.floor_for_location — a mesma fonte do
+		# elevador e do HUD — em vez de repetir 3/4/5 no desenho.
 		var renumber := [
-			[Vector2(467, 927), 5],   # Capela: 3 → 5
-			[Vector2(1187, 591), 3],  # Arquivo Morto: 4 → 3
-			[Vector2(1187, 351), 4],  # Enfermaria: 5 → 4
+			[Vector2(467, 927), Game.floor_for_location("capela")],
+			[Vector2(1187, 591), Game.floor_for_location("arquivo")],
+			[Vector2(1187, 351), Game.floor_for_location("enfermaria")],
 		]
 		for item in renumber:
 			var p: Vector2 = item[0]
@@ -229,6 +230,34 @@ class MapPaper extends Control:
 			draw_arc(center, rr, 0.0, TAU, 32, Color(0.45, 0.12, 0.06), maxf(1.5, 2.0 * scl))
 			draw_string(font, center + Vector2(-rr, fs * 0.36), str(item[1]),
 				HORIZONTAL_ALIGNMENT_CENTER, rr * 2.0, fs, Color(0.45, 0.12, 0.06))
+		# Portas móveis: desenha o slot ativo de cada sala por cima da planta.
+		# A calibração é a mesma do marcador do jogador (24 px/m).
+		if map_view != null:
+			for room_item in Game.layout_data().get("rooms", []):
+				if not room_item is Dictionary:
+					continue
+				var room_spec: Dictionary = room_item
+				var rid := str(room_spec.get("id", ""))
+				var slot := Game.door_slot(rid)
+				if slot == Vector2.ZERO:
+					continue
+				var dpx := Vector2(392.0 + (slot.x - 8.0) * 24.0, 492.0 + (slot.y - 13.0) * 24.0)
+				var dmp := pos + (dpx / Vector2(2048.0, 1256.0)) * size
+				var dot := maxf(4.0, 6.0 * scl)
+				# Se a porta saiu do slot pintado no PNG, cobre o desenho antigo
+				# com a cor do papel antes de marcar o slot ativo.
+				var slots_room: Array = Game.door_slots(rid)
+				var def_idx: int = Game.door_default_index(rid)
+				if def_idx >= 0 and def_idx < slots_room.size() and (slots_room[def_idx] as Vector2) != slot:
+					var old_slot: Vector2 = slots_room[def_idx]
+					var opx := Vector2(392.0 + (old_slot.x - 8.0) * 24.0, 492.0 + (old_slot.y - 13.0) * 24.0)
+					var omp := pos + (opx / Vector2(2048.0, 1256.0)) * size
+					draw_circle(omp, dot * 1.9, Color(0.73, 0.67, 0.51))
+				draw_circle(dmp, dot, Color(0.62, 0.08, 0.05))
+				draw_arc(dmp, dot + 2.0, 0.0, TAU, 18, Color(0.30, 0.04, 0.03), maxf(1.0, 1.5 * scl))
+				var tag := str(room_spec.get("name", rid)).substr(0, 3)
+				draw_string(font, dmp + Vector2(dot + 3.0, 4.0), tag,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, int(max(9.0, 11.0 * scl)), Color(0.32, 0.05, 0.03))
 		# O PNG tem "NÍVEL -3" queimado; substituir o cabeçalho pela
 		# camada realmente selecionada, sem editar o asset original.
 		var header := Rect2(pos, Vector2(size.x, size.y * 0.075))

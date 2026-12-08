@@ -11,8 +11,46 @@ signal died
 
 const SAVE_PATH := "user://dreammaze_save.json"
 const SETTINGS_PATH := "user://dreammaze_settings.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
+const MIN_SAVE_VERSION := 2
 const START_SEED := 19740612
+
+## Progressão linear de Lote 2. A ordem canônica é uma [PROPOSTA] e pode ser
+## sobrescrita por `story_order` em data/labyrinth_layout.json. Cada passo é
+## concluído por uma flag que já existia no capítulo; nada aqui inventa estado
+## paralelo ao save.
+const STORY_FALLBACK := [
+	"corredor", "escritorio", "achados", "arquivo", "enfermaria",
+	"capela", "maquinas", "quarto", "crisalida",
+]
+const STORY_DONE_FLAGS := {
+	"corredor": "map_taken",
+	"escritorio": "office_note_read",
+	"achados": "drawer_open",
+	"arquivo": "archive_box_open",
+	"enfermaria": "music_box_open",
+	"capela": "candles_done",
+	"maquinas": "valves_done",
+	"quarto": "memory_done",
+	"crisalida": "tape01_done",
+}
+const STORY_OBJECTIVES := {
+	"corredor": "RETIRE O MAPA DA PAREDE E ENTRE NO ELEVADOR",
+	"escritorio": "ESCRITÓRIO: LEIA O BILHETE DE GLADOS",
+	"achados": "ACHADOS E PERDIDOS: ABRA A GAVETA 0712",
+	"arquivo": "ARQUIVO MORTO: ABRA A CAIXA 13",
+	"enfermaria": "ENFERMARIA: ABRA A CAIXA DE MÚSICA",
+	"capela": "CAPELA: ACENDA AS VELAS E PEGUE O CABO DA VÁLVULA",
+	"maquinas": "SALA DE MÁQUINAS: REÚNA OS TRÊS FUSÍVEIS E FECHE A VÁLVULA",
+	"quarto": "QUARTO?: REVELE A MEMÓRIA NA BANCADA",
+	"crisalida": "CRISÁLIDA: ENCARE O QUE RESTA",
+}
+
+## Testes (--travel-test, --smoke, --chain) precisam visitar todas as salas
+## sem cumprir a história. O bypass é ligado só pelo AsFitasMain nesses modos.
+var story_bypass := false
+var _layout_cache: Dictionary = {}
+var _story_cache: Array = []
 
 ## Ações criadas em runtime para o protótipo não depender de editar o InputMap
 ## no editor. Teclas físicas (padrão ABNT/ISO continua funcionando).
@@ -59,6 +97,10 @@ var in_game := false
 var current_room := ""
 var current_door := ""
 
+## Somente testes de lógica pura: impede gravar em user:// ao exercitar
+## set_flag/rotate/add_item fora de uma run real.
+var save_disabled := false
+
 var _last_save_msec := 0
 var _ducked := false
 
@@ -98,22 +140,18 @@ const FLOOR_LOCATIONS := {
 	9: "quarto",
 	10: "crisalida",
 }
-const ROOM_FLOORS := {
-	-3: [],
-	-2: [],  # o mapa do labirinto usa a planta, não uma lista de sala
-	-1: [],
-	0: ["CORREDOR"],
-	1: ["ESCRITÓRIO"],
-	2: ["ACHADOS E PERDIDOS"],
-	3: ["ARQUIVO MORTO"],
-	4: ["ENFERMARIA"],
-	5: ["CAPELA"],
-	6: ["SALA DE MÁQUINAS"],
-	7: ["ANDAR 7"],
-	8: [],
-	9: ["QUARTO?"],
-	10: ["CRISÁLIDA"],
-	11: [],
+const ROOM_NAMES := {
+	"labirinto": "LABIRINTO",
+	"corredor": "CORREDOR",
+	"escritorio": "ESCRITÓRIO",
+	"achados": "ACHADOS E PERDIDOS",
+	"arquivo": "ARQUIVO MORTO",
+	"enfermaria": "ENFERMARIA",
+	"capela": "CAPELA",
+	"maquinas": "SALA DE MÁQUINAS",
+	"floor_7": "ANDAR 7",
+	"quarto": "QUARTO?",
+	"crisalida": "CRISÁLIDA",
 }
 
 
@@ -121,8 +159,14 @@ func location_for_floor(floor_num: int) -> String:
 	return str(FLOOR_LOCATIONS.get(floor_num, ""))
 
 
-static func rooms_for(floor_num: int) -> Array:
-	return ROOM_FLOORS.get(floor_num, [])
+## Fonte única: FLOOR_LOCATIONS diz qual sala mora em cada andar; o nome de
+## exibição vem de ROOM_NAMES. Antes havia uma segunda tabela ROOM_FLOORS que
+## podia divergir desta.
+func rooms_for(floor_num: int) -> Array:
+	var loc := location_for_floor(floor_num)
+	if loc == "":
+		return []
+	return [str(ROOM_NAMES.get(loc, loc.to_upper()))]
 
 
 func floor_for_location(loc: String) -> int:
@@ -179,6 +223,229 @@ static func floor_label(n: int) -> String:
 	return "%02d" % n
 
 
+## Fonte única do andar: grava a location e deriva Game.run.floor dela. Quem
+## troca de sala deve chamar isto em vez de mexer em run["floor"] por conta.
+func set_location(loc: String) -> int:
+	var flags: Dictionary = run.get("flags", {})
+	flags["location"] = loc
+	run["flags"] = flags
+	var mapped := floor_for_location(loc)
+	if mapped != -99:
+		run["floor"] = mapped
+	return int(run.get("floor", 0))
+
+
+# ---------------------------------------------------------------- história
+
+func layout_data() -> Dictionary:
+	if not _layout_cache.is_empty():
+		return _layout_cache
+	var text := FileAccess.get_file_as_string("res://data/labyrinth_layout.json")
+	if text != "":
+		var parsed: Variant = JSON.parse_string(text)
+		if parsed is Dictionary:
+			_layout_cache = parsed
+	return _layout_cache
+
+
+## Ordem canônica configurável. Default: a [PROPOSTA] do Lote 2. Salas fora
+## de STORY_DONE_FLAGS são ignoradas para não criar passo sem critério.
+func story_order() -> Array:
+	if not _story_cache.is_empty():
+		return _story_cache
+	var arr: Array = STORY_FALLBACK.duplicate()
+	var configured: Variant = layout_data().get("story_order", [])
+	if configured is Array and not (configured as Array).is_empty():
+		var parsed: Array = []
+		for value in configured:
+			var room := str(value)
+			if STORY_DONE_FLAGS.has(room) and not parsed.has(room):
+				parsed.append(room)
+		if not parsed.is_empty():
+			arr = parsed
+	_story_cache = arr
+	return _story_cache
+
+
+func story_index(room_id: String) -> int:
+	return story_order().find(room_id)
+
+
+func room_completed(room_id: String) -> bool:
+	var flag := str(STORY_DONE_FLAGS.get(room_id, ""))
+	return flag != "" and bool(get_flag(flag, false))
+
+
+## Índice do primeiro passo não cumprido. A progressão é monotônica: salas
+## concluídas fora de ordem continuam destravadas, mas a história só avança
+## quando o passo corrente fecha.
+func story_step() -> int:
+	var order := story_order()
+	for i in range(order.size()):
+		if not room_completed(str(order[i])):
+			return i
+	return order.size()
+
+
+func current_story_room() -> String:
+	var order := story_order()
+	if order.is_empty():
+		return ""
+	return str(order[clampi(story_step(), 0, order.size() - 1)])
+
+
+func story_objective(room_id := "") -> String:
+	var room := room_id
+	if room == "":
+		room = current_story_room()
+	if room == "":
+		return ""
+	return str(STORY_OBJECTIVES.get(room, ""))
+
+
+func story_progress_text() -> String:
+	var order := story_order()
+	if order.is_empty():
+		return ""
+	var step := mini(story_step() + 1, order.size())
+	return "ETAPA %d/%d — %s" % [step, order.size(), story_objective()]
+
+
+## Motivo de bloqueio para uma sala futura; vazio = liberada. O labirinto e o
+## corredor são sempre o hub. Testes de QA ligam story_bypass.
+func room_gate_reason(room_id: String) -> String:
+	if story_bypass:
+		return ""
+	if room_id == "" or room_id == "labirinto" or room_id == "corredor":
+		return ""
+	if not STORY_DONE_FLAGS.has(room_id):
+		return ""
+	if room_completed(room_id):
+		return ""
+	var idx := story_index(room_id)
+	if idx < 0 or idx <= story_step():
+		return ""
+	return "Ainda não. O próximo passo é: %s" % story_objective()
+
+
+# ---------------------------------------------------------------- portas
+
+## Slots candidatos vêm de data/labyrinth_layout.json (door_slots). Todos os
+## slots são células de corredor alcançáveis (verificado por BFS no layout).
+func door_slots(room_id: String) -> Array:
+	for item in layout_data().get("rooms", []):
+		if not item is Dictionary:
+			continue
+		var spec: Dictionary = item
+		if str(spec.get("id", "")) != room_id:
+			continue
+		var out: Array = []
+		var slots: Variant = spec.get("door_slots", [])
+		if slots is Array:
+			for raw in slots:
+				if raw is Array and raw.size() >= 2:
+					out.append(Vector2(float(raw[0]), float(raw[1])))
+		if out.is_empty():
+			var door: Variant = spec.get("door", [])
+			if door is Array and door.size() >= 2:
+				out.append(Vector2(float(door[0]), float(door[1])))
+		return out
+	return []
+
+
+func door_side(room_id: String) -> String:
+	for item in layout_data().get("rooms", []):
+		if item is Dictionary and str(item.get("id", "")) == room_id:
+			return str(item.get("side", "S"))
+	return "S"
+
+
+func door_default_index(room_id: String) -> int:
+	var slots := door_slots(room_id)
+	if slots.is_empty():
+		return -1
+	for item in layout_data().get("rooms", []):
+		if not item is Dictionary or str(item.get("id", "")) != room_id:
+			continue
+		var door: Variant = item.get("door", [])
+		if door is Array and door.size() >= 2:
+			var want := Vector2(float(door[0]), float(door[1]))
+			for i in range(slots.size()):
+				if (slots[i] as Vector2).distance_to(want) <= 0.01:
+					return i
+	return 0
+
+
+func door_slot_index(room_id: String) -> int:
+	var slots := door_slots(room_id)
+	if slots.is_empty():
+		return -1
+	var state: Dictionary = run.get("door_state", {})
+	var entry: Variant = state.get(room_id, {})
+	if entry is Dictionary:
+		var idx := int((entry as Dictionary).get("index", -1))
+		if idx >= 0 and idx < slots.size():
+			return idx
+	return door_default_index(room_id)
+
+
+func door_slot(room_id: String) -> Vector2:
+	var slots := door_slots(room_id)
+	var idx := door_slot_index(room_id)
+	if idx < 0 or idx >= slots.size():
+		return Vector2.ZERO
+	return slots[idx]
+
+
+func door_exit_count(room_id: String) -> int:
+	var state: Dictionary = run.get("door_state", {})
+	var entry: Variant = state.get(room_id, {})
+	if entry is Dictionary:
+		return int((entry as Dictionary).get("exits", 0))
+	return 0
+
+
+func door_hash(seed_v: int, room_id: String, exits: int) -> int:
+	# Hash aritmético próprio (LCG) em vez de hash(): determinístico entre
+	# versões do engine e independente da implementação interna de Variant.
+	var h := seed_v & 0x7fffffff
+	for i in range(room_id.length()):
+		h = (h * 1103515245 + room_id.unicode_at(i) + 12345) & 0x7fffffff
+	h = (h * 1103515245 + exits * 97 + 12345) & 0x7fffffff
+	return h
+
+
+func next_door_index(seed_v: int, room_id: String, exits: int, current: int, count: int) -> int:
+	if count <= 1:
+		return 0
+	var idx := posmod(door_hash(seed_v, room_id, exits), count - 1)
+	if idx >= current:
+		idx += 1
+	return clampi(idx, 0, count - 1)
+
+
+## Muda a porta da sala ao SAIR dela. Determinístico por (door_seed, sala,
+## número de saídas); nunca devolve o slot atual. Persiste no save.
+func rotate_room_door(room_id: String) -> int:
+	var slots := door_slots(room_id)
+	if slots.size() < 2:
+		return door_slot_index(room_id)
+	var state: Dictionary = run.get("door_state", {})
+	var entry: Dictionary = {}
+	if state.get(room_id) is Dictionary:
+		entry = (state[room_id] as Dictionary).duplicate()
+	var current := door_slot_index(room_id)
+	var exits := int(entry.get("exits", 0)) + 1
+	var seed_v := int(run.get("door_seed", run.get("seed", START_SEED)))
+	var idx := next_door_index(seed_v, room_id, exits, current, slots.size())
+	entry["index"] = idx
+	entry["exits"] = exits
+	state[room_id] = entry
+	run["door_state"] = state
+	save_game(true)
+	return idx
+
+
 func _fresh_run(seed_value: int) -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
@@ -195,6 +462,11 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"floor": 0,
 		"elevator_unlocked": false,
 		"floor7_visited": false,
+		# Portas móveis do Lote 2: room_id -> {index, exits}. door_seed é a
+		# seed persistida que escolhe o próximo slot de forma determinística.
+		"door_seed": seed_value,
+		"door_state": {},
+		"story_step": 0,
 	}
 
 
@@ -212,11 +484,11 @@ func new_run(seed_value: int = -1) -> void:
 	progress_changed.emit()
 
 
-func load_run() -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
+func load_run(path: String = SAVE_PATH) -> bool:
+	if not FileAccess.file_exists(path):
 		has_save = false
 		return false
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return false
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
@@ -224,24 +496,17 @@ func load_run() -> bool:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return false
 	var d: Dictionary = parsed
-	if int(d.get("version", 0)) != SAVE_VERSION:
-		# saves antigos são incompatíveis; começa limpo em vez de quebrar
+	var v := int(d.get("version", 0))
+	if v < MIN_SAVE_VERSION or v > SAVE_VERSION:
+		# saves anteriores ao formato 2 não têm como ser recuperados sem
+		# inventar estado; começa limpo em vez de quebrar.
 		has_save = false
 		return false
+	d = migrate_run(d)
 	run = _fresh_run(int(d.get("seed", START_SEED)))
 	for k: String in run.keys():
 		if d.has(k):
 			run[k] = d[k]
-	# Migração dos andares antigos: o corredor era -3; o labirinto continua
-	# em -2, mas as salas agora têm andares próprios.
-	var loc := str(run.get("flags", {}).get("location", ""))
-	var old_floor := int(run.get("floor", 0))
-	if old_floor == -3:
-		run["floor"] = 0 if loc == "" or loc == "corredor" else floor_for_location(loc)
-	elif old_floor == -2 and loc != "" and loc != "labirinto":
-		var mapped := floor_for_location(loc)
-		if mapped != -99:
-			run["floor"] = mapped
 	in_game = true
 	has_save = true
 	state_changed.emit()
@@ -249,13 +514,53 @@ func load_run() -> bool:
 	return true
 
 
+## Migração pura e testável (sem disco). Recebe o dicionário lido do save e
+## devolve um save no formato atual:
+## - andar -3 (corredor antigo) vira 0 ou o andar da location;
+## - andar -2 com uma sala (não labirinto) vira o andar dessa sala;
+## - elevator_floor -3 vira 0; -2 continua -2 quando o elevador está no
+##   labirinto (que é uma camada legítima no formato novo);
+## - door_seed/door_state/story_step/version são preenchidos;
+## - chaves desconhecidas são preservadas e a função é idempotente.
+func migrate_run(d: Dictionary) -> Dictionary:
+	var out: Dictionary = d.duplicate(true)
+	if not (out.get("flags") is Dictionary):
+		out["flags"] = {}
+	var flags: Dictionary = out["flags"]
+	var loc := str(flags.get("location", ""))
+	var old_floor := int(out.get("floor", 0))
+	if old_floor == -3:
+		var mapped_old := floor_for_location(loc)
+		out["floor"] = mapped_old if mapped_old != -99 else 0
+	elif old_floor == -2 and loc != "" and loc != "labirinto":
+		var mapped := floor_for_location(loc)
+		if mapped != -99:
+			out["floor"] = mapped
+	var old_lift := int(out.get("elevator_floor", -99))
+	if old_lift == -3:
+		out["elevator_floor"] = 0
+	if not out.has("seed"):
+		out["seed"] = START_SEED
+	if not out.has("door_seed"):
+		out["door_seed"] = int(out.get("seed", START_SEED))
+	if not (out.get("door_state") is Dictionary):
+		out["door_state"] = {}
+	if not out.has("story_step"):
+		out["story_step"] = 0
+	out["version"] = SAVE_VERSION
+	return out
+
+
 func save_game(force: bool = false) -> void:
+	if save_disabled:
+		return
 	if not in_game:
 		return
 	var now := Time.get_ticks_msec()
 	if not force and now - _last_save_msec < 1200:
 		return
 	_last_save_msec = now
+	run["story_step"] = story_step()
 	run["saved_at"] = Time.get_unix_time_from_system()
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:

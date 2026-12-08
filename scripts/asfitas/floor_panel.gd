@@ -111,7 +111,7 @@ func _build() -> void:
 		b.custom_minimum_size = Vector2(116, 52)
 		b.focus_mode = Control.FOCUS_ALL
 		b.add_theme_font_override("font", UiFonts.mono())
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 14)
 		b.add_theme_color_override("font_color", ArchiveTokens.BONE)
 		b.add_theme_color_override("font_disabled_color", Color(0.27, 0.31, 0.27))
 		b.pressed.connect(_choose.bind(n))
@@ -157,7 +157,8 @@ func _build() -> void:
 
 
 func open(current_floor: int, has_map: bool) -> void:
-	_current_floor = current_floor
+	# Game.run.floor é a fonte única; o parâmetro fica só como fallback.
+	_current_floor = int(Game.run.get("floor", current_floor))
 	_has_map = has_map
 	_refresh()
 	visible = true
@@ -179,8 +180,10 @@ func is_active() -> bool:
 
 
 func _refresh() -> void:
-	_status.text = "ANDAR ATUAL: %s  ·  %s" % [
-		Game.floor_label(_current_floor),
+	var room := _room_name(_current_floor)
+	_status.text = "ANDAR ATUAL: %d%s  ·  %s" % [
+		_current_floor,
+		(" · " + room) if room != "" else "",
 		"MAPA NA MÃO: 7 LIBERADO" if _has_map else "ANDAR 7 PRECISA DO MAPA",
 	]
 	for i in range(_floors.size()):
@@ -192,11 +195,43 @@ func _refresh() -> void:
 		var current := n == _current_floor
 		b.text = _floor_label(n)
 		b.disabled = dead or locked or current
-		b.tooltip_text = "INTERDITADO — SEM CARGA" if n == 8 else ("SEM CARGA — O ELEVADOR RECUSA" if refused else ("PRECISA DO MAPA" if locked else ("ANDAR ATUAL" if current else "ANDAR %d" % n)))
+		var room_label := _room_name(n)
+		var tip := "ANDAR %d" % n
+		if n == 8:
+			tip = "INTERDITADO — SEM CARGA"
+		elif refused:
+			tip = "SEM CARGA — O ELEVADOR RECUSA"
+		elif locked:
+			tip = "PRECISA DO MAPA"
+		elif current:
+			tip = "ANDAR ATUAL"
+		if room_label != "" and not dead and not refused:
+			tip += " · " + room_label
+		b.tooltip_text = tip
+
+
+func _room_name(n: int) -> String:
+	var rooms: Array = Game.rooms_for(n)
+	return str(rooms[0]) if not rooms.is_empty() else ""
+
+
+func _short_room(room: String) -> String:
+	match room:
+		"ACHADOS E PERDIDOS":
+			return "ACHADOS"
+		"SALA DE MÁQUINAS":
+			return "MÁQUINAS"
+		"ARQUIVO MORTO":
+			return "ARQUIVO"
+	return room
 
 
 func _floor_label(n: int) -> String:
-	return Game.floor_label(n)
+	var number := ("B%d" % abs(n)) if n < 0 else ("%02d" % n)
+	var room := _room_name(n)
+	if room == "":
+		return number
+	return "%s\n%s" % [number, _short_room(room)]
 
 
 func _choose(n: int) -> void:

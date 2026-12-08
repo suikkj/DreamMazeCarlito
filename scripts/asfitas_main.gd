@@ -91,6 +91,7 @@ var _pad_test := false
 var _map_test := false
 var _camera_test := false
 var _doors_test := false
+var _doors_rot_test := false
 var _call_test := false
 var _map_open_test := false
 var _debug_look := ""
@@ -218,6 +219,8 @@ func _ready() -> void:
 			_camera_test = true
 		if arg == "--doors-test":
 			_doors_test = true
+		if arg == "--doors-rot-test":
+			_doors_rot_test = true
 		if arg == "--call-test" or arg == "--elevator-call-test":
 			_call_test = true
 		if arg == "--map-open":
@@ -234,6 +237,10 @@ func _ready() -> void:
 			_chain = true
 		if arg == "--openlift":
 			_debug_open_lift = true
+	# QA de fluxo visita salas fora da ordem narrativa; só esses modos ligam o
+	# bypass. O jogo normal mantém os gates de história.
+	if _smoke or _chain or _travel_test or _doors_test or _doors_rot_test or _map_test or _floor_test or _floor_open_test or _call_test or _map_open_test or _eo_test or _pad_test:
+		Game.story_bypass = true
 	# Os modos de inicialização são resolvidos só depois de ler TODOS os
 	# argumentos; antes, um --loc= fazia return e ignorava --look/--devlight.
 	var start_loc := ""
@@ -640,6 +647,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_camera_test")
 	if _doors_test:
 		call_deferred("_run_doors_test")
+	if _doors_rot_test:
+		call_deferred("_run_doors_rot_test")
 	if _call_test:
 		call_deferred("_run_call_test")
 	if _map_open_test:
@@ -1517,8 +1526,9 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	current_location = loc
 	if not visited.has(loc):
 		visited.append(loc)
-	Game.set_flag("location", loc)
-	var mapped_floor: int = Game.sync_floor(loc)
+	var mapped_floor: int = Game.set_location(loc)
+	if mapped_floor == -99:
+		mapped_floor = Game.sync_floor(loc)
 	hud.set_floor(mapped_floor)
 	Game.save_game(true)
 	var pos: Vector3 = world.spawn_position
@@ -1541,9 +1551,16 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 		world.open_elevator()
 	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
 	_spawn_ai(loc)
-	hud.set_room(world.title)
-	hud.subtitle("OBJETIVO: " + world.objective, 4.0)
-	Game.set_flag("objective", world.objective)
+	hud.set_room("%s · %s" % [("NÍVEL %d" % mapped_floor) if mapped_floor < 0 else ("ANDAR %d" % mapped_floor), world.title])
+	var objective_text := Game.story_objective(loc)
+	if objective_text == "":
+		# Labirinto e corredor não são passos: mostram o objetivo do passo atual,
+		# não um texto por sala.
+		objective_text = Game.story_objective()
+	if objective_text == "" or Game.story_bypass:
+		objective_text = world.objective
+	hud.subtitle("OBJETIVO: " + objective_text, 4.0)
+	Game.set_flag("objective", objective_text)
 	Game.save_game(true)
 	Music.play("safe" if loc in ["escritorio", "capela"] else ("office" if loc == "arquivo" else "explore"), 1.8)
 	if loc == "maquinas":
@@ -1810,8 +1827,17 @@ func _apply_debug_look() -> void:
 func goto_location(target: String) -> void:
 	if target == "":
 		return
+	var gate := Game.room_gate_reason(target)
+	if gate != "":
+		notify(gate)
+		Audio.play_sfx("door_locked", -10.0)
+		return
 	_set_modal(false)
 	var from := current_location
+	# [PROPOSTA] Lote 2: a porta da sala muda de lugar ao SAIR dela. A rotação
+	# é determinística (door_seed + sala + nº de saídas) e persiste no save.
+	if from != "" and from != target:
+		Game.rotate_room_door(from)
 	mode = "game"
 	_fade_to(1.0, 0.25)
 	await get_tree().create_timer(0.27).timeout
@@ -2232,6 +2258,70 @@ func _run_doors_test() -> void:
 	get_tree().quit(0 if passed == doors.size() and doors.size() == expected else 1)
 
 
+func _run_doors_rot_test() -> void:
+	await get_tree().create_timer(0.4, true).timeout
+	var rooms := ["escritorio", "achados", "capela", "arquivo", "enfermaria", "maquinas"]
+	var before := {}
+	for rid in rooms:
+		before[rid] = Game.door_slot(rid)
+	var rotated := 0
+	for rid in rooms:
+		var old_idx := Game.door_slot_index(rid)
+		var new_idx := Game.rotate_room_door(rid)
+		if new_idx != old_idx:
+			rotated += 1
+	Game.save_game(true)
+	var saved := {}
+	for rid in rooms:
+		saved[rid] = Game.door_slot_index(rid)
+	var loaded := Game.load_run()
+	var persisted := loaded
+	for rid in rooms:
+		if Game.door_slot_index(rid) != int(saved[rid]):
+			persisted = false
+	Game.story_bypass = true
+	_load_location("labirinto")
+	await get_tree().create_timer(0.4, true).timeout
+	var moved := 0
+	var at_slot := 0
+	for rid in rooms:
+		var area := world.find_child("hit_door_%s_*" % rid, true, false) as Area3D
+		if area == null:
+			continue
+		var slot := Game.door_slot(rid)
+		if slot != before[rid]:
+			moved += 1
+		if absf(area.global_position.x - slot.x) < 0.6 and absf(area.global_position.z - slot.y) < 0.6:
+			at_slot += 1
+	var doors := world.find_children("hit_door_*", "Area3D", true, false)
+	var passed := 0
+	for node in doors:
+		var area2 := node as Area3D
+		if area2 == null:
+			continue
+		var data: Dictionary = area2.get_meta("interaction", {})
+		var prompt := str(data.get("prompt", ""))
+		var rot := area2.global_rotation.y
+		var live := ""
+		for side in [1.0, -1.0]:
+			var offset := Vector3(0, 0, 1.2 * side).rotated(Vector3.UP, rot)
+			player.current_prompt = ""
+			player.teleport(Vector3(area2.global_position.x + offset.x, 0.05, area2.global_position.z + offset.z), rot if side > 0.0 else rot + PI)
+			player.set_pitch(0.0)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			live = player.current_prompt
+			if live != "" and live.contains(prompt):
+				break
+		if live != "" and live.contains(prompt):
+			passed += 1
+	var ok := rotated == rooms.size() and moved == rooms.size() and at_slot == rooms.size() and persisted and passed == doors.size() and doors.size() == 6
+	print("DOORS_ROT_TEST rotated=%d/%d moved=%d/%d at_slot=%d/%d persisted=%s prompts=%d/%d" % [
+		rotated, rooms.size(), moved, rooms.size(), at_slot, rooms.size(), persisted, passed, doors.size(),
+	])
+	get_tree().quit(0 if ok else 1)
+
+
 func _run_call_test() -> void:
 	await get_tree().create_timer(0.5, true).timeout
 	Game.add_item("mapa")
@@ -2409,6 +2499,11 @@ func _floor_gate_reason(floor_num: int) -> String:
 		10:
 			if not bool(Game.get_flag("memory_done", false)):
 				return "A Crisálida está selada. A bancada de memória espera uma resposta."
+	var loc := Game.location_for_floor(floor_num)
+	if loc != "":
+		var story_gate := Game.room_gate_reason(loc)
+		if story_gate != "":
+			return story_gate
 	return ""
 
 
@@ -2885,12 +2980,20 @@ O Doutor não assina. O nome está carimbado na madeira, como se alguém o tives
 		Game.add_item("caderno_achados")
 		Game.add_item("grampo_oribela")
 		Game.add_item("fita_02")
-		Game.set_flag("objective", "VÁ À CAPELA E LEIA O MISSAL")
+		# A [PROPOSTA] do Lote 2 visita o Arquivo antes da Capela. A chave de
+		# fenda e a palavra da oração vão para os Achados para a caixa 13 e a
+		# porta do Arquivo serem abríveis nessa ordem; o missal da Capela
+		# continua como confirmação e a rota do labirinto continua válida.
+		Game.add_item("chave_fenda")
+		Game.set_flag("knows_perdicao", true)
+		Game.set_flag("objective", "VÁ AO ARQUIVO MORTO")
 		_show_note("GAVETA — VOLTORN, G.", """Dentro não está a chave. Está um caderno de transferências:
 
 “Chave do armário do Dr. Linus — recebida em 12/07; transferida para o Arquivo Morto, caixa 13. A porta do Arquivo abre com a terceira palavra da oração de Agaleon.”
 
-Também: um grampo de cabelo da Oribela e uma fita VHS: FITA 02 — ORIBELA NARCISO — NÃO REPRODUZIR.""", "ACHADOS E PERDIDOS  ·  GAVETA")
+No fim do caderno, a oração está copiada à mão; a terceira palavra, PERDICAO, está sublinhada.
+
+Também: uma chave de fenda pequena, ainda com graxa; um grampo de cabelo da Oribela e uma fita VHS: FITA 02 — ORIBELA NARCISO — NÃO REPRODUZIR.""", "ACHADOS E PERDIDOS  ·  GAVETA")
 	elif ctx == "archive":
 		Game.set_flag("archive_open", true)
 		_show_note("PORTA DO ARQUIVO", """Os oito discos giram. A palavra PERDICAO abre a boca.

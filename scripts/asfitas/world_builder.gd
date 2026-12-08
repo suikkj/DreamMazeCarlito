@@ -456,6 +456,11 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 
 
 func _door_use(target: String, label: String, locked: bool, key_item: String) -> void:
+	var gate := Game.room_gate_reason(target)
+	if gate != "":
+		main.notify(gate)
+		Audio.play_sfx("door_locked", -10.0)
+		return
 	if target == "arquivo" and location == "achados" and not bool(Game.get_flag("archive_open", false)):
 		main.open_archive_lock()
 		return
@@ -1308,6 +1313,36 @@ func _build_corridor() -> void:
 	_papers_on_floor(-0.95, -8.65, 2)
 
 
+func _maze_cell_for_door(side: String, pos: Vector2, x0: float, z0: float, cell: float, cols: int, rows: int) -> Array:
+	# Converte o ponto do slot na célula de corredor adjacente e no bit da
+	# parede que a porta ocupa. Convenção do layout: 1=N, 2=E, 4=S, 8=W.
+	var col := 0
+	var row := 0
+	var bit := 0
+	match side:
+		"W":
+			col = 0
+			row = int(floor((pos.y - z0) / cell))
+			bit = 8
+		"E":
+			col = cols - 1
+			row = int(floor((pos.y - z0) / cell))
+			bit = 2
+		"S":
+			col = int(floor((pos.x - x0) / cell))
+			row = rows - 1
+			bit = 4
+		"N":
+			col = int(floor((pos.x - x0) / cell))
+			row = 0
+			bit = 1
+		_:
+			return []
+	if col < 0 or col >= cols or row < 0 or row >= rows:
+		return []
+	return [col, row, bit]
+
+
 func _build_maze() -> void:
 	title = "LABIRINTO"
 	objective = "VÁ PARA O ESCRITÓRIO"
@@ -1331,7 +1366,26 @@ func _build_maze() -> void:
 	box(Vector3(w, 0.22, d), Vector3(cx, -0.11, cz), _mat_concrete_floor)
 	if not (main != null and bool(main.get("_topdown"))):
 		box(Vector3(w, 0.20, d), Vector3(cx, h + 0.10, cz), _mat_concrete)
-	var walls: Array = layout["walls"]
+	var walls: Array = (layout["walls"] as Array).duplicate(true)
+	# Portas móveis do Lote 2: sela todos os slots candidatos e abre só o slot
+	# ativo ANTES de gerar as paredes. O vão antigo vira parede de novo, então
+	# a porta realmente muda de lugar e nenhuma rota alternativa fica aberta.
+	for item in layout.get("rooms", []):
+		if not item is Dictionary:
+			continue
+		var room_spec: Dictionary = item
+		var room_id := str(room_spec.get("id", ""))
+		if room_id == "" or Game.door_slots(room_id).is_empty():
+			continue
+		var room_side := str(room_spec.get("side", "S"))
+		for slot in Game.door_slots(room_id):
+			var seal := _maze_cell_for_door(room_side, slot, x0, z0, cell, cols, rows)
+			if seal.size() == 3:
+				walls[int(seal[1])][int(seal[0])] = int(walls[int(seal[1])][int(seal[0])]) | int(seal[2])
+		var active := Game.door_slot(room_id)
+		var open_ref := _maze_cell_for_door(room_side, active, x0, z0, cell, cols, rows)
+		if open_ref.size() == 3:
+			walls[int(open_ref[1])][int(open_ref[0])] = int(walls[int(open_ref[1])][int(open_ref[0])]) & ~int(open_ref[2])
 	for row in range(rows):
 		for col in range(cols):
 			var bits := int(walls[row][col])
@@ -1359,6 +1413,10 @@ func _build_maze() -> void:
 			continue
 		var side := str(spec.get("side", "S"))
 		var at := Vector3(float(door_pos[0]), 0.0, float(door_pos[1]))
+		if target != "entrada":
+			var door_slot_pos := Game.door_slot(target)
+			if door_slot_pos != Vector2.ZERO:
+				at = Vector3(door_slot_pos.x, 0.0, door_slot_pos.y)
 		var yaw := 0.0
 		match side:
 			"W":
@@ -1433,6 +1491,10 @@ func maze_entry_pose(from_loc: String) -> Dictionary:
 			break
 		var x := float(door_pos[0])
 		var z := float(door_pos[1])
+		var slot := Game.door_slot(wanted)
+		if slot != Vector2.ZERO:
+			x = slot.x
+			z = slot.y
 		match str(spec.get("side", "S")):
 			"W":
 				return {"pos": Vector3(x + 1.25, 0.05, z), "yaw": -PI / 2.0}
