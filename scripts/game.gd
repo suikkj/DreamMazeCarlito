@@ -31,7 +31,7 @@ const ACTIONS := {
 	"focus": [KEY_Z],
 	"inventory": [KEY_I],
 	"journal": [KEY_J],
-	"map": [KEY_M],
+	"map": [KEY_TAB],
 	"pause": [KEY_ESCAPE],
 	"ui_cancel_alt": [KEY_BACKSPACE],
 }
@@ -139,7 +139,44 @@ func floor_for_location(loc: String) -> int:
 		"quarto": return 9
 		"crisalida": return 10
 		"manutencao": return 0
-		_: return -99
+	match loc:
+		"floor_0": return 0
+		"floor_1": return 1
+		"floor_2": return 2
+		"floor_3": return 3
+		"floor_4": return 4
+		"floor_5": return 5
+		"floor_6": return 6
+		"floor_8": return 8
+		"floor_9": return 9
+		"floor_10": return 10
+		"floor_11": return 11
+	return -99
+
+
+## Fonte única do andar: o local manda. `run.floor` é cache de save, não
+## autoridade de exibição; se o local não mapeia, cai no cache.
+func current_floor() -> int:
+	var loc := str(get_flag("location", ""))
+	var derived := floor_for_location(loc)
+	if derived != -99:
+		return derived
+	return int(run.get("floor", 0))
+
+
+## Grava o cache a partir do local. Usado só por _load_location/load_run.
+func sync_floor(loc: String) -> int:
+	var mapped := floor_for_location(loc)
+	if mapped != -99:
+		run["floor"] = mapped
+	return int(run.get("floor", 0))
+
+
+## Rótulo curto e igual em HUD, mapa e painel: B2, 01, 04.
+static func floor_label(n: int) -> String:
+	if n < 0:
+		return "B%d" % abs(n)
+	return "%02d" % n
 
 
 func _fresh_run(seed_value: int) -> Dictionary:

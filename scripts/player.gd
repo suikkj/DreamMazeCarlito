@@ -400,7 +400,7 @@ func _physics_process(delta: float) -> void:
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var running := Input.is_action_pressed("sprint") and Input.is_action_pressed("move_forward")
+	var running := Input.is_action_pressed("sprint") and Input.is_action_pressed("move_forward") and not Input.is_action_pressed("crouch")
 	var crouching := Input.is_action_pressed("crouch")
 	var target_speed := WALK_SPEED
 	if crouching:
@@ -426,13 +426,17 @@ func _physics_process(delta: float) -> void:
 	noise_level = clampf(speed / RUN_SPEED, 0.0, 1.0)
 	if running and speed > 1.0:
 		noise_level = 1.15
+	# Agachado não emite ruído: o inimigo não escuta o passo. O som local
+	# continua (mais baixo), só a propagação para IA/threat é zerada.
+	if crouching:
+		noise_level = 0.0
 	# passo
 	if is_on_floor() and speed > 0.35:
 		_step_timer -= delta
 		if _step_timer <= 0.0:
-			_step_timer = clampf(0.62 / maxf(speed, 0.6), 0.26, 0.75)
-			_play_step(speed)
-			if _step_sounds.size() > 0:
+			_step_timer = clampf(0.92 / maxf(speed, 0.6), 0.34, 0.95) if crouching else clampf(0.62 / maxf(speed, 0.6), 0.26, 0.75)
+			_play_step(speed, crouching)
+			if noise_level > 0.0 and _step_sounds.size() > 0:
 				get_tree().call_group("entity", "hear_noise", global_position, noise_level)
 				get_tree().call_group("threat_director", "emit_noise", global_position, noise_level)
 	# bob, respiração e inclinação de câmera na mão
@@ -477,15 +481,15 @@ func _try_interact() -> void:
 			(cb as Callable).call()
 
 
-func _play_step(speed: float) -> void:
+func _play_step(speed: float, crouched := false) -> void:
 	var bank := _step_sounds
 	if footstep_surface == "wood" and not _step_wood.is_empty():
 		bank = _step_wood
 	if bank.is_empty():
 		return
 	_step_player.stream = bank[randi() % bank.size()]
-	_step_player.pitch_scale = randf_range(0.93, 1.05)
-	_step_player.volume_db = -29.0 + 4.0 * clampf(speed / RUN_SPEED, 0.0, 1.0)
+	_step_player.pitch_scale = randf_range(0.93, 1.05) * (0.92 if crouched else 1.0)
+	_step_player.volume_db = (-35.0 if crouched else -29.0) + 4.0 * clampf(speed / RUN_SPEED, 0.0, 1.0)
 	_step_player.play()
 
 

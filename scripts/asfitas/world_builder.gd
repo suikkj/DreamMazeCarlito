@@ -835,44 +835,68 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	pad_mat.metallic = 0.12
 	pad_mat.roughness = 0.54
 	box(Vector3(0.56, 0.82, 0.045), Vector3(pad_x, 1.28, pad_z), pad_mat, false, root)
-	# Face do touchpad: textura de keypad metálico da Vinish (CC BY 4.0),
-	# não mais uma grade de cubos. A interação e o zoom continuam iguais.
+	# Face do painel: chapa escovada com relevo próprio. A textura da Vinish
+	# (CC BY 4.0) fica só como acabamento; as teclas são geometria com número,
+	# não caixas metálicas soltas que liam como blocos pretos no escuro.
 	var keypad_mat := StandardMaterial3D.new()
-	keypad_mat.albedo_color = Color(0.74, 0.78, 0.70)
-	keypad_mat.roughness = 0.42
-	keypad_mat.metallic = 0.18
-	var keypad_path := "res://assets_sourced/vinish/steel-security-door_keypad.jpg"
-	if ResourceLoader.exists(keypad_path):
-		keypad_mat.albedo_texture = load(keypad_path)
+	keypad_mat.albedo_color = Color(0.62, 0.66, 0.58)
+	keypad_mat.roughness = 0.52
+	keypad_mat.metallic = 0.10
 	keypad_mat.emission_enabled = true
-	keypad_mat.emission = Color(0.10, 0.16, 0.11)
-	keypad_mat.emission_energy_multiplier = 0.12
-	var keypad_face := MeshInstance3D.new()
-	var keypad_quad := QuadMesh.new()
-	keypad_quad.size = Vector2(0.40, 0.54)
-	keypad_face.mesh = keypad_quad
-	keypad_face.material_override = keypad_mat
-	keypad_face.position = Vector3(pad_x, 1.32, pad_z + 0.034)
-	root.add_child(keypad_face)
-	# Ecrã e botões físicos: o painel deixa de ser só uma imagem plana.
+	keypad_mat.emission = Color(0.16, 0.22, 0.16)
+	keypad_mat.emission_energy_multiplier = 0.22
+	box(Vector3(0.42, 0.66, 0.012), Vector3(pad_x, 1.34, pad_z + 0.028), keypad_mat, false, root)
+	# Moldura rebaixada do visor e visor verde legível.
+	var bezel_mat := StandardMaterial3D.new()
+	bezel_mat.albedo_color = Color(0.055, 0.065, 0.055)
+	bezel_mat.roughness = 0.62
+	bezel_mat.metallic = 0.05
+	box(Vector3(0.25, 0.10, 0.016), Vector3(pad_x, 1.575, pad_z + 0.040), bezel_mat, false, root)
 	var screen_mat := StandardMaterial3D.new()
-	screen_mat.albedo_color = Color(0.06, 0.18, 0.10)
+	screen_mat.albedo_color = Color(0.04, 0.16, 0.08)
 	screen_mat.emission_enabled = true
-	screen_mat.emission = Color(0.22, 0.78, 0.38)
-	screen_mat.emission_energy_multiplier = 0.55
-	box(Vector3(0.26, 0.105, 0.012), Vector3(pad_x, 1.56, pad_z + 0.043), screen_mat, false, root)
+	screen_mat.emission = Color(0.24, 0.86, 0.40)
+	screen_mat.emission_energy_multiplier = 0.9
+	box(Vector3(0.215, 0.068, 0.006), Vector3(pad_x, 1.575, pad_z + 0.050), screen_mat, false, root)
 	var screen_num := Label3D.new()
 	screen_num.text = "3"
-	screen_num.font_size = 26
-	screen_num.pixel_size = 0.0018
-	screen_num.modulate = Color(0.62, 1.0, 0.66)
-	screen_num.position = Vector3(pad_x, 1.56, pad_z + 0.052)
+	screen_num.font_size = 30
+	screen_num.pixel_size = 0.0015
+	screen_num.modulate = Color(0.72, 1.0, 0.74)
+	screen_num.position = Vector3(pad_x, 1.575, pad_z + 0.055)
 	root.add_child(screen_num)
+	# Teclado 3x4: teclas plásticas com número impresso, coladas na chapa.
+	var key_mat := StandardMaterial3D.new()
+	key_mat.albedo_color = Color(0.20, 0.23, 0.20)
+	key_mat.roughness = 0.58
+	key_mat.metallic = 0.02
+	key_mat.emission_enabled = true
+	key_mat.emission = Color(0.05, 0.08, 0.055)
+	key_mat.emission_energy_multiplier = 0.30
+	var digits := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
+	var idx := 0
 	for row in range(4):
 		for col in range(3):
-			var bx := pad_x + (col - 1) * 0.086
-			var by := 1.42 - row * 0.072
-			box(Vector3(0.060, 0.052, 0.020), Vector3(bx, by, pad_z + 0.052), _mat_metal, false, root)
+			var bx := pad_x + (col - 1) * 0.082
+			var by := 1.435 - row * 0.064
+			box(Vector3(0.058, 0.048, 0.012), Vector3(bx, by, pad_z + 0.041), key_mat, false, root)
+			var cap := Label3D.new()
+			cap.text = digits[idx]
+			cap.font_size = 22
+			cap.pixel_size = 0.0012
+			cap.modulate = Color(0.78, 0.86, 0.74)
+			cap.position = Vector3(bx, by, pad_z + 0.049)
+			root.add_child(cap)
+			idx += 1
+	# Luz curta de leitura do teclado: revela as teclas sem lavar a cabine.
+	var pad_light := OmniLight3D.new()
+	pad_light.position = Vector3(pad_x, 1.50, pad_z + 0.26)
+	pad_light.light_color = Color(0.62, 0.78, 0.62)
+	pad_light.light_energy = 0.38
+	pad_light.omni_range = 0.95
+	pad_light.omni_attenuation = 1.6
+	pad_light.shadow_enabled = false
+	root.add_child(pad_light)
 	var pad_label := Label3D.new()
 	pad_label.text = "ANDARES"
 	pad_label.font_size = 24
@@ -1011,51 +1035,61 @@ func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void
 	root.position = Vector3(x, 0, z)
 	root.rotation.y = yaw
 	add_child(root)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.35, 0.36, 0.33)
-	steel.metallic = 0.34
-	steel.roughness = 0.56
-	var door_mat := StandardMaterial3D.new()
-	door_mat.albedo_color = Color(0.41, 0.42, 0.38)
-	door_mat.metallic = 0.28
-	door_mat.roughness = 0.60
+	# Aço com a textura real: sem isso o armário virava um bloco chapado e
+	# quase preto no canto sem luz.
+	var steel := _pbr("res://assets/textures/2k/metal_color.jpg", "res://assets/textures/2k/metal_normal.jpg", Color(0.44, 0.45, 0.41), 0.55, 0.18, 0.85, "res://assets/textures/2k/metal_rough.jpg", "res://assets/textures/2k/metal_metal.jpg")
+	var door_mat := _pbr("res://assets/textures/2k/metal_color.jpg", "res://assets/textures/2k/metal_normal.jpg", Color(0.50, 0.51, 0.46), 0.60, 0.14, 0.95, "res://assets/textures/2k/metal_rough.jpg", "res://assets/textures/2k/metal_metal.jpg")
 	var inset_mat := StandardMaterial3D.new()
-	inset_mat.albedo_color = Color(0.24, 0.25, 0.22)
-	inset_mat.metallic = 0.40
-	inset_mat.roughness = 0.58
+	inset_mat.albedo_color = Color(0.26, 0.27, 0.24)
+	inset_mat.metallic = 0.22
+	inset_mat.roughness = 0.64
 	var trim := _mat_dark_metal
 	var chrome := _mat_metal
-	# pés recuados
+	# rodapé recuado: lê como sombra de contato sem um retângulo preto no chão
+	box(Vector3(0.96, 0.10, 0.44), Vector3(0, 0.06, 0), _mat_dark_metal, false, root)
 	for sx in [-0.43, 0.43]:
-		for sz in [-0.20, 0.20]:
-			box(Vector3(0.08, 0.10, 0.08), Vector3(sx, 0.05, sz), trim, false, root)
+		for sz in [-0.19, 0.19]:
+			box(Vector3(0.075, 0.07, 0.075), Vector3(sx, 0.035, sz), trim, false, root)
 	# corpo e topo com borda
 	box(Vector3(1.02, 1.76, 0.50), Vector3(0, 0.98, 0), steel, true, root)
 	box(Vector3(1.06, 0.05, 0.56), Vector3(0, 1.885, 0), trim, false, root)
+	box(Vector3(1.03, 0.018, 0.52), Vector3(0, 1.855, 0), chrome, false, root)
 	for sx in [-0.50, 0.50]:
 		box(Vector3(0.04, 1.76, 0.04), Vector3(sx, 0.98, 0.25), trim, false, root)
 	# duas portas com folga central, painel rebaixado e venezianas
 	for sx: float in [-1.0, 1.0]:
 		var cx: float = sx * 0.25
 		box(Vector3(0.47, 1.66, 0.035), Vector3(cx, 0.98, 0.27), door_mat, false, root)
-		box(Vector3(0.39, 1.52, 0.012), Vector3(cx, 0.98, 0.288), inset_mat, false, root)
+		# moldura em relevo: quatro tiras finas em volta do painel rebaixado
+		box(Vector3(0.42, 1.55, 0.010), Vector3(cx, 0.98, 0.286), inset_mat, false, root)
+		box(Vector3(0.40, 1.50, 0.014), Vector3(cx, 0.98, 0.290), door_mat, false, root)
+		box(Vector3(0.39, 1.51, 0.012), Vector3(cx, 0.98, 0.295), inset_mat, false, root)
 		box(Vector3(0.47, 0.028, 0.045), Vector3(cx, 0.17, 0.292), trim, false, root)
 		box(Vector3(0.47, 0.028, 0.045), Vector3(cx, 1.79, 0.292), trim, false, root)
 		for vy in [0.30, 0.34, 0.38, 1.62, 1.66, 1.70]:
-			box(Vector3(0.28, 0.012, 0.007), Vector3(cx, vy, 0.296), trim, false, root)
-		for hy in [0.30, 0.98, 1.64]:
-			box(Vector3(0.035, 0.10, 0.025), Vector3(sx * 0.485, hy, 0.292), chrome, false, root)
-		# puxador interno, com dois afastadores
-		box(Vector3(0.035, 0.20, 0.04), Vector3(sx * 0.075, 1.02, 0.312), chrome, false, root)
+			box(Vector3(0.28, 0.012, 0.009), Vector3(cx, vy, 0.302), trim, false, root)
+		# dobradiças na borda externa
+		for hy in [0.32, 0.98, 1.64]:
+			var hinge := MeshInstance3D.new()
+			var hm := CylinderMesh.new()
+			hm.top_radius = 0.020
+			hm.bottom_radius = 0.020
+			hm.height = 0.13
+			hinge.mesh = hm
+			hinge.material_override = chrome
+			hinge.position = Vector3(sx * 0.475, hy, 0.300)
+			root.add_child(hinge)
+		# puxador em barra, afastado da folha como numa peça real
+		box(Vector3(0.030, 0.22, 0.030), Vector3(sx * 0.075, 1.02, 0.322), chrome, false, root)
 		for hy in [0.94, 1.10]:
-			box(Vector3(0.045, 0.030, 0.030), Vector3(sx * 0.075, hy, 0.298), chrome, false, root)
+			box(Vector3(0.055, 0.026, 0.055), Vector3(sx * 0.075, hy, 0.300), chrome, false, root)
 	# fresta central e fechadura
-	box(Vector3(0.020, 1.66, 0.035), Vector3(0, 0.98, 0.289), trim, false, root)
-	box(Vector3(0.12, 0.16, 0.020), Vector3(0, 1.02, 0.305), chrome, false, root)
-	box(Vector3(0.024, 0.055, 0.012), Vector3(0, 1.02, 0.318), trim, false, root)
+	box(Vector3(0.020, 1.66, 0.038), Vector3(0, 0.98, 0.292), trim, false, root)
+	box(Vector3(0.13, 0.17, 0.018), Vector3(0, 1.02, 0.306), chrome, false, root)
+	box(Vector3(0.026, 0.060, 0.014), Vector3(0, 1.02, 0.318), trim, false, root)
 	# suporte de etiqueta na altura dos olhos, na porta esquerda
-	box(Vector3(0.60, 0.20, 0.012), Vector3(-0.24, 1.52, 0.294), trim, false, root)
-	_plaque(label, Vector3(-0.24, 1.52, 0.308), Vector2(0.54, 0.15), 0.0, ArchiveTokens.AMBER, &"label_holder", root)
+	box(Vector3(0.60, 0.20, 0.012), Vector3(-0.24, 1.52, 0.302), trim, false, root)
+	_plaque(label, Vector3(-0.24, 1.52, 0.316), Vector2(0.54, 0.15), 0.0, ArchiveTokens.AMBER, &"label_holder", root)
 	interact("cabinet", Vector3(x, 1.10, z), Vector3(1.25, 2.0, 0.95), "EXAMINAR — " + label, func() -> void: main.open_cabinet())
 
 
@@ -1361,8 +1395,9 @@ func _build_maze() -> void:
 	shadow.name = "ScriptedShadow"
 	shadow.position = Vector3(37.0, 0.0, 26.0)
 	add_child(shadow)
-	var s := box(Vector3(0.48, 1.88, 0.35), Vector3(0, 0.94, 0), _mat_dark_metal, false, shadow)
-	s.material_override = _dark_silhouette()
+	_figure_silhouette(shadow, _dark_silhouette())
+	# Rim curto: dá contorno de ombros/cabeça ao vulto sem clarear a sala.
+	_lamp(Vector3(37.0, 1.35, 25.15), Color(0.52, 0.62, 0.54), 0.42, 2.4, false)
 	interact("shadow_scene", Vector3(37.0, 1.0, 26.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
 		main.notify("A silhueta não se move enquanto você filma."))
 	# Luz fixa de leitura do elevador de entrada, no saguão, não presa ao
@@ -1411,11 +1446,33 @@ func maze_entry_pose(from_loc: String) -> Dictionary:
 
 
 func _dark_silhouette() -> StandardMaterial3D:
+	# Sombreado, não unshaded: um albedo quase preto sem shading lê como
+	# retângulo chapado colado na cena. Com roughness alta e um rim de luz
+	# o vulto ganha volume sem virar um buraco.
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.012, 0.014, 0.013)
-	m.roughness = 1.0
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.045, 0.050, 0.045)
+	m.roughness = 0.92
+	m.metallic = 0.0
 	return m
+
+
+## Vulto humanoide com volume (cabeça, ombros, torso, braços e pernas).
+## Substitui as caixas 0,48x1,88 que apareciam como monolito preto.
+func _figure_silhouette(parent: Node3D, mat: Material, height := 1.88) -> void:
+	var head := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.112
+	sph.height = 0.23
+	head.mesh = sph
+	head.material_override = mat
+	head.position = Vector3(0, height - 0.11, 0)
+	parent.add_child(head)
+	box(Vector3(0.40, 0.16, 0.24), Vector3(0, height - 0.29, 0), mat, false, parent)
+	box(Vector3(0.34, 0.62, 0.22), Vector3(0, height - 0.68, 0), mat, false, parent)
+	box(Vector3(0.30, 0.10, 0.20), Vector3(0, height - 1.02, 0), mat, false, parent)
+	for sx: float in [-1.0, 1.0]:
+		box(Vector3(0.13, 0.44, 0.15), Vector3(sx * 0.225, height - 0.64, 0), mat, false, parent)
+		box(Vector3(0.135, 0.90, 0.16), Vector3(sx * 0.095, 0.45, 0), mat, false, parent)
 
 
 func _dark_silhouette_apply(_n: Node) -> void:
@@ -1487,8 +1544,8 @@ func _build_lost_found() -> void:
 	s.name = "LostShadow"
 	s.position = Vector3(-8.2, 0, 5.2)
 	add_child(s)
-	var sm := box(Vector3(0.45, 1.9, 0.35), Vector3(0, 0.95, 0), _dark_silhouette(), false, s)
-	sm.visible = bool(Game.get_flag("drawer_open", false))
+	_figure_silhouette(s, _dark_silhouette())
+	s.visible = bool(Game.get_flag("drawer_open", false))
 	interact("lost_shadow", Vector3(-8.2, 1.0, 5.2), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
 		main.notify("Ele não atravessa o selo da capela."))
 	spawn_position = Vector3(0, 0.05, 2.8)
@@ -1779,11 +1836,11 @@ func _build_office() -> void:
 	desk_pad_mat.albedo_color = Color(0.09, 0.11, 0.08)
 	desk_pad_mat.roughness = 0.92
 	box(Vector3(1.18, 0.008, 0.62), Vector3(-0.18, 0.792, -0.18), desk_pad_mat, false)
-	prop("binder_notebook", -0.8, -0.1, 0.3, 0.012, 0.792)
-	prop("clipboard", 0.92, 0.12, -0.5, 0.021, 0.792)
-	prop("stationery", 0.42, 0.02, 0.4, 0.042, 0.792)
-	prop("notepads", -1.0, 0.35, -0.2, 0.0055, 0.792)
-	_desk_paper(-0.8, 0.805, -0.55, -0.4)
+	prop("binder_notebook", -0.78, -0.10, 0.3, 0.012, 0.792)
+	prop("clipboard", 0.60, 0.01, -0.5, 0.021, 0.792)
+	prop("stationery", 0.40, -0.02, 0.4, 0.042, 0.792)
+	prop("notepads", -0.62, 0.00, -0.2, 0.0055, 0.792)
+	_desk_paper(-0.70, 0.7875, -0.56, -0.4)
 	# nota amarela da senha: POEOERR + “tabela do Arquivo”
 	var yellow := MeshInstance3D.new()
 	var ym := PlaneMesh.new()
@@ -1804,10 +1861,11 @@ func _build_office() -> void:
 	_metal_cabinet(-3.45, -2.55, 0.0, "ARMÁRIO")
 	# luminária de arquivo acima da frente do armário, para a etiqueta não sumir
 	_fixture(Vector3(-3.2, h - 0.10, -2.2), Vector3(0.75, 0.06, 0.20), Color(0.88, 0.78, 0.58))
-	_lamp(Vector3(-3.2, h - 0.25, -2.2), Color(1.0, 0.80, 0.58), 0.65, 3.2, true)
+	_lamp(Vector3(-3.2, h - 0.25, -2.2), Color(1.0, 0.80, 0.58), 1.20, 4.0, true)
 	# preenchimento frontal de baixa intensidade: separa o aço da parede sem
 	# transformar o canto em um palco (a fonte é o reflexo da luminária)
-	_lamp(Vector3(-3.9, 1.62, -1.75), Color(0.72, 0.64, 0.50), 0.50, 2.2, false)
+	_lamp(Vector3(-3.9, 1.62, -1.75), Color(0.78, 0.70, 0.56), 0.85, 2.8, false)
+	_lamp(Vector3(-2.55, 1.35, -1.95), Color(0.86, 0.78, 0.62), 0.55, 2.2, false)
 	# estante, sofá, cortiça, janela falsa
 	prop("wooden_bookshelf_worn", -3.9, 0.0, PI / 2, 2.05, 0.0, true)
 	prop("armchair", 3.1, -2.45, -PI / 2, 0.82, 0.0, true)
@@ -1964,8 +2022,9 @@ func _build_archive() -> void:
 	var s := Node3D.new()
 	s.position = Vector3(-2.0, 0, -6.2)
 	add_child(s)
-	var sm := box(Vector3(0.45, 1.95, 0.35), Vector3(0, 0.98, 0), _dark_silhouette(), false, s)
-	sm.visible = bool(Game.get_flag("archive_open", false))
+	_figure_silhouette(s, _dark_silhouette())
+	_lamp(Vector3(-2.0, 1.45, -5.55), Color(0.50, 0.60, 0.52), 0.30, 1.9, false)
+	s.visible = bool(Game.get_flag("archive_open", false))
 	interact("archive_shadow", Vector3(-2.0, 1.0, -6.2), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
 		main.notify("O vulto está entre as estantes."))
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
@@ -1977,7 +2036,36 @@ func _build_nursery() -> void:
 	var w := 20.0
 	var d := 10.0
 	var h := 3.4
-	_shell(w, d, h, _mat_green_tile, _mat_tile, _mat_concrete)
+	# Casca com dois vãos reais: saída sul para o labirinto e leste para as
+	# máquinas. A versão anterior usava _shell (só vão sul) e pregava a porta
+	# de Máquinas na única saída, deixando a Enfermaria sem volta ao labirinto.
+	var t := 0.18
+	var door_w := 1.28
+	var door_h := 2.30
+	var mz := -1.80
+	box(Vector3(w, 0.20, d), Vector3(0, -0.10, 0), _mat_tile)
+	box(Vector3(w, 0.18, d), Vector3(0, h + 0.09, 0), _mat_concrete)
+	box(Vector3(w, h, t), Vector3(0, h * 0.5, -d * 0.5), _mat_green_tile)
+	box(Vector3(t, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_green_tile)
+	# parede leste: dois segmentos + lintel, com vão para a Sala de Máquinas
+	var gap_a := mz - door_w * 0.5
+	var gap_b := mz + door_w * 0.5
+	var seg_a := gap_a + d * 0.5
+	var seg_b := d * 0.5 - gap_b
+	if seg_a > 0.01:
+		box(Vector3(t, h, seg_a), Vector3(w * 0.5, h * 0.5, -d * 0.5 + seg_a * 0.5), _mat_green_tile)
+	if seg_b > 0.01:
+		box(Vector3(t, h, seg_b), Vector3(w * 0.5, h * 0.5, gap_b + seg_b * 0.5), _mat_green_tile)
+	box(Vector3(t, h - door_h, door_w), Vector3(w * 0.5, door_h + (h - door_h) * 0.5, mz), _mat_green_tile)
+	# parede sul com vão central para o labirinto
+	var south := (w - door_w) * 0.5
+	box(Vector3(south, h, t), Vector3(-(door_w * 0.5 + south * 0.5), h * 0.5, d * 0.5), _mat_green_tile)
+	box(Vector3(south, h, t), Vector3(door_w * 0.5 + south * 0.5, h * 0.5, d * 0.5), _mat_green_tile)
+	box(Vector3(door_w, h - door_h, t), Vector3(0, door_h + (h - door_h) * 0.5, d * 0.5), _mat_green_tile)
+	box(Vector3(w, 0.10, 0.045), Vector3(0, 0.05, -d * 0.5 + t * 0.52), _mat_dark_metal, false)
+	box(Vector3(w, 0.10, 0.045), Vector3(0, 0.05, d * 0.5 - t * 0.52), _mat_dark_metal, false)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+	spawn_yaw = 0.0
 	# camas de ferro e biombos
 	for x in [-7.0, -3.6, 0.0, 3.6]:
 		prop("old_bed_frame", x, -3.2, 0.0, 1.15, 0.0, false)
@@ -2008,8 +2096,9 @@ func _build_nursery() -> void:
 	# urso com etiqueta C-09
 	interact("nursery_bear", Vector3(-1.6, 0.35, -3.2), Vector3(0.55, 0.6, 0.45), "EXAMINAR O URSO", func() -> void:
 		main.notify("Urso de pelúcia com etiqueta C-09. O pelo está úmido."))
-	# porta para a Sala de Máquinas
-	_door("maquinas", "SALA DE MÁQUINAS", "ENTRAR NA SALA DE MÁQUINAS", false, "", Vector3(0, 0, d * 0.5), PI)
+	# Saída de volta ao labirinto (sul) e passagem leste para a Sala de Máquinas.
+	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
+	_door("maquinas", "SALA DE MÁQUINAS", "IR À SALA DE MÁQUINAS", false, "", Vector3(w * 0.5, 0, mz), -PI / 2.0)
 	# luz fluorescente piscando
 	_fixture(Vector3(0, h - 0.06, 0.0), Vector3(2.0, 0.05, 0.20), Color(0.66, 0.88, 0.68))
 	_lamp(Vector3(0, h - 0.16, 0.0), Color(0.64, 0.85, 0.66), 1.6, 10.0, true, true)
@@ -2018,7 +2107,7 @@ func _build_nursery() -> void:
 	var s := Node3D.new()
 	s.position = Vector3(5.4, 0, -d * 0.5 + 0.45)
 	add_child(s)
-	var sm := box(Vector3(0.45, 1.9, 0.30), Vector3(0, 0.95, 0), _dark_silhouette(), false, s)
+	_figure_silhouette(s, _dark_silhouette())
 	interact("nursery_shadow", Vector3(5.4, 1.0, -4.4), Vector3(3.0, 2.0, 0.6), "OLHAR PELO VIDRO", func() -> void:
 		main.notify("O vulto está atrás do vidro."))
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)

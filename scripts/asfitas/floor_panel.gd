@@ -179,8 +179,8 @@ func is_active() -> bool:
 
 
 func _refresh() -> void:
-	_status.text = "ANDAR ATUAL: %d  ·  %s" % [
-		_current_floor,
+	_status.text = "ANDAR ATUAL: %s  ·  %s" % [
+		Game.floor_label(_current_floor),
 		"MAPA NA MÃO: 7 LIBERADO" if _has_map else "ANDAR 7 PRECISA DO MAPA",
 	]
 	for i in range(_floors.size()):
@@ -196,9 +196,7 @@ func _refresh() -> void:
 
 
 func _floor_label(n: int) -> String:
-	if n < 0:
-		return "B%d" % abs(n)
-	return "%02d" % n
+	return Game.floor_label(n)
 
 
 func _choose(n: int) -> void:

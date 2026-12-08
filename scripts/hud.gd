@@ -15,6 +15,7 @@ var _mic: Label
 var _focus: Label
 var _breath: Label
 var _date: Label
+var _floor: Label
 var _archive: Label
 var _room_box: VBoxContainer
 var _room_label: Label
@@ -208,7 +209,13 @@ func _build() -> void:
 	var bottom_spacer := Control.new()
 	bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(bottom_spacer)
-	var archive := _label("FITA 01  ·  ARQUIVO  ·  M MAPA", &"HudDim")
+	_floor = _label("ANDAR --", &"HudDim")
+	_floor.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bottom.add_child(_floor)
+	var floor_gap := Control.new()
+	floor_gap.custom_minimum_size.x = 16
+	bottom.add_child(floor_gap)
+	var archive := _label("FITA 01  ·  ARQUIVO  ·  TAB MAPA", &"HudDim")
 	archive.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_archive = archive
 	bottom.add_child(archive)
@@ -316,6 +323,11 @@ func set_tape(t: String) -> void:
 func set_date(t: String) -> void:
 	if _date != null:
 		_date.text = t
+
+
+func set_floor(n: int) -> void:
+	if _floor != null:
+		_floor.text = "ANDAR " + Game.floor_label(n)
 
 
 func set_archive(t: String) -> void:

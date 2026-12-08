@@ -99,6 +99,7 @@ var _debug_open_lift := false
 var _smoke := false
 var _flow := false
 var _chain := false
+var _noise_test := false
 
 
 func _ready() -> void:
@@ -111,7 +112,7 @@ func _ready() -> void:
 	hud.visible = false
 	hud.set_tape("FITA 01")
 	hud.set_date("03/12/2026  03:13")
-	hud.set_archive("FITA 01  ·  ARQUIVO  ·  M MAPA")
+	hud.set_archive("FITA 01  ·  ARQUIVO  ·  TAB MAPA")
 	note = NoteReader.new()
 	add_child(note)
 	lock = AsFitasLock.new()
@@ -207,6 +208,8 @@ func _ready() -> void:
 			_elevator_test = true
 		if arg == "--pause-test":
 			_pause_test = true
+		if arg == "--noise-test":
+			_noise_test = true
 		if arg == "--pad-test":
 			_pad_test = true
 		if arg == "--map-test":
@@ -647,6 +650,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_elevator_test")
 	if _pause_test:
 		call_deferred("_run_pause_test")
+	if _noise_test:
+		call_deferred("_run_noise_test")
 	if _pad_test:
 		call_deferred("_run_pad_test")
 	if _map_test:
@@ -759,6 +764,24 @@ func _run_pause_test() -> void:
 	var closed_paused := get_tree().paused
 	print("PAUSE_TEST closed=%s modal=%s paused=%s" % [closed, closed_modal, closed_paused])
 	get_tree().quit(0 if not before and opened and opened_modal and opened_paused and closed and not closed_modal and not closed_paused else 1)
+
+
+func _run_noise_test() -> void:
+	await get_tree().create_timer(0.5, true).timeout
+	if player == null:
+		get_tree().quit(1)
+		return
+	Input.action_press("move_forward")
+	await get_tree().create_timer(0.9, true).timeout
+	var walking := player.noise_level
+	Input.action_press("crouch")
+	await get_tree().create_timer(0.9, true).timeout
+	var crouched := player.noise_level
+	Input.action_release("crouch")
+	Input.action_release("move_forward")
+	print("NOISE_TEST walk=%.2f crouch=%.2f" % [walking, crouched])
+	await get_tree().create_timer(0.2, true).timeout
+	get_tree().quit(0 if walking > 0.0 and crouched == 0.0 else 1)
 
 
 func _run_map_test() -> void:
@@ -1138,6 +1161,10 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 			_set_modal(true)
 			hud.visible = false
 			map.open(current_location, visited, str(Game.get_flag("objective", "")))
+		"pause":
+			_set_modal(true)
+			hud.visible = false
+			pause.open()
 		"inventory":
 			_set_modal(true)
 			hud.visible = false
@@ -1445,8 +1472,9 @@ func _hud_on() -> void:
 	hud.visible = true
 	hud.set_tape("FITA 01")
 	hud.set_date("03/12/2026  03:13")
-	hud.set_archive("FITA 01  ·  M MAPA  ·  MIC  ·  R REBOBINAR")
+	hud.set_archive("FITA 01  ·  TAB MAPA  ·  MIC  ·  R REBOBINAR")
 	hud.set_mic(false)
+	hud.set_floor(Game.current_floor())
 
 
 # ---------------------------------------------------------------- salas
@@ -1490,9 +1518,8 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	if not visited.has(loc):
 		visited.append(loc)
 	Game.set_flag("location", loc)
-	var mapped_floor: int = Game.floor_for_location(loc)
-	if mapped_floor != -99:
-		Game.run["floor"] = mapped_floor
+	var mapped_floor: int = Game.sync_floor(loc)
+	hud.set_floor(mapped_floor)
 	Game.save_game(true)
 	var pos: Vector3 = world.spawn_position
 	var yaw: float = world.spawn_yaw
@@ -1615,6 +1642,28 @@ func _apply_debug_look() -> void:
 			if current_location == "escritorio":
 				player.teleport(Vector3(0.0, 0.05, 1.55), 0.0)
 				player.set_pitch(-0.12)
+		"pad":
+			if world != null:
+				var pad_area := world.find_child("hit_elevator_pad", true, false) as Area3D
+				var center: Vector3 = world.elevator_center_point()
+				if pad_area != null and center != Vector3.ZERO:
+					var stand := Vector3(center.x, 0.05, center.z + 0.28)
+					var eye := Vector3(stand.x, 1.55, stand.z)
+					var dir := pad_area.global_position - eye
+					player.teleport(stand, atan2(-dir.x, -dir.z))
+					player.set_pitch(atan2(dir.y, Vector2(dir.x, dir.z).length()))
+		"shadow":
+			player.teleport(Vector3(37.0, 0.05, 23.2), PI)
+			player.set_pitch(-0.02)
+		"machines_door":
+			if current_location == "enfermaria":
+				player.teleport(Vector3(8.15, 0.05, -1.80), -PI / 2.0)
+				player.set_pitch(0.0)
+		"hide":
+			if current_location == "escritorio" and hide_spot != null:
+				var hp := hide_spot.global_position
+				player.teleport(Vector3(hp.x + 0.15, 0.05, hp.z - 1.35), 0.0)
+				player.set_pitch(0.02)
 		"phone":
 			if current_location == "escritorio":
 				player.teleport(Vector3(0.90, 0.05, 1.90), -0.96)
@@ -2177,7 +2226,10 @@ func _run_doors_test() -> void:
 			passed += 1
 		print("DOOR_TEST name=%s ok=%s side=%s prompt=%s live=%s" % [area.name, ok, used_side, prompt, live])
 	print("DOORS_TEST total=%d passed=%d" % [doors.size(), passed])
-	get_tree().quit(0 if passed == doors.size() and doors.size() == 6 else 1)
+	# O labirinto tem 6 portas de sala; a Enfermaria passou a ter 2 saídas
+	# (labirinto + máquinas). O contrato é todas as portas da sala responderem.
+	var expected := 2 if current_location == "enfermaria" else 6
+	get_tree().quit(0 if passed == doors.size() and doors.size() == expected else 1)
 
 
 func _run_call_test() -> void:
@@ -2250,7 +2302,7 @@ func elevator_use() -> void:
 	if not Game.has_item("mapa"):
 		elevator_dead()
 		return
-	var here := int(Game.run.get("floor", 0))
+	var here := Game.current_floor()
 	var default_lift := -2 if here == 0 else here
 	var lift_floor := int(Game.run.get("elevator_floor", default_lift))
 	if lift_floor == here:
@@ -2305,7 +2357,7 @@ func elevator_pad_use() -> void:
 		tw.tween_property(player.camera, "fov", 46.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		await tw.finished
 	if _pad_active:
-		floor_panel.open(int(Game.run.get("floor", 0)), true)
+		floor_panel.open(Game.current_floor(), true)
 
 
 func _cancel_pad() -> void:
@@ -2340,7 +2392,7 @@ func open_elevator_panel() -> void:
 		return
 	_set_modal(true)
 	hud.visible = false
-	floor_panel.open(int(Game.run.get("floor", 0)), true)
+	floor_panel.open(Game.current_floor(), true)
 
 
 func _floor_gate_reason(floor_num: int) -> String:
@@ -2362,7 +2414,7 @@ func _floor_gate_reason(floor_num: int) -> String:
 
 func _on_floor_selected(floor_num: int) -> void:
 	floor_panel.close()
-	if floor_num == int(Game.run.get("floor", 0)):
+	if floor_num == Game.current_floor():
 		return
 	if floor_num == 11:
 		notify("O 11 está sem carga. O elevador recusa o destino.")
@@ -2968,10 +3020,15 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
-		if k == KEY_M:
-			if mode == "game" and not _modal:
-				toggle_map()
-				get_viewport().set_input_as_handled()
+		if k == KEY_TAB:
+			# Consome SEMPRE no jogo (antes do foco da UI): Tab não navega
+			# controles, nem quando outro modal está aberto.
+			if mode == "game":
+				if map != null and map.is_active():
+					map.close()
+				elif not _modal:
+					toggle_map()
+			get_viewport().set_input_as_handled()
 		elif k == KEY_I:
 			if mode == "game" and not _modal:
 				toggle_inventory()

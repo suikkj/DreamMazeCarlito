@@ -66,7 +66,7 @@ func _build() -> void:
 	_root.add_child(hint_margin)
 
 	_hint = Label.new()
-	_hint.text = "[M] FECHAR   ·   ← → ANDAR"
+	_hint.text = "[TAB] FECHAR   ·   ← → ANDAR"
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -82,7 +82,7 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	_visited = visited.duplicate()
 	_objective = objective
 	var p := get_tree().get_first_node_in_group("player") as Node3D
-	_player_floor = int(Game.run.get("floor", 0))
+	_player_floor = Game.current_floor()
 	_player_pos = p.global_position if p != null and location == "labirinto" else Vector3.ZERO
 	_player_yaw = p.rotation.y if p != null and location == "labirinto" else 0.0
 	_layer_floor = _player_floor
@@ -109,7 +109,7 @@ func _set_drawing_pose() -> void:
 func _update_layer_label() -> void:
 	var rooms: Array = rooms_for(_layer_floor)
 	var room_text := "LABIRINTO" if _layer_floor == -2 else ("SEM SALAS MAPEADAS" if rooms.is_empty() else ", ".join(rooms))
-	_layer_label.text = "ANDAR %d  ·  %s" % [_layer_floor, room_text]
+	_layer_label.text = "ANDAR %s  ·  %s" % [Game.floor_label(_layer_floor), room_text]
 
 
 func cycle_layer(step: int) -> void:
@@ -143,7 +143,9 @@ func _input(event: InputEvent) -> void:
 			cycle_layer(1 if (k == KEY_RIGHT or k == KEY_BRACKETRIGHT) else -1)
 			get_viewport().set_input_as_handled()
 			return
-		if k == KEY_ESCAPE or k == KEY_M:
+		# TAB é do AsFitasMain (dono do toggle); fechar aqui também
+		# consumia o mesmo evento e podia reabrir no frame seguinte.
+		if k == KEY_ESCAPE:
 			close()
 			get_viewport().set_input_as_handled()
 
