@@ -1310,6 +1310,20 @@ func _run_travel_test() -> void:
 		_floor_gate_reason(10) != "",
 	])
 	var gate_ok := _floor_gate_reason(3) != "" and _floor_gate_reason(6) != "" and _floor_gate_reason(9) != "" and _floor_gate_reason(10) != ""
+	var gate_flags := {3: "archive_open", 6: "music_box_open", 9: "valves_done", 10: "memory_done"}
+	var old_gate_flags := {}
+	for gf in gate_flags:
+		old_gate_flags[gate_flags[gf]] = Game.get_flag(gate_flags[gf], false)
+	var unlock_ok := true
+	for gf in gate_flags:
+		var gf_int: int = int(gf)
+		Game.set_flag(gate_flags[gf], true)
+		if _floor_gate_reason(gf_int) != "":
+			unlock_ok = false
+		Game.set_flag(gate_flags[gf], old_gate_flags[gate_flags[gf]])
+		if _floor_gate_reason(gf_int) == "":
+			unlock_ok = false
+	print("FLOOR_UNLOCK_TEST ok=%s" % unlock_ok)
 	var layers_ok := Game.rooms_for(1).has("ESCRITÓRIO") and Game.rooms_for(2).has("ACHADOS E PERDIDOS") and Game.rooms_for(3).has("ARQUIVO MORTO") and Game.rooms_for(4).has("ENFERMARIA") and Game.rooms_for(5).has("CAPELA") and Game.rooms_for(6).has("SALA DE MÁQUINAS") and Game.rooms_for(9).has("QUARTO?") and Game.rooms_for(10).has("CRISÁLIDA")
 	print("ROOM_LAYER_TEST ok=%s" % layers_ok)
 	var mapping_ok := true
@@ -1321,7 +1335,7 @@ func _run_travel_test() -> void:
 			mapping_ok = false
 	print("FLOOR_MAP_TEST ok=%s floors=%d" % [mapping_ok, Game.FLOOR_ORDER.size()])
 	print("TRAVEL_TEST back=%s loc=%s floor=%s" % [back, current_location, int(Game.run.get("floor", 0))])
-	get_tree().quit(0 if gate_no_map and panel_map and dead_8 and eleven_enabled and refused_11 and at_lab and at_7 and back and mapping_ok and all_ok and back2 and layers_ok and gate_ok else 1)
+	get_tree().quit(0 if gate_no_map and panel_map and dead_8 and eleven_enabled and refused_11 and at_lab and at_7 and back and mapping_ok and all_ok and back2 and layers_ok and gate_ok and unlock_ok else 1)
 
 
 func _run_eo_test() -> void:

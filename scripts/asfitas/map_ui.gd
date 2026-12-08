@@ -211,6 +211,22 @@ class MapPaper extends Control:
 		var pos := area.position + (area.size - size) * 0.5
 		draw_rect(Rect2(pos - Vector2(5, 5), size + Vector2(10, 10)), Color(0.16, 0.12, 0.07, 0.45))
 		draw_texture_rect(_texture, Rect2(pos, size), false)
+		# A textura foi desenhada para a numeração antiga. Os nomes das salas
+		# continuam corretos; só os números 3/4/5 precisam ser trocados.
+		var renumber := [
+			[Vector2(467, 927), 5],   # Capela: 3 → 5
+			[Vector2(1187, 591), 3],  # Arquivo Morto: 4 → 3
+			[Vector2(1187, 351), 4],  # Enfermaria: 5 → 4
+		]
+		for item in renumber:
+			var p: Vector2 = item[0]
+			var center: Vector2 = pos + (p / Vector2(2048.0, 1256.0)) * size
+			var rr: float = 19.0 * scl
+			var fs: int = int(max(10.0, 28.0 * scl))
+			draw_circle(center, rr, Color(0.73, 0.67, 0.51))
+			draw_arc(center, rr, 0.0, TAU, 32, Color(0.45, 0.12, 0.06), maxf(1.5, 2.0 * scl))
+			draw_string(font, center + Vector2(-rr, fs * 0.36), str(item[1]),
+				HORIZONTAL_ALIGNMENT_CENTER, rr * 2.0, fs, Color(0.45, 0.12, 0.06))
 		# O PNG tem "NÍVEL -3" queimado; substituir o cabeçalho pela
 		# camada realmente selecionada, sem editar o asset original.
 		var header := Rect2(pos, Vector2(size.x, size.y * 0.075))
