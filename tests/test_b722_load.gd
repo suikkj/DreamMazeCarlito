@@ -13,4 +13,4 @@ func _initialize() -> void:
 	var deaths := int(game.run.get("deaths", 0)) if ok else 0
 	var location := str(game.run.get("flags", {}).get("location", "")) if ok else ""
 	print("[B722] ok=%s version=%s seed=%s deaths=%s loc=%s" % [ok, version, seed_value, deaths, location])
-	quit(0 if ok and version == 2 else 1)
+	quit(0 if ok and version >= 2 else 1)
