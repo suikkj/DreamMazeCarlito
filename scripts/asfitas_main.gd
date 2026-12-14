@@ -912,19 +912,27 @@ func _send_escape(_pressed: bool) -> void:
 
 
 func _run_ai_smoke() -> void:
-	_load_location("escritorio")
+	# Regra da build privada: Ele só existe no labirinto, depois de sair da sala.
+	_load_location("labirinto")
 	await get_tree().create_timer(0.2).timeout
-	if hide_spot == null or ele == null:
+	if ele == null:
 		print("[SMOKE] AI FAIL (nodes missing)")
 		return
-	player.enter_hide(hide_spot.global_position, 0.0, hide_spot.exit_pos, 0.0)
-	await get_tree().create_timer(0.12).timeout
-	var hidden_ok := player.hidden and player.hearing_multiplier <= 0.31
-	Input.action_press("hold_breath")
-	await get_tree().create_timer(0.1).timeout
-	var breath_ok := player.hearing_multiplier <= 0.09
-	Input.action_release("hold_breath")
-	player.exit_hide()
+	print("[SMOKE] drifter=%s" % str(ele.get("asset_source")))
+	var hidden_ok := true
+	var breath_ok := true
+	if hide_spot != null:
+		player.enter_hide(hide_spot.global_position, 0.0, hide_spot.exit_pos, 0.0)
+		await get_tree().create_timer(0.12).timeout
+		hidden_ok = player.hidden and player.hearing_multiplier <= 0.31
+		Input.action_press("hold_breath")
+		await get_tree().create_timer(0.1).timeout
+		breath_ok = player.hearing_multiplier <= 0.09
+		Input.action_release("hold_breath")
+		player.exit_hide()
+	# O evento do labirinto nasce em CHASE; para o smoke de audição,
+	# volta a DORMANT e verifica o sinal de ruído -> STALK.
+	ele.set_dormant()
 	threat.emit_noise(player.global_position, 1.0)
 	# O sinal é síncrono; verificar antes do próximo _physics_process,
 	# que pode legitimamente trocar STALK por CHASE ao ver o player.
@@ -1906,6 +1914,9 @@ func _spawn_ai(loc: String, objective := "") -> void:
 		return
 	if world == null or player == null or story == null:
 		return
+	# Regra da build privada: Ele só existe no labirinto, nunca nas salas.
+	if loc != "labirinto":
+		return
 	# Quem decide o quê/onde é a tabela de roteiro; nenhum sorteio aqui.
 	story.notify_location(loc, objective)
 
@@ -1943,11 +1954,13 @@ func _spawn_ele(payload: Dictionary) -> void:
 	var off := _payload_vec(payload, "offset", Vector3(1.7, 0.0, -2.2))
 	var hide_off := _payload_vec(payload, "hide_offset", Vector3(-1.7, 0.0, 0.4))
 	var exit_off := _payload_vec(payload, "hide_exit_offset", Vector3(-1.0, 0.0, -0.9))
-	hide_spot = HIDE_SCRIPT.new()
-	hide_spot.name = "HideSpot"
-	hide_spot.position = base + hide_off
-	world.add_child(hide_spot)
-	hide_spot.setup(player, hide_spot.global_position, base + exit_off, float(payload.get("hide_exit_yaw", 0.0)))
+	var spawn_hide := bool(payload.get("spawn_hide", true))
+	if spawn_hide:
+		hide_spot = HIDE_SCRIPT.new()
+		hide_spot.name = "HideSpot"
+		hide_spot.position = base + hide_off
+		world.add_child(hide_spot)
+		hide_spot.setup(player, hide_spot.global_position, base + exit_off, float(payload.get("hide_exit_yaw", 0.0)))
 	ele = ELE_SCRIPT.new()
 	ele.name = "ElePresence"
 	ele.position = base + off

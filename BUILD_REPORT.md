@@ -828,3 +828,16 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 **Verificado no executável exportado:** `--headless -- --loc=escritorio --chain` exit 0, com `[CHAIN] ok` até `ending choice`/`tape01 done`; `--headless -- --loc=arquivo --eo-test` exit 0, `eo06=true`; o exe não contém strings de `assets_sourced/private`, `drifter_ele` nem `eo01_tablet.ogv`; save real `869370ec…` intocado (testes em `APPDATA` isolado).
 
 **Limites:** o build é finalizável pelo fluxo forçado de chain, mas não houve partida humana ponta-a-ponta; o tamanho de 3,9 GB é grande para distribuição; drifter ainda é placeholder procedural, Discord está no-op, mic real não foi testado em hardware; sem captura 1920; `--maze-test` continua sem teste confiável. Os commits locais até `ed48573` + o ajuste de alias MINERVA/ARQUIVISTA e o preset **não foram enviados ao GitHub**; `origin/ui-v2` continua em `cec4909`.
+
+
+## Build privada com o Drifter — 2026-12-08
+
+**Decisões aplicadas (Lucas + 2 amigos; não pública):**
+- O GLB do Drifter foi exportado do `drifter_import.blend` privado para `assets/enemy/drifter.glb` (2,9 MB) e incluído **somente na build local**; o asset está no `.gitignore` e não vai para o GitHub.
+- O inimigo só pode nascer no **labirinto** (`_spawn_ai` recusa qualquer outra locação; o evento do Escritório foi removido).
+- O gatilho é a entrada no labirinto, depois de o jogador sair da sala: `labirinto_perseguicao` (spawn + `catch_mode=kill`) e `labirinto_ativar` (`mode=chase`). O spawn não cria armário (`spawn_hide=false`).
+- Ao alcançar o jogador, o Drifter assusta e mata (`player.scare(1.0)` + `player.die()`); a morte recarrega a locação pelo fluxo já existente.
+
+**Verificado no executável exportado:** `--headless -- --loc=labirinto --smoke` exit 0 com `[SMOKE] drifter=res://assets/enemy/drifter.glb`, `[SMOKE] AI ok`, sem o erro do viewmodel de braços; `--headless -- --loc=escritorio --chain` exit 0 até `ending choice`/`tape01 done`. Save real `869370ec…` intocado; testes em `APPDATA` isolado.
+
+**Limites:** não houve captura/partida humana com o Drifter em janela (o asset foi provado por `asset_source` e o smoke de IA); o ataque `kill` não teve teste automatizado direto (o caminho é `_catch` + `player.die`); a build tem 3,9 GB; Discord continua sem `DISCORD_APP_ID` (no-op); mic real não foi testado em hardware; nada foi enviado ao GitHub.

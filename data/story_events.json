@@ -1,34 +1,32 @@
 {
-  "version": 1,
-  "note": "Gatilhos autorais do Lote 3. Offsets em metros, relativos a world.spawn_position. Não usar RNG.",
+  "version": 2,
+  "note": "Build privada (Lucas + 2 amigos): o Drifter só aparece no labirinto, depois de o jogador sair da sala. O payload usa o GLB privado exportado do drifter_import.blend. Nenhum spawn em salas.",
   "events": [
     {
-      "id": "escritorio_presenca",
-      "location": "escritorio",
+      "id": "labirinto_perseguicao",
+      "location": "labirinto",
       "action": "enemy_spawn",
       "once": false,
       "enabled": true,
       "payload": {
-        "offset": [1.7, 0.0, -2.2],
-        "hide_offset": [-1.7, 0.0, 0.4],
-        "hide_exit_offset": [-1.0, 0.0, -0.9],
-        "hide_exit_yaw": 0.0,
+        "offset": [0.0, 0.0, 2.5],
+        "spawn_hide": false,
         "config": {
-          "catch_mode": "scare",
-          "use_navigation": true
+          "catch_mode": "kill",
+          "use_navigation": true,
+          "drifter_model": "res://assets/enemy/drifter.glb",
+          "drifter_scale": 0.92
         }
       }
     },
     {
-      "id": "exemplo_objetivo_armario",
-      "location": "escritorio",
-      "objective_contains": "ARMÁRIO",
+      "id": "labirinto_ativar",
+      "location": "labirinto",
       "action": "enemy_activate",
-      "once": true,
-      "enabled": false,
+      "once": false,
+      "enabled": true,
       "payload": {
-        "mode": "patrol",
-        "why_disabled": "Exemplo de gatilho por objetivo. Desligado até o roteiro definir quando O Ele deve acordar; ligar mudaria o pacing atual do escritório."
+        "mode": "chase"
       }
     }
   ]

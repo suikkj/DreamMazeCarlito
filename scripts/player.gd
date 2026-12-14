@@ -278,6 +278,11 @@ func _hide_plinth(root: Node) -> void:
 func _load_gltf(path: String) -> Node3D:
 	if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
 		return null
+	# No build exportado o .glb cru não está no PCK; o importado está.
+	if ResourceLoader.exists(path):
+		var packed := load(path) as PackedScene
+		if packed != null:
+			return packed.instantiate() as Node3D
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var err := doc.append_from_file(path, state)

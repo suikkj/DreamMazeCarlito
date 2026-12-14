@@ -265,12 +265,18 @@ func _try_load_drifter() -> void:
 	var path := str(config.get("drifter_model", ""))
 	if path == "":
 		for candidate in DRIFTER_PATHS:
-			if FileAccess.file_exists(candidate):
+			if FileAccess.file_exists(candidate) or ResourceLoader.exists(candidate):
 				path = candidate
 				break
 	if path == "":
 		return
-	var root := _load_gltf(path)
+	var root: Node3D = null
+	if ResourceLoader.exists(path):
+		var packed := load(path) as PackedScene
+		if packed != null:
+			root = packed.instantiate() as Node3D
+	if root == null:
+		root = _load_gltf(path)
 	if root == null:
 		push_warning("Drifter GLB não carregou: %s — usando silhueta procedural." % path)
 		return
@@ -527,6 +533,8 @@ func _catch() -> void:
 	var mode := str(config.get("catch_mode", "scare"))
 	caught_player.emit(mode)
 	if mode == "kill" and player.has_method("die"):
+		if player.has_method("scare"):
+			player.scare(1.0)
 		player.die()
 	elif player.has_method("scare"):
 		player.scare(1.0)
