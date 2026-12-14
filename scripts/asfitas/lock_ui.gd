@@ -12,6 +12,7 @@ var _active := false
 var _mode := "keypad"
 var _code := ""
 var _expected := ""
+var _alt_expected := ""
 var _expected_user := "linus"
 var _expected_pass := "PIEDADE2004"
 var _title: Label
@@ -234,11 +235,12 @@ func open_keypad(title: String, hint: String, code: String, max_attempts := 3, c
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func open_text(title: String, hint: String, expected: String, max_attempts := 3) -> void:
+func open_text(title: String, hint: String, expected: String, max_attempts := 3, alt_expected := "") -> void:
 	_mode = "text"
 	_title.text = title
 	_hint.text = hint
 	_expected = expected.strip_edges().to_upper()
+	_alt_expected = alt_expected.strip_edges().to_upper()
 	_code = ""
 	_input_text = ""
 	_attempts = 0
@@ -314,7 +316,7 @@ func _submit() -> void:
 			_reject("CÓDIGO INCORRETO")
 	elif _mode == "text":
 		var value := _input_text.strip_edges().to_upper()
-		if value == _expected:
+		if value == _expected or (_alt_expected != "" and value == _alt_expected):
 			_accepted()
 		else:
 			_reject("A PALAVRA NÃO FECHA")

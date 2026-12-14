@@ -2147,7 +2147,7 @@ func open_crypto_drawer() -> void:
 	lock_context = "crypto"
 	_set_modal(true)
 	hud.visible = false
-	lock.open_text("GAVETA DO ARQUIVISTA", "A palavra decifrada. Sete letras. O manual e as quatro conclusões são a chave.", "MINERVA", 3)
+	lock.open_text("GAVETA DO ARQUIVISTA", "A palavra decifrada. O manual e as quatro conclusões são a chave.", "MINERVA", 3, "ARQUIVISTA")
 
 
 func read_house_plan() -> void:

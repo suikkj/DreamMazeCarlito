@@ -819,3 +819,12 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 **Verificado no repo principal, com APPDATA isolado e save b722:** editor/load `0`; smoke, flow, chain, doors labirinto `6/6` e enfermaria `2/2`, travel, floor, map, pause, noise `walk=0.53/crouch=0.00`, EO `eo06=true`; Lote 2 logic `fails=0`; Lote 3 runtime `checks=56 failures=0`. O save real `869370ec…` permaneceu intocado; o APPDATA de teste foi restaurado para `b72253…`. O teste `test_b722_load.gd` estava exigindo versão 2, mas a migração do Lote 2 grava versão 3; foi corrigido para aceitar `>= 2` e será reexecutado.
 
 **Pendências/decisões:** (1) Discord sem Application ID e sem transporte — no-op; (2) drifter procedural, sem GLB licenciado; (3) mic real não testado em hardware/permissão; (4) `catch_mode=scare` por default, kill apenas opção; (5) confirmar realocação de chave_fenda/knows_perdicao e regra da porta móvel; (6) capturas 1280, sem 1920; (7) sem push dos commits de integração; `origin/ui-v2` continua em `cec4909`. O save real não foi restaurado nem sobrescrito.
+
+
+## Build Windows — 2026-12-08
+
+**Feito:** templates oficiais 4.7.2 instalados; `export_presets.cfg` criado para Windows Desktop, com `assets_sourced/private/*`, `tests/*`, `docs/*`, `shots/*` e `LOTE*` excluídos. Exportado **`build/DreamMaze.exe`** (single exe, PCK embutido, 3,9 GB).
+
+**Verificado no executável exportado:** `--headless -- --loc=escritorio --chain` exit 0, com `[CHAIN] ok` até `ending choice`/`tape01 done`; `--headless -- --loc=arquivo --eo-test` exit 0, `eo06=true`; o exe não contém strings de `assets_sourced/private`, `drifter_ele` nem `eo01_tablet.ogv`; save real `869370ec…` intocado (testes em `APPDATA` isolado).
+
+**Limites:** o build é finalizável pelo fluxo forçado de chain, mas não houve partida humana ponta-a-ponta; o tamanho de 3,9 GB é grande para distribuição; drifter ainda é placeholder procedural, Discord está no-op, mic real não foi testado em hardware; sem captura 1920; `--maze-test` continua sem teste confiável. Os commits locais até `ed48573` + o ajuste de alias MINERVA/ARQUIVISTA e o preset **não foram enviados ao GitHub**; `origin/ui-v2` continua em `cec4909`.
