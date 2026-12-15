@@ -311,7 +311,7 @@ HD  AUTO  F2.4                                 [E] EXAMINAR
 ### Escolha final
 
 - Sem HUD; a imagem congela; dois botões centrais 28 px, um AMBER e um RECORD; confirmação; não há “game over”.
-- `FECHAR OS OLHOS E ACEITAR A FORMA ALEGRE` / `FILMAR O “ELE” DE FRENTE`.
+- `Se tornar uma mácula` / `Negar seu destino`.
 
 ---
 

@@ -3131,15 +3131,19 @@ func start_final() -> void:
 	_set_modal(true)
 	hud.visible = false
 	player.set_cinematic(true)
-	choice.open("A CRISÁLIDA", """O rosto do “Ele” é o seu, mais velho, com os olhos fechados.
+	choice.open("A CRISÁLIDA", """Você se depara com algo que não consegue explicar. Um caixão preto, sem marcas, sem nomes. Algo é forçado em você, como se pedisse para você fazer uma escolha. Você entende, como um pensamento intrusivo, o que aquilo significa. Esse é o fim da Jornada de um sacrificante. Todos eles, eventualmente, passam pela crisálida. No momento em que você entende isso, palavras surgem do caixão. 3 Placas. Uma com um nome.
 
-“Você chegou. Eu sabia.”
-“A porta não abre para quem entra. A porta abre para quem fica.”
-“Você pode olhar. Ou pode fechar os olhos. Os dois funcionam. Um dói menos.”
+Carlito
 
-A forma alegre espera dentro da crisálida.""", [
-		"FECHAR OS OLHOS E ACEITAR A FORMA ALEGRE",
-		"FILMAR O “ELE” DE FRENTE",
+Oribela
+
+Kali
+
+3 Sacrificantes. A sua mente conecta com eles, involuntariamente. Você possui conhecimento sobre eles. E eles, sobre você.
+
+O que você gostaria de se tornar agora, Carlito?""", [
+		"Se tornar uma mácula",
+		"Negar seu destino",
 	])
 	choice.chosen.connect(_on_ending_choice, CONNECT_ONE_SHOT)
 
@@ -3156,21 +3160,13 @@ func chrysalis_choice(look: bool) -> void:
 		player.set_cinematic(true)
 	Music.play("tension", 2.0)
 	if look:
-		_show_ending("FINAL — RESISTIR", """Você levanta a câmera e filma o rosto dele de frente.
+		_show_ending("FINAL - SOZINHO", """Você se afasta do caixão e deixa aquela sala para trás. Você entende que irá morrer, mas você aceita pois não quer fazer parte de qualquer parte sombria que envolva entrar naquele caixão. Você deixa um espaço em branco, que futuramente irá ser encaixado por outro sacrificante.
 
-A forma alegre grita. O Carlito frio diz: “Eu não sou mais ele.”
-
-A crisálida se abre. A fita queima. A tela vai a estática.
-
-A Voz falha: “Obrigado pelo seu trabalho, Carlito. Nos vemos em sua crisálida.”
-
-A câmera cai. Uma mão a pega. “Agora eu vou falar.”""")
+Voz Misteriosa: Não será necessário. Eu possuo outros planos sobre isso. Logo logo, um novo personagem entrará em cena.""")
 	else:
-		_show_ending("FINAL — PIEDADE", """Você fecha os olhos e deixa a forma alegre voltar.
+		_show_ending("FINAL - MACULADO", """Você entende o que isso significa. Você entende o que deve fazer. A porta do caixão abre. Você deixa para trás sua câmera e entra no caixão, se tornando agora uma Mácula para o Sacrifício Final.
 
-O Carlito sorri. A crisálida se fecha. A última imagem é ele rindo, como antes, enquanto o “Ele” veste o corpo frio.
-
-A Voz é gentil: “Obrigado pelo seu trabalho, Carlito. Nos vemos em sua crisálida.”""")
+Voz Misteriosa: Obrigado por cumprir seu propósito, Carlito.""")
 
 
 func _show_ending(title_text: String, body: String) -> void:
