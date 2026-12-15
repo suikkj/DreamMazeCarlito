@@ -1663,6 +1663,19 @@ func _grid_png(name: String, comp: Dictionary, start: Vector3) -> void:
 
 func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 	var w: Variant = main.world
+	# longe do elevador (ex.: renasceu na porta do labirinto): caminha até ele
+	# antes de tentar chamá-lo — o interact "elevator" só vale de perto.
+	var c0: Vector3 = main.world.elevator_center_point()
+	var d0 := Vector2(main.player.global_position.x - c0.x, main.player.global_position.z - c0.z).length()
+	if d0 > 5.0:
+		var wres := await _walk_to(Vector3(c0.x, 0.05, c0.z), true, 45.0)
+		if wres == "died":
+			_ride_deaths = int(_ride_deaths) + 1
+			if int(_ride_deaths) <= 3:
+				await _wait_respawn()
+				await _w(1.2)
+				await _ride_elevator(floor_num, expect_loc)
+				return
 	if not bool(w.get("_elevator_open")):
 		await _use_id("elevator", "ELEVADOR")
 		var t := 0.0
