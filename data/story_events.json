@@ -28,7 +28,9 @@
           "hunt": true,
           "hunt_refresh": 1.5,
           "hunt_delay": 6.0,
-          "arrival_grace": 6.0
+          "arrival_grace": 6.0,
+          "chase_speed": 3.85,
+          "retreat_speed_mult": 1.12
         }
       }
     },

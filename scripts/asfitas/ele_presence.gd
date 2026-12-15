@@ -40,7 +40,7 @@ var config := {
 	"enabled": true,
 	"patrol_speed": 1.15,
 	"stalk_speed": 1.65,
-	"chase_speed": 2.75,
+	"chase_speed": 3.85,
 	"vision_range": 18.0,
 	"vision_fov_deg": 62.0,
 	"hearing_range": 16.0,
@@ -997,7 +997,7 @@ func _do_chase(delta: float) -> void:
 			player.scare(0.8)
 		_set_state(State.RETREAT)
 		return
-	_move_to(last_seen, float(config.get("chase_speed", 2.75)), delta)
+	_move_to(last_seen, float(config.get("chase_speed", 3.85)), delta)
 	if not player.hidden and _catch_cooldown <= 0.0 and _can_see_player() and _flat_distance(player.global_position) <= reach:
 		_catch()
 
@@ -1032,7 +1032,7 @@ func _do_retreat(delta: float) -> void:
 		away = home_position
 	# recua mais rápido que o sprint do jogador (4,05 m/s): correndo atrás dele
 	# o jogador alcançava e atravessava o corpo (QA: 0,06 m em RETREAT)
-	_move_to(away, float(config.get("chase_speed", 2.75)) * float(config.get("retreat_speed_mult", 1.6)), delta)
+	_move_to(away, float(config.get("chase_speed", 3.85)) * float(config.get("retreat_speed_mult", 1.12)), delta)
 	if state_time >= float(config.get("retreat_time", 3.0)):
 		# na caçada ele volta ao rastro pouco depois de recuar
 		if activated and bool(config.get("hunt", false)):

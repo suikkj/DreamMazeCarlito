@@ -103,6 +103,8 @@ func run() -> bool:
 			await _phase_planes()
 		"walk":
 			await _phase_walk()
+		"nav":
+			await _phase_nav()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -286,6 +288,158 @@ func _phase_story() -> void:
 ## Drifter a ~6 m de frente, liga a caçada (sem bote) e salva 20 quadros.
 ## Folha de poses da caminhada: coloca o Drifter de frente (como no close),
 ## congela e aplica a fase da marcha manualmente (0 → 2π em 16 quadros).
+func _nav_heap_push(heap: Array, item: Array) -> void:
+	heap.append(item)
+	var i := heap.size() - 1
+	while i > 0:
+		var p := (i - 1) >> 1
+		if float(heap[p][0]) <= float(heap[i][0]):
+			break
+		var tmp: Array = heap[p]
+		heap[p] = heap[i]
+		heap[i] = tmp
+		i = p
+
+
+func _nav_heap_pop(heap: Array) -> Array:
+	var top: Array = heap[0]
+	var last: Array = heap.pop_back()
+	if not heap.is_empty():
+		heap[0] = last
+		var i := 0
+		while true:
+			var l := i * 2 + 1
+			var r := l + 1
+			var m := i
+			if l < heap.size() and float(heap[l][0]) < float(heap[m][0]):
+				m = l
+			if r < heap.size() and float(heap[r][0]) < float(heap[m][0]):
+				m = r
+			if m == i:
+				break
+			var tmp: Array = heap[m]
+			heap[m] = heap[i]
+			heap[i] = tmp
+			i = m
+	return top
+
+
+## Dijkstra independente (8 vizinhos, diagonal só sem obstáculo nas duas ortogonais)
+func _nav_dijkstra(nav: DrifterNavGrid, a: Vector2i, b: Vector2i) -> float:
+	var w: int = nav.width
+	var h: int = nav.height
+	var st: AStarGrid2D = nav.astar
+	var n := w * h
+	var dist := PackedFloat32Array()
+	dist.resize(n)
+	dist.fill(1.0e9)
+	var s := a.x + a.y * w
+	var g := b.x + b.y * w
+	dist[s] = 0.0
+	var heap: Array = [[0.0, s]]
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
+	while not heap.is_empty():
+		var cur: Array = _nav_heap_pop(heap)
+		var d: float = float(cur[0])
+		var u: int = int(cur[1])
+		if d > dist[u] + 0.0001:
+			continue
+		if u == g:
+			return d
+		var ux := u % w
+		var uy := int(u / w)
+		for dir in dirs:
+			var nx: int = ux + dir.x
+			var ny: int = uy + dir.y
+			if nx < 0 or ny < 0 or nx >= w or ny >= h:
+				continue
+			if st.is_point_solid(Vector2i(nx, ny)):
+				continue
+			var diag: bool = dir.x != 0 and dir.y != 0
+			if diag and (st.is_point_solid(Vector2i(ux + dir.x, uy)) or st.is_point_solid(Vector2i(ux, uy + dir.y))):
+				continue
+			var nd: float = d + (1.41421356 if diag else 1.0) * nav.cell_size
+			var vid: int = nx + ny * w
+			if nd < dist[vid]:
+				dist[vid] = nd
+				_nav_heap_push(heap, [nd, vid])
+	return 1.0e9
+
+
+func _nav_flood(nav: DrifterNavGrid, start: Vector2i) -> int:
+	var st: AStarGrid2D = nav.astar
+	var seen := {start: true}
+	var queue: Array[Vector2i] = [start]
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: Vector2i = c + dir
+			if not seen.has(nx) and nav.in_bounds(nx) and not st.is_point_solid(nx):
+				seen[nx] = true
+				queue.append(nx)
+	return seen.size()
+
+
+## Verifica a navegação do Drifter: grade pronta, labirinto todo conectado e
+## o A* devolvendo o caminho mínimo (comparado a Dijkstra independente).
+func _phase_nav() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261219)
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	await _ride_elevator(-2, "labirinto")
+	await _w(1.5)
+	var e = main.ele
+	if e == null or not is_instance_valid(e):
+		_check("Drifter existe no labirinto", false)
+		return
+	var nav = e.get("_nav")
+	if nav == null or not bool(nav.built):
+		_check("nav grid do Drifter pronta", false)
+		return
+	_check("nav grid do Drifter pronta", true, "células %dx%d célula=%.2f sólidas=%d" % [nav.width, nav.height, nav.cell_size, nav.solid_count])
+	var cells: Array = nav.walkable_cells()
+	# 1) todas as células livres num só componente?
+	var comp := _nav_flood(nav, cells[0])
+	_check("todo o labirinto é um único componente (sempre existe caminho)", comp == cells.size(), "%d/%d livres" % [comp, cells.size()])
+	# 2) custo do A* == Dijkstra para pares aleatórios
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var pairs := 0
+	var bad := 0
+	var empties := 0
+	var worst := 0.0
+	var sum_ratio := 0.0
+	for k in 16:
+		var a: Vector2i = cells[rng.randi() % cells.size()]
+		var b: Vector2i = cells[rng.randi() % cells.size()]
+		if a == b:
+			continue
+		var pa: Vector3 = nav.cell_to_world(a, 0.05)
+		var pb: Vector3 = nav.cell_to_world(b, 0.05)
+		var p: PackedVector3Array = nav.find_path(pa, pb)
+		pairs += 1
+		if p.is_empty():
+			empties += 1
+			continue
+		var cost := 0.0
+		for i in range(1, p.size()):
+			cost += Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z).length()
+		var opt: float = _nav_dijkstra(nav, a, b)
+		var delta: float = absf(cost - opt)
+		if delta > 0.02:
+			bad += 1
+			worst = maxf(worst, delta)
+		sum_ratio += cost / maxf(opt, 0.001)
+	_check("A* devolve o caminho mínimo (vs Dijkstra independente)", bad == 0 and empties == 0, "pares=%d divergentes=%d vazios=%d pior_delta=%.3f m" % [pairs, bad, empties, worst])
+	print("[QA2] nav: razão média custo/ótimo = %.4f" % (sum_ratio / maxf(1.0, float(pairs))))
+
+
 func _phase_walk() -> void:
 	Game.story_bypass = false
 	Game.new_run(20261218)
