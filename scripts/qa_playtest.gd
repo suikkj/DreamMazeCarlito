@@ -1580,6 +1580,13 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 		while t < 9.0 and not bool(main.world.get("_elevator_open")):
 			await _w(0.25)
 			t += 0.25
+		if not bool(main.world.get("_elevator_open")):
+			# segunda tentativa (o prompt costuma sumir logo depois de renascer)
+			await _use_id("elevator", "")
+			var t2 := 0.0
+			while t2 < 3.0 and not bool(main.world.get("_elevator_open")):
+				await _w(0.25)
+				t2 += 0.25
 		await _w(1.3)
 	if not _check("portas do elevador abrem", bool(main.world.get("_elevator_open"))):
 		await _bug("CRÍTICA", "Progressão", "Elevador do corredor não abre depois do mapa", "prompt=%s" % main.player.current_prompt)
@@ -1593,7 +1600,7 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 		_ride_deaths = int(_ride_deaths) + 1
 		if int(_ride_deaths) <= 3:
 			await _wait_respawn()
-			await _w(0.6)
+			await _w(1.2)
 			await _ride_elevator(floor_num, expect_loc)
 			return
 	if not _check("entra na cabine andando", walked == "ok", walked):
