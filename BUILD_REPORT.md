@@ -1021,3 +1021,12 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
 **Falta / riscos**
 - `story`/`floors`/`mazegrid` rodam com `debug_noai` (roteiro/topologia); o Drifter em labirinto gerado é coberto pela janela de 30 s do `floors` e pela fuga completa (ida e volta) do `escape`.
 - Sem partida humana completa; microfone real não testado; Discord RP sem `DISCORD_APP_ID`.
+
+
+## Instalador (2026-12-15)
+
+- `installer/dreammaze.iss` (Inno Setup 6.7.3) + `assets/icon.ico` (gerado do `icon.svg` com PIL, 16–256 px).
+- Compilado com `ISCC.exe installer\dreammaze.iss` → `build/installer/DreamMaze_Setup.exe` (~4,12 GB; `Compression=none`, payload = `build/DreamMaze.exe`).
+- Instala em `{autopf}\DreamMaze`, cria atalho no Menu Iniciar e (opcional) na Área de Trabalho, desinstalador, idioma PT-BR, requer admin, x64.
+- Testado: instalação silenciosa em `C:\dm-work\install_test` (rc=0) e o exe instalado passa `floors` **27/27** (0 falhas, 0 bugs, 1 morte esperada).
+- Fuga completa (ida e volta, Drifter caçando) na build exportada: `escape` **13/13**; `floors` **27/27**. Balanceamento final: `arrival_grace` 16 s, `hunt_delay` 6 s.

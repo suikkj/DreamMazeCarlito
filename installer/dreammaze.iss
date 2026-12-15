@@ -1,0 +1,45 @@
+; Instalador do DreamMaze (Inno Setup 6)
+; Compilar: ISCC.exe installer\dreammaze.iss
+; Gera build\installer\DreamMaze_Setup.exe (payload = build\DreamMaze.exe, sem recomprimir)
+
+#define MyAppName "DreamMaze"
+#define MyAppVersion "1.0"
+#define MyAppExeName "DreamMaze.exe"
+
+[Setup]
+AppId={{6C0B1E7A-2D1F-4B3F-9E55-DA3A5E3B2F10}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
+AppPublisher=suikkj
+DefaultDirName={autopf}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+OutputDir=..\build\installer
+OutputBaseFilename=DreamMaze_Setup
+SetupIconFile=..\assets\icon.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
+Compression=none
+SolidCompression=no
+WizardStyle=modern
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+DisableWelcomePage=no
+
+[Languages]
+Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; GroupDescription: "Atalhos:"
+
+[Files]
+Source: "..\build\DreamMaze.exe"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "Executar {#MyAppName}"; Flags: nowait postinstall skipifsilent
