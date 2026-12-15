@@ -49,6 +49,7 @@ var _player_connected: Object = null
 var _segment: Dictionary = {}
 var _wall_evidence := 0
 var _ride_click := 0
+var _ride_lock_seen := false
 var _approach_shots := 0
 var music_by_loc := {}
 var _corr_music := {}
@@ -1614,6 +1615,19 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 	if idx >= 0 and idx < buttons.size():
 		_ride_click = _now()
 		await _click(buttons[idx])
+	await _w(0.5)
+	if main.lock != null and main.lock.visible:
+		# o painel pediu palavra (andar 3): digita PERDICAO e seleciona de novo
+		_ride_lock_seen = true
+		await _type("PERDICAO")
+		await _close_modals()
+		await _w(0.4)
+		if not main.floor_panel.is_active():
+			await _use_id("elevator_pad", "PAINEL")
+			await _w(0.5)
+		var b2: Array = main.floor_panel.get("_buttons")
+		if idx >= 0 and idx < b2.size():
+			await _click(b2[idx])
 	await _wait_location(expect_loc, 9.0)
 	if not _check("elevador leva ao andar %d (%s)" % [floor_num, expect_loc], _loc() == expect_loc, _loc()):
 		await _bug("CRÍTICA", "Progressão", "Clique no andar %d não leva a %s" % [floor_num, expect_loc], "loc=%s" % _loc())
@@ -1623,68 +1637,23 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 
 
 func _exit_to_maze() -> void:
-	var area := _area_prefix("door_labirinto_")
-	if area == null:
-		await _bug("CRÍTICA", "Progressão", "Sala sem porta para o labirinto", _loc())
-		return
-	var from := _loc()
-	await _use_area(area, "LABIRINTO", false, "porta para o labirinto")
-	await _wait_location("labirinto", 4.0)
-	if not _check("%s → labirinto pela porta" % from, _loc() == "labirinto", _loc()):
-		await _bypass("ir ao labirinto", func() -> void: main.goto_location("labirinto"))
-		await _wait_location("labirinto", 4.0)
+	# Salas são andares: não existe mais porta sala → labirinto. O elevador fica
+	# na própria sala; _maze_to_room faz a viagem pelo painel.
 	await _wait_control(3.0)
-	_segment = {"from": from, "to": "", "t0": _now(), "deaths0": deaths.size(), "samples0": drifter_samples.size()}
-	await _w(0.3)
-	await _shot("maze_from_%s" % from)
 
 
-## Atravessa o labirinto até a porta da sala, com o Drifter ativo.
+## Vai até a sala pelo elevador (cada sala é um andar): o jogador está na sala
+## anterior, chama o elevador/painel e desembarca no andar da sala alvo.
 func _maze_to_room(room: String, expect_word_lock := false) -> void:
-	_segment["to"] = room
-	var tries := 0
-	var arrived := false
-	while tries < 4 and not arrived:
-		tries += 1
-		if _loc() != "labirinto":
-			break
-		await _wait_control(4.0)
-		var area := _area_prefix("door_%s_" % room)
-		if area == null:
-			await _bug("CRÍTICA", "Progressão", "Porta de %s não existe no labirinto" % room, "")
-			break
-		var res := await _use_area(area, "ENTRAR", true, "porta " + room)
-		if res == "died" or res == "moved":
-			await _wait_respawn()
-			continue
-		await _w(0.6)
-		if expect_word_lock:
-			expect_word_lock = false
-			if _check("porta do Arquivo pede PERDICAO", _lock_open(), "loc=%s" % _loc()):
-				await _type("PERDICAO")
-				await _close_modals()
-				await _wait_location(room, 4.0)
-				_check("PERDICAO certo abre e entra no Arquivo", _loc() == room, _loc())
-			else:
-				await _bug("ALTA", "Mecânica/Enigma", "Porta do Arquivo não pede PERDICAO: o enigma é pulado",
-					"loc=%s archive_open=%s; o bilhete da gaveta diz que a porta abre com a palavra" % [_loc(), Game.get_flag("archive_open", false)])
-		await _wait_location(room, 4.0)
-		arrived = _loc() == room
-	_segment["t1"] = _now()
-	_segment["tries"] = tries
-	_segment["deaths"] = deaths.size() - int(_segment.get("deaths0", deaths.size()))
-	_segment.merge(_segment_drifter_summary(int(_segment.get("samples0", drifter_samples.size()))), true)
-	maze_segments.append(_segment.duplicate())
-	print("[QA2] maze %s -> %s arrived=%s tries=%d deaths=%d drifter=%s" % [
-		_segment.get("from", "?"), room, arrived, tries, int(_segment["deaths"]), str(_segment.get("drifter", {}))])
-	if not _check("labirinto → %s" % room, arrived, "tentativas=%d mortes=%d" % [tries, int(_segment["deaths"])]):
-		await _bug("CRÍTICA", "IA/Progressão", "Não dá para atravessar o labirinto até %s" % room,
-			"%d tentativas, %d mortes" % [tries, int(_segment["deaths"])])
-		if main.ele != null and is_instance_valid(main.ele):
-			main.ele.configure({"enabled": false})
-			bypasses.append("Drifter desligado para seguir até %s" % room)
-		await _bypass("entrar em " + room, func() -> void: main.goto_location(room))
-		await _wait_location(room, 4.0)
+	var from := _loc()
+	var fl: int = Game.floor_for_location(room)
+	_ride_lock_seen = false
+	await _ride_elevator(fl, room)
+	if expect_word_lock:
+		_check("o painel do andar %d pede a palavra (PERDICAO)" % fl, _ride_lock_seen, "lock_seen=%s" % str(_ride_lock_seen))
+	var arrived := _loc() == room
+	_check("%s → %s pelo elevador (andar %d)" % [from, room, fl], arrived, "%s" % _loc())
+	_segment = {"from": from, "to": room, "t0": _now(), "deaths0": deaths.size(), "samples0": drifter_samples.size()}
 	await _wait_control(3.0)
 
 

@@ -2758,7 +2758,7 @@ func _floor_gate_reason(floor_num: int) -> String:
 	match floor_num:
 		3:
 			if not bool(Game.get_flag("archive_open", false)):
-				return "O Arquivo Morto está trancado. Abra a passagem pelo labirinto primeiro."
+				return "O Arquivo Morto está trancado. A palavra está na gaveta dos Achados."
 		6:
 			if not bool(Game.get_flag("music_box_open", false)):
 				return "A Sala de Máquinas está isolada. A caixa de música ainda não foi aberta."
@@ -2787,6 +2787,14 @@ func _on_floor_selected(floor_num: int) -> void:
 		# O primeiro uso do painel no corredor conta como entrar no elevador;
 		# sem isto o andar 1 ficaria bloqueado pelo próprio portão da história.
 		Game.set_flag("elevator_used", true)
+	if floor_num == 3 and not bool(Game.get_flag("archive_open", false)) and bool(Game.get_flag("knows_perdicao", false)):
+		# Salas são andares: o painel do 3 acende os oito discos e pede a
+		# terceira palavra da oração (antes isso era a porta do labirinto).
+		lock_context = "archive"
+		_set_modal(true)
+		hud.visible = false
+		lock.open_text("PAINEL — ARQUIVO MORTO", "Oito discos. A terceira palavra da oração abre a boca.", "PERDICAO", 3)
+		return
 	var gate := _floor_gate_reason(floor_num)
 	if gate != "":
 		notify(gate)

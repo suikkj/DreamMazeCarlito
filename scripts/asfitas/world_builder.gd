@@ -2411,16 +2411,9 @@ func _build_nursery() -> void:
 	box(Vector3(w, 0.18, d), Vector3(0, h + 0.09, 0), _mat_concrete)
 	box(Vector3(w, h, t), Vector3(0, h * 0.5, -d * 0.5), _mat_green_tile)
 	box(Vector3(t, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_green_tile)
-	# parede leste: dois segmentos + lintel, com vão para a Sala de Máquinas
-	var gap_a := mz - door_w * 0.5
-	var gap_b := mz + door_w * 0.5
-	var seg_a := gap_a + d * 0.5
-	var seg_b := d * 0.5 - gap_b
-	if seg_a > 0.01:
-		box(Vector3(t, h, seg_a), Vector3(w * 0.5, h * 0.5, -d * 0.5 + seg_a * 0.5), _mat_green_tile)
-	if seg_b > 0.01:
-		box(Vector3(t, h, seg_b), Vector3(w * 0.5, h * 0.5, gap_b + seg_b * 0.5), _mat_green_tile)
-	box(Vector3(t, h - door_h, door_w), Vector3(w * 0.5, door_h + (h - door_h) * 0.5, mz), _mat_green_tile)
+	# parede leste inteira: sem vão para as Máquinas (cada sala é um andar e a
+	# viagem é de elevador; dois elevadores na mesma sala quebravam o painel)
+	box(Vector3(t, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_green_tile)
 	# parede sul com vão central para o labirinto
 	var south := (w - door_w) * 0.5
 	box(Vector3(south, h, t), Vector3(-(door_w * 0.5 + south * 0.5), h * 0.5, d * 0.5), _mat_green_tile)
@@ -2470,7 +2463,6 @@ func _build_nursery() -> void:
 		main.notify("Urso de pelúcia com etiqueta C-09. O pelo está úmido."))
 	# Saída de volta ao labirinto (sul) e passagem leste para a Sala de Máquinas.
 	_elevator(Vector3(0, 0, d * 0.5), PI)
-	_elevator(Vector3(w * 0.5, 0, mz), -PI / 2.0)
 	# luz fluorescente piscando
 	_fixture(Vector3(0, h - 0.06, 0.0), Vector3(2.0, 0.05, 0.20), Color(0.66, 0.88, 0.68))
 	_lamp(Vector3(0, h - 0.16, 0.0), Color(0.64, 0.85, 0.66), 1.9, 11.0, true, true)
