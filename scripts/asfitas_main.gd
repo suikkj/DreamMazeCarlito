@@ -1028,6 +1028,21 @@ func _run_mission_test() -> void:
 	_mission_check(checks, "memory objective chrysalis", Game.current_objective().contains("CRISÁLIDA"))
 	Game.set_flag("tape01_done", true)
 	_mission_check(checks, "tape step 9", Game.story_step() == 9)
+	# Compatibilidade com save antigo: sem elevator_used/cabinet_open, mas
+	# com flags posteriores, a história não pode voltar para o começo.
+	Game.new_run(20261209)
+	for legacy_flag in ["map_taken", "office_note_read", "drawer_open", "archive_box_open", "music_box_open"]:
+		Game.set_flag(legacy_flag, true)
+	_mission_check(checks, "legacy step 5", Game.story_step() == 5)
+	_mission_check(checks, "legacy objective capela", Game.current_objective().contains("CAPELA"))
+	Game.set_flag("candles_done", true)
+	Game.set_flag("valves_done", true)
+	_mission_check(checks, "legacy capela fallback", Game.story_step() == 7)
+	var old_save: Dictionary = Game.migrate_run({"version": 2, "flags": {"location": "enfermaria", "map_taken": true}, "inventory": ["mapa"]})
+	var old_flags: Dictionary = old_save.get("flags", {})
+	var old_inv: Array = old_save.get("inventory", [])
+	_mission_check(checks, "migrate legacy flags", bool(old_flags.get("office_note_read", false)) and bool(old_flags.get("cabinet_open", false)) and bool(old_flags.get("music_box_open", false)) == false)
+	_mission_check(checks, "migrate legacy items", old_inv.has("fusivel_1") and old_inv.has("fusivel_3") and old_inv.has("chave_fenda"))
 	var failed := 0
 	for row in checks:
 		if not bool(row["ok"]):

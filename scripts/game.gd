@@ -271,16 +271,40 @@ func story_index(room_id: String) -> int:
 	return story_order().find(room_id)
 
 
+func _any_flag(keys: Array) -> bool:
+	for key in keys:
+		if bool(get_flag(str(key), false)):
+			return true
+	return false
+
+
 func room_completed(room_id: String) -> bool:
 	# Alguns passos têm sub-requisitos que a flag única não expressa. A
-	# história só avança quando o passo inteiro fechou.
+	# história só avança quando o passo inteiro fechou. O fallback por
+	# flags/local posterior preserva saves antigos feitos antes de
+	# elevator_used/cabinet_open/cabo_taken existirem.
 	match room_id:
 		"corredor":
-			return bool(get_flag("map_taken", false)) and bool(get_flag("elevator_used", false))
+			if not bool(get_flag("map_taken", false)):
+				return false
+			var later := _any_flag(["office_note_read", "drawer_open", "archive_box_open", "music_box_open", "candles_done", "valves_done", "memory_done", "tape01_done"])
+			var loc := str(get_flag("location", ""))
+			var left := loc in ["escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "quarto", "crisalida"]
+			return bool(get_flag("elevator_used", false)) or later or left
 		"arquivo":
-			return bool(get_flag("archive_box_open", false)) and bool(get_flag("cabinet_open", false))
+			if not bool(get_flag("archive_box_open", false)):
+				return false
+			var later := _any_flag(["music_box_open", "candles_done", "valves_done", "memory_done", "tape01_done"])
+			var loc := str(get_flag("location", ""))
+			var left := loc in ["enfermaria", "capela", "maquinas", "quarto", "crisalida"]
+			return bool(get_flag("cabinet_open", false)) or later or left
 		"capela":
-			return bool(get_flag("candles_done", false)) and bool(get_flag("cabo_taken", false))
+			if not bool(get_flag("candles_done", false)):
+				return false
+			var later := _any_flag(["valves_done", "memory_done", "tape01_done"])
+			var loc := str(get_flag("location", ""))
+			var left := loc in ["maquinas", "quarto", "crisalida"]
+			return bool(get_flag("cabo_taken", false)) or later or left
 	var flag := str(STORY_DONE_FLAGS.get(room_id, ""))
 	return flag != "" and bool(get_flag(flag, false))
 
@@ -599,8 +623,65 @@ func migrate_run(d: Dictionary) -> Dictionary:
 		out["door_state"] = {}
 	if not out.has("story_step"):
 		out["story_step"] = 0
+	if int(d.get("version", 0)) < SAVE_VERSION:
+		_migrate_legacy_story(out, flags, loc)
 	out["version"] = SAVE_VERSION
 	return out
+
+
+## Saves v2 podem estar em uma sala posterior com só `map_taken` (os flags de
+## história nasceram depois). Reconstrói o progresso anterior à sala atual,
+## sem marcar a sala atual como concluída e sem apagar itens existentes.
+func _migrate_legacy_story(out: Dictionary, flags: Dictionary, loc: String) -> void:
+	var rank := STORY_FALLBACK.find(loc)
+	if rank <= 0:
+		return
+	if flags.has("office_note_read") or flags.has("drawer_open") or flags.has("archive_box_open") or flags.has("music_box_open") or flags.has("candles_done") or flags.has("valves_done") or flags.has("memory_done"):
+		return
+	var inv: Array = out.get("inventory", [])
+	if not (inv is Array):
+		inv = []
+	var add_item := func(item: String) -> void:
+		if not inv.has(item):
+			inv.append(item)
+	var prior := STORY_FALLBACK.slice(0, rank)
+	for step in prior:
+		match str(step):
+			"corredor":
+				flags["map_taken"] = true
+				flags["elevator_used"] = true
+			"escritorio":
+				flags["office_note_read"] = true
+			"achados":
+				flags["drawer_open"] = true
+				flags["knows_perdicao"] = true
+				flags["archive_open"] = true
+				flags["eo06_solved"] = true
+				for item in ["chave_fenda", "grampo_oribela", "caderno", "fita_02"]:
+					add_item.call(item)
+			"arquivo":
+				flags["archive_box_open"] = true
+				flags["cabinet_open"] = true
+				for item in ["armario_key", "fusivel_1", "fusivel_3", "recibo_jerico", "foto_polaroid"]:
+					add_item.call(item)
+			"enfermaria":
+				flags["music_box_open"] = true
+				add_item.call("fusivel_2")
+			"capela":
+				flags["candles_done"] = true
+				flags["cabo_taken"] = true
+				add_item.call("cabo_valvula")
+			"maquinas":
+				flags["fuses_inserted"] = true
+				flags["valves_done"] = true
+			"quarto":
+				flags["memory_done"] = true
+	if loc == "arquivo":
+		flags["archive_open"] = true
+	if loc == "escritorio":
+		flags["elevator_used"] = true
+	out["inventory"] = inv
+	out["flags"] = flags
 
 
 func save_game(force: bool = false) -> void:

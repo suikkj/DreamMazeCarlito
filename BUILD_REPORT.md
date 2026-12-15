@@ -888,3 +888,10 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 **Verificado:** `--mission-test` 35/35; `flow`, `smoke`, `chain`, `travel`, `doors`, `eo` verdes; HUD capturado após 5,5 s ainda mostra `OBJETIVO: RETIRE O MAPA DA PAREDE`; entrada do Labirinto agora nasce no primeiro trecho reto da rota BFS (geometria N/W + vizinho) em vez de 1,25 m da porta. Save real `869370ec…` intacto.
 
 **Ainda fora do escopo desta rodada:** Discord sem `DISCORD_APP_ID`, mic físico sem teste de hardware, Andar 7 como extra documentado.
+
+
+## Auditoria profunda e compatibilidade de save v2 — 2026-12-14
+
+**Achado:** o save real `869370ec…` é v2, está em `enfermaria` com inventário `['mapa']` e só `map_taken`; com os novos sub-requisitos (`elevator_used`, `cabinet_open`, `cabo_taken`) ele abriria com objetivo errado e portões à frente. Corrigido com `Game.migrate_run/_migrate_legacy_story`: saves v2 em sala posterior reconstroem os passos anteriores (flags + itens), sem marcar a sala atual como concluída. O save real não foi carregado nem alterado nos testes.
+
+**Verificado:** `--mission-test` 40/40 (inclui fallback de flags legadas e migração pura do save v2); suíte completa verde: `flow`, `smoke`, `chain`, `floor`, `map`, `travel`, `doors` labirinto/enfermaria, `eo`, `noise`, `pad`, `call`, `pause`; `FLOOR_GATE_TEST blocked3..10=true`; save real `869370ec…` intacto.
