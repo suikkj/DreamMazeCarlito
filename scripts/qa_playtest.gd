@@ -547,14 +547,25 @@ func _phase_floors() -> void:
 	await _ride_elevator(0, "corredor")
 	await _w(0.4)
 	_check("elevador volta ao corredor", _loc() == "corredor" and Game.current_floor() == 0, "%s floor=%d" % [_loc(), Game.current_floor()])
-	# com a IA ligada, o Drifter nasce E caça no labirinto gerado do andar
+	# com a IA ligada: chegando pelo elevador ele existe mas NÃO caça;
+	# só caça depois de o jogador entrar no escritório e sair dele.
 	main.debug_noai = false
 	Game.run["maze_floor"] = 1
 	main._load_location("labirinto", "", false)
-	var arrived := _now()
 	await _w(1.0)
 	_connect_player()
 	_check("Drifter aparece no labirinto gerado do andar 1", main.ele != null and is_instance_valid(main.ele), "ele=%s" % str(main.ele != null))
+	await _w(3.0)
+	var st_arr := int(main.ele.get("state")) if main.ele != null and is_instance_valid(main.ele) else -1
+	_check("Drifter NÃO caça ao chegar pelo elevador (adormecido)", st_arr == 0, "state=%d" % st_arr)
+	# agora como se o jogador tivesse entrado no escritório e saído (porta → labirinto)
+	main._load_location("labirinto", "escritorio", false)
+	var arrived := _now()
+	await _w(1.0)
+	_connect_player()
+	await _w(1.5)
+	var st_ret := int(main.ele.get("state")) if main.ele != null and is_instance_valid(main.ele) else -1
+	_check("Drifter acorda quando o jogador sai da sala para o labirinto", st_ret != 0 and st_ret != -1, "state=%d" % st_ret)
 	await _shot("gen_hunt_0")
 	var voice_ok := false
 	var hw := 0.0

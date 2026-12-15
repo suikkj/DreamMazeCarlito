@@ -1745,7 +1745,7 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	if _debug_open_lift and loc == "corredor" and world != null:
 		world.open_elevator()
 	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
-	_spawn_ai(loc, world.objective)
+	_spawn_ai(loc, world.objective, entry_from)
 	hud.set_room("ANDAR %s · %s" % [Game.floor_label(mapped_floor), world.title])
 	var objective_text := Game.current_objective()
 	if objective_text == "" or Game.story_bypass:
@@ -2067,7 +2067,7 @@ func _clear_ai() -> void:
 	ele = null
 
 
-func _spawn_ai(loc: String, objective := "") -> void:
+func _spawn_ai(loc: String, objective := "", entry_from := "") -> void:
 	if debug_noai or debug_audit or debug_noprops or _debug_look == "desk":
 		return
 	if world == null or player == null or story == null:
@@ -2077,6 +2077,13 @@ func _spawn_ai(loc: String, objective := "") -> void:
 		return
 	# Quem decide o quê/onde é a tabela de roteiro; nenhum sorteio aqui.
 	story.notify_location(loc, objective)
+	# Regra do jogo: no labirinto de um andar ele NÃO caça assim que o jogador
+	# chega pelo elevador — só depois de o jogador entrar na sala do andar e
+	# sair dela (entry_from = id da sala). O B2 (andar -2, sem sala) caça como antes.
+	if ele != null and is_instance_valid(ele):
+		var from_room := entry_from != "" and entry_from != "corredor"
+		if not from_room and int(Game.run.get("maze_floor", -2)) != -2:
+			ele.set_dormant()
 
 
 func _on_progress_changed() -> void:
