@@ -107,6 +107,8 @@ func run() -> bool:
 			await _phase_nav()
 		"floors":
 			await _phase_floors()
+		"map2":
+			await _phase_map2()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -388,6 +390,54 @@ func _nav_flood(nav: DrifterNavGrid, start: Vector2i) -> int:
 ## o A* devolvendo o caminho mínimo (comparado a Dijkstra independente).
 ## Salas em andares: sobe e desce só de elevador (corredor -> escritório ->
 ## achados -> corredor), sem porta de sala no labirinto.
+## Mapa multilayer: índice de andares, andar do objetivo marcado e a planta da
+## sala desenhada na camada do andar depois de visitá-lo.
+func _phase_map2() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261223)
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	await _w(0.4)
+	main.toggle_map()
+	await _w(0.6)
+	_check("mapa abre com Tab", bool(main.map.is_active()))
+	await _shot("mapa_corredor")
+	var fl: Array = main.map.floors_list()
+	_check("mapa multilayer lista os andares com sala", fl.has(-2) and fl.has(0) and fl.has(1) and fl.has(2) and fl.has(10), str(fl))
+	_check("andar do objetivo marcado (corredor = 0, antes de subir)", int(main.map.objective_floor) == 0, "obj_floor=%d" % int(main.map.objective_floor))
+	main.map.cycle_layer(1)
+	await _w(0.4)
+	_check("camada muda para o andar 1 (escritório)", int(main.map.get("_layer_floor")) == 1, str(main.map.get("_layer_floor")))
+	await _shot("mapa_andar1_sem_planta")
+	_check("andar 1 ainda sem planta (não visitado)", not Game.room_plans.has("escritorio"), str(Game.room_plans.keys()))
+	main.map.close()
+	await _w(0.4)
+	_check("fechar o mapa devolve o controle (não pausado)", not bool(main.get("_modal")) and not get_tree().paused, "modal=%s" % str(main.get("_modal")))
+	await _ride_elevator(1, "escritorio")
+	await _w(1.0)
+	_check("visitar o escritório registra a planta", Game.room_plans.has("escritorio"), str(Game.room_plans.keys()))
+	main.toggle_map()
+	await _w(0.6)
+	_check("andar do objetivo vira 1 (escritório) ao chegar", int(main.map.objective_floor) == 1, "obj_floor=%d" % int(main.map.objective_floor))
+	await _shot("mapa_andar1_com_planta")
+	var plan: Dictionary = Game.room_plans.get("escritorio", {})
+	_check("planta do escritório tem paredes e elevador", (plan.get("walls", []) as Array).size() >= 6 and (plan.get("elevator", []) as Array).size() >= 2, "paredes=%d elev=%s" % [(plan.get("walls", []) as Array).size(), str(plan.get("elevator", []))])
+	# camada do labirinto ainda é a planta em PNG
+	main.map.cycle_layer(0)
+	for k in 12:
+		if int(main.map.get("_layer_floor")) == -2:
+			break
+		main.map.cycle_layer(-1)
+	await _w(0.4)
+	_check("camada do labirinto (B2) acessível pelo mapa", int(main.map.get("_layer_floor")) == -2, str(main.map.get("_layer_floor")))
+	await _shot("mapa_labirinto")
+	main.map.close()
+	await _w(0.3)
+
+
 func _phase_floors() -> void:
 	Game.story_bypass = true
 	Game.new_run(20261220)

@@ -35,11 +35,17 @@ var _lift_blocker_shape: CollisionShape3D
 var _map_board_nodes: Array[Node] = []
 var _elevator_open := false
 
+# Planta baixa para o mapa multilayer: retângulos de parede e o elevador.
+var _plan_walls: Array = []
+var _plan_elev: Array = []
+
 
 func build(loc: String, ctx: Node) -> void:
 	main = ctx
 	location = loc
 	_clear()
+	_plan_walls = []
+	_plan_elev = []
 	_make_materials()
 	match loc:
 		"corredor":
@@ -67,6 +73,8 @@ func build(loc: String, ctx: Node) -> void:
 				_build_floor(int(loc.trim_prefix("floor_")))
 			else:
 				_build_office()
+	if loc != "labirinto" and (not _plan_walls.is_empty() or not _plan_elev.is_empty()):
+		Game.room_plans[loc] = {"walls": _plan_walls.duplicate(), "elevator": _plan_elev.duplicate()}
 	set_process(true)
 
 
@@ -146,6 +154,14 @@ func box(size: Vector3, pos: Vector3, mat: Material, collide := true, parent: No
 	parent.add_child(mi)
 	if collide:
 		_collision_box(size, pos, parent, rot_y)
+		# parede alta e fina entra na planta do mapa (chão/teto não: size.y < 1.8)
+		if location != "labirinto" and size.y >= 1.8 and minf(size.x, size.z) <= 0.6:
+			var sx := size.x
+			var sz := size.z
+			if absf(sin(rot_y)) > 0.5:
+				sx = size.z
+				sz = size.x
+			_plan_walls.append([pos.x, pos.z, sx, sz])
 	return mi
 
 
@@ -884,6 +900,7 @@ static func _uf_root(parent: PackedInt32Array, i: int) -> int:
 
 
 func _elevator(at: Vector3, yaw := 0.0) -> void:
+	_plan_elev = [at.x, at.z, yaw]
 	# O modelo da Vinish traz a moldura de mármore, as portas de aço e o
 	# painel; a parede atrás tem um vão de 2,50 m, então o elevador tem
 	# profundidade em vez de ser uma chapa colada na parede.

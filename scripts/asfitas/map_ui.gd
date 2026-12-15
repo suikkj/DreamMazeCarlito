@@ -15,6 +15,7 @@ var _drawing: Control
 var _hint: Label
 var _layer_label: Label
 var _layer_floor := -2
+var objective_floor := -99
 var _player_floor := 0
 var _player_pos := Vector3.ZERO
 var _player_yaw := 0.0
@@ -87,6 +88,8 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	_player_pos = p.global_position if p != null and location == "labirinto" else Vector3.ZERO
 	_player_yaw = p.rotation.y if p != null and location == "labirinto" else 0.0
 	_layer_floor = _player_floor
+	var obj_room := Game.current_story_room()
+	objective_floor = Game.floor_for_location(obj_room) if obj_room != "" else -99
 	_update_layer_label()
 	_set_drawing_pose()
 	visible = true
@@ -97,6 +100,16 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 
 func rooms_for(floor_num: int) -> Array:
 	return Game.rooms_for(floor_num)
+
+
+## Andares que têm sala (camadas do mapa), do topo para a base.
+func floors_list() -> Array:
+	var out: Array = []
+	for i in range(Game.FLOOR_ORDER.size() - 1, -1, -1):
+		var f := int(Game.FLOOR_ORDER[i])
+		if Game.location_for_floor(f) != "":
+			out.append(f)
+	return out
 
 
 func _set_drawing_pose() -> void:
@@ -175,47 +188,42 @@ class MapPaper extends Control:
 		draw_rect(page, Color(0.28, 0.22, 0.13), false, 2.0)
 		var font := UiFonts.mono()
 		var ink := Color(0.14, 0.12, 0.08)
+		var red := Color(0.45, 0.12, 0.06)
+		# ---- índice de andares (uma camada por andar: a sala daquele andar)
+		var list_w := 250.0
+		draw_line(page.position + Vector2(list_w, 14), page.position + Vector2(list_w, page.size.y - 14), ink, 1.0)
+		draw_string(font, page.position + Vector2(16, 32), "ANDARES", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+		var floors: Array = map_view.floors_list() if map_view != null else []
+		var obj_floor: int = int(map_view.objective_floor) if map_view != null else -99
+		var fy := 58.0
+		for f in floors:
+			var fl := int(f)
+			var locf := Game.location_for_floor(fl)
+			var nmf := str(Game.ROOM_NAMES.get(locf, locf.to_upper()))
+			if fl == layer_floor:
+				draw_rect(Rect2(page.position + Vector2(8, fy - 15), Vector2(list_w - 16, 22)), Color(0.55, 0.47, 0.30, 0.6))
+			var is_obj := fl == obj_floor
+			var txt := "%s  %s%s" % [Game.floor_label(fl), nmf, "  ◆" if is_obj else ""]
+			draw_string(font, page.position + Vector2(16, fy), txt, HORIZONTAL_ALIGNMENT_LEFT, list_w - 26, 13, red if is_obj else ink)
+			fy += 23.0
+		draw_string(font, page.position + Vector2(16, page.size.y - 18), "◆ OBJETIVO · ← → TROCAR ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
+		# ---- área do desenho da camada escolhida
+		var area := Rect2(page.position + Vector2(list_w + 18, 14), page.size - Vector2(list_w + 34, 30))
+		if layer_floor == -2:
+			_draw_labyrinth(font, area, ink)
+			return
+		_draw_room(font, area, ink, red)
+
+	func _draw_labyrinth(font: Font, area: Rect2, ink: Color) -> void:
 		if _texture == null:
-			draw_string(font, page.position + Vector2(24, 40),
-				"PLANTA INDISPONÍVEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
+			draw_string(font, area.position + Vector2(24, 40), "PLANTA INDISPONÍVEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
 			return
-		var rooms: Array = map_view.rooms_for(layer_floor) if map_view != null else []
-		if layer_floor != -2:
-			var room_name: String = str(rooms[0]) if not rooms.is_empty() else "SEM SALA MAPEADA"
-			draw_string(font, page.position + Vector2(24, 42),
-				"ANDAR %d  ·  %s" % [layer_floor, room_name], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
-			draw_line(page.position + Vector2(24, 56), page.position + Vector2(page.size.x - 24, 56), ink, 1.0)
-			if rooms.is_empty():
-				draw_string(font, page.position + Vector2(24, 92),
-					"SEM PLANTA MAPEADA NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
-				return
-			var plan := Rect2(page.position + Vector2(80, 110), page.size - Vector2(160, 210))
-			draw_rect(plan, Color(0.66, 0.60, 0.45, 0.55), true)
-			draw_rect(plan, ink, false, 3.0)
-			var door_w := 64.0
-			var door_rect := Rect2(
-				Vector2(plan.position.x + plan.size.x * 0.5 - door_w * 0.5,
-					plan.position.y + plan.size.y - 4.0),
-				Vector2(door_w, 8.0))
-			draw_rect(door_rect, Color(0.73, 0.67, 0.51), true)
-			draw_string(font, page.position + Vector2(24, page.size.y - 20),
-				"PLANTA ESQUEMÁTICA · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
-			draw_string(font, Vector2(plan.position.x + plan.size.x * 0.5 - 26, plan.position.y + plan.size.y - 16),
-				"PORTA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
-			draw_string(font, Vector2(plan.position.x + plan.size.x * 0.5 - 34, plan.position.y + plan.size.y + 26),
-				"ENTRADA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.45, 0.12, 0.06))
-			if player_floor == layer_floor:
-				draw_string(font, page.position + Vector2(24, page.size.y - 42),
-					"VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.45, 0.12, 0.06))
-			return
-		var area := Rect2(page.position + Vector2(16, 16), page.size - Vector2(32, 32))
 		var scl := minf(area.size.x / _texture.get_width(), area.size.y / _texture.get_height())
 		var size := Vector2(_texture.get_width(), _texture.get_height()) * scl
 		var pos := area.position + (area.size - size) * 0.5
-		draw_rect(Rect2(pos - Vector2(5, 5), size + Vector2(10, 10)), Color(0.16, 0.12, 0.07, 0.45))
+		draw_rect(Rect2(pos - Vector2(5, 5), size + Vector2(10, 10)), Color(0.16, 12.0 / 100.0, 7.0 / 100.0, 0.45))
 		draw_texture_rect(_texture, Rect2(pos, size), false)
-		# A numeração é derivada de Game.floor_for_location — a mesma fonte do
-		# elevador e do HUD — em vez de repetir 3/4/5 no desenho.
+		# A numeração vem de Game.floor_for_location — mesma fonte do elevador/HUD.
 		var renumber := [
 			[Vector2(467, 927), Game.floor_for_location("capela")],
 			[Vector2(1187, 591), Game.floor_for_location("arquivo")],
@@ -230,44 +238,13 @@ class MapPaper extends Control:
 			draw_arc(center, rr, 0.0, TAU, 32, Color(0.45, 0.12, 0.06), maxf(1.5, 2.0 * scl))
 			draw_string(font, center + Vector2(-rr, fs * 0.36), str(item[1]),
 				HORIZONTAL_ALIGNMENT_CENTER, rr * 2.0, fs, Color(0.45, 0.12, 0.06))
-		# Portas móveis: desenha o slot ativo de cada sala por cima da planta.
-		# A calibração é a mesma do marcador do jogador (24 px/m).
-		if map_view != null:
-			for room_item in Game.layout_data().get("rooms", []):
-				if not room_item is Dictionary:
-					continue
-				var room_spec: Dictionary = room_item
-				var rid := str(room_spec.get("id", ""))
-				var slot := Game.door_slot(rid)
-				if slot == Vector2.ZERO:
-					continue
-				var dpx := Vector2(392.0 + (slot.x - 8.0) * 24.0, 492.0 + (slot.y - 13.0) * 24.0)
-				var dmp := pos + (dpx / Vector2(2048.0, 1256.0)) * size
-				var dot := maxf(4.0, 6.0 * scl)
-				# Se a porta saiu do slot pintado no PNG, cobre o desenho antigo
-				# com a cor do papel antes de marcar o slot ativo.
-				var slots_room: Array = Game.door_slots(rid)
-				var def_idx: int = Game.door_default_index(rid)
-				if def_idx >= 0 and def_idx < slots_room.size() and (slots_room[def_idx] as Vector2) != slot:
-					var old_slot: Vector2 = slots_room[def_idx]
-					var opx := Vector2(392.0 + (old_slot.x - 8.0) * 24.0, 492.0 + (old_slot.y - 13.0) * 24.0)
-					var omp := pos + (opx / Vector2(2048.0, 1256.0)) * size
-					draw_circle(omp, dot * 1.9, Color(0.73, 0.67, 0.51))
-				draw_circle(dmp, dot, Color(0.62, 0.08, 0.05))
-				draw_arc(dmp, dot + 2.0, 0.0, TAU, 18, Color(0.30, 0.04, 0.03), maxf(1.0, 1.5 * scl))
-				var tag := str(room_spec.get("name", rid)).substr(0, 3)
-				draw_string(font, dmp + Vector2(dot + 3.0, 4.0), tag,
-					HORIZONTAL_ALIGNMENT_LEFT, -1, int(max(9.0, 11.0 * scl)), Color(0.32, 0.05, 0.03))
-		# O PNG tem "NÍVEL -3" queimado; substituir o cabeçalho pela
-		# camada realmente selecionada, sem editar o asset original.
+		# O PNG tem "NÍVEL -3" queimado; substituir o cabeçalho pelo andar real.
 		var header := Rect2(pos, Vector2(size.x, size.y * 0.075))
 		draw_rect(header, Color(0.73, 0.67, 0.51))
 		draw_string(font, pos + Vector2(24, size.y * 0.052),
 			"PLANTA DO LABIRINTO  ·  NÍVEL %d" % layer_floor,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 		if player_floor == layer_floor and player_pos != Vector3.ZERO:
-			# Calibração pelas portas vermelhas da textura 2048×1256:
-			# (8,13)→(392,492); escala 24 px/m em x e z.
 			var px := Vector2(392.0 + (player_pos.x - 8.0) * 24.0,
 				492.0 + (player_pos.z - 13.0) * 24.0)
 			var mp := pos + (px / Vector2(2048.0, 1256.0)) * size
@@ -276,3 +253,67 @@ class MapPaper extends Control:
 			draw_arc(mp, 12.0, 0.0, TAU, 24, Color(0.92, 0.98, 1.0), 2.0)
 			draw_line(mp, mp + dir * 20.0, Color(0.92, 0.98, 1.0), 2.0)
 			draw_string(font, mp + Vector2(15, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.98, 1.0))
+
+	func _draw_room(font: Font, area: Rect2, ink: Color, red: Color) -> void:
+		var loc := Game.location_for_floor(layer_floor)
+		var rooms: Array = map_view.rooms_for(layer_floor) if map_view != null else []
+		var nm: String = str(rooms[0]) if not rooms.is_empty() else "SEM SALA MAPEADA"
+		draw_string(font, area.position + Vector2(4, 26),
+			"ANDAR %s  ·  %s" % [Game.floor_label(layer_floor), nm], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+		draw_line(area.position + Vector2(4, 38), area.position + Vector2(area.size.x - 4, 38), ink, 1.0)
+		var data: Variant = Game.room_plans.get(loc, null)
+		if not data is Dictionary:
+			draw_string(font, area.position + Vector2(4, 80),
+				"PLANTA NÃO MAPEADA — VISITE ESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+			if player_floor == layer_floor:
+				draw_string(font, area.position + Vector2(4, area.size.y - 12), "VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, red)
+			return
+		var spec: Dictionary = data
+		var walls: Array = spec.get("walls", [])
+		var elev: Array = spec.get("elevator", [])
+		var minx := INF
+		var maxx := -INF
+		var minz := INF
+		var maxz := -INF
+		for wl in walls:
+			var a: Array = wl
+			var wx := float(a[0])
+			var wz := float(a[1])
+			minx = minf(minx, wx - float(a[2]) * 0.5)
+			maxx = maxf(maxx, wx + float(a[2]) * 0.5)
+			minz = minf(minz, wz - float(a[3]) * 0.5)
+			maxz = maxf(maxz, wz + float(a[3]) * 0.5)
+		if elev.size() >= 2:
+			minx = minf(minx, float(elev[0]) - 1.1)
+			maxx = maxf(maxx, float(elev[0]) + 1.1)
+			minz = minf(minz, float(elev[1]) - 0.6)
+			maxz = maxf(maxz, float(elev[1]) + 1.1)
+		if not is_finite(minx) or not is_finite(maxx):
+			draw_string(font, area.position + Vector2(4, 80), "PLANTA VAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+			return
+		var box_area := Rect2(area.position + Vector2(26, 52), area.size - Vector2(52, 52 + 26))
+		var span := Vector2(maxf(maxx - minx, 0.1), maxf(maxz - minz, 0.1))
+		var scl := minf(box_area.size.x / span.x, box_area.size.y / span.y)
+		var size := span * scl
+		var origin := box_area.position + (box_area.size - size) * 0.5
+		draw_rect(Rect2(origin, size), Color(0.66, 0.60, 0.45, 0.8), true)
+		draw_rect(Rect2(origin, size), ink, false, 2.0)
+		for wl in walls:
+			var a: Array = wl
+			var wx := float(a[0])
+			var wz := float(a[1])
+			var sw := maxf(float(a[2]) * scl, 3.0)
+			var sd := maxf(float(a[3]) * scl, 3.0)
+			var p0 := origin + Vector2((wx - minx) * scl - sw * 0.5, (wz - minz) * scl - sd * 0.5)
+			draw_rect(Rect2(p0, Vector2(sw, sd)), ink, true)
+		if elev.size() >= 2:
+			var ep := origin + Vector2((float(elev[0]) - minx) * scl, (float(elev[1]) - minz) * scl)
+			var er := Rect2(ep - Vector2(0.9 * scl, 0.45 * scl), Vector2(1.8 * scl, 0.9 * scl))
+			draw_rect(er, Color(0.82, 0.77, 0.60), true)
+			draw_rect(er, red, false, 2.0)
+			draw_string(font, er.position + Vector2(4, er.size.y - 3), "ELEVADOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
+		draw_string(font, area.position + Vector2(4, area.position.y + area.size.y - 8),
+			"PLANTA DO ANDAR · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+		if player_floor == layer_floor:
+			draw_string(font, Vector2(area.position.x + area.size.x - 215, area.position.y + area.size.y - 8),
+				"VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, red)

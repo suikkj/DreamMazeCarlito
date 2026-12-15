@@ -126,6 +126,10 @@ func _setup_input() -> void:
 			InputMap.action_add_event(action, ev)
 
 
+## Plantas baixas das salas (mapa multilayer). loc -> {walls: [[x,z,w,d]...], elevator: [x,z,yaw]}
+var room_plans := {}
+
+
 const FLOOR_ORDER := [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 const FLOOR_LOCATIONS := {
 	-2: "labirinto",
@@ -545,6 +549,7 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"door_seed": seed_value,
 		"door_state": {},
 		"story_step": 0,
+		"room_plans": {},      # plantas baixas vistas (mapa multilayer)
 	}
 
 
@@ -553,6 +558,7 @@ func new_run(seed_value: int = -1) -> void:
 	if s < 0:
 		s = int(Time.get_unix_time_from_system()) & 0x7fffffff
 	run = _fresh_run(s)
+	room_plans = {}
 	in_game = true
 	current_room = ""
 	current_door = ""
@@ -585,6 +591,10 @@ func load_run(path: String = SAVE_PATH) -> bool:
 	for k: String in run.keys():
 		if d.has(k):
 			run[k] = d[k]
+	room_plans = {}
+	if typeof(run.get("room_plans")) == TYPE_DICTIONARY:
+		for pk in (run["room_plans"] as Dictionary).keys():
+			room_plans[str(pk)] = run["room_plans"][pk]
 	in_game = true
 	has_save = true
 	state_changed.emit()
@@ -697,6 +707,7 @@ func save_game(force: bool = false) -> void:
 	_last_save_msec = now
 	run["story_step"] = story_step()
 	run["saved_at"] = Time.get_unix_time_from_system()
+	run["room_plans"] = room_plans
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		push_warning("Não consegui abrir o save: %s" % SAVE_PATH)
