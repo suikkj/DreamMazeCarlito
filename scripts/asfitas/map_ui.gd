@@ -84,7 +84,7 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	_objective = objective
 	var p := get_tree().get_first_node_in_group("player") as Node3D
 	var mapped := Game.floor_for_location(location)
-	_player_floor = mapped if mapped != -99 else Game.current_floor()
+	_player_floor = Game.current_floor()   # no labirinto do andar N vale N
 	_player_pos = p.global_position if p != null and location == "labirinto" else Vector3.ZERO
 	_player_yaw = p.rotation.y if p != null and location == "labirinto" else 0.0
 	_layer_floor = _player_floor

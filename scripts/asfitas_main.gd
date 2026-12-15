@@ -2832,9 +2832,13 @@ func _travel_to_floor(floor_num: int) -> void:
 	await get_tree().create_timer(0.65).timeout
 	Game.run["floor"] = floor_num
 	Game.run["elevator_floor"] = floor_num
+	# Cada andar = labirinto + sala: o elevador leva ao labirinto do andar
+	# (procedural; o B2 é o layout fixo) e a porta dentro dele é a da sala.
+	var dest_loc := loc if floor_num == 0 else "labirinto"
+	Game.run["maze_floor"] = -2 if floor_num == 0 else floor_num
 	Game.save_game(true)
 	Game.set_flag("elevator_used", true)
-	_load_location(loc, "", true)
+	_load_location(dest_loc, "", true)
 	if floor_num == 7:
 		Game.run["floor7_visited"] = true
 		Game.save_game(true)

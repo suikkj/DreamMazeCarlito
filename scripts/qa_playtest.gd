@@ -50,6 +50,7 @@ var _segment: Dictionary = {}
 var _wall_evidence := 0
 var _ride_click := 0
 var _ride_lock_seen := false
+var _ride_deaths := 0
 var _approach_shots := 0
 var music_by_loc := {}
 var _corr_music := {}
@@ -139,7 +140,7 @@ func _phase_story() -> void:
 	_check("mapa retirado pela interação", Game.has_item("mapa"))
 	if not Game.has_item("mapa"):
 		await _bypass("mapa", func() -> void: main.take_map())
-	await _ride_elevator(1, "escritorio")
+	await _maze_to_room("escritorio")
 
 	# --- Escritório: bilhete de Glados.
 	await _use_id("glados_note", "BILHETE")
@@ -417,18 +418,21 @@ func _phase_map2() -> void:
 	main.map.close()
 	await _w(0.4)
 	_check("fechar o mapa devolve o controle (não pausado)", not bool(main.get("_modal")) and not get_tree().paused, "modal=%s" % str(main.get("_modal")))
-	await _ride_elevator(1, "escritorio")
-	await _w(1.0)
+	await _ride_elevator(1, "labirinto")
+	await _w(0.8)
+	var area := _area_prefix("door_escritorio_")
+	if area != null:
+		await _use_area(area, "ENTRAR", true, "porta escritorio")
+		await _wait_location("escritorio", 4.0)
 	_check("visitar o escritório registra a planta", Game.room_plans.has("escritorio"), str(Game.room_plans.keys()))
 	main.toggle_map()
 	await _w(0.6)
 	_check("andar do objetivo vira 1 (escritório) ao chegar", int(main.map.objective_floor) == 1, "obj_floor=%d" % int(main.map.objective_floor))
 	await _shot("mapa_andar1_com_planta")
 	var plan: Dictionary = Game.room_plans.get("escritorio", {})
-	_check("planta do escritório tem paredes e elevador", (plan.get("walls", []) as Array).size() >= 6 and (plan.get("elevator", []) as Array).size() >= 2, "paredes=%d elev=%s" % [(plan.get("walls", []) as Array).size(), str(plan.get("elevator", []))])
-	# camada do labirinto ainda é a planta em PNG
-	main.map.cycle_layer(0)
-	for k in 12:
+	_check("planta do escritório tem paredes e elevador", (plan.get("walls", []) as Array).size() >= 6, "paredes=%d" % (plan.get("walls", []) as Array).size())
+	# camada do labirinto (B2) ainda é a planta em PNG
+	for k in 14:
 		if int(main.map.get("_layer_floor")) == -2:
 			break
 		main.map.cycle_layer(-1)
@@ -441,45 +445,34 @@ func _phase_map2() -> void:
 
 func _phase_floors() -> void:
 	Game.story_bypass = true
+	main.debug_noai = true      # topologia pura (o Drifter é testado no story)
 	Game.new_run(20261220)
 	main._load_location("corredor", "", false)
 	await _w(1.2)
 	_connect_player()
 	await _use_id("map_board", "MAPA")
 	await _close_modals()
-	await _ride_elevator(1, "escritorio")
-	await _w(1.0)
-	_check("andar 1 é o Escritório e chega pela cabine", _loc() == "escritorio" and bool(main.world.get("_elevator_open")), "%s open=%s" % [_loc(), str(main.world.get("_elevator_open"))])
-	# sai da cabine andando para dentro da sala
-	var el := main.world.find_child("Elevator", true, false) as Node3D
-	var out_dir := el.global_transform.basis.z if el != null else Vector3(0, 0, 1)
-	var target_sala: Vector3 = main.player.global_position + out_dir * 1.8
-	var walked := await _walk_to(target_sala, false, 6.0)
-	_check("sai da cabine andando para dentro do escritório", walked == "ok", walked)
-	await _shot("floor_escritorio_cabine")
-	# volta para a cabine e sobe para o andar 2
-	var center: Vector3 = main.world.elevator_center_point()
-	await _walk_to(Vector3(center.x, 0.05, center.z), false, 8.0)
-	if not bool(main.world.get("_elevator_open")):
-		await _use_id("elevator", "ELEVADOR")
-		await _w(1.2)
-	await _ride_elevator(2, "achados")
+	await _ride_elevator(1, "labirinto")
 	await _w(0.8)
-	_check("elevador do Escritório leva ao andar 2 (Achados)", _loc() == "achados", _loc())
-	# e do achados volta ao corredor (andar 0)
-	await _ride_elevator(0, "corredor")
+	_check("andar 1 abre no labirinto do andar 1 (não na sala)", _loc() == "labirinto" and Game.current_floor() == 1, "%s floor=%d" % [_loc(), Game.current_floor()])
+	await _shot("lab1_entrada")
+	var area := _area_prefix("door_escritorio_")
+	_check("labirinto 1 tem a porta do Escritório", area != null, "area=%s" % str(area != null))
+	if area != null:
+		await _use_area(area, "ENTRAR", true, "porta escritorio")
+		await _wait_location("escritorio", 4.0)
+	_check("porta do labirinto 1 leva ao Escritório", _loc() == "escritorio", _loc())
+	await _wait_control(2.0)
+	await _exit_to_maze()
+	_check("porta da sala volta ao labirinto do andar 1", _loc() == "labirinto" and Game.current_floor() == 1, "%s floor=%d" % [_loc(), Game.current_floor()])
+	await _ride_elevator(2, "labirinto")
 	await _w(0.6)
-	_check("elevador dos Achados volta ao corredor (andar 0)", _loc() == "corredor", _loc())
-	# no labirinto não existe porta para sala: nenhum interact door_* de sala
-	Game.story_bypass = true
-	main._load_location("labirinto", "", false)
-	await _w(1.2)
-	var room_doors := 0
-	for n in main.world.get_children():
-		var nm := str(n.name)
-		if nm.begins_with("door_") and nm != "door_corredor":
-			room_doors += 1
-	_check("labirinto sem portas de sala (só o elevador de entrada)", room_doors == 0, "portas=%d" % room_doors)
+	_check("elevador do labirinto 1 leva ao labirinto do andar 2", _loc() == "labirinto" and Game.current_floor() == 2, "%s floor=%d" % [_loc(), Game.current_floor()])
+	_check("labirinto 2 tem a porta dos Achados", _area_prefix("door_achados_") != null, "")
+	await _shot("lab2_entrada")
+	await _ride_elevator(0, "corredor")
+	await _w(0.4)
+	_check("elevador volta ao corredor", _loc() == "corredor" and Game.current_floor() == 0, "%s floor=%d" % [_loc(), Game.current_floor()])
 
 
 func _phase_nav() -> void:
@@ -1595,6 +1588,14 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 	_grid_key = ""
 	var center: Vector3 = main.world.elevator_center_point()
 	var walked := await _walk_to(Vector3(center.x, 0.05, center.z), false, 12.0)
+	if walked == "died":
+		# o Drifter pegou no caminho: renasce e tenta a viagem de novo (até 3x)
+		_ride_deaths = int(_ride_deaths) + 1
+		if int(_ride_deaths) <= 3:
+			await _wait_respawn()
+			await _w(0.6)
+			await _ride_elevator(floor_num, expect_loc)
+			return
 	if not _check("entra na cabine andando", walked == "ok", walked):
 		await _bug("ALTA", "Colisão", "Jogador não entra na cabine do elevador andando", walked)
 		main.player.teleport(Vector3(center.x, 0.05, center.z), PI)
@@ -1629,6 +1630,7 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 		if idx >= 0 and idx < b2.size():
 			await _click(b2[idx])
 	await _wait_location(expect_loc, 9.0)
+	_ride_deaths = 0
 	if not _check("elevador leva ao andar %d (%s)" % [floor_num, expect_loc], _loc() == expect_loc, _loc()):
 		await _bug("CRÍTICA", "Progressão", "Clique no andar %d não leva a %s" % [floor_num, expect_loc], "loc=%s" % _loc())
 		await _bypass("viagem", func() -> void: main._on_floor_selected(floor_num))
@@ -1637,23 +1639,67 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 
 
 func _exit_to_maze() -> void:
-	# Salas são andares: não existe mais porta sala → labirinto. O elevador fica
-	# na própria sala; _maze_to_room faz a viagem pelo painel.
-	await _wait_control(3.0)
-
-
-## Vai até a sala pelo elevador (cada sala é um andar): o jogador está na sala
-## anterior, chama o elevador/painel e desembarca no andar da sala alvo.
-func _maze_to_room(room: String, expect_word_lock := false) -> void:
+	var area := _area_prefix("door_labirinto_")
+	if area == null:
+		await _bug("CRÍTICA", "Progressão", "Sala sem porta para o labirinto", _loc())
+		return
 	var from := _loc()
+	await _use_area(area, "LABIRINTO", false, "porta para o labirinto")
+	await _wait_location("labirinto", 4.0)
+	if not _check("%s → labirinto pela porta" % from, _loc() == "labirinto", _loc()):
+		await _bypass("ir ao labirinto", func() -> void: main.goto_location("labirinto"))
+		await _wait_location("labirinto", 4.0)
+	await _wait_control(3.0)
+	_segment = {"from": from, "to": "", "t0": _now(), "deaths0": deaths.size(), "samples0": drifter_samples.size()}
+	await _w(0.3)
+	await _shot("maze_from_%s" % from)
+
+
+## Vai até a sala: (se preciso) elevador até o andar da sala → labirinto do
+## andar (procedural) → porta da sala, com o Drifter ativo.
+func _maze_to_room(room: String, expect_word_lock := false) -> void:
 	var fl: int = Game.floor_for_location(room)
-	_ride_lock_seen = false
-	await _ride_elevator(fl, room)
-	if expect_word_lock:
-		_check("o painel do andar %d pede a palavra (PERDICAO)" % fl, _ride_lock_seen, "lock_seen=%s" % str(_ride_lock_seen))
-	var arrived := _loc() == room
-	_check("%s → %s pelo elevador (andar %d)" % [from, room, fl], arrived, "%s" % _loc())
-	_segment = {"from": from, "to": room, "t0": _now(), "deaths0": deaths.size(), "samples0": drifter_samples.size()}
+	_segment = {"from": _loc(), "to": room, "t0": _now(), "deaths0": deaths.size(), "samples0": drifter_samples.size()}
+	if _loc() != "labirinto" or Game.current_floor() != fl:
+		_ride_lock_seen = false
+		await _ride_elevator(fl, "labirinto")
+		if expect_word_lock:
+			_check("o painel do andar %d pede a palavra (PERDICAO)" % fl, _ride_lock_seen, "lock_seen=%s" % str(_ride_lock_seen))
+		await _wait_control(3.0)
+		await _shot("maze_floor_%d" % fl)
+	var tries := 0
+	var arrived := false
+	while tries < 4 and not arrived:
+		tries += 1
+		if _loc() != "labirinto":
+			break
+		await _wait_control(4.0)
+		var area := _area_prefix("door_%s_" % room)
+		if area == null:
+			await _bug("CRÍTICA", "Progressão", "Porta de %s não existe no labirinto do andar %d" % [room, fl], "")
+			break
+		var res := await _use_area(area, "ENTRAR", true, "porta " + room)
+		if res == "died" or res == "moved":
+			await _wait_respawn()
+			continue
+		await _w(0.6)
+		await _wait_location(room, 4.0)
+		arrived = _loc() == room
+	_segment["t1"] = _now()
+	_segment["tries"] = tries
+	_segment["deaths"] = deaths.size() - int(_segment.get("deaths0", deaths.size()))
+	_segment.merge(_segment_drifter_summary(int(_segment.get("samples0", drifter_samples.size()))), true)
+	maze_segments.append(_segment.duplicate())
+	print("[QA2] maze %s -> %s arrived=%s tries=%d deaths=%d drifter=%s" % [
+		_segment.get("from", "?"), room, arrived, tries, int(_segment["deaths"]), str(_segment.get("drifter", {}))])
+	if not _check("labirinto do andar %d → %s" % [fl, room], arrived, "tentativas=%d mortes=%d" % [tries, int(_segment["deaths"])]):
+		await _bug("CRÍTICA", "IA/Progressão", "Não dá para atravessar o labirinto do andar %d até %s" % [fl, room],
+			"%d tentativas, %d mortes" % [tries, int(_segment["deaths"])])
+		if main.ele != null and is_instance_valid(main.ele):
+			main.ele.configure({"enabled": false})
+			bypasses.append("Drifter desligado para seguir até %s" % room)
+		await _bypass("entrar em " + room, func() -> void: main.goto_location(room))
+		await _wait_location(room, 4.0)
 	await _wait_control(3.0)
 
 
@@ -1951,8 +1997,13 @@ func _plan(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var a := _nearest_free(_cell_of(from))
 	var b := _nearest_free(_cell_of(to))
 	if a.x < 0 or b.x < 0:
+		print("[QA2] plan falhou: from=%s cel=%s -> a=%s | to=%s cel=%s -> b=%s" % [str(from), str(_cell_of(from)), str(a), str(to), str(_cell_of(to)), str(b)])
 		return out
-	for p2 in _astar.get_point_path(a, b):
+	var path: PackedVector2Array = _astar.get_point_path(a, b)
+	if path.is_empty():
+		print("[QA2] plan vazio: a=%s b=%s from=%s to=%s" % [str(a), str(b), str(from), str(to)])
+		return out
+	for p2 in path:
 		out.append(Vector3(p2.x, 0.05, p2.y))
 	return out
 

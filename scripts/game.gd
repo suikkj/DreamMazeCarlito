@@ -206,6 +206,9 @@ func floor_for_location(loc: String) -> int:
 ## autoridade de exibição; se o local não mapeia, cai no cache.
 func current_floor() -> int:
 	var loc := str(get_flag("location", ""))
+	if loc == "labirinto":
+		# Cada andar tem o seu labirinto: o andar vem do run (maze_floor).
+		return int(run.get("maze_floor", -2))
 	var derived := floor_for_location(loc)
 	if derived != -99:
 		return derived
@@ -215,6 +218,8 @@ func current_floor() -> int:
 ## Grava o cache a partir do local. Usado só por _load_location/load_run.
 func sync_floor(loc: String) -> int:
 	var mapped := floor_for_location(loc)
+	if loc == "labirinto":
+		mapped = int(run.get("maze_floor", -2))
 	if mapped != -99:
 		run["floor"] = mapped
 	return int(run.get("floor", 0))
@@ -234,6 +239,8 @@ func set_location(loc: String) -> int:
 	flags["location"] = loc
 	run["flags"] = flags
 	var mapped := floor_for_location(loc)
+	if loc == "labirinto":
+		mapped = int(run.get("maze_floor", -2))
 	if mapped != -99:
 		run["floor"] = mapped
 	return int(run.get("floor", 0))
@@ -550,6 +557,7 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"door_state": {},
 		"story_step": 0,
 		"room_plans": {},      # plantas baixas vistas (mapa multilayer)
+		"maze_floor": -2,      # andar do labirinto atual (-2 = B2 fixo; N = gerado)
 	}
 
 

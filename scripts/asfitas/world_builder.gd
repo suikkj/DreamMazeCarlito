@@ -1,5 +1,6 @@
 class_name AsFitasWorld
 extends Node3D
+const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 ## Construtor das salas do Capítulo 1.
 ##
 ## Cada local é uma cena pequena e fechada, com portas em moldura de verdade,
@@ -37,6 +38,8 @@ var _elevator_open := false
 
 # Planta baixa para o mapa multilayer: retângulos de parede e o elevador.
 var _plan_walls: Array = []
+var _gen_room_id := ""
+var _gen_door_entry := Vector3.ZERO
 var _plan_elev: Array = []
 
 
@@ -46,6 +49,8 @@ func build(loc: String, ctx: Node) -> void:
 	_clear()
 	_plan_walls = []
 	_plan_elev = []
+	_gen_room_id = ""
+	_gen_door_entry = Vector3.ZERO
 	_make_materials()
 	match loc:
 		"corredor":
@@ -337,7 +342,7 @@ func _service_shell(w: float, d: float, h: float) -> void:
 	box(Vector3(0.18, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_concrete)
 	box(Vector3(0.18, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_concrete)
 	box(Vector3(w, h, 0.18), Vector3(0, h * 0.5, d * 0.5), _mat_concrete)
-	var lift_w := 2.70
+	var lift_w := 1.36
 	var side := maxf(0.0, (w - lift_w) * 0.5)
 	if side > 0.01:
 		box(Vector3(side, h, 0.18), Vector3(-(lift_w * 0.5 + side * 0.5), h * 0.5, -d * 0.5), _mat_concrete)
@@ -359,7 +364,7 @@ func _build_floor(n: int) -> void:
 	var d := 12.0
 	var h := 3.2
 	_service_shell(w, d, h)
-	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
+	_door("labirinto", "ANDAR %d" % n, "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, -d * 0.5), 0.0)
 	_sign("ANDAR %d" % n, Vector3(0, h - 0.28, -d * 0.5 + 0.12), Vector2(2.0, 0.28), 0.0, ArchiveTokens.COLD)
 	# Marcos de passagem: cada andar tem uma leitura de lugar, não uma sala nova.
 	prop("wooden_crate", -3.2, -1.8, 0.2, 0.62, 0.0, true)
@@ -377,7 +382,7 @@ func _build_floor7() -> void:
 	var d := 10.0
 	var h := 3.2
 	_service_shell(w, d, h)
-	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
+	_door("labirinto", "DEPÓSITO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, -d * 0.5), 0.0)
 	_sign("ANDAR 7  ·  DEPÓSITO", Vector3(0, h - 0.30, -d * 0.5 + 0.12), Vector2(2.2, 0.28), 0.0, ArchiveTokens.COLD)
 	# Caixa metálica fora do eixo do elevador: alça, tampa, fecho de três dígitos.
 	var cx := -2.4
@@ -1497,26 +1502,43 @@ func _build_maze() -> void:
 	var h := 3.3
 	var cx := x0 + w * 0.5
 	var cz := z0 + d * 0.5
+	# Andar do labirinto: -2 = B2 (layout fixo do JSON); 1..10 = labirinto
+	# procedural daquele andar (MazeGen), com UMA porta para a sala do andar.
+	var maze_floor := int(Game.run.get("maze_floor", -2))
+	var generated := maze_floor != -2
+	var gen_ecol := 8
+	var gen_dcol := -1
+	var gen_seed := int(Game.run.get("seed", 1)) * 131 + maze_floor * 17
+	var gen_rng := RandomNumberGenerator.new()
+	gen_rng.seed = gen_seed
 	# Piso/teto únicos do hub radial. As paredes vêm da grade de 16x12 células.
 	box(Vector3(w, 0.22, d), Vector3(cx, -0.11, cz), _mat_concrete_floor)
 	if not (main != null and bool(main.get("_topdown"))):
 		box(Vector3(w, 0.20, d), Vector3(cx, h + 0.10, cz), _mat_concrete)
-	var walls: Array = (layout["walls"] as Array).duplicate(true)
-	# Portas móveis do Lote 2: sela todos os slots candidatos e abre só o slot
-	# ativo ANTES de gerar as paredes. O vão antigo vira parede de novo, então
-	# a porta realmente muda de lugar e nenhuma rota alternativa fica aberta.
-	for item in layout.get("rooms", []):
-		if not item is Dictionary:
-			continue
-		var room_spec: Dictionary = item
-		var room_id := str(room_spec.get("id", ""))
-		if room_id == "" or Game.door_slots(room_id).is_empty():
-			continue
-		var room_side := str(room_spec.get("side", "S"))
-		for slot in Game.door_slots(room_id):
-			var seal := _maze_cell_for_door(room_side, slot, x0, z0, cell, cols, rows)
-			if seal.size() == 3:
-				walls[int(seal[1])][int(seal[0])] = int(walls[int(seal[1])][int(seal[0])]) | int(seal[2])
+	var walls: Array
+	if generated:
+		walls = MazeGenScript.generate(cols, rows, gen_seed).get("walls", [])
+		# entrada (elevador) no centro da borda sul, como no B2; a porta da
+		# sala fica no topo (norte), em coluna sorteada pelo seed do andar
+		gen_dcol = 2 + int(gen_rng.randi() % maxi(1, cols - 4))
+		walls[rows - 1][gen_ecol] = int(walls[rows - 1][gen_ecol]) & ~4
+		walls[0][gen_dcol] = int(walls[0][gen_dcol]) & ~1
+	else:
+		walls = (layout["walls"] as Array).duplicate(true)
+		# Portas móveis do Lote 2: sela todos os slots candidatos ANTES de
+		# gerar as paredes (o B2 não tem porta de sala: só o elevador).
+		for item in layout.get("rooms", []):
+			if not item is Dictionary:
+				continue
+			var room_spec: Dictionary = item
+			var room_id := str(room_spec.get("id", ""))
+			if room_id == "" or Game.door_slots(room_id).is_empty():
+				continue
+			var room_side := str(room_spec.get("side", "S"))
+			for slot in Game.door_slots(room_id):
+				var seal := _maze_cell_for_door(room_side, slot, x0, z0, cell, cols, rows)
+				if seal.size() == 3:
+					walls[int(seal[1])][int(seal[0])] = int(walls[int(seal[1])][int(seal[0])]) | int(seal[2])
 		# Salas só por elevador (cada sala é um andar): todos os slots ficam
 		# selados — nada de vão aberto para sala no labirinto.
 		pass
@@ -1533,9 +1555,27 @@ func _build_maze() -> void:
 				box(Vector3(cell, h, 0.14), Vector3(x + cell * 0.5, h * 0.5, z + cell), _mat_concrete, true)
 			if col == cols - 1 and bits & 2:
 				box(Vector3(0.14, h, cell), Vector3(x + cell, h * 0.5, z + cell * 0.5), _mat_concrete, true)
+	# Labirinto procedural do andar: elevador na entrada sul + porta da sala N.
+	if generated:
+		_elevator(Vector3(x0 + (gen_ecol + 0.5) * cell, 0.0, z0 + d), PI)
+		var room_of_floor := Game.location_for_floor(maze_floor)
+		if room_of_floor != "":
+			var rlabel := str(Game.ROOM_NAMES.get(room_of_floor, room_of_floor.to_upper()))
+			_door(room_of_floor, rlabel, "ENTRAR — " + rlabel, false, "",
+				Vector3(x0 + (gen_dcol + 0.5) * cell, 0.0, z0), 0.0)
+			_gen_room_id = room_of_floor
+			_gen_door_entry = Vector3(x0 + (gen_dcol + 0.5) * cell, 0.05, z0 + 1.5)
+		# luzes acesas por célula (sem shadows) para o labirinto gerado não ser breu
+		for lr in range(1, rows, 3):
+			for lc in range(1, cols, 3):
+				_lamp(Vector3(x0 + (lc + 0.5) * cell, 2.7, z0 + (lr + 0.5) * cell),
+					Color(0.56, 0.62, 0.53), 0.5, 5.4, false)
 	# Portas de sala no ponto exato do JSON. O vão já foi aberto no bit da borda.
-	var door_defs: Array = [layout["entry"]]
-	door_defs.append_array(layout.get("rooms", []))
+	# No labirinto gerado a entrada já foi montada acima (nada de 2º elevador).
+	var door_defs: Array = []
+	if not generated:
+		door_defs = [layout["entry"]]
+		door_defs.append_array(layout.get("rooms", []))
 	for item in door_defs:
 		if not item is Dictionary:
 			continue
@@ -1570,63 +1610,66 @@ func _build_maze() -> void:
 		_door(target, label, prompt, false, "", at, yaw)
 		# A face da porta leva luz rasante em _door; não repetir um omni
 		# por cima do lintel (era o hotspot do letreiro).
-	# Iluminação prática: quatro pontos no hub, alternando os lados.
-	for i in range(4):
-		var lx := x0 + (4.0 + i * 3.0) * cell
-		var lz := z0 + (1.5 + i * 3.0) * cell
-		_fixture(Vector3(lx, h - 0.06, lz), Vector3(1.8, 0.06, 0.22), Color(0.76, 0.86, 0.72), null, 0.80)
-		_lamp(Vector3(lx, h - 0.16, lz), Color(0.62, 0.77, 0.66), 0.80, 7.0, true, i != 2)
-	# Cenário de arquivo, sem loot e sem o mapa antigo.
-	prop("wooden_chair", 23.0, 9.0, 1.2, 0.92, 0.0, true)
-	prop("radio", 37.0, 9.0, -0.4, 0.32, 0.0, true)
-	prop("cardboard_box_01", 31.0, 27.0, 0.2, 0.7, 0.0, true)
-	prop("cardboard_box_01", 29.0, 27.0, -0.5, 0.52, 0.0, true)
-	_papers_on_floor(23.0, 14.0, 3)
-	_papers_on_floor(34.0, 22.0, 2)
-	interact("radio_scene", Vector3(37.0, 0.35, 9.0), Vector3(0.7, 0.6, 0.5), "ESCUTAR O RÁDIO", func() -> void:
-		main.notify("O rádio chia. Uma voz muito baixa: “...não olhe...”"))
-	var shadow := Node3D.new()
-	shadow.name = "ScriptedShadow"
-	shadow.position = Vector3(37.0, 0.0, 26.0)
-	add_child(shadow)
-	_figure_silhouette(shadow, _dark_silhouette())
-	# Rim curto: dá contorno de ombros/cabeça ao vulto sem clarear a sala.
-	_lamp(Vector3(37.0, 1.35, 25.15), Color(0.52, 0.62, 0.54), 0.42, 2.4, false)
-	interact("shadow_scene", Vector3(37.0, 1.0, 26.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
-		main.notify("A silhueta não se move enquanto você filma."))
+	# O B2 tem o cenário/luzes do layout fixo; o labirinto procedural do
+	# andar não usa props nem lâmpadas do JSON (ficariam dentro das paredes).
+	if not generated:
+		# Iluminação prática: quatro pontos no hub, alternando os lados.
+		for i in range(4):
+			var lx := x0 + (4.0 + i * 3.0) * cell
+			var lz := z0 + (1.5 + i * 3.0) * cell
+			_fixture(Vector3(lx, h - 0.06, lz), Vector3(1.8, 0.06, 0.22), Color(0.76, 0.86, 0.72), null, 0.80)
+			_lamp(Vector3(lx, h - 0.16, lz), Color(0.62, 0.77, 0.66), 0.80, 7.0, true, i != 2)
+		# Cenário de arquivo, sem loot e sem o mapa antigo.
+		prop("wooden_chair", 23.0, 9.0, 1.2, 0.92, 0.0, true)
+		prop("radio", 37.0, 9.0, -0.4, 0.32, 0.0, true)
+		prop("cardboard_box_01", 31.0, 27.0, 0.2, 0.7, 0.0, true)
+		prop("cardboard_box_01", 29.0, 27.0, -0.5, 0.52, 0.0, true)
+		_papers_on_floor(23.0, 14.0, 3)
+		_papers_on_floor(34.0, 22.0, 2)
+		interact("radio_scene", Vector3(37.0, 0.35, 9.0), Vector3(0.7, 0.6, 0.5), "ESCUTAR O RÁDIO", func() -> void:
+			main.notify("O rádio chia. Uma voz muito baixa: “...não olhe...”"))
+		var shadow := Node3D.new()
+		shadow.name = "ScriptedShadow"
+		shadow.position = Vector3(37.0, 0.0, 26.0)
+		add_child(shadow)
+		_figure_silhouette(shadow, _dark_silhouette())
+		# Rim curto: dá contorno de ombros/cabeça ao vulto sem clarear a sala.
+		_lamp(Vector3(37.0, 1.35, 25.15), Color(0.52, 0.62, 0.54), 0.42, 2.4, false)
+		interact("shadow_scene", Vector3(37.0, 1.0, 26.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
+			main.notify("A silhueta não se move enquanto você filma."))
+		# luz baixa nas bocas das salas e no eixo do labirinto, para ler a rota sem devlight
+		for raw_room in layout.get("rooms", []):
+			if not raw_room is Dictionary:
+				continue
+			var room_spec_lux: Dictionary = raw_room
+			var door_lux: Variant = room_spec_lux.get("door", [])
+			if door_lux is Array and (door_lux as Array).size() >= 2:
+				var lx := float((door_lux as Array)[0])
+				var lz := float((door_lux as Array)[1])
+				var side_lux := str(room_spec_lux.get("side", "S"))
+				var in_x := 0.0
+				var in_z := 0.0
+				if side_lux == "W":
+					in_x = 1.4
+				elif side_lux == "E":
+					in_x = -1.4
+				elif side_lux == "N":
+					in_z = 1.4
+				else:
+					in_z = -1.4
+				_lamp(Vector3(lx + in_x, 2.35, lz + in_z), Color(0.56, 0.66, 0.56), 0.95, 5.5, false)
+		var route_lux: Variant = layout.get("route_to_office", [])
+		if route_lux is Array:
+			var rr: Array = route_lux
+			for ri in range(2, rr.size(), 7):
+				var cell_lux: Variant = rr[ri]
+				if cell_lux is Array and (cell_lux as Array).size() >= 2:
+					var cc := float((cell_lux as Array)[0])
+					var cr := float((cell_lux as Array)[1])
+					_lamp(Vector3(x0 + (cc + 0.5) * cell, 2.5, z0 + (cr + 0.5) * cell), Color(0.46, 0.56, 0.50), 0.42, 5.4, false)
 	# Luz fixa de leitura do elevador de entrada, no saguão, não presa ao
 	# jogador; substitui as luzes rasantes por porta que pareciam seguir a câmera.
 	_lamp(Vector3(25.0, 2.45, 28.55), Color(0.84, 0.70, 0.48), 1.05, 6.5, true)
-	# luz baixa nas bocas das salas e no eixo do labirinto, para ler a rota sem devlight
-	for raw_room in layout.get("rooms", []):
-		if not raw_room is Dictionary:
-			continue
-		var room_spec_lux: Dictionary = raw_room
-		var door_lux: Variant = room_spec_lux.get("door", [])
-		if door_lux is Array and (door_lux as Array).size() >= 2:
-			var lx := float((door_lux as Array)[0])
-			var lz := float((door_lux as Array)[1])
-			var side_lux := str(room_spec_lux.get("side", "S"))
-			var in_x := 0.0
-			var in_z := 0.0
-			if side_lux == "W":
-				in_x = 1.4
-			elif side_lux == "E":
-				in_x = -1.4
-			elif side_lux == "N":
-				in_z = 1.4
-			else:
-				in_z = -1.4
-			_lamp(Vector3(lx + in_x, 2.35, lz + in_z), Color(0.56, 0.66, 0.56), 0.95, 5.5, false)
-	var route_lux: Variant = layout.get("route_to_office", [])
-	if route_lux is Array:
-		var rr: Array = route_lux
-		for ri in range(2, rr.size(), 7):
-			var cell_lux: Variant = rr[ri]
-			if cell_lux is Array and (cell_lux as Array).size() >= 2:
-				var cc := float((cell_lux as Array)[0])
-				var cr := float((cell_lux as Array)[1])
-				_lamp(Vector3(x0 + (cc + 0.5) * cell, 2.5, z0 + (cr + 0.5) * cell), Color(0.46, 0.56, 0.50), 0.42, 5.4, false)
 	spawn_position = Vector3(25.0, 0.05, 28.4)
 	spawn_yaw = PI / 2.0
 
@@ -1640,6 +1683,11 @@ func _load_maze_layout() -> Dictionary:
 
 
 func maze_entry_pose(from_loc: String) -> Dictionary:
+	if int(Game.run.get("maze_floor", -2)) != -2:
+		# labirinto procedural do andar: a sala fica na porta do norte
+		if from_loc == _gen_room_id and _gen_door_entry != Vector3.ZERO:
+			return {"pos": _gen_door_entry, "yaw": PI}
+		return {"pos": spawn_position, "yaw": spawn_yaw}
 	var layout := _load_maze_layout()
 	if layout.is_empty():
 		return {"pos": spawn_position, "yaw": spawn_yaw}
@@ -1857,8 +1905,7 @@ func _build_lost_found() -> void:
 	interact("drawer", Vector3(2.1, 1.05, 3.98), Vector3(0.9, 0.5, 0.4), "ABRIR A GAVETA", func() -> void: main.open_drawer())
 	# portas: voltar ao labirinto; a antiga porta do Arquivo Morto foi removida
 	# da Achados e Perdidos (o Arquivo continua acessível pelo labirinto).
-	# Salas agora são andares: o elevador substitui a porta para o labirinto.
-	_elevator(Vector3(-4.4, 0, d * 0.5), PI)
+	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(-4.4, 0, d * 0.5), PI)
 	box(Vector3(1.32, 2.32, 0.18), Vector3(4.4, 1.16, d * 0.5), _mat_concrete, true)
 	# roupas penduradas, caixas, urso e objetos perdidos: cena, não loot
 	for i in range(4):
@@ -1901,7 +1948,7 @@ func _build_chapel() -> void:
 	box(Vector3(side, h, 0.22), Vector3(-(door_w * 0.5 + side * 0.5), h * 0.5, d * 0.5), _mat_stone)
 	box(Vector3(side, h, 0.22), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), _mat_stone)
 	box(Vector3(door_w, h - 2.3, 0.22), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_stone)
-	_elevator(Vector3(0, 0, d * 0.5), PI)
+	_door("labirinto", "CAPELA", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# altar, estátua e mural: blocos com proporção, sem asset genérico
 	box(Vector3(3.0, 0.92, 1.0), Vector3(0, 0.46, -3.55), _mat_stone, true)
 	box(Vector3(3.2, 0.10, 1.15), Vector3(0, 0.97, -3.55), _mat_wood, false)
@@ -2151,7 +2198,7 @@ func _build_office() -> void:
 	box(Vector3(side, h, 0.18), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), _mat_concrete)
 	box(Vector3(door_w, h - 2.3, 0.18), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_concrete)
 	# porta de madeira com vidro fosco; selo de Agaleon discreto
-	_elevator(Vector3(0, 0, d * 0.5), PI)
+	_door("labirinto", "ESCRITÓRIO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	_dress_office_shell(w, d, h)
 	# mesa central, laptop, telefone, luminária
 	prop("metal_office_desk", 0.0, -0.3, 0.0, 0.78, 0.0, true)
@@ -2375,7 +2422,7 @@ func _build_archive() -> void:
 	box(Vector3(0.8, 0.05, 0.55), Vector3(3.5, 1.45, -4.8), _mat_dark_metal, false)
 	interact("ficha_c12", Vector3(3.5, 1.5, -4.8), Vector3(0.9, 0.4, 0.6), "LER A FICHA C-12", func() -> void: main.read_subject_file("C-12"))
 	# porta de saída: mesmas molduras do resto da estação
-	_elevator(Vector3(0, 0, d * 0.5), PI)
+	_door("labirinto", "ARQUIVO MORTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# iluminação fluorescente com uma fileira queimada
 	for z in [-4.5, 0.0, 4.5]:
 		_fixture(Vector3(0, h - 0.06, z), Vector3(2.4, 0.05, 0.18), Color(0.68, 0.86, 0.70) if z != 0.0 else Color(0.30, 0.34, 0.29))
@@ -2462,7 +2509,7 @@ func _build_nursery() -> void:
 	interact("nursery_bear", Vector3(-1.6, 0.35, -3.2), Vector3(0.55, 0.6, 0.45), "EXAMINAR O URSO", func() -> void:
 		main.notify("Urso de pelúcia com etiqueta C-09. O pelo está úmido."))
 	# Saída de volta ao labirinto (sul) e passagem leste para a Sala de Máquinas.
-	_elevator(Vector3(0, 0, d * 0.5), PI)
+	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# luz fluorescente piscando
 	_fixture(Vector3(0, h - 0.06, 0.0), Vector3(2.0, 0.05, 0.20), Color(0.66, 0.88, 0.68))
 	_lamp(Vector3(0, h - 0.16, 0.0), Color(0.64, 0.85, 0.66), 1.9, 11.0, true, true)
@@ -2573,7 +2620,7 @@ func _build_machine_room() -> void:
 	_lamp(Vector3(7.45, 1.98, -1.70), Color(0.92, 0.82, 0.62), 1.15, 2.4, false)
 	_lamp(Vector3(-3.8, 1.55, -0.10), Color(0.90, 0.72, 0.45), 0.55, 3.0, false)
 	_lamp(Vector3(-2.8, 2.15, -1.55), Color(0.88, 0.74, 0.52), 0.55, 2.6, false)
-	_elevator(Vector3(0, 0, d * 0.5), PI)
+	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
 
 
@@ -2856,7 +2903,7 @@ func _build_quarto() -> void:
 	box(Vector3(side, h, 0.18), Vector3(-(door_w * 0.5 + side * 0.5), h * 0.5, d * 0.5), _mat_wood)
 	box(Vector3(side, h, 0.18), Vector3(door_w * 0.5 + side * 0.5, h * 0.5, d * 0.5), _mat_wood)
 	box(Vector3(door_w, h - 2.3, 0.18), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_wood)
-	_elevator(Vector3(0, 0, d * 0.5), PI)
+	_door("labirinto", "QUARTO?", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# casa sem escadas: degraus que terminam no teto
 	for i in range(8):
 		box(Vector3(1.1 - i * 0.08, 0.18, 0.72), Vector3(-3.0 + i * 0.36, 0.09 + i * 0.30, -2.1), _mat_wood, true)
