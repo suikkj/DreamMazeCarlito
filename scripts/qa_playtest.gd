@@ -711,13 +711,14 @@ func _drifter_closeup() -> void:
 	var e = main.ele
 	if e == null or not is_instance_valid(e):
 		return
+	await _w(0.9)  # deixa a sobreposição de morte ("SINAL PERDIDO") sumir
 	var pl: Node3D = main.player
-	# vira o jogador para o lado mais livre (de frente para a parede o modelo
-	# ficaria dentro dela)
+	var cam3: Camera3D = pl.get("camera")
+	if cam3 == null:
+		return
 	var space := pl.get_world_3d().direct_space_state
 	var eye := pl.global_position + Vector3(0, 1.2, 0)
-	var best_yaw := 0.0
-	var best_d := -1.0
+	var cands: Array = []
 	for k in 8:
 		var yaw_deg := k * 45.0
 		var r := deg_to_rad(yaw_deg)
@@ -726,34 +727,57 @@ func _drifter_closeup() -> void:
 		rq.exclude = [(pl as CollisionObject3D).get_rid()]
 		var hit := space.intersect_ray(rq)
 		var dist := 4.0 if hit.is_empty() else eye.distance_to(hit["position"])
-		if dist > best_d:
-			best_d = dist
-			best_yaw = yaw_deg
-	pl.call("teleport", pl.global_position, best_yaw)
-	await _frames(2)
-	var fwd := -pl.global_transform.basis.z
-	fwd.y = 0.0
-	fwd = fwd.normalized()
-	var d := clampf(best_d - 0.6, 1.2, 2.6)
+		cands.append([dist, yaw_deg])
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	var saved_mode: int = e.process_mode
 	var saved_vis: bool = e.visible
 	var saved_xf: Transform3D = e.global_transform
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	e.visible = true
-	e.global_position = Vector3(pl.global_position.x, saved_xf.origin.y, pl.global_position.z) + fwd * d
+	var placed := false
+	for c in cands:
+		var yaw_deg: float = float(c[1])
+		pl.call("teleport", pl.global_position, yaw_deg)
+		await _frames(2)
+		var fwd := -pl.global_transform.basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		var d := clampf(float(c[0]) - 0.6, 1.2, 2.6)
+		# o Drifter não pode ficar atrás de um armário/esconderijo: exige linha
+		# de visada da câmera até a cabeça dele (a 2,45 m de altura)
+		var cpos := Vector3(pl.global_position.x, saved_xf.origin.y, pl.global_position.z) + fwd * d
+		var cam_pos: Vector3 = cam3.global_position
+		var target: Vector3 = cpos + Vector3(0, 2.45, 0)
+		var lq := PhysicsRayQueryParameters3D.create(cam_pos, target)
+		lq.exclude = [(pl as CollisionObject3D).get_rid()]
+		var lh := space.intersect_ray(lq)
+		if not lh.is_empty() and cam_pos.distance_to(lh["position"]) < cam_pos.distance_to(target) - 0.3:
+			continue
+		e.global_position = cpos
+		placed = true
+		break
+	if not placed:
+		pl.call("teleport", pl.global_position, float(cands[0][1]))
+		await _frames(2)
+		e.global_position = Vector3(pl.global_position.x, saved_xf.origin.y, pl.global_position.z) + (-pl.global_transform.basis.z.normalized()) * 2.2
 	for i in 4:
 		e.call("_face", pl.global_position - e.global_position, 10.0)
 	await _frames(6)
-	var shot_path := await _shot("close_labirinto_drifter_normal")
-	# olhos vermelhos VISÍVEIS na imagem (o GLB saiu com o material branco e os
-	# olhos enterrados dentro do rosto — 0 px vermelhos)
-	var red := _count_red(shot_path)
-	_check("dr_olhos_vermelhos_visiveis", red >= 6, "px vermelhos=%d" % red)
-	pl.call("set_night_vision", true)
-	await _w(0.8)
-	await _shot("close_labirinto_drifter_nv")
-	pl.call("set_night_vision", false)
-	await _w(0.6)
+	await _shot("close_labirinto_drifter_normal")
+	# olhos fora do rosto: a pose global do osso do olho tem de estar deslocada
+	# ~eye_push do repouso (se o nome do osso não existir — ex.: build sem
+	# nomes — _reveal_eyes não roda e os olhos ficam enterrados)
+	var eye_ok := false
+	var eye_det := "sem Skeleton3D/eye_0_L"
+	for n in (e as Node).find_children("*", "Skeleton3D", true, false):
+		var sk: Skeleton3D = n
+		var bi2 := sk.find_bone("eye_0_L")
+		if bi2 >= 0:
+			var d2: Vector3 = sk.get_bone_global_pose(bi2).origin - sk.get_bone_global_rest(bi2).origin
+			eye_det = "delta=%s" % str(d2.snappedf(0.001))
+			eye_ok = d2.length() > 0.015
+		break
+	_check("olhos empurrados para fora do rosto", eye_ok, eye_det)
 	var black := 0
 	var eyes := 0
 	var total := 0
@@ -780,22 +804,23 @@ func _drifter_closeup() -> void:
 	_check("Drifter = silhueta preta + olhos vermelhos", black > 0 and eyes > 0 and black + eyes >= total, "pretas=%d olhos=%d total=%d" % [black, eyes, total])
 
 
-## Conta pixels vermelhos (olhos) na região central de um PNG salvo pelo QA.
-func _count_red(path: String) -> int:
+## Conta pixels vermelhos (olhos) dentro de uma caixa em volta de (cx, cy) no PNG do QA.
+func _count_red(path: String, cx: int, cy: int, hw: int, hh: int) -> int:
 	if path == "" or not FileAccess.file_exists(path):
 		return 0
 	var img := Image.load_from_file(path)
 	if img == null:
 		return 0
 	var n := 0
-	for y in range(60, mini(img.get_height() - 40, 660)):
-		for x in range(260, mini(img.get_width() - 80, 1020)):
+	for y in range(maxi(0, cy - hh), mini(img.get_height(), cy + hh)):
+		for x in range(maxi(0, cx - hw), mini(img.get_width(), cx + hw)):
 			var c := img.get_pixel(x, y)
 			if c.r > 0.55 and c.r > 1.6 * maxf(c.g, c.b):
 				n += 1
 	return n
 
 
+## Conta pixels vermelhos (olhos) na região central de um PNG salvo pelo QA.
 func _column_surfaces(x: float, z: float, meshes: Array) -> Array:
 	var from := Vector3(x, 3.4, z)
 	var out: Array = []

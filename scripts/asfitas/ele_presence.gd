@@ -390,6 +390,7 @@ func _try_load_drifter() -> void:
 	root.rotation.y = deg_to_rad(float(config.get("drifter_yaw_deg", 90.0)))
 	_apply_silhouette(root)
 	_reveal_eyes(root)
+	_setup_walk(root)
 	_visual.add_child(root)
 	_procedural.visible = false
 	asset_source = path
@@ -453,12 +454,109 @@ func _load_gltf(path: String) -> Node3D:
 	return doc.generate_scene(st) as Node3D
 
 
+# ------------------------------------------------------------------ caminhada
+# O GLB do Drifter não tem animação: ele deslizava em T pose (braços abertos).
+# A marcha é procedural, por override de pose global (que propaga para os
+# filhos): coxas/joelhos alternados, braços pendurados balançando e bob no
+# tronco. Fase avança com a velocidade real no chão.
+var _walk_skel: Skeleton3D
+var _walk_idx := {}
+var _walk_rest := {}
+var _walk_ready := false
+var _walk_phase := 0.0
+var _walk_speed := 0.0
+var _walk_last := Vector3.ZERO
+
+
+func _setup_walk(model: Node) -> void:
+	_walk_skel = null
+	_walk_idx.clear()
+	_walk_rest.clear()
+	_walk_ready = false
+	for n in model.find_children("*", "Skeleton3D", true, false):
+		_walk_skel = n
+		break
+	if _walk_skel == null:
+		return
+	for bn in ["leg_upper_L", "leg_upper_R", "leg_lower_L", "leg_lower_R",
+			"arm_upper_L", "arm_upper_R", "arm_lower_L", "arm_lower_R", "spine_1"]:
+		var i := _walk_skel.find_bone(str(bn))
+		if i >= 0:
+			_walk_idx[bn] = i
+			_walk_rest[bn] = _walk_skel.get_bone_global_rest(i)
+	_walk_last = global_position
+	_walk_ready = _walk_idx.size() >= 6
+	_apply_walk_pose(0.0, 0.0)
+
+
+## Gira a pose global `g` em torno de `pivot` pelo eixo/ângulo (espaço do modelo).
+func _piv(g: Transform3D, pivot: Vector3, axis: Vector3, ang: float) -> Transform3D:
+	var r := Basis(axis, ang)
+	return Transform3D(r * g.basis, pivot + r * (g.origin - pivot))
+
+
+func _apply_walk_pose(amp: float, phase: float) -> void:
+	if not _walk_ready or _walk_skel == null:
+		return
+	var lat := Vector3(0.0, 0.0, 1.0)   # eixo lateral (frente do modelo = +X)
+	var s := sin(phase)
+	var leg_l := 0.52 * amp * s
+	var leg_r := -0.52 * amp * s
+	# coxas (giram no quadril) e joelhos (dobram só quando a perna vai atrás)
+	for side in ["L", "R"]:
+		var thigh: String = "leg_upper_" + str(side)
+		var knee: String = "leg_lower_" + str(side)
+		if not _walk_idx.has(thigh):
+			continue
+		var ang: float = leg_l if side == "L" else leg_r
+		var tg: Transform3D = _walk_rest[thigh]
+		var hip: Vector3 = tg.origin
+		_walk_skel.set_bone_global_pose_override(int(_walk_idx[thigh]), _piv(tg, hip, lat, ang), 1.0, true)
+		if _walk_idx.has(knee):
+			var kg: Transform3D = _walk_rest[knee]
+			var swung := _piv(kg, hip, lat, ang)
+			var bend: float = 0.62 * amp * maxf(0.0, (-sin(phase - 0.35)) if side == "L" else sin(phase - 0.35))
+			bend += 0.08 * amp
+			_walk_skel.set_bone_global_pose_override(int(_walk_idx[knee]), Transform3D(Basis(lat, bend) * swung.basis, swung.origin), 1.0, true)
+	# braços: saem da T pose (pendurados ~78°) e balançam opostos às pernas
+	for side in ["L", "R"]:
+		var arm: String = "arm_upper_" + str(side)
+		if not _walk_idx.has(arm):
+			continue
+		var ag: Transform3D = _walk_rest[arm]
+		var sh: Vector3 = ag.origin
+		var lower := deg_to_rad(-78.0 if side == "L" else 78.0)
+		var g := _piv(ag, sh, Vector3(1.0, 0.0, 0.0), lower)
+		var sw := 0.34 * amp * (-s if side == "L" else s)
+		g = _piv(g, sh, lat, sw)
+		_walk_skel.set_bone_global_pose_override(int(_walk_idx[arm]), g, 1.0, true)
+	if _walk_idx.has("spine_1"):
+		var sg: Transform3D = _walk_rest["spine_1"]
+		# leve inclinação para frente e torção alternada no quadril
+		var lean := deg_to_rad(4.0) * amp
+		_walk_skel.set_bone_global_pose_override(int(_walk_idx["spine_1"]), _piv(sg, sg.origin, lat, lean) , 1.0, true)
+
+
+func _tick_walk(delta: float) -> void:
+	if not _walk_ready:
+		return
+	var moved := Vector2(global_position.x - _walk_last.x, global_position.z - _walk_last.z).length()
+	_walk_last = global_position
+	var spd := moved / maxf(delta, 0.0001)
+	_walk_speed = lerpf(_walk_speed, minf(spd, 6.0), clampf(delta * 6.0, 0.0, 1.0))
+	var amp := clampf(_walk_speed / 1.1, 0.0, 1.0)
+	_walk_phase += _walk_speed * delta * 3.4
+	_apply_walk_pose(amp, _walk_phase)
+
+
 func _animate(delta: float) -> void:
 	_anim_time += delta
 	if _visual == null:
 		return
-	_visual.position.y = sin(_anim_time * 1.25) * 0.012
-	_visual.rotation.z = sin(_anim_time * 0.63) * 0.012
+	_tick_walk(delta)
+	var walk_bob := absf(sin(_walk_phase)) * 0.03 * clampf(_walk_speed / 1.1, 0.0, 1.0)
+	_visual.position.y = sin(_anim_time * 1.25) * 0.012 * (1.0 - clampf(_walk_speed / 1.1, 0.0, 1.0)) + walk_bob
+	_visual.rotation.z = sin(_anim_time * 0.63) * 0.012 * (1.0 - clampf(_walk_speed / 1.1, 0.0, 1.0))
 	if _head != null:
 		_head.rotation.z = 0.10 + sin(_anim_time * 0.71) * 0.045
 	if _arm_l != null:

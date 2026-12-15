@@ -759,6 +759,20 @@ func set_prompt(id: String, prompt: String, enabled := true) -> void:
 	a.set_meta("interaction", d)
 
 
+## Carrega um GLB de forma que funciona TAMBÉM na build exportada: primeiro o
+## PackedScene importado (está no PCK); o .glb cru só existe no projeto.
+func _load_model(path: String) -> Node3D:
+	if ResourceLoader.exists(path):
+		var packed := load(path) as PackedScene
+		if packed != null:
+			var node := packed.instantiate()
+			if node is Node3D:
+				return node as Node3D
+			if node != null:
+				node.free()
+	return _load_gltf(path)
+
+
 func _load_gltf(path: String) -> Node3D:
 	if not FileAccess.file_exists(path):
 		return null
@@ -1015,7 +1029,9 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(2.58, 0.18, 0.38), Vector3(0, 2.62, 0.02), _mat_metal, true, root)
 	box(Vector3(2.52, 0.045, 0.46), Vector3(0, 0.022, 0.18), _mat_dark_metal, false, root)
-	var scene := _load_gltf("res://assets_sourced/vinish/elevator_doors.glb")
+	# Antes usava _load_gltf (arquivo cru): na build exportada o .glb cru não
+	# vai no PCK, o elevador caía no fallback de caixas e a porta "bugava".
+	var scene := _load_model("res://assets_sourced/vinish/elevator_doors.glb")
 	if scene != null:
 		scene.name = "VinishElevator"
 		scene.position = Vector3(0, 0.015, 0.13)
