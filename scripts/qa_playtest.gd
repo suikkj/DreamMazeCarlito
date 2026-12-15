@@ -474,12 +474,21 @@ func _phase_floors() -> void:
 	await _ride_elevator(0, "corredor")
 	await _w(0.4)
 	_check("elevador volta ao corredor", _loc() == "corredor" and Game.current_floor() == 0, "%s floor=%d" % [_loc(), Game.current_floor()])
-	# com a IA ligada, o Drifter nasce no labirinto gerado do andar (como no B2)
+	# com a IA ligada, o Drifter nasce E caça no labirinto gerado do andar
 	main.debug_noai = false
 	Game.run["maze_floor"] = 1
 	main._load_location("labirinto", "", false)
-	await _w(2.5)
+	var arrived := _now()
+	await _w(1.0)
+	_connect_player()
 	_check("Drifter aparece no labirinto gerado do andar 1", main.ele != null and is_instance_valid(main.ele), "ele=%s" % str(main.ele != null))
+	await _shot("gen_hunt_0")
+	await _w(30.0)
+	await _shot("gen_hunt_30")
+	_check("voz dele caçando toca quando a caçada começa", main.ele != null and int(main.ele.get("voice_plays")) >= 1, "voice_plays=%s" % str(main.ele.get("voice_plays") if main.ele != null else -1))
+	await _judge_deaths(arrived, "labirinto gerado")
+	_music_verdict()
+	_overlap_verdict()
 	main._clear_ai()
 
 

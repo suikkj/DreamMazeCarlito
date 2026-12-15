@@ -117,6 +117,8 @@ func _ready() -> void:
 
 var _step_player: AudioStreamPlayer3D
 var _breath_player: AudioStreamPlayer3D
+var _voice_player: AudioStreamPlayer3D
+var voice_plays := 0
 var _step_streams: Array[AudioStream] = []
 var _step_clock := 0.0
 var _breath_clock := 2.0
@@ -146,6 +148,17 @@ func _build_audio() -> void:
 	if ResourceLoader.exists("res://assets/audio/creature_breath.ogg"):
 		_breath_player.stream = load("res://assets/audio/creature_breath.ogg")
 	add_child(_breath_player)
+	# Voz dele caçando (áudio do Lucas): toca quando a caçada começa.
+	_voice_player = AudioStreamPlayer3D.new()
+	_voice_player.name = "DrifterVoice"
+	_voice_player.bus = &"SFX"
+	_voice_player.unit_size = 4.5
+	_voice_player.max_distance = 26.0
+	_voice_player.volume_db = -2.0
+	_voice_player.position = Vector3(0, 1.85, 0)
+	if ResourceLoader.exists("res://assets/audio/ele_chase_voice.ogg"):
+		_voice_player.stream = load("res://assets/audio/ele_chase_voice.ogg")
+	add_child(_voice_player)
 	_last_audio_pos = global_position
 
 
@@ -1217,7 +1230,19 @@ func _set_state(next: State) -> void:
 	_search_index = 0
 	_search_wait = 0.0
 	visible = next != State.DORMANT and not _placing
+	if next == State.CHASE and prev != State.CHASE and prev != State.CATCH:
+		_play_voice()
 	state_changed.emit(prev, next)
+
+
+func _play_voice() -> void:
+	if _voice_player == null or _voice_player.stream == null:
+		return
+	if _voice_player.playing:
+		return
+	_voice_player.pitch_scale = randf_range(0.93, 1.0)
+	_voice_player.play()
+	voice_plays += 1
 
 
 # ------------------------------------------------------------------ testes

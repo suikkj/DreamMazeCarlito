@@ -1682,6 +1682,7 @@ func _hud_on() -> void:
 
 func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	_clear_ai()
+	_threat_calm_time = 4.0   # mundo novo: a trilha reavalia na hora (sem herdar 'chase')
 	if player == null:
 		_ensure_player()
 	if world != null:
