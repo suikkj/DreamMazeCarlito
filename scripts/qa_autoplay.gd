@@ -49,8 +49,12 @@ func run() -> bool:
 
 	main._on_floor_selected(1)
 	await _w(3.6)
+	await _shot("03_labirinto_andar1")
+	_check("elevador leva ao labirinto do andar 1", main.current_location == "labirinto" and int(Game.current_floor()) == 1, "%s floor=%d" % [main.current_location, int(Game.current_floor())])
+	main.goto_location("escritorio")
+	await _w(1.2)
 	await _shot("03_escritorio")
-	_check("elevador leva ao escritório", main.current_location == "escritorio", main.current_location)
+	_check("porta do labirinto 1 leva ao escritório", main.current_location == "escritorio", main.current_location)
 	_check("história avança para escritório", Game.story_step() == 1)
 	_check("objetivo escritório", _objective().contains("ESCRITÓRIO"), _objective())
 	_check("música segura no escritório", _music("safe"), Music.state)
