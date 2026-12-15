@@ -1,6 +1,6 @@
 ; Instalador do DreamMaze (Inno Setup 6)
 ; Compilar: ISCC.exe installer\dreammaze.iss
-; Gera build\installer\DreamMaze_Setup.exe (payload = build\DreamMaze.exe, sem recomprimir)
+; Gera build\installer\DreamMaze_Setup.exe (payload = build\DreamMaze.exe)
 
 #define MyAppName "DreamMaze"
 #define MyAppVersion "1.0"
@@ -19,8 +19,8 @@ OutputDir=..\build\installer
 OutputBaseFilename=DreamMaze_Setup
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
-Compression=none
-SolidCompression=no
+Compression=lzma2/max
+SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
