@@ -1030,3 +1030,12 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
 - Instala em `{autopf}\DreamMaze`, cria atalho no Menu Iniciar e (opcional) na Área de Trabalho, desinstalador, idioma PT-BR, requer admin, x64.
 - Testado: instalação silenciosa em `C:\dm-work\install_test` (rc=0) e o exe instalado passa `floors` **27/27** (0 falhas, 0 bugs, 1 morte esperada).
 - Fuga completa (ida e volta, Drifter caçando) na build exportada: `escape` **13/13**; `floors` **27/27**. Balanceamento final: `arrival_grace` 16 s, `hunt_delay` 6 s.
+
+
+## Regra de caçada: só depois de entrar na sala e sair (2026-12-15)
+
+- Pedido do Lucas: “o Drifter não pode caçar o jogador assim que ele entra no andar; só após entrar no escritório e sair dele”.
+- `_spawn_ai` (asfitas_main): no labirinto de um andar (maze_floor != -2) o Drifter nasce adormecido quando o jogador chega pelo elevador (`entry_from == ""` → `set_dormant()`). Ele só acorda quando o jogador volta da sala para o labirinto (`entry_from` = id da sala, ex. `escritorio`). O B2 (andar −2, sem sala) continua caçando na chegada.
+- QA (`floors`): novos checks “Drifter NÃO caça ao chegar pelo elevador (adormecido) — state=0” e “Drifter acorda quando o jogador sai da sala para o labirinto — state=2”. **PASS 29/29** em fonte e na build exportada.
+- `escape` 13/13 (a ida até a sala é sem caçada; a volta, saindo do escritório, é caçada), `elevator_lab` 14/14 e `continue` 7/7 (B2), `story`/`mazegrid`/`map2` sem mudança de fluxo.
+- Build exportada agora com `exclude_filter` sem `shots*` (commit `abdf0e9`): `build/DreamMaze.exe` 318 MB. Instalador recompilado com `Compression=lzma2/max`: `build/installer/DreamMaze_Setup.exe` **215 MB**; instalação silenciosa testada e o jogo instalado passa `floors` 29/29.
