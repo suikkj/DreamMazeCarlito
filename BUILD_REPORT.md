@@ -1004,8 +1004,14 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
 
 **Build exportada** (`build/DreamMaze.exe`, export release “Windows Desktop”): `floors` **PASS 27/27** (0 falhas, 0 bugs, 2 mortes esperadas; música 24/57/35, perto 9/9, longe 0/0).
 
+**Rodada 2 (mesmo dia) — fechamento das pendências**
+- **Olhos na visão noturna**: OK. Com um close válido (`elevator_lab` → `close_labirinto_drifter_nv.png`, `face_dot=1.00`), a visão mostra os dois olhos como pontos avermelhados/brilhantes em NV (~0,50, 0,28 da tela). O “sumiço” anterior era captura inválida (sobreposição de morte / Drifter de perfil atrás do armário). O shader VHS já preserva pixels vermelhos dominantes em NV (`vhs.gdshader` linhas ~80-81); o QA agora tira também a foto NV no close.
+- **Planta do labirinto gerado no mapa**: `_build_maze` registra `Game.room_plans["labirinto_N"]` (paredes, elevador, porta, sala) e `map_ui._draw_maze_plan` desenha a camada do andar: grade de paredes, caixa ELEVADOR, ponto vermelho PORTA · SALA e o marcador VOCÊ (posição do jogador no labirinto). `map2` 15/15 (com `mapa_labirinto_andar1.png`).
+- **Fuga com o Drifter caçando no labirinto gerado**: nova fase `escape` — atravessar correndo até a porta do Escritório: **PASS 6/6**, 1 tentativa, ~14,6 s, 0 mortes, Drifter ativo (tension/chase), música coerente. Também corrigido bug real encontrado por ela: o Drifter cortava a quina da parede nos passos diagonais do A* (`_ortho_path`: cada diagonal vira um L pela aresta; antes `[BUG] Drifter dentro da parede — pos=(26.04, 13.98)`).
+- **Andar 10 / Crisálida**: confirmado que é assim — o cruzar é sala final, não tem porta de volta (nunca teve); o painel do 10 exige `memory_done` (gate) e a porta do labirinto 10 leva à Crisálida.
+- `*.gd.uid` gerados pelo Godot versionados.
+- Re-verificação após `_ortho_path`: `floors` 27/27 (voz `voice_ok=true`; música 18/67/32, perto 11/12, longe 0), `elevator_lab` 14/14, `continue` 7/7, `escape` 6/6, `map2` 15/15.
+
 **Falta / riscos**
-- `story`/`floors`/`mazegrid` rodam com `debug_noai` (roteiro/topologia); o Drifter em labirinto gerado é coberto pela janela de 30 s do `floors` (2 mortes, música e voz ok), não por uma travessia completa com ele caçando.
-- Olhos do Drifter na visão noturna: sem causa confirmada (a foto mais recente do close em NV saiu coberta pelo “SINAL PERDIDO”).
-- Planta do labirinto gerado não é desenhada na camada do mapa (só o B2 tem PNG).
+- `story`/`floors`/`mazegrid` rodam com `debug_noai` (roteiro/topologia); o Drifter em labirinto gerado é coberto pela janela de 30 s do `floors` e pela fuga do `escape` (correndo até a porta), não por uma travessia completa de fuga voltando ao elevador.
 - Sem partida humana completa; microfone real não testado; Discord RP sem `DISCORD_APP_ID`.

@@ -111,6 +111,8 @@ func run() -> bool:
 			await _phase_floors()
 		"map2":
 			await _phase_map2()
+		"escape":
+			await _phase_escape()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -421,6 +423,12 @@ func _phase_map2() -> void:
 	_check("fechar o mapa devolve o controle (não pausado)", not bool(main.get("_modal")) and not get_tree().paused, "modal=%s" % str(main.get("_modal")))
 	await _ride_elevator(1, "labirinto")
 	await _w(0.8)
+	_check("labirinto do andar 1 registra a planta do labirinto no mapa", Game.room_plans.has("labirinto_1"), str(Game.room_plans.keys()))
+	main.toggle_map()
+	await _w(0.6)
+	await _shot("mapa_labirinto_andar1")
+	main.map.close()
+	await _w(0.3)
 	var area := _area_prefix("door_escritorio_")
 	if area != null:
 		await _use_area(area, "ENTRAR", true, "porta escritorio")
@@ -442,6 +450,58 @@ func _phase_map2() -> void:
 	await _shot("mapa_labirinto")
 	main.map.close()
 	await _w(0.3)
+
+
+## Fuga: com o Drifter caçando no labirinto gerado, atravessar até a porta da
+## sala (correndo). Mede tentativas, mortes e tempo — é o teste de escapar vivo.
+func _phase_escape() -> void:
+	Game.story_bypass = true
+	main.debug_noai = false
+	Game.new_run(20261230)
+	Game.run["maze_floor"] = 1
+	main._load_location("labirinto", "", false)
+	var arrived := _now()
+	await _w(1.0)
+	_connect_player()
+	await _wait_control(3.0)
+	await _shot("escape_0")
+	var tries := 0
+	var ok := false
+	var t0 := _now()
+	while tries < 4 and not ok:
+		tries += 1
+		var area := _area_prefix("door_escritorio_")
+		if area == null:
+			await _bug("CRÍTICA", "Progressão", "Labirinto do andar 1 sem porta do Escritório", "")
+			break
+		var res := await _use_area(area, "ENTRAR", true, "porta escritorio (fuga)")
+		if res == "died" or res == "moved":
+			await _wait_respawn()
+			await _w(0.4)
+			continue
+		await _w(0.6)
+		await _wait_location("escritorio", 4.0)
+		ok = _loc() == "escritorio"
+	print("[QA2] fuga: ok=%s tries=%d t=%.1fs mortes=%d" % [str(ok), tries, _now() - t0, deaths.size()])
+	_check("dá para fugir do Drifter até a porta da sala no labirinto gerado", ok, "tentativas=%d mortes=%d" % [tries, deaths.size()])
+	var st := {}
+	for r in drifter_samples:
+		var k := str(r.get("state", ""))
+		st[k] = int(st.get(k, 0)) + 1
+	var active := int(st.get("CHASE", 0)) + int(st.get("STALK", 0)) + int(st.get("INVESTIGATE", 0)) + int(st.get("SEARCH", 0))
+	_check("Drifter estava ativo durante a fuga (não dormante)", active > 0, str(st))
+	if deaths.size() > 0:
+		var gaps := _death_gaps(arrived)
+		var fair := true
+		for i in gaps.size():
+			if float(gaps[i]) - (0.0 if i == 0 else 1.5) < 5.0:
+				fair = false
+		_check("fuga: nenhuma morte a menos de 5 s da chegada/renascimento", fair, "gaps=%s" % str(gaps))
+	else:
+		_check("fuga: atravessou o labirinto sem morrer", true, "0 mortes")
+	_music_verdict()
+	_overlap_verdict()
+	main._clear_ai()
 
 
 func _phase_floors() -> void:
@@ -483,9 +543,15 @@ func _phase_floors() -> void:
 	_connect_player()
 	_check("Drifter aparece no labirinto gerado do andar 1", main.ele != null and is_instance_valid(main.ele), "ele=%s" % str(main.ele != null))
 	await _shot("gen_hunt_0")
-	await _w(30.0)
+	var voice_ok := false
+	var hw := 0.0
+	while hw < 30.0:
+		await _w(0.5)
+		hw += 0.5
+		if main.ele != null and is_instance_valid(main.ele) and int(main.ele.get("voice_plays")) >= 1:
+			voice_ok = true
 	await _shot("gen_hunt_30")
-	_check("voz dele caçando toca quando a caçada começa", main.ele != null and int(main.ele.get("voice_plays")) >= 1, "voice_plays=%s" % str(main.ele.get("voice_plays") if main.ele != null else -1))
+	_check("voz dele caçando toca quando a caçada começa", voice_ok, "voice_ok=%s" % str(voice_ok))
 	await _judge_deaths(arrived, "labirinto gerado")
 	_music_verdict()
 	_overlap_verdict()
@@ -1167,6 +1233,12 @@ func _drifter_closeup() -> void:
 					print("[QA2] Drifter: superfície clara %s/%d lum=%.2f" % [mi.name, i, sm.albedo_color.get_luminance()])
 	var fm := _face_measure(e, pl)
 	_check("Drifter encara o jogador de frente (olhos para a câmera)", fm.contains("face_dot=") and float(fm.split("face_dot=")[1].split(" ")[0]) > 0.8, fm)
+	# foto em VISÃO NOTURNA (F): o rosto precisa continuar legível (olhos à vista)
+	pl.call("set_night_vision", true)
+	await _w(0.9)
+	await _shot("close_labirinto_drifter_nv")
+	pl.call("set_night_vision", false)
+	await _w(0.5)
 	e.global_transform = saved_xf
 	e.visible = saved_vis
 	e.process_mode = saved_mode

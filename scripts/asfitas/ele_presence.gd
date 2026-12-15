@@ -720,6 +720,22 @@ func _reset_anim_bones() -> void:
 		_apply_eye_pose(_walk_skel.get_bone_global_rest(hi))
 
 
+## Passos diagonais do A* (célula 0,45) passam colados na quina das paredes;
+## aqui cada diagonal vira um L pela aresta, mantendo-o fora da parede.
+func _ortho_path(src: PackedVector3Array) -> PackedVector3Array:
+	if src.size() <= 1 or _nav == null:
+		return src
+	var out := PackedVector3Array()
+	for i in src.size():
+		var p: Vector3 = src[i]
+		if out.size() > 0:
+			var prev: Vector3 = out[out.size() - 1]
+			if absf(p.x - prev.x) > 0.05 and absf(p.z - prev.z) > 0.05:
+				out.append(Vector3(p.x, prev.y, prev.z))
+		out.append(p)
+	return out
+
+
 func _tick_walk(delta: float) -> void:
 	if not _walk_ready:
 		return
@@ -1179,7 +1195,7 @@ func _move_to(target: Vector3, speed: float, delta: float) -> bool:
 			return false
 		_repath_timer -= delta
 		if _repath_timer <= 0.0 or _path.is_empty():
-			_path = _nav.find_path(global_position, target)
+			_path = _ortho_path(_nav.find_path(global_position, target))
 			_path_index = 0
 			_repath_timer = 0.45
 		if _path.is_empty():

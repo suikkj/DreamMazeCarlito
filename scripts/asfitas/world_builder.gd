@@ -1532,6 +1532,27 @@ func _build_maze() -> void:
 			gen_spawn_yaw = PI / 2.0
 		elif (eb & 2) == 0:
 			gen_spawn_yaw = -PI / 2.0
+		# planta do labirinto do andar para o mapa multilayer (camada N)
+		var plan_w: Array = []
+		for pr in rows:
+			for pc in cols:
+				var pb := int(walls[pr][pc])
+				var px0 := x0 + pc * cell
+				var pz0 := z0 + pr * cell
+				if (pb & 1) != 0:
+					plan_w.append([px0 + cell * 0.5, pz0, cell, 0.14])
+				if (pb & 8) != 0:
+					plan_w.append([px0, pz0 + cell * 0.5, 0.14, cell])
+				if pr == rows - 1 and (pb & 4) != 0:
+					plan_w.append([px0 + cell * 0.5, pz0 + cell, cell, 0.14])
+				if pc == cols - 1 and (pb & 2) != 0:
+					plan_w.append([px0 + cell, pz0 + cell * 0.5, 0.14, cell])
+		Game.room_plans["labirinto_%d" % maze_floor] = {
+			"walls": plan_w,
+			"elevator": [x0 + (gen_ecol + 0.5) * cell, z0 + d],
+			"door": [x0 + (gen_dcol + 0.5) * cell, z0],
+			"room": Game.location_for_floor(maze_floor),
+		}
 	else:
 		walls = (layout["walls"] as Array).duplicate(true)
 		# Portas móveis do Lote 2: sela todos os slots candidatos ANTES de

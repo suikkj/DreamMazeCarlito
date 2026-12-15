@@ -254,6 +254,67 @@ class MapPaper extends Control:
 			draw_line(mp, mp + dir * 20.0, Color(0.92, 0.98, 1.0), 2.0)
 			draw_string(font, mp + Vector2(15, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.98, 1.0))
 
+	## Planta do labirinto procedural do andar (camada N): paredes, elevador,
+	## porta da sala e a posição do jogador quando ele está nesse labirinto.
+	func _draw_maze_plan(font: Font, area: Rect2, ink: Color, red: Color, spec: Dictionary) -> void:
+		# o título "ANDAR N · SALA" já foi desenhado por _draw_room
+		var roomd := str(spec.get("room", ""))
+		var roomn := str(Game.ROOM_NAMES.get(roomd, roomd.to_upper()))
+		var walls: Array = spec.get("walls", [])
+		var elev: Array = spec.get("elevator", [])
+		var door: Array = spec.get("door", [])
+		var minx := INF
+		var maxx := -INF
+		var minz := INF
+		var maxz := -INF
+		for wl in walls:
+			var a: Array = wl
+			var wx := float(a[0])
+			var wz := float(a[1])
+			minx = minf(minx, wx - float(a[2]) * 0.5)
+			maxx = maxf(maxx, wx + float(a[2]) * 0.5)
+			minz = minf(minz, wz - float(a[3]) * 0.5)
+			maxz = maxf(maxz, wz + float(a[3]) * 0.5)
+		if not is_finite(minx) or not is_finite(maxx):
+			draw_string(font, area.position + Vector2(4, 80), "PLANTA VAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+			return
+		var box_area := Rect2(area.position + Vector2(26, 52), area.size - Vector2(52, 52 + 26))
+		var span := Vector2(maxf(maxx - minx, 0.1), maxf(maxz - minz, 0.1))
+		var scl := minf(box_area.size.x / span.x, box_area.size.y / span.y)
+		var size := span * scl
+		var origin := box_area.position + (box_area.size - size) * 0.5
+		draw_rect(Rect2(origin, size), Color(0.66, 0.60, 0.45, 0.8), true)
+		draw_rect(Rect2(origin, size), ink, false, 2.0)
+		for wl in walls:
+			var a: Array = wl
+			var wx := float(a[0])
+			var wz := float(a[1])
+			var sw := maxf(float(a[2]) * scl, 2.0)
+			var sd := maxf(float(a[3]) * scl, 2.0)
+			var p0 := origin + Vector2((wx - minx) * scl - sw * 0.5, (wz - minz) * scl - sd * 0.5)
+			draw_rect(Rect2(p0, Vector2(sw, sd)), ink, true)
+		if elev.size() >= 2:
+			var ep := origin + Vector2((float(elev[0]) - minx) * scl, (float(elev[1]) - minz) * scl)
+			var er := Rect2(ep - Vector2(0.9 * scl, 0.45 * scl), Vector2(1.8 * scl, 0.9 * scl))
+			draw_rect(er, Color(0.82, 0.77, 0.60), true)
+			draw_rect(er, red, false, 2.0)
+			draw_string(font, er.position + Vector2(4, er.size.y - 3), "ELEVADOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
+		if door.size() >= 2:
+			var dp := origin + Vector2((float(door[0]) - minx) * scl, (float(door[1]) - minz) * scl)
+			draw_circle(dp, 6.0, red)
+			draw_string(font, dp + Vector2(10, -8), "PORTA · " + roomn, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, red)
+		if player_floor == layer_floor and player_pos != Vector3.ZERO:
+			var pp := origin + Vector2((player_pos.x - minx) * scl, (player_pos.z - minz) * scl)
+			draw_circle(pp, 7.0, Color(0.92, 0.98, 1.0))
+			draw_circle(pp, 3.0, ink)
+			draw_string(font, pp + Vector2(11, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.98, 1.0))
+		draw_string(font, Vector2(area.position.x + 4, area.position.y + area.size.y - 8),
+			"PLANTA DO LABIRINTO · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+		if player_floor == layer_floor:
+			draw_string(font, Vector2(area.position.x + area.size.x - 215, area.position.y + area.size.y - 8),
+				"VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, red)
+
+
 	func _draw_room(font: Font, area: Rect2, ink: Color, red: Color) -> void:
 		var loc := Game.location_for_floor(layer_floor)
 		var rooms: Array = map_view.rooms_for(layer_floor) if map_view != null else []
@@ -261,6 +322,10 @@ class MapPaper extends Control:
 		draw_string(font, area.position + Vector2(4, 26),
 			"ANDAR %s  ·  %s" % [Game.floor_label(layer_floor), nm], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 		draw_line(area.position + Vector2(4, 38), area.position + Vector2(area.size.x - 4, 38), ink, 1.0)
+		var mdata: Variant = Game.room_plans.get("labirinto_%d" % layer_floor, null)
+		if mdata is Dictionary:
+			_draw_maze_plan(font, area, ink, red, mdata)
+			return
 		var data: Variant = Game.room_plans.get(loc, null)
 		if not data is Dictionary:
 			draw_string(font, area.position + Vector2(4, 80),
