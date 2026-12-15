@@ -380,7 +380,7 @@ func _build_floor7() -> void:
 	shackle.rotation.x = PI / 2.0
 	shackle.position = Vector3(cx, 0.42, -1.24)
 	add_child(shackle)
-	_sign("034", Vector3(cx, 0.68, -1.325), Vector2(0.38, 0.12), 0.0, ArchiveTokens.AMBER)
+	_sign("034", Vector3(cx, 0.68, -1.325), Vector2(0.58, 0.19), 0.0, ArchiveTokens.AMBER)
 	interact("parcel_034", Vector3(cx, 0.72, -1.30), Vector3(1.45, 1.15, 1.10), "ABRIR A CAIXA 034", func() -> void: main.open_box_034())
 	# Mesa de apoio e caixas de arquivo, para o lugar não ser um cubo vazio.
 	box(Vector3(1.65, 0.78, 0.68), Vector3(2.7, 0.39, -1.5), _mat_metal, true)

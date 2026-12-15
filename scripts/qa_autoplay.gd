@@ -230,7 +230,7 @@ func _world_phase() -> void:
 		# que fica no eixo de saída do elevador.
 		var base: Vector3 = main.world.spawn_position + Vector3(0, 0, 0.6)
 		main.player.teleport(base, -PI / 2.0)
-		main.ele.teleport(base + Vector3(2.0, 0, 0), 0.0)
+		main.ele.teleport(base + Vector3(2.0, 0, 0), PI / 2.0)
 	await _w(0.4)
 	await _shot("18_labirinto_drifter")
 	_check("Drifter nasce no labirinto", main.ele != null)
