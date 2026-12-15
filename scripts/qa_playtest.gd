@@ -101,6 +101,8 @@ func run() -> bool:
 			await _phase_probe()
 		"planes":
 			await _phase_planes()
+		"walk":
+			await _phase_walk()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -280,6 +282,100 @@ func _phase_story() -> void:
 
 ## Corredor -> elevador -> andar -2 (como o save real do usuário) e parado
 ## 15 s: quantas mortes e quanto tempo até cada captura.
+## Captura a caminhada do Drifter: entra no labirinto pelo elevador, coloca o
+## Drifter a ~6 m de frente, liga a caçada (sem bote) e salva 20 quadros.
+## Folha de poses da caminhada: coloca o Drifter de frente (como no close),
+## congela e aplica a fase da marcha manualmente (0 → 2π em 16 quadros).
+func _phase_walk() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261218)
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	await _ride_elevator(-2, "labirinto")
+	await _w(2.2)
+	var e = main.ele
+	if e == null or not is_instance_valid(e):
+		_check("Drifter existe para a captura", false)
+		return
+	var pl: Node3D = main.player
+	# força uma morte rápida (Drifter colado, cooldown 0) para renascer na pose
+	# de entrada do labirinto — é de lá que o close sai bem enquadrado
+	e.set("_catch_cooldown", 0.0)
+	e.global_position = pl.global_position + (-pl.global_transform.basis.z) * 0.5
+	await _frames(3)
+	e.call("_set_state", 4)           # State.CHASE
+	var wt := 0.0
+	while bool(pl.get("alive")) and wt < 9.0:
+		await _w(0.2)
+		wt += 0.2
+	print("[QA2] walk: morte forçada em %.1fs" % wt)
+	wt = 0.0
+	while not bool(pl.get("alive")) and wt < 8.0:
+		await _w(0.2)
+		wt += 0.2
+	await _w(1.0)                     # sobreposição "SINAL PERDIDO" some
+	e = main.ele
+	if e == null or not is_instance_valid(e):
+		_check("Drifter recriado após o respawn", false)
+		return
+	var cam3: Camera3D = pl.get("camera")
+	var space := pl.get_world_3d().direct_space_state
+	var eye := pl.global_position + Vector3(0, 1.2, 0)
+	var cands: Array = []
+	for k in 8:
+		var yaw_deg := float(k) * 45.0
+		var r := deg_to_rad(yaw_deg)
+		var dir := Vector3(-sin(r), 0.0, -cos(r))
+		var rq := PhysicsRayQueryParameters3D.create(eye, eye + dir * 4.0)
+		rq.exclude = [(pl as CollisionObject3D).get_rid()]
+		var hit := space.intersect_ray(rq)
+		var dist := 4.0 if hit.is_empty() else eye.distance_to(hit["position"])
+		cands.append([dist, yaw_deg])
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	var saved_xf: Transform3D = e.global_transform
+	e.process_mode = Node.PROCESS_MODE_DISABLED
+	e.visible = true
+	var placed := false
+	for c in cands:
+		pl.call("teleport", pl.global_position, float(c[1]))
+		await _frames(2)
+		var fwd := -pl.global_transform.basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		var d := clampf(float(c[0]) - 0.6, 1.2, 2.6)
+		var cpos := Vector3(pl.global_position.x, saved_xf.origin.y, pl.global_position.z) + fwd * d
+		var cam_pos: Vector3 = cam3.global_position
+		var target: Vector3 = cpos + Vector3(0, 2.45, 0)
+		var lq := PhysicsRayQueryParameters3D.create(cam_pos, target)
+		lq.exclude = [(pl as CollisionObject3D).get_rid()]
+		var lh := space.intersect_ray(lq)
+		if not lh.is_empty() and cam_pos.distance_to(lh["position"]) < cam_pos.distance_to(target) - 0.3:
+			continue
+		e.global_position = cpos
+		placed = true
+		break
+	_check("Drifter posicionado de frente para a folha de poses", placed)
+	if not placed:
+		e.global_transform = saved_xf
+		e.process_mode = Node.PROCESS_MODE_INHERIT
+		return
+	for i in 4:
+		e.call("_face", pl.global_position - e.global_position, 10.0)
+	await _frames(4)
+	for i in 16:
+		e.call("_apply_walk_pose", 1.0, float(i) * TAU / 16.0)
+		await _frames(3)
+		await _shot("walk_%02d" % i)
+	e.call("_apply_walk_pose", 0.0, 0.0)
+	# volta ao estado normal
+	e.global_transform = saved_xf
+	e.process_mode = Node.PROCESS_MODE_INHERIT
+	_check("folha de poses: 16 fases da marcha", true)
+
+
 func _phase_elevator_lab() -> void:
 	Game.story_bypass = false
 	Game.new_run(20261218)
