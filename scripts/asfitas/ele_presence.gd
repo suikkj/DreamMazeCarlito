@@ -59,6 +59,24 @@ var config := {
 	"patrol_points": [],
 	"drifter_scale": 1.0,
 	"drifter_model": "",
+	# grade de navegação: centro/extensão fixos (labirinto inteiro) em vez de
+	# ±5,5 m em volta do ponto onde ele nasceu
+	"grid_center": [],
+	"grid_half_extent_z": -1.0,
+	"nav_radius": -1.0,
+	"nav_require_floor": false,
+	# nascer longe: faixa de distância de CAMINHO até o jogador, fora da vista
+	# e fora dos retângulos [x0, z0, x1, z1] de spawn_exclude
+	"spawn_min_path": 0.0,
+	"spawn_max_path": 0.0,
+	"spawn_exclude": [],
+	# caçada: sem linha de visão, segue o rastro do jogador a cada hunt_refresh s
+	"hunt": false,
+	"hunt_refresh": 1.5,
+	# chegada justa: nos primeiros hunt_delay s ele só ronda (STALK) rumo ao
+	# ponto de chegada; o bote fica bloqueado por arrival_grace s
+	"hunt_delay": 0.0,
+	"arrival_grace": 0.0,
 }
 
 var _visual: Node3D
@@ -80,12 +98,93 @@ var _patrol_wait := 0.0
 var _search_index := 0
 var _search_wait := 0.0
 var _catch_cooldown := 0.0
+var _hunt_clock := 0.0
+var _hunt_wait := 0.0
+## Enquanto escolhe onde nascer (grade ainda montando), fica invisível e parado.
+var _placing := false
 
 
 func _ready() -> void:
 	home_position = global_position
 	_build_visual()
+	_build_audio()
 	call_deferred("_deferred_build_nav")
+
+
+# ------------------------------------------------------------------ áudio
+# Antes ele era mudo até o bote (só o sting do susto): passos graves e
+# respiração posicionais deixam o jogador ouvir de que lado ele vem.
+
+var _step_player: AudioStreamPlayer3D
+var _breath_player: AudioStreamPlayer3D
+var _step_streams: Array[AudioStream] = []
+var _step_clock := 0.0
+var _breath_clock := 2.0
+var _last_audio_pos := Vector3.ZERO
+
+
+func _build_audio() -> void:
+	for f in ["step_concrete_1", "step_concrete_2", "step_concrete_3", "step_concrete_4", "step_1", "step_2"]:
+		var path := "res://assets/audio/%s.ogg" % f
+		if ResourceLoader.exists(path):
+			_step_streams.append(load(path))
+	_step_player = AudioStreamPlayer3D.new()
+	_step_player.name = "DrifterSteps"
+	_step_player.bus = &"SFX"
+	_step_player.unit_size = 3.2
+	_step_player.max_distance = 18.0
+	_step_player.volume_db = -3.0
+	_step_player.position = Vector3(0, 0.1, 0)
+	add_child(_step_player)
+	_breath_player = AudioStreamPlayer3D.new()
+	_breath_player.name = "DrifterBreath"
+	_breath_player.bus = &"SFX"
+	_breath_player.unit_size = 2.4
+	_breath_player.max_distance = 13.0
+	_breath_player.volume_db = -7.0
+	_breath_player.position = Vector3(0, 1.75, 0)
+	if ResourceLoader.exists("res://assets/audio/creature_breath.ogg"):
+		_breath_player.stream = load("res://assets/audio/creature_breath.ogg")
+	add_child(_breath_player)
+	_last_audio_pos = global_position
+
+
+func _tick_audio(delta: float) -> void:
+	if _step_player == null or not visible or state == State.DORMANT:
+		_last_audio_pos = global_position
+		return
+	var moved := Vector2(global_position.x - _last_audio_pos.x, global_position.z - _last_audio_pos.z).length()
+	_last_audio_pos = global_position
+	var speed := moved / maxf(delta, 0.0001)
+	if speed > 0.4 and not _step_streams.is_empty():
+		_step_clock -= delta
+		if _step_clock <= 0.0:
+			_step_clock = clampf(1.45 / maxf(speed, 0.5), 0.42, 1.1)
+			_step_player.stream = _step_streams[randi() % _step_streams.size()]
+			_step_player.pitch_scale = randf_range(0.58, 0.70)
+			_step_player.play()
+	_breath_clock -= delta
+	if _breath_clock <= 0.0 and _breath_player.stream != null:
+		_breath_clock = randf_range(3.2, 5.0)
+		_breath_player.pitch_scale = randf_range(0.82, 0.95)
+		_breath_player.play()
+
+
+## 0 = calmo, 1 = por perto, 2 = em cima / à vista (trilha de perseguição).
+func threat_level() -> int:
+	if not visible or _placing or player == null or not is_instance_valid(player):
+		return 0
+	if state == State.DORMANT:
+		return 0
+	var d := _flat_distance(player.global_position)
+	if state == State.CHASE or state == State.CATCH:
+		# perseguição = colado ou à vista; 9 m em linha reta atravessando
+		# paredes deixava a trilha de perseguição tocando 70% do labirinto
+		if d < 5.0 or (d < float(config.get("vision_range", 18.0)) and _can_see_player()):
+			return 2
+	if d < 16.0 and state in [State.CHASE, State.STALK, State.SEARCH, State.INVESTIGATE]:
+		return 1
+	return 0
 
 
 func setup(p: PlayerCharacter, d: ThreatDirector) -> void:
@@ -101,6 +200,9 @@ func setup(p: PlayerCharacter, d: ThreatDirector) -> void:
 func configure(values: Dictionary) -> void:
 	for key: String in values.keys():
 		config[key] = values[key]
+	if float(config.get("spawn_min_path", 0.0)) > 0.0 and (_nav == null or not _nav.built):
+		_placing = true
+		visible = false
 	if _visual != null:
 		_visual.scale = Vector3.ONE * float(config.get("drifter_scale", 1.0))
 	_repath_timer = 0.0
@@ -282,9 +384,60 @@ func _try_load_drifter() -> void:
 		return
 	root.name = "DrifterModel"
 	root.scale = Vector3.ONE * float(config.get("drifter_scale", 1.0))
+	# O rosto do drifter.glb aponta para +X (olhos em x>0, separados em Z);
+	# o "frente" do ElePresence é −Z (_face). Sem girar, ele andava e encarava
+	# de PERFIL e os olhos vermelhos nunca ficavam de frente para o jogador.
+	root.rotation.y = deg_to_rad(float(config.get("drifter_yaw_deg", 90.0)))
+	_apply_silhouette(root)
+	_reveal_eyes(root)
 	_visual.add_child(root)
 	_procedural.visible = false
 	asset_source = path
+
+
+## Os olhos vieram enterrados ~1–2 cm dentro da malha do rosto (no bind, o
+## olho vai até x=0,071 e o rosto, na mesma pegada, até 0,095), então nenhum
+## pixel vermelho aparecia em yaw nenhum. Empurra os ossos dos olhos (+X do
+## modelo) o bastante para a superfície deles furar a do rosto.
+func _reveal_eyes(model: Node) -> void:
+	var skel: Skeleton3D = null
+	for n in model.find_children("*", "Skeleton3D", true, false):
+		skel = n
+		break
+	if skel == null:
+		return
+	var push := float(config.get("eye_push", 0.03))
+	if push <= 0.0:
+		return
+	for bn in ["eye_0_L", "eye_0_R"]:
+		var bi := skel.find_bone(str(bn))
+		if bi < 0:
+			continue
+		# set_bone_pose_position guarda a pose, mas o global pose/skinning desta
+		# versão não recalcula; o override global persistente recalcula.
+		var gr := skel.get_bone_global_rest(bi)
+		skel.set_bone_global_pose_override(bi, Transform3D(gr.basis, gr.origin + Vector3(push, 0.0, 0.0)), 1.0, true)
+
+
+## O GLB exportou o material "SilhouetteBlack" sem baseColorFactor, e o padrão
+## do glTF é BRANCO: o Drifter aparecia claro, com casaco, bolso e garra à
+## mostra. Contrato do vilão: silhueta preta chapada, só os olhos vermelhos
+## (material EyeRed, emissivo) brilham.
+func _apply_silhouette(model: Node) -> void:
+	var black := StandardMaterial3D.new()
+	black.resource_name = "DrifterSilhouette"
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Color(0.006, 0.006, 0.007)
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(i)
+			var mname := str(mat.resource_name).to_lower() if mat != null else ""
+			if mname.contains("eye"):
+				continue
+			mi.set_surface_override_material(i, black)
 
 
 func _load_gltf(path: String) -> Node3D:
@@ -323,22 +476,101 @@ func _deferred_build_nav() -> void:
 	if not is_inside_tree():
 		return
 	if not bool(config.get("use_navigation", true)):
+		_finish_placing()
 		return
 	var space := get_world_3d().direct_space_state
 	if space == null:
+		_finish_placing()
 		return
 	var nav := DrifterNavGrid.new()
-	var ok := nav.build_from_space(
-		space,
-		global_position,
-		float(config.get("grid_half_extent", 5.5)),
-		float(config.get("grid_cell", 0.45)),
-		1
-	)
+	var ok := _build_nav(nav, space)
 	if not ok:
+		_finish_placing()
 		return
 	_nav = nav
+	if _placing:
+		_relocate_far()
 	_make_patrol_points()
+	_finish_placing()
+
+
+func _build_nav(nav: DrifterNavGrid, space: PhysicsDirectSpaceState3D) -> bool:
+	var center := global_position
+	var raw: Variant = config.get("grid_center", [])
+	if raw is Vector3:
+		center = raw
+	elif raw is Array and (raw as Array).size() == 3:
+		center = Vector3(float(raw[0]), float(raw[1]), float(raw[2]))
+	return nav.build_from_space(
+		space,
+		center,
+		float(config.get("grid_half_extent", 5.5)),
+		float(config.get("grid_cell", 0.45)),
+		1,
+		float(config.get("nav_radius", -1.0)),
+		bool(config.get("nav_require_floor", false)),
+		float(config.get("grid_half_extent_z", -1.0))
+	)
+
+
+func _finish_placing() -> void:
+	if not _placing:
+		return
+	_placing = false
+	visible = state != State.DORMANT
+
+
+## Nasce a spawn_min_path..spawn_max_path metros de CAMINHO do jogador, numa
+## célula que ele não enxerga e fora das salas/elevador (spawn_exclude).
+## Sem isso o evento do labirinto o punha 2,5 m atrás do jogador — dentro do
+## elevador — e cada respawn virava outra morte em 2 s.
+func _relocate_far() -> void:
+	if _nav == null or not _nav.built or player == null or not is_instance_valid(player):
+		return
+	var dmin := float(config.get("spawn_min_path", 0.0))
+	var dmax := float(config.get("spawn_max_path", 0.0))
+	if dmax <= dmin:
+		dmax = dmin + 8.0
+	var dist := _nav.path_distances(player.global_position)
+	var excl: Array = config.get("spawn_exclude", [])
+	var in_range: Array[Vector3] = []
+	var far_pos := global_position
+	var far_d := -1.0
+	for id: Vector2i in dist:
+		var d: float = dist[id]
+		var p := _nav.cell_to_world(id, global_position.y)
+		var skip := false
+		for r: Variant in excl:
+			if r is Array and (r as Array).size() == 4 and p.x >= float(r[0]) and p.x <= float(r[2]) and p.z >= float(r[1]) and p.z <= float(r[3]):
+				skip = true
+				break
+		if skip:
+			continue
+		if d >= dmin and d <= dmax:
+			in_range.append(p)
+		if d > far_d:
+			far_d = d
+			far_pos = p
+	in_range.shuffle()
+	var chosen := far_pos
+	for p in in_range:
+		if not _visible_from_player(p):
+			chosen = p
+			break
+	global_position = chosen
+	home_position = chosen
+	last_noise = chosen
+	_path.clear()
+	_path_index = 0
+
+
+func _visible_from_player(p: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	if space == null or player == null:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.45, 0), p + Vector3(0, 1.6, 0))
+	q.collision_mask = 1
+	return space.intersect_ray(q).is_empty()
 
 
 func _make_patrol_points() -> void:
@@ -377,7 +609,7 @@ func rebuild_navigation() -> void:
 	if space == null:
 		return
 	var nav := DrifterNavGrid.new()
-	if nav.build_from_space(space, global_position, float(config.get("grid_half_extent", 5.5)), float(config.get("grid_cell", 0.45)), 1):
+	if _build_nav(nav, space):
 		_nav = nav
 		_patrol_points.clear()
 		_make_patrol_points()
@@ -390,9 +622,24 @@ func _physics_process(delta: float) -> void:
 		return
 	if player == null or not is_instance_valid(player) or not is_inside_tree():
 		return
+	if _placing:
+		return
 	state_time += delta
 	_catch_cooldown = maxf(0.0, _catch_cooldown - delta)
 	_animate(delta)
+	_tick_audio(delta)
+	# Encostar nele (por trás, fora do cone) não pode atravessar o corpo:
+	# a um braço de distância ele sente o jogador.
+	if activated and not player.hidden and state in [State.PATROL, State.STALK, State.INVESTIGATE, State.SEARCH] \
+			and _flat_distance(player.global_position) < float(config.get("catch_distance", 0.9)) + 0.4:
+		last_seen = player.global_position
+		_set_state(State.CHASE)
+	if _hunt_wait > 0.0:
+		_hunt_wait -= delta
+		if _hunt_wait <= 0.0 and activated and state in [State.STALK, State.INVESTIGATE, State.PATROL, State.SEARCH]:
+			last_seen = player.global_position
+			_hunt_clock = float(config.get("hunt_refresh", 1.5))
+			_set_state(State.CHASE)
 	match state:
 		State.DORMANT:
 			if activated:
@@ -447,13 +694,29 @@ func _do_chase(delta: float) -> void:
 			if _can_see_player():
 				last_seen = player.global_position
 				_lost_time = 0.0
+			elif bool(config.get("hunt", false)):
+				# Caçada: sem linha de visão ele segue o rastro (alvo renovado a
+				# cada hunt_refresh s). Só o esconderijo quebra a perseguição.
+				_hunt_clock -= 0.1
+				if _hunt_clock <= 0.0:
+					_hunt_clock = float(config.get("hunt_refresh", 1.5))
+					last_seen = player.global_position
+				_lost_time = 0.0
 			else:
 				_lost_time += delta
 	if _lost_time >= float(config.get("lose_sight_time", 3.0)):
 		_set_state(State.SEARCH)
 		return
+	var reach := float(config.get("catch_distance", 0.9))
+	if _catch_cooldown > 0.0 and not player.hidden and _flat_distance(player.global_position) < reach + 0.5:
+		# Bote ainda bloqueado (chegada/renascimento): parado ali o jogador
+		# atravessava o corpo dele (QA: 0,27 m). Dá o susto e recua no escuro.
+		if player.has_method("scare"):
+			player.scare(0.8)
+		_set_state(State.RETREAT)
+		return
 	_move_to(last_seen, float(config.get("chase_speed", 2.75)), delta)
-	if not player.hidden and _catch_cooldown <= 0.0 and _can_see_player() and _flat_distance(player.global_position) <= float(config.get("catch_distance", 0.9)):
+	if not player.hidden and _catch_cooldown <= 0.0 and _can_see_player() and _flat_distance(player.global_position) <= reach:
 		_catch()
 
 
@@ -485,8 +748,13 @@ func _do_retreat(delta: float) -> void:
 			away = global_position + dir.normalized() * 5.0
 	else:
 		away = home_position
-	_move_to(away, float(config.get("chase_speed", 2.75)), delta)
+	# recua mais rápido que o sprint do jogador (4,05 m/s): correndo atrás dele
+	# o jogador alcançava e atravessava o corpo (QA: 0,06 m em RETREAT)
+	_move_to(away, float(config.get("chase_speed", 2.75)) * float(config.get("retreat_speed_mult", 1.6)), delta)
 	if state_time >= float(config.get("retreat_time", 3.0)):
+		# na caçada ele volta ao rastro pouco depois de recuar
+		if activated and bool(config.get("hunt", false)):
+			_hunt_wait = maxf(_hunt_wait, float(config.get("hunt_resume", 2.0)))
 		_set_state(State.PATROL if activated else State.DORMANT)
 
 
@@ -547,7 +815,17 @@ func activate(mode := "patrol") -> void:
 	activated = true
 	match mode:
 		"chase":
-			_set_state(State.CHASE)
+			# Começa a seguir de onde o jogador está — antes, last_seen ficava em
+			# (0, 0, 0) e ele cortava o labirinto em linha reta até a origem.
+			if player != null and is_instance_valid(player):
+				last_seen = player.global_position
+				last_noise = player.global_position
+			_hunt_clock = float(config.get("hunt_refresh", 1.5))
+			# Chegada/renascimento: ele nascia já caçando e, se o jogador corresse
+			# na direção dele, matava ~2,5 s depois de renascer (QA story).
+			_catch_cooldown = maxf(_catch_cooldown, float(config.get("arrival_grace", 0.0)))
+			_hunt_wait = float(config.get("hunt_delay", 0.0))
+			_set_state(State.STALK if _hunt_wait > 0.0 else State.CHASE)
 		"stalk":
 			_set_state(State.STALK)
 		_:
@@ -599,17 +877,22 @@ func _move_to(target: Vector3, speed: float, delta: float) -> bool:
 	if _flat_distance(target) < 0.30:
 		return true
 	var step_target := flat_target
-	if bool(config.get("use_navigation", true)) and _nav != null and _nav.built:
+	if bool(config.get("use_navigation", true)):
+		# Sem grade pronta ou sem caminho ele espera: andar em linha reta o
+		# fazia atravessar as paredes do labirinto.
+		if _nav == null or not _nav.built:
+			return false
 		_repath_timer -= delta
 		if _repath_timer <= 0.0 or _path.is_empty():
 			_path = _nav.find_path(global_position, target)
 			_path_index = 0
 			_repath_timer = 0.45
-		if not _path.is_empty():
-			while _path_index < _path.size() and _flat_distance(_path[_path_index]) < 0.22:
-				_path_index += 1
-			if _path_index < _path.size():
-				step_target = _path[_path_index]
+		if _path.is_empty():
+			return false
+		while _path_index < _path.size() and _flat_distance(_path[_path_index]) < 0.22:
+			_path_index += 1
+		if _path_index < _path.size():
+			step_target = _path[_path_index]
 	var dir := Vector3(step_target.x - global_position.x, 0.0, step_target.z - global_position.z)
 	if dir.length() > 0.001:
 		global_position += dir.normalized() * speed * delta
@@ -651,7 +934,7 @@ func _set_state(next: State) -> void:
 	_lost_time = 0.0
 	_search_index = 0
 	_search_wait = 0.0
-	visible = next != State.DORMANT
+	visible = next != State.DORMANT and not _placing
 	state_changed.emit(prev, next)
 
 

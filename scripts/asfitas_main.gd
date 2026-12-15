@@ -24,6 +24,7 @@ const TABLET_SCRIPT := preload("res://scripts/asfitas/tablet_ui.gd")
 const FLOOR_PANEL_SCRIPT := preload("res://scripts/asfitas/floor_panel.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
 const QA_AUTOPLAY := preload("res://scripts/qa_autoplay.gd")
+const QA_PLAYTEST := preload("res://scripts/qa_playtest.gd")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
@@ -110,10 +111,16 @@ var _chain := false
 var _noise_test := false
 var _mission_test := false
 var _qa_autoplay := false
+var _qa_playtest := false
+var _qa_phase := "story"
+var _qa_started := false
 var _qa_out := ""
+var _threat_music_clock := 0.0
+var _threat_calm_time := 0.0
 var _shot_path := ""
 var _shot_delay := 1.25
 var _entry_from := ""
+var _maze_respawn_from := ""
 
 
 func _ready() -> void:
@@ -240,6 +247,10 @@ func _ready() -> void:
 			_mission_test = true
 		if arg == "--qa-autoplay":
 			_qa_autoplay = true
+		if arg == "--qa-playtest":
+			_qa_playtest = true
+		if arg.begins_with("--qa-phase="):
+			_qa_phase = arg.split("=", true, 1)[1]
 		if arg.begins_with("--qa-out="):
 			_qa_out = arg.split("=", true, 1)[1]
 		if arg.begins_with("--shot="):
@@ -301,6 +312,11 @@ func _ready() -> void:
 		return
 	if _qa_autoplay and start_loc == "":
 		start_loc = "corredor"
+	if _qa_playtest and start_loc == "" and _qa_phase != "continue":
+		start_loc = "corredor"
+	if _qa_playtest and _qa_phase == "continue":
+		# CONTINUAR parte do título; a fase chama _on_title_continue().
+		call_deferred("_start_qa_playtest")
 	if start_tape:
 		_start_chapter()
 		return
@@ -708,6 +724,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_mission_test")
 	if _qa_autoplay:
 		call_deferred("_start_qa_autoplay")
+	if _qa_playtest:
+		call_deferred("_start_qa_playtest")
 	if _shot_path != "":
 		call_deferred("_run_screenshot")
 
@@ -970,6 +988,21 @@ func _run_ai_smoke() -> void:
 		print("[SMOKE] AI ok")
 	else:
 		print("[SMOKE] AI FAIL hidden=%s breath=%s stalk=%s state=%s mult=%.2f dist=%.2f" % [hidden_ok, breath_ok, stalk_ok, ele.state, player.hearing_multiplier, player.global_position.distance_to(ele.global_position)])
+
+
+func _start_qa_playtest() -> void:
+	if _qa_started:
+		return
+	_qa_started = true
+	# Dá tempo ao título/boot de montar antes de a fase assumir o jogo.
+	await get_tree().create_timer(1.0).timeout
+	var qa := QA_PLAYTEST.new()
+	qa.main = self
+	qa.phase = _qa_phase
+	qa.out_dir = _qa_out if _qa_out != "" else "user://qa_playtest"
+	add_child(qa)
+	var ok: bool = await qa.run()
+	get_tree().quit(0 if ok else 1)
 
 
 func _start_qa_autoplay() -> void:
@@ -1692,6 +1725,8 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	Game.save_game(true)
 	var pos: Vector3 = world.spawn_position
 	var yaw: float = world.spawn_yaw
+	if loc == "labirinto":
+		_maze_respawn_from = entry_from
 	if loc == "labirinto" and entry_from != "":
 		var pose: Dictionary = world.maze_entry_pose(entry_from)
 		pos = pose.get("pos", pos)
@@ -2141,6 +2176,11 @@ func _on_modal_closed() -> void:
 	hud.visible = mode == "game"
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mode == "game" else Input.MOUSE_MODE_VISIBLE
 	_esc_block_until = Time.get_ticks_msec() + 160
+
+
+func _enter_archive_after_note() -> void:
+	if current_location == "labirinto":
+		goto_location("arquivo")
 
 
 func _show_note(note_title: String, body: String, meta := "ARQUIVO CONFIDENCIAL  ·  T.U.R.") -> void:
@@ -3230,6 +3270,10 @@ Também: uma chave de fenda pequena, ainda com graxa; um grampo de cabelo da Ori
 		_show_note("PORTA DO ARQUIVO", """Os oito discos giram. A palavra PERDICAO abre a boca.
 
 A porta cede com um clique hidráulico. O corredor de estantes se abre no escuro.""", "ARQUIVO MORTO  ·  PORTA")
+		# Destrancou na porta do labirinto: ao fechar a nota, entra (antes o
+		# jogador ficava parado na porta e precisava apertar E de novo).
+		if current_location == "labirinto" and not _chain and not _mission_test and not _qa_autoplay:
+			note.closed.connect(_enter_archive_after_note, CONNECT_ONE_SHOT)
 	elif ctx == "musicbox":
 		Game.set_flag("music_box_open", true)
 		Game.add_item("fusivel_2")
@@ -3264,10 +3308,27 @@ func _on_caught() -> void:
 	hud.death_flash()
 	player.set_cinematic(true)
 	await get_tree().create_timer(1.5).timeout
-	_load_location(current_location)
+	# renasce onde entrou no labirinto (antes: sempre no elevador, do outro
+	# lado do mapa para quem vinha da Capela ou das Máquinas)
+	_load_location(current_location, _maze_respawn_from if current_location == "labirinto" else "")
 	player.heal()
 	player.set_cinematic(false)
 	hud.visible = true
+
+
+## Trilha do labirinto segue a ameaça real: perseguição quando o Drifter está
+## em cima ou à vista, tensão quando ele ronda perto, exploração quando some.
+## Antes a trilha "chase" só tocava como evento das válvulas.
+func _update_threat_music() -> void:
+	var lvl: int = ele.threat_level()
+	if lvl >= 2:
+		_threat_calm_time = 0.0
+		Music.play("chase", 0.8)
+		return
+	_threat_calm_time += 0.5
+	if Music.state == "chase" and _threat_calm_time < 4.0:
+		return
+	Music.play("tension" if lvl == 1 else "explore", 2.0)
 
 
 func _fade_to(alpha: float, seconds: float) -> void:
@@ -3293,6 +3354,11 @@ func _process(delta: float) -> void:
 	_rewind_cooldown = maxf(0.0, _rewind_cooldown - delta)
 	if mode == "game":
 		Game.add_playtime(delta)
+	if mode == "game" and current_location == "labirinto" and ele != null and is_instance_valid(ele) and not _modal:
+		_threat_music_clock -= delta
+		if _threat_music_clock <= 0.0:
+			_threat_music_clock = 0.5
+			_update_threat_music()
 	if mode == "game" and not _modal and not _rewind_active and rewind != null:
 		rewind.capture(delta)
 	if _rewind_active:

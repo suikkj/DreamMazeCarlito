@@ -1,0 +1,2108 @@
+extends Node
+## QA de partida real (--qa-playtest).
+##
+## Diferente do --qa-autoplay (que chama os handlers direto), aqui o jogador:
+##   - ANDA com as ações reais (move_forward/sprint) por um caminho calculado
+##     sobre a colisão real da sala (grade de cápsulas do tamanho do jogador);
+##   - MIRA o objeto, espera o prompt do raycast de interação e aperta E por
+##     InputEventKey (passa pelo InputMap e pelos _input/_unhandled_input);
+##   - digita nos cadeados por teclas e clica botões por evento de mouse;
+##   - atravessa o LABIRINTO entre as salas com o Drifter vivo: o QA não
+##     congela, não reposiciona e não desliga o inimigo (exceto como bypass
+##     registrado depois de uma falha já documentada).
+## Cada falha vira um BUG com screenshot; um bypass só existe para seguir a
+## sessão até o fim e fica listado no relatório.
+##
+## Fases (--qa-phase=): story | elevator_lab | continue | hide | keys | views
+## Uso (janela, não headless):
+##   Godot --path . -- --qa-playtest --qa-phase=story --qa-out=C:/.../qa2/story
+
+const CELL := 0.25
+const VIEW_ROOMS := ["corredor", "escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "quarto", "crisalida", "labirinto", "floor_7"]
+const MAZE_BOUNDS := Rect2(7.6, 5.6, 32.8, 30.8)
+
+var main: Variant
+var out_dir := "user://qa_playtest"
+var phase := "story"
+var checks := 0
+var failures := 0
+var bugs: Array = []
+var steps: Array = []
+var shots: Array = []
+var perf: Array = []
+var notify_log: Array = []
+var deaths: Array = []
+var drifter_samples: Array = []
+var maze_segments: Array = []
+var bypasses: Array = []
+
+var _sample_clock := 0.0
+var _last_sub := ""
+var _astar: AStarGrid2D
+var _grid_origin := Vector2.ZERO
+var _grid_size := Vector2i.ZERO
+var _grid_key := ""
+var _cap := CapsuleShape3D.new()
+var _probe := SphereShape3D.new()
+var _t_start := 0
+var _player_connected: Object = null
+var _segment: Dictionary = {}
+var _wall_evidence := 0
+var _ride_click := 0
+var _approach_shots := 0
+var music_by_loc := {}
+var _corr_music := {}
+var _audible_fail := 0
+var _audible_ok := 0
+const MUSIC_EXPECT := {
+	"corredor": ["explore", "tension"], "escritorio": ["safe"], "achados": ["explore"], "arquivo": ["office"],
+	"enfermaria": ["explore"], "capela": ["safe"], "maquinas": ["tension", "chase"], "quarto": ["tension"],
+	"crisalida": ["tension"], "labirinto": ["explore", "tension", "chase"], "floor_7": ["explore"],
+}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	# raio do planejador um pouco menor que o do jogador (0,32): quem decide
+	# se passa é a física real do CharacterBody3D, não a grade.
+	_cap.radius = 0.27
+	_cap.height = 1.72
+	_probe.radius = 0.12
+
+
+# ------------------------------------------------------------------ entrada
+
+func run() -> bool:
+	_t_start = Time.get_ticks_msec()
+	if out_dir.begins_with("user://") or out_dir.begins_with("res://"):
+		out_dir = ProjectSettings.globalize_path(out_dir)
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	print("[QA2] phase=%s out=%s" % [phase, out_dir])
+	match phase:
+		"story":
+			await _phase_story()
+		"elevator_lab":
+			await _phase_elevator_lab()
+		"continue":
+			await _phase_continue()
+		"hide":
+			await _phase_hide()
+		"keys":
+			await _phase_keys()
+		"views":
+			await _phase_views()
+		"mazegrid":
+			await _phase_mazegrid()
+		"gaps":
+			await _phase_gaps()
+		"props":
+			await _phase_props()
+		"probe":
+			await _phase_probe()
+		"planes":
+			await _phase_planes()
+		_:
+			_check("fase conhecida", false, phase)
+	_release_all()
+	_write_report()
+	var ok := failures == 0 and bugs.is_empty()
+	print("[QA2] %s phase=%s checks=%d failures=%d bugs=%d deaths=%d bypasses=%d dir=%s" % [
+		"PASS" if ok else "FAIL", phase, checks, failures, bugs.size(), deaths.size(), bypasses.size(), out_dir])
+	return ok
+
+
+# ------------------------------------------------------------------ fases
+
+## Partida completa do Capítulo 1 pelo caminho real, com as travessias do
+## labirinto entre as salas (o --qa-autoplay pulava o labirinto).
+func _phase_story() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261216)
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("começa no corredor", _loc() == "corredor", _loc())
+	_check("objetivo inicial pede o mapa", _objective().contains("MAPA"), _objective())
+
+	# --- Corredor: mapa na parede, elevador, painel interno, andar 1.
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	_check("mapa retirado pela interação", Game.has_item("mapa"))
+	if not Game.has_item("mapa"):
+		await _bypass("mapa", func() -> void: main.take_map())
+	await _ride_elevator(1, "escritorio")
+
+	# --- Escritório: bilhete de Glados.
+	await _use_id("glados_note", "BILHETE")
+	await _close_modals()
+	if not _check("bilhete de Glados lido", bool(Game.get_flag("office_note_read", false))):
+		await _bug("ALTA", "Mecânica", "Bilhete de Glados não registra a leitura", "office_note_read=false depois de E")
+		await _bypass("bilhete", func() -> void: main.read_glados_note())
+		await _close_modals()
+	_check("história avança para os Achados", Game.story_step() == 2, "step=%d" % Game.story_step())
+
+	# --- Escritório -> labirinto -> Achados.
+	await _exit_to_maze()
+	await _maze_to_room("achados")
+
+	# --- Achados: gaveta 0712 por teclado.
+	await _use_id("drawer", "GAVETA")
+	await _w(0.4)
+	if _check("gaveta abre o teclado numérico", _lock_open()):
+		await _type("0712")
+	await _close_modals()
+	if not _check("gaveta 0712 aberta", bool(Game.get_flag("drawer_open", false))):
+		await _bug("CRÍTICA", "Progressão", "Gaveta 0712 não abre pelo teclado", "drawer_open=false")
+		await _bypass("gaveta", func() -> void:
+			main.lock_context = "drawer"
+			main._on_lock_accepted("0712"))
+		await _close_modals()
+	_check("chave de fenda e PERDICAO", Game.has_item("chave_fenda") and bool(Game.get_flag("knows_perdicao", false)))
+
+	# --- Achados -> labirinto -> Arquivo (deve pedir PERDICAO na porta).
+	await _exit_to_maze()
+	await _maze_to_room("arquivo", true)
+	if _loc() != "arquivo":
+		await _bypass("entrar no arquivo", func() -> void: main.goto_location("arquivo"))
+		await _w(1.0)
+
+	# --- Arquivo: caixa 13.
+	await _use_id("box13", "CAIXA 13")
+	await _close_modals()
+	if not _check("caixa 13 aberta", bool(Game.get_flag("archive_box_open", false))):
+		await _bug("CRÍTICA", "Progressão", "Caixa 13 não abre", "archive_box_open=false")
+		await _bypass("caixa 13", func() -> void: main.open_archive_box())
+		await _close_modals()
+
+	# --- Arquivo -> labirinto -> Escritório (armário).
+	await _exit_to_maze()
+	await _maze_to_room("escritorio")
+	await _use_id("cabinet", "ARMÁRIO")
+	await _close_modals()
+	if not _check("armário aberto (fusível 1 + polaroid)", bool(Game.get_flag("cabinet_open", false)) and Game.has_item("fusivel_1")):
+		await _bug("CRÍTICA", "Progressão", "Armário do escritório não abre", "cabinet_open=%s" % Game.get_flag("cabinet_open", false))
+		await _bypass("armário", func() -> void: main.open_cabinet())
+		await _close_modals()
+	_check("história avança para a Enfermaria", Game.story_step() == 4, "step=%d" % Game.story_step())
+
+	# --- Escritório -> labirinto -> Enfermaria (caixa de música).
+	await _exit_to_maze()
+	await _maze_to_room("enfermaria")
+	await _use_id("music_box", "CAIXA DE MÚSICA")
+	await _w(0.4)
+	if _check("caixa de música abre o teclado", _lock_open()):
+		await _type("31425")
+	await _close_modals()
+	if not _check("caixa de música aberta (fusível 2)", bool(Game.get_flag("music_box_open", false)) and Game.has_item("fusivel_2")):
+		await _bug("CRÍTICA", "Progressão", "Caixa de música não abre com 31425", "music_box_open=false")
+		await _bypass("caixa de música", func() -> void:
+			main.lock_context = "musicbox"
+			main._on_lock_accepted("31425"))
+		await _close_modals()
+
+	# --- Enfermaria -> labirinto -> Capela.
+	await _exit_to_maze()
+	await _maze_to_room("capela")
+	await _use_id("missal", "MISSAL")
+	await _close_modals()
+	for candle in ["agaleon", "piedade", "perdicao"]:
+		await _use_id("candle_" + candle, "ACENDER")
+		await _close_modals()
+	if not _check("velas acesas na ordem", bool(Game.get_flag("candles_done", false))):
+		await _bug("CRÍTICA", "Progressão", "Velas não registram a ordem AGALEON → PIEDADE → PERDIÇÃO", "candles_done=false")
+		await _bypass("velas", func() -> void:
+			for c in ["agaleon", "piedade", "perdicao"]:
+				main.candle_step(c))
+		await _close_modals()
+	await _use_id("confessional", "CONFESSION")
+	await _close_modals()
+	if not _check("cabo da válvula", Game.has_item("cabo_valvula")):
+		await _bug("CRÍTICA", "Progressão", "Confessionário não entrega o cabo da válvula", "")
+		await _bypass("cabo", func() -> void: main.take_valve_handle())
+		await _close_modals()
+	_check("história avança para as Máquinas", Game.story_step() == 6, "step=%d" % Game.story_step())
+
+	# --- Capela -> labirinto -> Máquinas.
+	await _exit_to_maze()
+	await _maze_to_room("maquinas")
+	await _use_id("fuse_panel", "FUSÍVEIS")
+	await _close_modals()
+	if not _check("três fusíveis instalados", bool(Game.get_flag("fuses_inserted", false))):
+		await _bug("CRÍTICA", "Progressão", "Painel não aceita os três fusíveis", "")
+		await _bypass("fusíveis", func() -> void: main.machine_panel())
+	for v in ["C", "A", "B"]:
+		await _use_id("valve_" + v, "VÁLVULA " + v)
+		await _close_modals()
+	if not _check("válvula C → A → B", bool(Game.get_flag("valves_done", false))):
+		await _bug("CRÍTICA", "Progressão", "Sequência de válvulas C-A-B não fecha", "")
+		await _bypass("válvulas", func() -> void:
+			for v2 in ["C", "A", "B"]:
+				main.valve_step(v2))
+	await _use_id("freight", "CARGA")
+	await _wait_location("quarto", 6.0)
+	if not _check("elevador de carga leva ao Quarto?", _loc() == "quarto", _loc()):
+		await _bypass("quarto", func() -> void: main.freight_elevator())
+		await _wait_location("quarto", 6.0)
+
+	# --- Quarto? -> Crisálida.
+	await _use_id("memory_bench", "BANCADA")
+	await _close_modals()
+	if not _check("bancada de memória", bool(Game.get_flag("memory_done", false))):
+		await _bug("CRÍTICA", "Progressão", "Bancada de memória não fecha", "itens=%s" % str(Game.run.get("inventory", [])))
+		await _bypass("bancada", func() -> void: main.open_quarto_memory())
+		await _close_modals()
+	await _use_id("secret_wall", "PAREDE")
+	await _wait_location("crisalida", 6.0)
+	if not _check("parede leva à Crisálida", _loc() == "crisalida", _loc()):
+		await _bypass("crisálida", func() -> void: main.enter_chrysalis())
+		await _wait_location("crisalida", 6.0)
+
+	# --- Final: escolha por clique, leitura do final e volta ao desktop.
+	await _use_id("chrysalis", "CRISÁLIDA")
+	await _w(0.6)
+	if _check("escolha final abriu", main.choice != null and main.choice.visible):
+		await _shot("final_choice")
+		var buttons: Array = main.choice.get("_buttons")
+		await _click(buttons[1])
+		await _w(0.6)
+		_check("clique escolhe o final", not main.choice.visible)
+	await _shot("final_text")
+	await _close_modals()
+	await _w(4.0)
+	_check("final grava tape01_done", bool(Game.get_flag("tape01_done", false)))
+	_check("volta ao desktop depois do final", str(main.mode) == "frame" and main.desktop.visible, "mode=%s" % main.mode)
+	await _shot("final_desktop")
+	_music_verdict()
+	_overlap_verdict()
+	_music_rooms_verdict()
+	await _respawn_fairness()
+
+
+## Corredor -> elevador -> andar -2 (como o save real do usuário) e parado
+## 15 s: quantas mortes e quanto tempo até cada captura.
+func _phase_elevator_lab() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261218)
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	await _ride_elevator(-2, "labirinto")
+	var arrived := _ride_click if _ride_click > 0 else _now()
+	_segment = {"from": "elevador", "to": "(parado)", "t0": arrived, "deaths0": deaths.size()}
+	await _w(2.0)
+	await _shot("lab_arrival")
+	_check("chegando pelo elevador as portas da cabine abrem", bool(main.world.get("_elevator_open")), "pos=%s" % str(main.player.global_position))
+	var has_b2 := false
+	for l in main.world.find_children("*", "Label3D", true, false):
+		if str((l as Label3D).text) == "B2" and (l as Label3D).font_size == 30:
+			has_b2 = true
+	_check("visor da cabine mostra B2 no labirinto", has_b2)
+	await _shot("lab_cabin_screen")
+	await _w(25.0)
+	_segment["t1"] = _now()
+	_segment["deaths"] = deaths.size() - int(_segment["deaths0"])
+	_segment.merge(_segment_drifter_summary(0), true)
+	maze_segments.append(_segment.duplicate())
+	await _judge_deaths(arrived, "elevador")
+	_music_verdict()
+	_overlap_verdict()
+	var wait_alive := 0.0
+	while not bool(main.player.alive) and wait_alive < 6.0:
+		await _w(0.25)
+		wait_alive += 0.25
+	await _drifter_closeup()
+
+
+## Continuar um save parado no labirinto (formato do save real do usuário).
+func _phase_continue() -> void:
+	var has := bool(Game.has_save)
+	_check("existe save para continuar", has)
+	if not has:
+		return
+	main._on_title_continue()
+	var arrived := _now()
+	await _w(1.5)
+	_connect_player()
+	_check("continuar abre o labirinto", _loc() == "labirinto", _loc())
+	await _shot("continue_arrival")
+	await _w(25.0)
+	await _judge_deaths(arrived, "continuar")
+	_music_verdict()
+	_overlap_verdict()
+
+
+## Esconderijo: chega pelo elevador, corre para o armário, prende a respiração.
+func _phase_hide() -> void:
+	Game.story_bypass = true
+	Game.new_run(20261219)
+	main._load_location("labirinto", "", false)
+	await _w(0.6)
+	_connect_player()
+	_check("HideSpot existe no labirinto", main.hide_spot != null and is_instance_valid(main.hide_spot))
+	if main.hide_spot == null:
+		return
+	var area: Area3D = main.hide_spot.get("_area")
+	var used := await _use_area(area, "ESCONDER", true, "esconderijo")
+	await _w(0.9)
+	_check("E entra no esconderijo", bool(main.player.hidden), "uso=%s" % used)
+	Input.action_press("hold_breath")
+	var alive_all := true
+	for i in 40:
+		await _w(0.25)
+		if not bool(main.player.alive):
+			alive_all = false
+	Input.action_release("hold_breath")
+	await _shot("hide_inside")
+	_check("escondido + respiração presa não morre em 10 s", alive_all and deaths.is_empty(), "mortes=%d" % deaths.size())
+	if main.ele != null:
+		_check("Drifter sai da caçada com o jogador escondido", int(main.ele.state) != ElePresence.State.CHASE, _state_name(int(main.ele.state)))
+	await _tap(KEY_E)
+	await _w(1.0)
+	_check("E sai do esconderijo", not bool(main.player.hidden))
+
+
+## Teclas do HUD com eventos reais.
+func _phase_keys() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261217)
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	await _w(0.5)
+	await _tap(KEY_ESCAPE)
+	await _w(0.7)
+	var paused: bool = main.pause != null and main.pause.visible
+	_check("ESC abre a pausa", paused)
+	await _shot("keys_pause")
+	await _tap(KEY_ESCAPE)
+	await _w(0.7)
+	_check("ESC fecha a pausa", not main.pause.visible and not get_tree().paused)
+	await _tap(KEY_TAB)
+	await _w(0.7)
+	_check("TAB abre o mapa", main.map.is_active())
+	await _shot("keys_map")
+	await _tap(KEY_TAB)
+	await _w(0.6)
+	_check("TAB fecha o mapa", not main.map.is_active())
+	await _tap(KEY_I)
+	await _w(0.6)
+	_check("I abre o inventário", main.inventory.visible)
+	await _shot("keys_inventory")
+	await _tap(KEY_I)
+	await _w(0.6)
+	_check("I fecha o inventário", not main.inventory.visible and not get_tree().paused)
+	await _tap(KEY_F)
+	await _w(1.2)
+	_check("F liga a visão noturna", bool(main.player.night_vision))
+	await _shot("keys_nightvision")
+	await _tap(KEY_F)
+	await _w(1.0)
+	_check("F desliga a visão noturna", not bool(main.player.night_vision))
+	var mic0 := bool(main.player.mic_on)
+	await _tap(KEY_Q)
+	await _w(0.4)
+	_check("Q alterna o microfone", bool(main.player.mic_on) != mic0 or not _mic_available(), "mic=%s" % main.player.mic_on)
+	await _shot("keys_mic")
+	if bool(main.player.mic_on):
+		await _tap(KEY_Q)
+	_key(KEY_Z, true)
+	await _w(0.8)
+	_check("Z (segurar) aproxima o foco", bool(main.player.focusing) and float(main.player.camera.fov) < 66.0, "fov=%.1f" % main.player.camera.fov)
+	await _shot("keys_focus")
+	_key(KEY_Z, false)
+	await _w(0.6)
+	_key(KEY_R, true)
+	await _w(1.0)
+	_check("R (segurar) rebobina", bool(main.get("_rewind_active")))
+	await _shot("keys_rewind")
+	_key(KEY_R, false)
+	await _w(0.8)
+	_check("soltar R encerra o rebobinar", not bool(main.get("_rewind_active")))
+	var hud_before := _objective()
+	await _tap(KEY_J)
+	await _w(0.6)
+	_check("J (journal) não deixa estado preso", not get_tree().paused and _objective() == hud_before)
+	await _shot("keys_journal")
+	# agachar: andar agachado deve ser mais lento e não fazer ruído
+	var p0: Vector3 = main.player.global_position
+	Input.action_press("crouch")
+	Input.action_press("move_back")
+	await _w(0.8)
+	var crouch_noise := float(main.player.noise_level)
+	Input.action_release("move_back")
+	Input.action_release("crouch")
+	var moved := p0.distance_to(main.player.global_position)
+	_check("CTRL agacha (anda devagar, ruído zero)", moved > 0.1 and moved < 1.2 and crouch_noise == 0.0, "andou=%.2f ruído=%.2f" % [moved, crouch_noise])
+
+
+## Quatro vistas por sala, em luz normal, com FPS.
+func _phase_views() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261220)
+	for loc in VIEW_ROOMS:
+		main._load_location(loc, "", false)
+		await _w(1.8)
+		var fps: Array = []
+		for i in 8:
+			await _w(0.25)
+			fps.append(Engine.get_frames_per_second())
+		var draw_calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		var fmin := 9999.0
+		var fsum := 0.0
+		for f in fps:
+			fmin = minf(fmin, float(f))
+			fsum += float(f)
+		perf.append({"loc": loc, "fps_min": fmin, "fps_avg": snappedf(fsum / fps.size(), 0.1), "draw_calls": draw_calls, "primitives": prims})
+		_check("FPS ≥ 30 em " + loc, fmin >= 30.0, "min=%.0f avg=%.0f draws=%d" % [fmin, fsum / fps.size(), draw_calls])
+		var base_yaw: float = main.player.rotation.y
+		var base_pos: Vector3 = main.player.global_position
+		for k in 4:
+			main.player.teleport(base_pos, base_yaw + float(k) * PI / 2.0)
+			main.player.set_pitch(-0.10)
+			await _w(0.5)
+			await _shot("view_%s_%d" % [loc, k])
+
+
+## Decalques de chão/mesa (PlaneMesh): papel, poça, mancha, nota. Uma
+## PlaneMesh nasce deitada (FACE_Y); se a normal global não aponta para
+## cima, o "papel no chão" está em pé, meio enterrado no piso/mesa.
+func _phase_planes() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261225)
+	var bad_total := 0
+	for loc in VIEW_ROOMS:
+		main._load_location(loc, "", false)
+		await _w(0.9)
+		var bad: Array = []
+		var hover: Array = []
+		var meshes := _mesh_table()
+		var total := 0
+		for m in main.world.find_children("*", "MeshInstance3D", true, false):
+			var mi := m as MeshInstance3D
+			if not (mi.mesh is PlaneMesh) or mi.mesh is QuadMesh:
+				continue
+			var pm := mi.mesh as PlaneMesh
+			total += 1
+			var local_n := Vector3.UP
+			if pm.orientation == PlaneMesh.FACE_Z:
+				local_n = Vector3.BACK
+			elif pm.orientation == PlaneMesh.FACE_X:
+				local_n = Vector3.RIGHT
+			var n := (mi.global_transform.basis * local_n).normalized()
+			var gp := mi.global_position
+			var low := gp.y < 1.2
+			if low and absf(n.y) < 0.5:
+				bad.append({"pos": gp, "size": pm.size, "n": n})
+			elif low:
+				var under := _surface_below(gp + Vector3(0, 0.05, 0), mi, meshes)
+				var gap := gp.y - under
+				# gap > 2 cm: flutuando; entre -1 cm e +0,8 mm: dentro/coplanar com a
+				# superfície em que deveria estar deitado (some ou cintila). Mais de
+				# 1 cm abaixo = há um objeto apoiado por cima (caixote sobre a poça).
+				if gap > 0.02 or (gap > -0.01 and gap < 0.0008):
+					hover.append({"pos": gp, "gap": gap})
+		bad_total += bad.size()
+		print("[PLANES] %s planes=%d em_pé=%d" % [loc, total, bad.size()])
+		for i in mini(bad.size(), 6):
+			var r: Dictionary = bad[i]
+			print("[PLANES]   EM PÉ pos=(%.2f, %.2f, %.2f) tamanho=%s normal=(%.2f, %.2f, %.2f)" % [r["pos"].x, r["pos"].y, r["pos"].z, str(r["size"]), r["n"].x, r["n"].y, r["n"].z])
+		_check("decalques deitados em " + loc, bad.is_empty(), "%d de %d em pé" % [bad.size(), total])
+		for hv in hover:
+			print("[PLANES]   ALTURA pos=(%.3f, %.3f, %.3f) vão=%.4f" % [hv["pos"].x, hv["pos"].y, hv["pos"].z, hv["gap"]])
+		_check("decalques encostados na superfície em " + loc, hover.is_empty(), "%d flutuando/coplanares" % hover.size())
+		if not bad.is_empty():
+			var r0: Dictionary = bad[0]
+			await _evidence_cam(r0["pos"], "plane_%s" % loc)
+	print("[PLANES] total em pé=%d" % bad_total)
+
+
+func _surface_below(from: Vector3, skip: Node, meshes: Array) -> float:
+	var best := -INF
+	for row in meshes:
+		var mi: MeshInstance3D = row["mi"]
+		if mi == skip or (mi.mesh is PlaneMesh and not (mi.mesh is QuadMesh)):
+			continue
+		var a: AABB = row["aabb"]
+		if from.x < a.position.x or from.x > a.end.x or from.z < a.position.z or from.z > a.end.z or a.position.y > from.y:
+			continue
+		if row["faces"] == null:
+			var faces: PackedVector3Array = mi.mesh.get_faces()
+			var xf := mi.global_transform
+			var wf0 := PackedVector3Array()
+			wf0.resize(faces.size())
+			for i in faces.size():
+				wf0[i] = xf * faces[i]
+			row["faces"] = wf0
+		var wf: PackedVector3Array = row["faces"]
+		var i2 := 0
+		while i2 + 2 < wf.size():
+			var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, wf[i2], wf[i2 + 1], wf[i2 + 2])
+			if hit == null:
+				hit = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, wf[i2], wf[i2 + 2], wf[i2 + 1])
+			if hit != null and (hit as Vector3).y > best:
+				best = (hit as Vector3).y
+			i2 += 3
+	return best
+
+
+## Sonda vertical: alturas de todas as superfícies voltadas para cima numa
+## coluna (x, z), lidas dos triângulos reais. Serve para achar a altura das
+## prateleiras dos modelos e corrigir o que está flutuando/atravessando.
+const PROBES := {
+	"labirinto": [],
+	"floor_7": [],
+	"capela": [],
+	"enfermaria": [],
+	"corredor": [[1.52, 5.2]],
+	"escritorio": [[-3.80, -0.45], [-3.80, 0.0], [-3.80, 0.45], [-3.9, 0.0], [3.80, -1.55], [3.80, -1.15], [3.80, -0.75], [3.95, -1.15]],
+	"achados": [[-5.2, -1.2], [-4.7, -1.15], [0.0, -1.2], [0.5, -1.15], [5.2, -1.2], [5.7, -1.15], [-5.2, -4.6], [-4.65, -4.55], [0.55, -4.55], [5.75, -4.55], [-5.0, -1.15], [-5.18, -4.55]],
+	"arquivo": [[7.7, -4.1], [6.6, -4.2], [6.55, 0.35]],
+}
+
+
+func _phase_probe() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261224)
+	for loc in PROBES:
+		main._load_location(loc, "", false)
+		await _w(1.0)
+		var meshes := _mesh_table()
+		for h in _prop_holders():
+			var k := _prop_key(h)
+			if k in ["bookshelf", "wooden_bookshelf_worn", "steel_shelves", "books", "binder_notebook", "television_02", "wooden_crate"]:
+				var bb := _node_aabb(h)
+				print("[AABB] %s %s pos=(%.2f, %.2f, %.2f) yaw=%.2f min=(%.3f, %.3f, %.3f) max=(%.3f, %.3f, %.3f)" % [loc, k, h.position.x, h.position.y, h.position.z, h.rotation.y, bb.position.x, bb.position.y, bb.position.z, bb.end.x, bb.end.y, bb.end.z])
+		await _closeups(loc)
+		if loc == "labirinto":
+			await _drifter_closeup()
+		for xz in PROBES[loc]:
+			var hits := _column_surfaces(float(xz[0]), float(xz[1]), meshes)
+			print("[PROBE] %s (%.2f, %.2f): %s" % [loc, xz[0], xz[1], str(hits)])
+
+
+## Close-ups de leitura (placas e itens pequenos) a ~0,8 m, como o jogador vê.
+func _closeups(loc: String) -> void:
+	var targets: Array = []
+	var lift := main.world.find_child("Elevator", true, false) as Node3D
+	if lift != null:
+		var disp: Vector3 = lift.global_transform * Vector3(0, 2.25, 0.2)
+		var back: Vector3 = lift.global_transform.basis * Vector3(0, -0.25, 1.5)
+		targets.append(["visor_elevador", disp, back])
+		var mini: Vector3 = lift.global_transform * Vector3(0.87, 1.19, 0.06)
+		targets.append(["botoes_chamada", mini, lift.global_transform.basis * Vector3(-0.05, 0.08, 0.55)])
+	match loc:
+		"floor_7":
+			var a := _area("parcel_034")
+			if a != null:
+				targets.append(["placa_034", a.global_position + Vector3(0, -0.04, -0.03), Vector3(0, 0.10, 0.85)])
+		"capela":
+			targets.append(["altar_velas", Vector3(0, 1.25, -3.2), Vector3(0, 0.45, 1.7)])
+			targets.append(["missal", Vector3(-0.66, 1.08, -3.48), Vector3(0.2, 0.55, 0.8)])
+		"enfermaria":
+			targets.append(["bercos", Vector3(-4.8, 0.5, -0.2), Vector3(0.6, 0.9, 1.6)])
+		"escritorio":
+			targets.append(["estante_esq", Vector3(-3.8, 1.0, 0.0), Vector3(1.7, 0.4, 0.0)])
+			targets.append(["mesa_nota", Vector3(0.3, 0.8, -0.3), Vector3(0.2, 0.7, 0.8)])
+		"achados":
+			targets.append(["estante_frente", Vector3(0.0, 1.1, -1.2), Vector3(0.0, 0.5, 1.7)])
+		"arquivo":
+			targets.append(["tv_vhs", Vector3(7.2, 1.5, -4.4), Vector3(0.0, 0.3, 2.2)])
+			targets.append(["caixa13", Vector3(-8.2, 0.8, -5.4), Vector3(0.6, 0.6, 2.2)])
+	for t in targets:
+		var cam := Camera3D.new()
+		cam.fov = 60.0
+		main.world.add_child(cam)
+		var target: Vector3 = t[1]
+		cam.global_position = target + (t[2] as Vector3)
+		cam.look_at(target, Vector3.UP)
+		cam.current = true
+		await _frames(4)
+		await _shot("close_%s_%s" % [loc, t[0]])
+		cam.current = false
+		cam.queue_free()
+	if main.player != null and is_instance_valid(main.player):
+		main.player.camera.current = true
+
+
+## Pose de skinning do bind `b` (índice no array de binds do Skin): o bind
+## pode guardar índice de bone OU nome (get_bind_bone devolve -1 nesse caso).
+func _bind_xf(skel: Skeleton3D, skin: Skin, b: int) -> Transform3D:
+	var bi := skin.get_bind_bone(b)
+	if bi < 0:
+		bi = skel.find_bone(str(skin.get_bind_name(b)))
+	if bi < 0:
+		return skin.get_bind_pose(b)
+	return skel.get_bone_global_pose(bi) * skin.get_bind_pose(b)
+
+
+## Mede, com skinning real (poses dos ossos × bind poses), para onde o rosto
+## do GLB aponta em espaço de mundo: dot entre (olhos − cabeça) e (jogador − ele).
+func _face_measure(e: Node3D, pl: Node3D) -> String:
+	var skel: Skeleton3D = null
+	for n in (e as Node).find_children("*", "Skeleton3D", true, false):
+		skel = n
+		break
+	if skel == null:
+		return "sem Skeleton3D"
+	var ec := Vector3.INF
+	var hc := Vector3.INF
+	var en := Vector3.ZERO
+	for n in (e as Node).find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var nm := str(mi.name).to_lower()
+		if mi.mesh == null or mi.skin == null or not mi.is_visible_in_tree():
+			continue
+		if not (nm.contains("eyes") or nm.contains("head")):
+			continue
+		var acc := Vector3.ZERO
+		var accn := Vector3.ZERO
+		var cnt := 0
+		for s in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var norms := PackedVector3Array(arrays[Mesh.ARRAY_NORMAL])
+			if arrays[Mesh.ARRAY_BONES] == null:
+				continue
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var wts: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var per: int = int(bones.size() / maxi(1, verts.size()))
+			for vi in verts.size():
+				var p := Vector3.ZERO
+				var nn := Vector3.ZERO
+				for k in per:
+					var w: float = wts[vi * per + k]
+					if w <= 0.0:
+						continue
+					var b := bones[vi * per + k]
+					var xf: Transform3D = _bind_xf(skel, mi.skin, b)
+					p += w * (xf * verts[vi])
+					nn += w * (xf.basis * norms[vi])
+				acc += p
+				accn += nn
+				cnt += 1
+		if cnt == 0:
+			continue
+		var wc: Vector3 = skel.global_transform * (acc / float(cnt))
+		if nm.contains("eyes"):
+			ec = wc
+			en = (skel.global_transform.basis * accn).normalized()
+		else:
+			hc = wc
+	if ec == Vector3.INF or hc == Vector3.INF:
+		return "sem malhas eyes/head com skin"
+	var face := ec - hc
+	face.y = 0.0
+	var to_pl := pl.global_position - e.global_position
+	to_pl.y = 0.0
+	return "face_dot=%.2f eyeNormal_dot=%.2f face=%s" % [face.normalized().dot(to_pl.normalized()), Vector3(en.x, 0.0, en.z).normalized().dot(to_pl.normalized()), str(face.normalized().snappedf(0.01))]
+
+
+## Close do Drifter como o jogador vê (à frente, no corredor livre), com luz
+## normal e com visão noturna: tem de ser silhueta preta + olhos vermelhos.
+func _drifter_closeup() -> void:
+	var e = main.ele
+	if e == null or not is_instance_valid(e):
+		return
+	var pl: Node3D = main.player
+	# vira o jogador para o lado mais livre (de frente para a parede o modelo
+	# ficaria dentro dela)
+	var space := pl.get_world_3d().direct_space_state
+	var eye := pl.global_position + Vector3(0, 1.2, 0)
+	var best_yaw := 0.0
+	var best_d := -1.0
+	for k in 8:
+		var yaw_deg := k * 45.0
+		var r := deg_to_rad(yaw_deg)
+		var dir := Vector3(-sin(r), 0.0, -cos(r))
+		var rq := PhysicsRayQueryParameters3D.create(eye, eye + dir * 4.0)
+		rq.exclude = [(pl as CollisionObject3D).get_rid()]
+		var hit := space.intersect_ray(rq)
+		var dist := 4.0 if hit.is_empty() else eye.distance_to(hit["position"])
+		if dist > best_d:
+			best_d = dist
+			best_yaw = yaw_deg
+	pl.call("teleport", pl.global_position, best_yaw)
+	await _frames(2)
+	var fwd := -pl.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var d := clampf(best_d - 0.6, 1.2, 2.6)
+	var saved_mode: int = e.process_mode
+	var saved_vis: bool = e.visible
+	var saved_xf: Transform3D = e.global_transform
+	e.process_mode = Node.PROCESS_MODE_DISABLED
+	e.visible = true
+	e.global_position = Vector3(pl.global_position.x, saved_xf.origin.y, pl.global_position.z) + fwd * d
+	for i in 4:
+		e.call("_face", pl.global_position - e.global_position, 10.0)
+	await _frames(6)
+	var shot_path := await _shot("close_labirinto_drifter_normal")
+	# olhos vermelhos VISÍVEIS na imagem (o GLB saiu com o material branco e os
+	# olhos enterrados dentro do rosto — 0 px vermelhos)
+	var red := _count_red(shot_path)
+	_check("dr_olhos_vermelhos_visiveis", red >= 6, "px vermelhos=%d" % red)
+	pl.call("set_night_vision", true)
+	await _w(0.8)
+	await _shot("close_labirinto_drifter_nv")
+	pl.call("set_night_vision", false)
+	await _w(0.6)
+	var black := 0
+	var eyes := 0
+	var total := 0
+	for n in (e as Node).find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		for i in mi.mesh.get_surface_count():
+			total += 1
+			var m := mi.get_active_material(i)
+			if m is StandardMaterial3D:
+				var sm := m as StandardMaterial3D
+				if sm.emission_enabled and sm.emission.r > 0.5:
+					eyes += 1
+				elif sm.albedo_color.get_luminance() < 0.05:
+					black += 1
+				else:
+					print("[QA2] Drifter: superfície clara %s/%d lum=%.2f" % [mi.name, i, sm.albedo_color.get_luminance()])
+	var fm := _face_measure(e, pl)
+	_check("Drifter encara o jogador de frente (olhos para a câmera)", fm.contains("face_dot=") and float(fm.split("face_dot=")[1].split(" ")[0]) > 0.8, fm)
+	e.global_transform = saved_xf
+	e.visible = saved_vis
+	e.process_mode = saved_mode
+	_check("Drifter = silhueta preta + olhos vermelhos", black > 0 and eyes > 0 and black + eyes >= total, "pretas=%d olhos=%d total=%d" % [black, eyes, total])
+
+
+## Conta pixels vermelhos (olhos) na região central de um PNG salvo pelo QA.
+func _count_red(path: String) -> int:
+	if path == "" or not FileAccess.file_exists(path):
+		return 0
+	var img := Image.load_from_file(path)
+	if img == null:
+		return 0
+	var n := 0
+	for y in range(60, mini(img.get_height() - 40, 660)):
+		for x in range(260, mini(img.get_width() - 80, 1020)):
+			var c := img.get_pixel(x, y)
+			if c.r > 0.55 and c.r > 1.6 * maxf(c.g, c.b):
+				n += 1
+	return n
+
+
+func _column_surfaces(x: float, z: float, meshes: Array) -> Array:
+	var from := Vector3(x, 3.4, z)
+	var out: Array = []
+	for row in meshes:
+		var a: AABB = row["aabb"]
+		if x < a.position.x or x > a.end.x or z < a.position.z or z > a.end.z:
+			continue
+		var mi: MeshInstance3D = row["mi"]
+		if row["faces"] == null:
+			var faces: PackedVector3Array = mi.mesh.get_faces()
+			var xf := mi.global_transform
+			var wf0 := PackedVector3Array()
+			wf0.resize(faces.size())
+			for i in faces.size():
+				wf0[i] = xf * faces[i]
+			row["faces"] = wf0
+		var wf: PackedVector3Array = row["faces"]
+		var i2 := 0
+		while i2 + 2 < wf.size():
+			var n := (wf[i2 + 1] - wf[i2]).cross(wf[i2 + 2] - wf[i2])
+			var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, wf[i2], wf[i2 + 1], wf[i2 + 2])
+			if hit == null:
+				hit = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, wf[i2], wf[i2 + 2], wf[i2 + 1])
+			if hit != null:
+				var owner := mi.get_parent()
+				while owner != null and owner.get_parent() != main.world:
+					owner = owner.get_parent()
+				out.append("%s@%.3f%s" % [_prop_key(owner) if owner != null else mi.name, (hit as Vector3).y, "" if absf(n.normalized().y) > 0.7 else "~"])
+			i2 += 3
+	out.sort_custom(func(a1: String, b1: String) -> bool: return float(a1.split("@")[1].trim_suffix("~")) > float(b1.split("@")[1].trim_suffix("~")))
+	return out
+
+
+## Objetos flutuando / atravessando: para cada prop (AssetLibrary) fora do
+## chão, lança raios para baixo contra os TRIÂNGULOS reais das outras malhas
+## e mede o vão até o apoio. Vão > 5 cm = flutuando. Também mede quanto o
+## prop entra nas paredes/pisos/móveis do box() (colisão estática).
+func _phase_props() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261223)
+	var total := 0
+	var floating_total := 0
+	for loc in VIEW_ROOMS:
+		main._load_location(loc, "", false)
+		await _w(1.0)
+		var holders := _prop_holders()
+		var meshes := _mesh_table()
+		var floating: Array = []
+		var sunk: Array = []
+		var giant: Array = []
+		for h in holders:
+			total += 1
+			var box := _node_aabb(h)
+			if box.size == Vector3.ZERO:
+				continue
+			var bottom := box.position.y
+			if maxf(box.size.x, box.size.z) > 1.2 and box.size.y < 0.15:
+				giant.append({"key": _prop_key(h), "pos": [snappedf(box.get_center().x, 0.01), snappedf(bottom, 0.01), snappedf(box.get_center().z, 0.01)], "size": [snappedf(box.size.x, 0.01), snappedf(box.size.y, 0.01), snappedf(box.size.z, 0.01)]})
+			if bottom < 0.04:
+				continue
+			if _wall_mounted(h, box):
+				continue
+			var gap := _support_gap(h, box, meshes)
+			if gap > 0.05:
+				floating.append({"key": _prop_key(h), "pos": [snappedf(box.get_center().x, 0.01), snappedf(bottom, 0.01), snappedf(box.get_center().z, 0.01)], "gap": snappedf(gap, 0.01), "size": [snappedf(box.size.x, 0.01), snappedf(box.size.y, 0.01), snappedf(box.size.z, 0.01)]})
+		for h in holders:
+			var box2 := _node_aabb(h)
+			var depth := _wall_penetration(h, box2)
+			if depth > 0.0:
+				sunk.append({"key": _prop_key(h), "pos": [snappedf(box2.get_center().x, 0.01), snappedf(box2.position.y, 0.01), snappedf(box2.get_center().z, 0.01)]})
+		floating_total += floating.size()
+		print("[PROPS] %s props=%d flutuando=%d atravessando=%d" % [loc, holders.size(), floating.size(), sunk.size()])
+		for f in floating:
+			print("[PROPS]   FLUTUA %s em %s vão=%.2f m tamanho=%s" % [f["key"], str(f["pos"]), f["gap"], str(f["size"])])
+		for k in sunk:
+			print("[PROPS]   ATRAVESSA %s em %s" % [k["key"], str(k["pos"])])
+		for g in giant:
+			print("[PROPS]   GIGANTE %s em %s tamanho=%s" % [g["key"], str(g["pos"]), str(g["size"])])
+		_check("sem props em escala absurda em " + loc, giant.is_empty(), "%d: %s" % [giant.size(), ", ".join(giant.map(func(x: Dictionary) -> String: return str(x["key"])))])
+		_check("sem props flutuando em " + loc, floating.is_empty(), "%d: %s" % [floating.size(), ", ".join(floating.map(func(x: Dictionary) -> String: return "%s(vão %.2f)" % [x["key"], x["gap"]]))])
+		_check("sem props atravessando paredes em " + loc, sunk.is_empty(), "%d: %s" % [sunk.size(), ", ".join(sunk.map(func(x: Dictionary) -> String: return str(x["key"])))])
+		var n := 0
+		for f in floating:
+			if n >= 6:
+				break
+			n += 1
+			await _evidence_cam(Vector3(f["pos"][0], f["pos"][1], f["pos"][2]), "float_%s_%d_%s" % [loc, n, f["key"]])
+		n = 0
+		for k in sunk:
+			if n >= 4:
+				break
+			n += 1
+			await _evidence_cam(Vector3(k["pos"][0], k["pos"][1] + 0.3, k["pos"][2]), "clip_%s_%d_%s" % [loc, n, k["key"]])
+	print("[PROPS] total=%d flutuando=%d" % [total, floating_total])
+
+
+## Holders do AssetLibrary: Node3D filho direto do mundo cujo primeiro filho
+## é a cena instanciada de um modelo. Duplicatas recebem nome automático
+## (@Node3D@id), então a chave vem do caminho da cena, não do nome.
+func _prop_holders() -> Array:
+	var out: Array = []
+	for c in main.world.get_children():
+		if c is Node3D and not (c is MeshInstance3D) and _prop_key(c) != "":
+			out.append(c)
+	return out
+
+
+func _prop_key(n: Node) -> String:
+	if n == null:
+		return ""
+	if AssetLibrary.MODELS.has(str(n.name)):
+		return str(n.name)
+	if n.get_child_count() > 0:
+		var path := str(n.get_child(0).scene_file_path)
+		if path != "":
+			for k in AssetLibrary.MODELS:
+				if str(AssetLibrary.MODELS[k]) == path:
+					return str(k)
+	return ""
+
+
+func _node_aabb(n: Node) -> AABB:
+	var have := false
+	var box := AABB()
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var a: AABB = mi.global_transform * mi.get_aabb()
+		box = a if not have else box.merge(a)
+		have = true
+	return box
+
+
+## Tabela com AABB global e triângulos (lazy) de todas as malhas visíveis.
+func _mesh_table() -> Array:
+	var rows: Array = []
+	for m in main.world.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		rows.append({"mi": mi, "aabb": mi.global_transform * mi.get_aabb(), "faces": null})
+	return rows
+
+
+func _support_gap(h: Node, box: AABB, meshes: Array) -> float:
+	var c := box.get_center()
+	var ex := box.size.x * 0.30
+	var ez := box.size.z * 0.30
+	var samples := [Vector2(c.x, c.z), Vector2(c.x + ex, c.z + ez), Vector2(c.x - ex, c.z + ez), Vector2(c.x + ex, c.z - ez), Vector2(c.x - ex, c.z - ez)]
+	var best := INF
+	var top := box.position.y + 0.03
+	for s2 in samples:
+		var from := Vector3(s2.x, top, s2.y)
+		for row in meshes:
+			var mi: MeshInstance3D = row["mi"]
+			if h.is_ancestor_of(mi):
+				continue
+			var a: AABB = row["aabb"]
+			if s2.x < a.position.x - 0.01 or s2.x > a.end.x + 0.01 or s2.y < a.position.z - 0.01 or s2.y > a.end.z + 0.01:
+				continue
+			if a.position.y > top:
+				continue
+			if row["faces"] == null:
+				var faces: PackedVector3Array = mi.mesh.get_faces()
+				var xf := mi.global_transform
+				var world_faces := PackedVector3Array()
+				world_faces.resize(faces.size())
+				for i in faces.size():
+					world_faces[i] = xf * faces[i]
+				row["faces"] = world_faces
+			var wf: PackedVector3Array = row["faces"]
+			var i2 := 0
+			while i2 + 2 < wf.size():
+				var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, wf[i2], wf[i2 + 1], wf[i2 + 2])
+				if hit != null:
+					var gap: float = box.position.y - (hit as Vector3).y
+					if gap > -0.06 and gap < best:
+						best = maxf(gap, 0.0)
+				i2 += 3
+		if best <= 0.05:
+			return best
+	return best
+
+
+## Preso na parede (relógio, câmera, luminária): a AABB crescida 3 cm em X/Z
+## toca colisão estática que não é chão nem outro prop.
+func _wall_mounted(h: Node, box: AABB) -> bool:
+	var space: PhysicsDirectSpaceState3D = main.world.get_world_3d().direct_space_state
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(box.size.x + 0.06, maxf(box.size.y - 0.04, 0.02), box.size.z + 0.06)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis(), box.get_center())
+	q.collision_mask = 1
+	for hit in space.intersect_shape(q, 8):
+		var col: Object = hit.get("collider")
+		if col == null:
+			continue
+		var parent: Node = (col as Node).get_parent()
+		if parent != null and _prop_key(parent) != "":
+			continue
+		if h.is_ancestor_of(col as Node):
+			continue
+		return true
+	return false
+
+
+func _wall_penetration(h: Node, box: AABB) -> float:
+	if box.size == Vector3.ZERO:
+		return 0.0
+	var shrink := Vector3(0.10, 0.06, 0.10)
+	var inner := box.grow(0.0)
+	inner.position += shrink
+	inner.size -= shrink * 2.0
+	if inner.size.x <= 0.02 or inner.size.y <= 0.02 or inner.size.z <= 0.02:
+		return 0.0
+	var space: PhysicsDirectSpaceState3D = main.world.get_world_3d().direct_space_state
+	var shape := BoxShape3D.new()
+	shape.size = inner.size
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis(), inner.get_center())
+	q.collision_mask = 1
+	var excl: Array[RID] = []
+	for b in h.find_children("*", "StaticBody3D", true, false):
+		excl.append((b as StaticBody3D).get_rid())
+	q.exclude = excl
+	for hit in space.intersect_shape(q, 8):
+		var col: Object = hit.get("collider")
+		if col == null:
+			continue
+		var owner_prop: Node = (col as Node).get_parent()
+		if owner_prop != null and _prop_key(owner_prop) != "":
+			continue
+		var cn := col as Node3D
+		var info := str(cn.name)
+		for c in cn.get_children():
+			if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+				var bs: Vector3 = ((c as CollisionShape3D).shape as BoxShape3D).size
+				info += " caixa=%s em %s" % [str(bs), str((c as CollisionShape3D).global_position)]
+				break
+		print("[PROPS]     colide com %s" % info)
+		return 1.0
+	return 0.0
+
+
+func _evidence_cam(target: Vector3, name: String) -> void:
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	main.world.add_child(cam)
+	var best_pos := target + Vector3(0.0, 0.5, 1.6)
+	var space: PhysicsDirectSpaceState3D = main.world.get_world_3d().direct_space_state
+	for k in 8:
+		var ang := TAU * float(k) / 8.0
+		var cand := target + Vector3(cos(ang) * 1.6, 0.45, sin(ang) * 1.6)
+		var r := PhysicsRayQueryParameters3D.create(target + Vector3(0, 0.1, 0), cand, 1)
+		if space.intersect_ray(r).is_empty():
+			best_pos = cand
+			break
+	cam.global_position = best_pos
+	cam.look_at(target + Vector3(0, 0.1, 0), Vector3.UP)
+	cam.current = true
+	await _frames(4)
+	await _shot(name)
+	cam.current = false
+	cam.queue_free()
+	if main.player != null and is_instance_valid(main.player):
+		main.player.camera.current = true
+
+
+## Prova física dos bloqueios: planeja com raio MENOR que o do jogador
+## (0,26 < 0,32) e anda de verdade. Se a física do CharacterBody3D travar,
+## o corredor está bloqueado para o jogador real.
+func _phase_gaps() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261222)
+	_cap.radius = 0.26
+	for pair in [["achados", "arquivo"], ["escritorio", "enfermaria"], ["capela", "maquinas"], ["arquivo", "achados"]]:
+		main._load_location("labirinto", pair[0], false)
+		await _w(0.9)
+		_connect_player()
+		_grid_key = ""
+		var area := _area_prefix("door_%s_" % pair[1])
+		var cands := _stand_points(area)
+		if cands.is_empty():
+			_check("%s → %s: há ponto junto à porta" % [pair[0], pair[1]], false)
+			continue
+		var res := await _walk_to(cands[0], false, 60.0)
+		var p: Vector3 = main.player.global_position
+		var ok := res == "ok"
+		_check("%s → %s andando (raio do plano 0,26)" % [pair[0], pair[1]], ok, "%s em (%.2f, %.2f)" % [res, p.x, p.z])
+		if not ok:
+			# olha para frente no ponto onde travou
+			await _shot("gap_stuck_%s_%s" % [pair[0], pair[1]])
+			var cam := Camera3D.new()
+			main.world.add_child(cam)
+			cam.global_position = p + Vector3(0.0, 2.9, 1.8)
+			cam.look_at(p + Vector3(0, 0.4, -0.6), Vector3.UP)
+			cam.current = true
+			await _frames(3)
+			await _shot("gap_top_%s_%s" % [pair[0], pair[1]])
+			cam.current = false
+			cam.queue_free()
+			main.player.camera.current = true
+	_cap.radius = 0.27
+
+
+## Diagnóstico da travessia: para cada porta de sala, entra no labirinto por
+## ela, mede se o jogador sai andando (W por 1,5 s) e desenha a grade de
+## colisão vista de cima com o componente alcançável e as portas.
+func _phase_mazegrid() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261221)
+	for room in ["escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "corredor"]:
+		main._load_location("labirinto", room, false)
+		await _w(0.9)
+		_connect_player()
+		_grid_key = ""
+		_ensure_grid()
+		var start: Vector3 = main.player.global_position
+		var comp := _flood(_nearest_free(_cell_of(start)))
+		var doors := {}
+		for other in ["escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas"]:
+			var area := _area_prefix("door_%s_" % other)
+			if area == null:
+				doors[other] = "sem porta"
+				continue
+			var reach := false
+			for sp in _stand_points(area):
+				if comp.has(_cell_of(sp)):
+					reach = true
+					break
+			doors[other] = reach
+		var free_cells := 0
+		for x in _grid_size.x:
+			for z in _grid_size.y:
+				if not _astar.is_point_solid(Vector2i(x, z)):
+					free_cells += 1
+		# andar de verdade: W por 1,5 s
+		Input.action_press("move_forward")
+		await _w(1.5)
+		Input.action_release("move_forward")
+		await _w(0.2)
+		var walked := start.distance_to(main.player.global_position)
+		var yaw_deg := rad_to_deg(main.player.rotation.y)
+		print("[GRID] entrada=%s pos=(%.2f, %.2f) yaw=%.0f comp=%d/%d andou=%.2f portas=%s" % [room, start.x, start.z, yaw_deg, comp.size(), free_cells, walked, str(doors)])
+		_check("entrada por %s: anda ao apertar W" % room, walked > 0.8, "andou %.2f m" % walked)
+		var unreachable: Array = []
+		for k in doors:
+			if typeof(doors[k]) == TYPE_BOOL and not bool(doors[k]):
+				unreachable.append(k)
+		_check("entrada por %s: todas as portas alcançáveis" % room, unreachable.is_empty(), "inalcançáveis=%s" % str(unreachable))
+		_grid_png("grid_%s" % room, comp, start)
+		main.player.teleport(start, main.player.rotation.y)
+		await _w(0.2)
+		await _shot("entry_%s" % room)
+
+
+func _flood(seed_cell: Vector2i) -> Dictionary:
+	var seen := {}
+	if seed_cell.x < 0:
+		return seen
+	var queue: Array[Vector2i] = [seed_cell]
+	seen[seed_cell] = true
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if seen.has(n) or not _astar.is_in_boundsv(n) or _astar.is_point_solid(n):
+				continue
+			seen[n] = true
+			queue.append(n)
+	return seen
+
+
+func _grid_png(name: String, comp: Dictionary, start: Vector3) -> void:
+	var sc := 4
+	var img := Image.create(_grid_size.x * sc, _grid_size.y * sc, false, Image.FORMAT_RGB8)
+	for x in _grid_size.x:
+		for z in _grid_size.y:
+			var id := Vector2i(x, z)
+			var col := Color(0.08, 0.08, 0.08)
+			if not _astar.is_point_solid(id):
+				col = Color(0.2, 0.75, 0.3) if comp.has(id) else Color(0.85, 0.85, 0.85)
+			img.fill_rect(Rect2i(x * sc, z * sc, sc, sc), col)
+	for n in main.world.find_children("hit_door_*", "Area3D", true, false):
+		var c := _cell_of((n as Area3D).global_position)
+		img.fill_rect(Rect2i(c.x * sc - 6, c.y * sc - 6, 12, 12), Color(0.2, 0.4, 1.0))
+	var pc := _cell_of(start)
+	img.fill_rect(Rect2i(pc.x * sc - 6, pc.y * sc - 6, 12, 12), Color(1.0, 0.1, 0.1))
+	img.save_png(out_dir.path_join(name + ".png"))
+
+
+# ------------------------------------------------------------------ etapas
+
+func _ride_elevator(floor_num: int, expect_loc: String) -> void:
+	var w: Variant = main.world
+	if not bool(w.get("_elevator_open")):
+		await _use_id("elevator", "ELEVADOR")
+		var t := 0.0
+		while t < 9.0 and not bool(main.world.get("_elevator_open")):
+			await _w(0.25)
+			t += 0.25
+		await _w(1.3)
+	if not _check("portas do elevador abrem", bool(main.world.get("_elevator_open"))):
+		await _bug("CRÍTICA", "Progressão", "Elevador do corredor não abre depois do mapa", "prompt=%s" % main.player.current_prompt)
+		await _bypass("abrir elevador", func() -> void: main.world.open_elevator())
+		await _w(1.4)
+	_grid_key = ""
+	var center: Vector3 = main.world.elevator_center_point()
+	var walked := await _walk_to(Vector3(center.x, 0.05, center.z), false, 12.0)
+	if not _check("entra na cabine andando", walked == "ok", walked):
+		await _bug("ALTA", "Colisão", "Jogador não entra na cabine do elevador andando", walked)
+		main.player.teleport(Vector3(center.x, 0.05, center.z), PI)
+		bypasses.append("teleporte para dentro da cabine")
+	await _use_id("elevator_pad", "PAINEL")
+	var t2 := 0.0
+	while t2 < 2.0 and not main.floor_panel.is_active():
+		await _w(0.1)
+		t2 += 0.1
+	if not _check("painel interno abre o seletor de andares", main.floor_panel.is_active()):
+		await _bug("CRÍTICA", "Progressão", "Painel interno do elevador não abre o seletor", "")
+		await _bypass("seletor", func() -> void: main.elevator_pad_use())
+		await _w(0.6)
+	await _shot("floor_panel")
+	var order: Array = Game.FLOOR_ORDER
+	var buttons: Array = main.floor_panel.get("_buttons")
+	var idx := order.find(floor_num)
+	if idx >= 0 and idx < buttons.size():
+		_ride_click = _now()
+		await _click(buttons[idx])
+	await _wait_location(expect_loc, 9.0)
+	if not _check("elevador leva ao andar %d (%s)" % [floor_num, expect_loc], _loc() == expect_loc, _loc()):
+		await _bug("CRÍTICA", "Progressão", "Clique no andar %d não leva a %s" % [floor_num, expect_loc], "loc=%s" % _loc())
+		await _bypass("viagem", func() -> void: main._on_floor_selected(floor_num))
+		await _wait_location(expect_loc, 9.0)
+	await _wait_control(6.0)
+
+
+func _exit_to_maze() -> void:
+	var area := _area_prefix("door_labirinto_")
+	if area == null:
+		await _bug("CRÍTICA", "Progressão", "Sala sem porta para o labirinto", _loc())
+		return
+	var from := _loc()
+	await _use_area(area, "LABIRINTO", false, "porta para o labirinto")
+	await _wait_location("labirinto", 4.0)
+	if not _check("%s → labirinto pela porta" % from, _loc() == "labirinto", _loc()):
+		await _bypass("ir ao labirinto", func() -> void: main.goto_location("labirinto"))
+		await _wait_location("labirinto", 4.0)
+	await _wait_control(3.0)
+	_segment = {"from": from, "to": "", "t0": _now(), "deaths0": deaths.size(), "samples0": drifter_samples.size()}
+	await _w(0.3)
+	await _shot("maze_from_%s" % from)
+
+
+## Atravessa o labirinto até a porta da sala, com o Drifter ativo.
+func _maze_to_room(room: String, expect_word_lock := false) -> void:
+	_segment["to"] = room
+	var tries := 0
+	var arrived := false
+	while tries < 4 and not arrived:
+		tries += 1
+		if _loc() != "labirinto":
+			break
+		await _wait_control(4.0)
+		var area := _area_prefix("door_%s_" % room)
+		if area == null:
+			await _bug("CRÍTICA", "Progressão", "Porta de %s não existe no labirinto" % room, "")
+			break
+		var res := await _use_area(area, "ENTRAR", true, "porta " + room)
+		if res == "died" or res == "moved":
+			await _wait_respawn()
+			continue
+		await _w(0.6)
+		if expect_word_lock:
+			expect_word_lock = false
+			if _check("porta do Arquivo pede PERDICAO", _lock_open(), "loc=%s" % _loc()):
+				await _type("PERDICAO")
+				await _close_modals()
+				await _wait_location(room, 4.0)
+				_check("PERDICAO certo abre e entra no Arquivo", _loc() == room, _loc())
+			else:
+				await _bug("ALTA", "Mecânica/Enigma", "Porta do Arquivo não pede PERDICAO: o enigma é pulado",
+					"loc=%s archive_open=%s; o bilhete da gaveta diz que a porta abre com a palavra" % [_loc(), Game.get_flag("archive_open", false)])
+		await _wait_location(room, 4.0)
+		arrived = _loc() == room
+	_segment["t1"] = _now()
+	_segment["tries"] = tries
+	_segment["deaths"] = deaths.size() - int(_segment.get("deaths0", deaths.size()))
+	_segment.merge(_segment_drifter_summary(int(_segment.get("samples0", drifter_samples.size()))), true)
+	maze_segments.append(_segment.duplicate())
+	print("[QA2] maze %s -> %s arrived=%s tries=%d deaths=%d drifter=%s" % [
+		_segment.get("from", "?"), room, arrived, tries, int(_segment["deaths"]), str(_segment.get("drifter", {}))])
+	if not _check("labirinto → %s" % room, arrived, "tentativas=%d mortes=%d" % [tries, int(_segment["deaths"])]):
+		await _bug("CRÍTICA", "IA/Progressão", "Não dá para atravessar o labirinto até %s" % room,
+			"%d tentativas, %d mortes" % [tries, int(_segment["deaths"])])
+		if main.ele != null and is_instance_valid(main.ele):
+			main.ele.configure({"enabled": false})
+			bypasses.append("Drifter desligado para seguir até %s" % room)
+		await _bypass("entrar em " + room, func() -> void: main.goto_location(room))
+		await _wait_location(room, 4.0)
+	await _wait_control(3.0)
+
+
+func _segment_drifter_summary(from_idx: int) -> Dictionary:
+	var rows := drifter_samples.slice(from_idx)
+	if rows.is_empty():
+		return {"drifter": {"samples": 0}}
+	var min_d := INF
+	var inside := 0
+	var oob := 0
+	var states := {}
+	for r in rows:
+		min_d = minf(min_d, float(r["dist"]))
+		if bool(r["inside_wall"]):
+			inside += 1
+		if bool(r["oob"]):
+			oob += 1
+		var s := str(r["state"])
+		states[s] = int(states.get(s, 0)) + 1
+	return {"drifter": {"samples": rows.size(), "min_dist": snappedf(min_d, 0.01), "inside_wall": inside, "out_of_maze": oob, "states": states}}
+
+
+# ------------------------------------------------------------------ interação
+
+func _use_id(id: String, expect := "") -> String:
+	var area := _area(id)
+	if area == null:
+		await _bug("ALTA", "Mecânica", "Objeto interativo não existe: " + id, "hit_%s não encontrado em %s" % [id, _loc()])
+		return "fail"
+	return await _use_area(area, expect, false, id)
+
+
+## Anda até um ponto de onde o objeto é alcançável, mira, confere o prompt e
+## aperta E. Retorna used | died | moved | fail.
+func _use_area(area: Area3D, expect: String, run: bool, label: String) -> String:
+	if area == null:
+		return "fail"
+	await _wait_control(3.0)
+	var cands := _stand_points(area)
+	if cands.is_empty():
+		await _bug("ALTA", "Colisão", "Nenhum ponto livre para alcançar " + label, "a ≤2,45 m com linha de visão em %s" % _loc())
+		return "fail"
+	var walked := "nopath"
+	for s in cands.slice(0, 5):
+		walked = await _walk_to(s, run)
+		if walked in ["ok", "died", "moved"]:
+			break
+	if walked == "died" or walked == "moved":
+		return walked
+	if walked != "ok":
+		await _bug("ALTA", "Navegação", "Jogador não consegue chegar até " + label, "%s em %s" % [walked, _loc()])
+		main.player.teleport(cands[0], main.player.rotation.y)
+		bypasses.append("teleporte até " + label)
+		await _pframes(3)
+	var center := _area_center(area)
+	var prompt := ""
+	for off in [Vector3.ZERO, Vector3(0, 0.12, 0), Vector3(0, -0.12, 0), Vector3(0.15, 0, 0), Vector3(-0.15, 0, 0)]:
+		await _aim_at(center + off)
+		prompt = str(main.player.current_prompt)
+		if prompt != "" and (expect == "" or prompt.to_upper().contains(expect.to_upper())):
+			break
+	if prompt == "":
+		await _bug("ALTA", "Mecânica", "Prompt não aparece mirando " + label, "dist=%.2f em %s" % [main.player.camera.global_position.distance_to(center), _loc()])
+		return "fail"
+	if expect != "" and not prompt.to_upper().contains(expect.to_upper()):
+		await _bug("MÉDIA", "Interação", "Mirando %s aparece outro prompt" % label, "'%s' (esperado conter '%s')" % [prompt, expect])
+	await _shot("use_%s" % _slug(label))
+	await _tap(KEY_E)
+	await _w(0.45)
+	return "used"
+
+
+func _stand_points(area: Area3D) -> Array:
+	_ensure_grid()
+	var c := _area_center(area)
+	var box := _area_aabb(area).grow(0.30)
+	var space: PhysicsDirectSpaceState3D = main.world.get_world_3d().direct_space_state
+	var p0: Vector3 = main.player.global_position
+	var rows: Array = []
+	for r in [0.7, 0.95, 1.25, 1.55, 1.85]:
+		for i in 24:
+			var ang := TAU * float(i) / 24.0
+			var s := Vector3(c.x + cos(ang) * r, 0.05, c.z + sin(ang) * r)
+			var cell := _cell_of(s)
+			if not _astar.is_in_boundsv(cell) or _astar.is_point_solid(cell):
+				continue
+			var eye := Vector3(s.x, 1.58, s.z)
+			if eye.distance_to(c) > 2.45:
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(eye, c, 1)
+			var hit := space.intersect_ray(ray)
+			if not hit.is_empty() and not box.has_point(hit["position"]):
+				continue
+			rows.append([p0.distance_to(s), s])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var out: Array = []
+	for row in rows:
+		out.append(row[1])
+	return out
+
+
+func _aim_at(point: Vector3) -> void:
+	var eye: Vector3 = main.player.camera.global_position
+	var d := point - eye
+	var yaw := atan2(-d.x, -d.z)
+	var pitch := atan2(d.y, Vector2(d.x, d.z).length())
+	main.player.rotation.y = yaw
+	main.player.set("_target_yaw", yaw)
+	main.player.set_pitch(pitch)
+	await _pframes(4)
+
+
+func _area(id: String) -> Area3D:
+	if main.world == null:
+		return null
+	return main.world.find_child("hit_" + id, true, false) as Area3D
+
+
+func _area_prefix(prefix: String) -> Area3D:
+	if main.world == null:
+		return null
+	for n in main.world.find_children("hit_" + prefix + "*", "Area3D", true, false):
+		return n as Area3D
+	return null
+
+
+func _area_center(area: Area3D) -> Vector3:
+	return area.global_position
+
+
+func _area_aabb(area: Area3D) -> AABB:
+	for c in area.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+			var size: Vector3 = ((c as CollisionShape3D).shape as BoxShape3D).size
+			var ext := maxf(size.x, size.z)
+			var half := Vector3(ext, size.y, ext) * 0.5
+			return AABB(area.global_position - half, half * 2.0)
+	return AABB(area.global_position - Vector3.ONE * 0.3, Vector3.ONE * 0.6)
+
+
+# ------------------------------------------------------------------ andar
+
+func _walk_to(target: Vector3, run := false, max_time := 40.0, arrive := 0.32) -> String:
+	_ensure_grid()
+	var path := _plan(main.player.global_position, target)
+	if path.is_empty():
+		return "nopath"
+	var loc0 := _loc()
+	var idx := 0
+	var t := 0.0
+	var replans := 0
+	var wp_seen := -1
+	var wp_best := INF
+	var since := 0.0
+	var last_pos: Vector3 = main.player.global_position
+	var result := "ok"
+	Input.action_press("move_forward")
+	if run:
+		Input.action_press("sprint")
+	while true:
+		await get_tree().physics_frame
+		var dt := get_physics_process_delta_time()
+		t += dt
+		if main.player == null or not is_instance_valid(main.player):
+			result = "moved"
+			break
+		if not bool(main.player.alive):
+			result = "died"
+			break
+		if _loc() != loc0:
+			result = "moved"
+			break
+		var p: Vector3 = main.player.global_position
+		if p.distance_to(last_pos) > 2.5:
+			result = "moved"
+			break
+		last_pos = p
+		if Vector2(target.x - p.x, target.z - p.z).length() <= arrive:
+			break
+		while idx < path.size() - 1 and Vector2(path[idx].x - p.x, path[idx].z - p.z).length() < 0.42:
+			idx += 1
+		var look := mini(idx + 2, path.size() - 1)
+		var aim: Vector3 = path[look]
+		if idx >= path.size() - 1:
+			aim = target
+		main.player.set("_target_yaw", atan2(-(aim.x - p.x), -(aim.z - p.z)))
+		var dwp := Vector2(path[idx].x - p.x, path[idx].z - p.z).length()
+		if idx != wp_seen:
+			wp_seen = idx
+			wp_best = dwp
+			since = 0.0
+		elif dwp < wp_best - 0.04:
+			wp_best = dwp
+			since = 0.0
+		else:
+			since += dt
+		if since > 1.8:
+			replans += 1
+			if replans > 3:
+				result = "stuck"
+				break
+			_grid_key = ""
+			_ensure_grid()
+			path = _plan(p, target)
+			idx = 0
+			wp_seen = -1
+			since = 0.0
+			if path.is_empty():
+				result = "nopath"
+				break
+		if t > max_time:
+			result = "timeout"
+			break
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	await _pframes(2)
+	return result
+
+
+func _ensure_grid() -> void:
+	var key := "%s|%s" % [_loc(), str(main.world.get_instance_id())]
+	if key == _grid_key and _astar != null:
+		return
+	var space: PhysicsDirectSpaceState3D = main.world.get_world_3d().direct_space_state
+	var b := _world_bounds()
+	_grid_origin = Vector2(b.position.x, b.position.z)
+	_grid_size = Vector2i(int(ceil(b.size.x / CELL)) + 1, int(ceil(b.size.z / CELL)) + 1)
+	_astar = AStarGrid2D.new()
+	_astar.region = Rect2i(0, 0, _grid_size.x, _grid_size.y)
+	_astar.cell_size = Vector2(CELL, CELL)
+	_astar.offset = _grid_origin + Vector2(CELL * 0.5, CELL * 0.5)
+	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_astar.update()
+	for x in _grid_size.x:
+		for z in _grid_size.y:
+			var id := Vector2i(x, z)
+			var wpos := Vector3(_grid_origin.x + (x + 0.5) * CELL, 0.0, _grid_origin.y + (z + 0.5) * CELL)
+			if not _free_at(space, wpos):
+				_astar.set_point_solid(id, true)
+	_grid_key = key
+
+
+func _free_at(space: PhysicsDirectSpaceState3D, w: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _cap
+	q.transform = Transform3D(Basis(), Vector3(w.x, 0.94, w.z))
+	q.collision_mask = 1
+	if not space.intersect_shape(q, 1).is_empty():
+		return false
+	var r := PhysicsRayQueryParameters3D.create(Vector3(w.x, 0.5, w.z), Vector3(w.x, -0.6, w.z), 1)
+	return not space.intersect_ray(r).is_empty()
+
+
+func _world_bounds() -> AABB:
+	var have := false
+	var box := AABB()
+	for n in main.world.find_children("*", "CollisionShape3D", true, false):
+		var cs := n as CollisionShape3D
+		if cs.disabled or not (cs.shape is BoxShape3D):
+			continue
+		var body := cs.get_parent() as CollisionObject3D
+		if body == null or body is Area3D or (body.collision_layer & 1) == 0:
+			continue
+		var s: Vector3 = (cs.shape as BoxShape3D).size
+		var a: AABB = cs.global_transform * AABB(-s * 0.5, s)
+		box = a if not have else box.merge(a)
+		have = true
+	if not have:
+		box = AABB(Vector3(-12, -1, -12), Vector3(24, 6, 24))
+	return box
+
+
+func _cell_of(p: Vector3) -> Vector2i:
+	return Vector2i(int(floor((p.x - _grid_origin.x) / CELL)), int(floor((p.z - _grid_origin.y) / CELL)))
+
+
+func _nearest_free(c: Vector2i) -> Vector2i:
+	if _astar.is_in_boundsv(c) and not _astar.is_point_solid(c):
+		return c
+	for r in range(1, 7):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if absi(dx) != r and absi(dz) != r:
+					continue
+				var n := c + Vector2i(dx, dz)
+				if _astar.is_in_boundsv(n) and not _astar.is_point_solid(n):
+					return n
+	return Vector2i(-1, -1)
+
+
+func _plan(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var a := _nearest_free(_cell_of(from))
+	var b := _nearest_free(_cell_of(to))
+	if a.x < 0 or b.x < 0:
+		return out
+	for p2 in _astar.get_point_path(a, b):
+		out.append(Vector3(p2.x, 0.05, p2.y))
+	return out
+
+
+# ------------------------------------------------------------------ modais e teclas
+
+func _close_modals() -> void:
+	for i in 6:
+		await _w(0.2)
+		if _note_open():
+			await _tap(KEY_E)
+			await _w(0.35)
+			continue
+		if main.lock != null and main.lock.visible:
+			break
+		break
+	if _note_open():
+		await _bug("ALTA", "UI", "Nota não fecha com E", "")
+		for c in main.get_children():
+			if c is NoteReader and c.visible:
+				c.close()
+	await _wait_control(3.0)
+
+
+func _note_open() -> bool:
+	if main.note != null and main.note.visible:
+		return true
+	for c in main.get_children():
+		if c is NoteReader and (c as NoteReader).visible:
+			return true
+	return false
+
+
+func _lock_open() -> bool:
+	return main.lock != null and main.lock.visible
+
+
+func _type(text: String) -> void:
+	for ch in text:
+		await _tap(_keycode(ch), ch.unicode_at(0))
+	await _tap(KEY_ENTER)
+	await _w(0.4)
+
+
+func _keycode(ch: String) -> int:
+	var u := ch.to_upper().unicode_at(0)
+	if u >= 48 and u <= 57:
+		return KEY_0 + (u - 48)
+	if u >= 65 and u <= 90:
+		return KEY_A + (u - 65)
+	return KEY_SPACE
+
+
+func _key(code: int, pressed: bool, unicode := 0) -> void:
+	var ev := InputEventKey.new()
+	ev.set("keycode", code)
+	ev.set("physical_keycode", code)
+	ev.unicode = unicode if pressed else 0
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+
+func _tap(code: int, unicode := 0) -> void:
+	_key(code, true, unicode)
+	await _frames(3)
+	_key(code, false, unicode)
+	await _frames(3)
+
+
+func _click(c: Control) -> void:
+	if c == null:
+		return
+	var pos := c.get_global_rect().get_center()
+	var vp: Viewport = c.get_viewport()
+	var move := InputEventMouseMotion.new()
+	move.position = pos
+	move.global_position = pos
+	vp.push_input(move, true)
+	await _frames(2)
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = pos
+		ev.global_position = pos
+		vp.push_input(ev, true)
+		await _frames(3)
+
+
+func _release_all() -> void:
+	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint", "crouch", "hold_breath", "focus", "rewind"]:
+		if InputMap.has_action(a):
+			Input.action_release(a)
+
+
+func _mic_available() -> bool:
+	return main.mic != null and bool(main.mic.get("available"))
+
+
+# ------------------------------------------------------------------ espera
+
+func _w(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true).timeout
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _pframes(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _wait_location(loc: String, timeout: float) -> void:
+	var t := 0.0
+	while t < timeout and _loc() != loc:
+		await _w(0.1)
+		t += 0.1
+	await _w(0.5)
+
+
+## Espera o jogador ter controle (vivo, fora de cinematic e sem modal).
+func _wait_control(timeout: float) -> void:
+	var t := 0.0
+	while t < timeout:
+		if main.player != null and is_instance_valid(main.player) and bool(main.player.alive) and not bool(main.player.cinematic) and not bool(main.get("_modal")):
+			return
+		await _w(0.1)
+		t += 0.1
+
+
+func _wait_respawn() -> void:
+	var t := 0.0
+	while t < 6.0:
+		await _w(0.2)
+		t += 0.2
+		if main.player != null and bool(main.player.alive) and not bool(main.player.cinematic):
+			break
+	await _w(0.2)
+
+
+# ------------------------------------------------------------------ registro
+
+func _connect_player() -> void:
+	if main.player == null or main.player == _player_connected:
+		return
+	_player_connected = main.player
+	main.player.caught.connect(_on_caught)
+
+
+func _on_caught() -> void:
+	var p: Vector3 = main.player.global_position
+	var row := {"t": _now(), "loc": _loc(), "pos": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)], "segment": "%s→%s" % [_segment.get("from", ""), _segment.get("to", "")]}
+	if main.ele != null and is_instance_valid(main.ele):
+		var e: Vector3 = main.ele.global_position
+		row["drifter"] = [snappedf(e.x, 0.01), snappedf(e.z, 0.01)]
+	deaths.append(row)
+	print("[QA2] DEATH #%d %s" % [deaths.size(), str(row)])
+	_death_shot.call_deferred(deaths.size())
+
+
+func _death_shot(n: int) -> void:
+	await _w(0.35)
+	await _shot("death_%02d" % n)
+
+
+func _physics_process(delta: float) -> void:
+	if main == null:
+		return
+	_sample_clock += delta
+	if _sample_clock < 0.25:
+		return
+	_sample_clock = 0.0
+	_poll_subtitle()
+	_sample_music()
+	if _loc() == "labirinto" and main.ele != null and is_instance_valid(main.ele) and main.player != null and is_instance_valid(main.player):
+		_sample_drifter()
+
+
+func _sample_music() -> void:
+	if str(main.mode) != "game":
+		return
+	var loc := _loc()
+	if loc == "":
+		return
+	var row: Dictionary = music_by_loc.get(loc, {})
+	var st := str(Music.state)
+	row[st] = int(row.get(st, 0)) + 1
+	music_by_loc[loc] = row
+	if loc == "corredor":
+		var key := "pos_mapa" if bool(Game.get_flag("map_taken", false)) else "pre_mapa"
+		var crow: Dictionary = _corr_music.get(key, {})
+		crow[st] = int(crow.get(st, 0)) + 1
+		_corr_music[key] = crow
+	# audível: algum player da trilha tocando e o bus não mudo/abafado
+	var playing := false
+	var bus_ok := true
+	for pl in Music.get("_players"):
+		if pl != null and (pl as AudioStreamPlayer).playing and (pl as AudioStreamPlayer).volume_db > -60.0:
+			playing = true
+			# o bus da trilha e os buses para onde ele manda não podem estar mudos
+			var b := AudioServer.get_bus_index((pl as AudioStreamPlayer).bus)
+			var guard := 0
+			while b > 0 and guard < 6:
+				if AudioServer.is_bus_mute(b) or AudioServer.get_bus_volume_db(b) <= -40.0:
+					bus_ok = false
+				b = AudioServer.get_bus_index(AudioServer.get_bus_send(b))
+				guard += 1
+	if st != "" and playing and bus_ok:
+		_audible_ok += 1
+	elif st != "":
+		_audible_fail += 1
+
+
+func _dominant(row: Dictionary) -> String:
+	var best := ""
+	var best_n := -1
+	for k in row:
+		if int(row[k]) > best_n:
+			best_n = int(row[k])
+			best = str(k)
+	return best
+
+
+## Justiça da IA na partida inteira: nenhuma morte < 5 s depois de entrar no
+## labirinto ou de renascer (renascer = morte anterior + 1,5 s de cinemática).
+func _respawn_fairness() -> void:
+	var worst := INF
+	var worst_desc := ""
+	for seg in maze_segments:
+		var t_prev := float(seg.get("t0", 0))
+		var first := int(seg.get("deaths0", 0))
+		var n := int(seg.get("deaths", 0))
+		for i in range(first, mini(first + n, deaths.size())):
+			var td := float(deaths[i]["t"])
+			var gap := (td - t_prev) / 1000.0
+			if i > first:
+				gap -= 1.5
+			if gap < worst:
+				worst = gap
+				worst_desc = "%s→%s morte #%d" % [str(seg.get("from", "?")), str(seg.get("to", "?")), i + 1]
+			t_prev = td
+	var label := "IA justa: nenhuma morte < 5 s depois de entrar/renascer"
+	if worst == INF:
+		_check(label, true, "sem mortes")
+	else:
+		_check(label, worst >= 5.0, "pior=%.1f s (%s)" % [worst, worst_desc])
+		if worst < 5.0:
+			await _bug("ALTA", "IA", "Morte %.1f s depois de entrar/renascer no labirinto" % worst, worst_desc)
+
+
+## Trilha dominante em cada sala × o que o roteiro de áudio pede.
+func _music_rooms_verdict() -> void:
+	for loc in music_by_loc:
+		var row: Dictionary = music_by_loc[loc]
+		var best := ""
+		var best_n := -1
+		for st in row:
+			if int(row[st]) > best_n:
+				best_n = int(row[st])
+				best = str(st)
+		var want: Array = MUSIC_EXPECT.get(loc, [])
+		print("[QA2] trilha em %s: %s" % [loc, str(row)])
+		if not want.is_empty():
+			_check("trilha de %s é %s" % [loc, "/".join(want)], best in want, "dominante=%s" % best)
+	# pegar o mapa toca "tension" de propósito (asfitas_main: notify do mapa)
+	if _corr_music.has("pre_mapa"):
+		_check("corredor: trilha explore antes do mapa", _dominant(_corr_music["pre_mapa"]) == "explore", str(_corr_music["pre_mapa"]))
+	if _corr_music.has("pos_mapa"):
+		_check("corredor: trilha tension depois do mapa", _dominant(_corr_music["pos_mapa"]) == "tension", str(_corr_music["pos_mapa"]))
+	_check("trilha audível (player tocando, bus Music ativo)", _audible_fail <= maxi(4, _audible_ok / 20), "ok=%d falhas=%d" % [_audible_ok, _audible_fail])
+
+
+func _poll_subtitle() -> void:
+	if main.hud == null:
+		return
+	var lbl: Variant = main.hud.get("_subtitle")
+	if lbl == null:
+		return
+	var text := str(lbl.text)
+	if text != "" and text != _last_sub and bool(lbl.visible):
+		notify_log.append({"t": _now(), "loc": _loc(), "text": text})
+	_last_sub = text
+
+
+func _sample_drifter() -> void:
+	var e: Node3D = main.ele
+	var p: Vector3 = main.player.global_position
+	var pos := e.global_position
+	var inside := _overlaps_wall(pos + Vector3(0, 1.2, 0))
+	var oob := not MAZE_BOUNDS.has_point(Vector2(pos.x, pos.z))
+	var row := {
+		"t": _now(),
+		"pos": [snappedf(pos.x, 0.01), snappedf(pos.z, 0.01)],
+		"player": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)],
+		"dist": snappedf(Vector2(pos.x - p.x, pos.z - p.z).length(), 0.01),
+		"state": _state_name(int(e.get("state"))),
+		"inside_wall": inside,
+		"oob": oob,
+		"visible": e.visible,
+		"music": str(Music.state),
+	}
+	drifter_samples.append(row)
+	if e.visible and float(row["dist"]) < 2.2 and _approach_shots < 3 and bool(main.player.alive) \
+			and main.player.camera.is_position_in_frustum(e.global_position + Vector3(0, 1.3, 0)):
+		_approach_shots += 1
+		_shot.call_deferred("approach_%02d" % _approach_shots)
+	if (inside or oob) and _wall_evidence < 3 and e.visible:
+		_wall_evidence += 1
+		_drifter_evidence.call_deferred(pos, inside, oob)
+
+
+## Câmera de evidência acima do Drifter: mostra se ele está dentro da parede
+## ou fora do labirinto, sem mexer na câmera do jogador.
+func _drifter_evidence(pos: Vector3, inside: bool, oob: bool) -> void:
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	main.world.add_child(cam)
+	cam.global_position = pos + Vector3(0.0, 3.0, 2.2)
+	cam.look_at(pos + Vector3(0, 1.0, 0), Vector3.UP)
+	cam.current = true
+	await _frames(3)
+	var what := "dentro da parede" if inside else "fora do labirinto"
+	await _bug("ALTA", "IA/Colisão", "Drifter %s" % what, "pos=(%.2f, %.2f) oob=%s" % [pos.x, pos.z, oob])
+	if is_instance_valid(cam):
+		cam.current = false
+		cam.queue_free()
+	if main.player != null and is_instance_valid(main.player):
+		main.player.camera.current = true
+
+
+func _overlaps_wall(point: Vector3) -> bool:
+	if main.world == null:
+		return false
+	var space: PhysicsDirectSpaceState3D = main.world.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _probe
+	q.transform = Transform3D(Basis(), point)
+	q.collision_mask = 1
+	return not space.intersect_shape(q, 1).is_empty()
+
+
+func _state_name(s: int) -> String:
+	var names: Array = ElePresence.State.keys()
+	return str(names[s]) if s >= 0 and s < names.size() else str(s)
+
+
+## O jogador não pode atravessar o corpo do Drifter enquanto ele caça: amostra
+## a < 0,45 m fora do bote (CATCH) e do recuo após o susto (RETREAT; sem corpo
+## físico de propósito, e o bote fica bloqueado por catch_cooldown = 6 s).
+func _overlap_verdict() -> void:
+	var overlaps := 0
+	var worst := INF
+	for r in drifter_samples:
+		var d := float(r["dist"])
+		if not (str(r["state"]) in ["CATCH", "RETREAT"]) and d < 0.45:
+			overlaps += 1
+			if overlaps <= 6:
+				print("[QA2] atravessou: t=%s state=%s dist=%.2f drifter=%s player=%s" % [str(r.get("t", "?")), str(r.get("state", "?")), d, str(r.get("pos", "?")), str(r.get("player", "?"))])
+		worst = minf(worst, d)
+	_check("jogador não atravessa o Drifter caçando (< 0,45 m fora do bote/recuo)", overlaps == 0, "amostras=%d menor=%.2f m" % [overlaps, worst])
+
+
+## Trilha × ameaça no labirinto: perto/à vista deve tocar "chase"; longe não.
+func _music_verdict() -> void:
+	var near := 0
+	var near_chase := 0
+	var far := 0
+	var far_chase := 0
+	var states := {}
+	for r in drifter_samples:
+		var m := str(r.get("music", ""))
+		states[m] = int(states.get(m, 0)) + 1
+		var d := float(r["dist"])
+		if str(r["state"]) == "CHASE" and d < 5.0:
+			near += 1
+			if m == "chase":
+				near_chase += 1
+		elif d > 20.0:
+			far += 1
+			if m == "chase":
+				far_chase += 1
+	print("[QA2] música no labirinto: %s; perto=%d (chase %d) longe=%d (chase %d)" % [str(states), near, near_chase, far, far_chase])
+	_check("trilha de perseguição toca com o Drifter a < 5 m", near == 0 or float(near_chase) / near >= 0.6, "%d/%d" % [near_chase, near])
+	_check("trilha de perseguição não toca com o Drifter a > 20 m", far == 0 or float(far_chase) / far <= 0.25, "%d/%d" % [far_chase, far])
+
+
+## Parado no labirinto: o Drifter tem de matar (o jogo pede isso), mas nunca
+## em menos de 5 s depois de chegar/renascer — senão é spawn-kill em loop.
+func _judge_deaths(arrived: int, label: String) -> void:
+	var gaps := _death_gaps(arrived)
+	# intervalo útil: da chegada (1ª) ou do renascimento (demais: −1,5 s de
+	# cinemática de morte) até a próxima morte
+	var min_gap := INF
+	for i in gaps.size():
+		min_gap = minf(min_gap, float(gaps[i]) - (0.0 if i == 0 else 1.5))
+	print("[QA2] %s: mortes=%d gaps=%s" % [label, deaths.size(), str(gaps)])
+	_check("%s: Drifter alcança e mata quem fica parado (25 s)" % label, deaths.size() >= 1, "mortes=%d" % deaths.size())
+	var fair := deaths.is_empty() or min_gap >= 5.0
+	_check("%s: nenhuma morte a menos de 5 s da chegada/renascimento" % label, fair, "gaps=%s" % str(gaps))
+	if not fair:
+		await _bug("CRÍTICA", "IA/Progressão", "Spawn-kill no labirinto (%s)" % label, "%d mortes; intervalos=%s s" % [deaths.size(), str(gaps)])
+
+
+## Metros livres à frente da câmera (raio na altura do peito).
+func _free_ahead() -> float:
+	var space: PhysicsDirectSpaceState3D = main.world.get_world_3d().direct_space_state
+	var from: Vector3 = main.player.global_position + Vector3(0, 1.0, 0)
+	var fwd: Vector3 = -main.player.global_transform.basis.z
+	fwd.y = 0.0
+	var q := PhysicsRayQueryParameters3D.create(from, from + fwd.normalized() * 6.0, 1)
+	var hit := space.intersect_ray(q)
+	return 6.0 if hit.is_empty() else from.distance_to(hit["position"])
+
+
+func _death_gaps(arrived: int) -> Array:
+	var out: Array = []
+	var prev := arrived
+	for d in deaths:
+		out.append(snappedf((float(d["t"]) - prev) / 1000.0, 0.1))
+		prev = int(d["t"])
+	return out
+
+
+func _bypass(label: String, cb: Callable) -> void:
+	bypasses.append(label)
+	print("[QA2] BYPASS %s" % label)
+	cb.call()
+	await _w(0.3)
+
+
+func _check(label: String, ok: bool, detail := "") -> bool:
+	checks += 1
+	if not ok:
+		failures += 1
+	steps.append({"label": label, "ok": ok, "detail": detail, "loc": _loc(), "step": Game.story_step(), "t": _now()})
+	print("[QA2] %s %s%s" % ["ok  " if ok else "FAIL", label, (" — " + detail) if detail != "" else ""])
+	return ok
+
+
+func _bug(sev: String, cat: String, title: String, detail := "") -> void:
+	var id := bugs.size() + 1
+	var path := await _shot("BUG_%02d_%s" % [id, _slug(title).left(40)])
+	bugs.append({"id": id, "severity": sev, "category": cat, "title": title, "detail": detail, "loc": _loc(), "step": Game.story_step(), "t": _now(), "shot": path})
+	print("[BUG] #%d %s/%s %s — %s" % [id, sev, cat, title, detail])
+
+
+func _shot(name: String) -> String:
+	await RenderingServer.frame_post_draw
+	var img: Image = main.get_viewport().get_texture().get_image()
+	var path := out_dir.path_join(_slug(name) + ".png")
+	var err := img.save_png(path)
+	shots.append({"name": name, "path": path, "loc": _loc(), "ok": err == OK})
+	return path
+
+
+func _write_report() -> void:
+	var report := {
+		"phase": phase,
+		"timestamp": Time.get_datetime_string_from_system(),
+		"duration_s": (Time.get_ticks_msec() - _t_start) / 1000.0,
+		"checks": checks,
+		"failures": failures,
+		"bugs": bugs,
+		"deaths": deaths,
+		"maze_segments": maze_segments,
+		"bypasses": bypasses,
+		"perf": perf,
+		"notify_log": notify_log,
+		"steps": steps,
+		"shots": shots,
+		"drifter_samples": drifter_samples,
+	}
+	var f := FileAccess.open(out_dir.path_join("qa2_report.json"), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(report, "  "))
+		f.close()
+
+
+func _objective() -> String:
+	if main == null or main.hud == null:
+		return ""
+	var label: Variant = main.hud.get("_objective")
+	return "" if label == null else str(label.text)
+
+
+func _loc() -> String:
+	return str(main.current_location) if main != null else ""
+
+
+func _now() -> int:
+	return Time.get_ticks_msec()
+
+
+func _slug(s: String) -> String:
+	var out := ""
+	for ch in s.to_lower():
+		var u := ch.unicode_at(0)
+		if (u >= 97 and u <= 122) or (u >= 48 and u <= 57) or ch == "_":
+			out += ch
+		elif ch == " " or ch == "-" or ch == "→":
+			out += "_"
+	return out

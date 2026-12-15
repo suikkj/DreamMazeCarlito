@@ -16,16 +16,20 @@ var built := false
 var solid_count := 0
 
 
-func build_from_space(space: PhysicsDirectSpaceState3D, center: Vector3, half_extent: float, cell: float, mask: int = 1) -> bool:
+## radius <= 0 mantém o raio antigo (0,45 × célula, até 0,30 m).
+## require_floor: célula sem piso embaixo é sólida (o vazio fora do labirinto
+## não vira atalho). half_extent_z <= 0 usa uma grade quadrada.
+func build_from_space(space: PhysicsDirectSpaceState3D, center: Vector3, half_extent: float, cell: float, mask: int = 1, radius := -1.0, require_floor := false, half_extent_z := -1.0) -> bool:
 	if space == null:
 		return false
 	cell_size = clampf(cell, 0.2, 1.5)
 	width = maxi(1, int(ceil((half_extent * 2.0) / cell_size)))
-	height = width
+	var hz := half_extent if half_extent_z <= 0.0 else half_extent_z
+	height = maxi(1, int(ceil((hz * 2.0) / cell_size)))
 	origin = Vector2(center.x - width * cell_size * 0.5, center.z - height * cell_size * 0.5)
 	_reset_astar()
 	var shape := SphereShape3D.new()
-	shape.radius = minf(0.30, cell_size * 0.45)
+	shape.radius = radius if radius > 0.0 else minf(0.30, cell_size * 0.45)
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = shape
 	params.collision_mask = mask
@@ -38,6 +42,9 @@ func build_from_space(space: PhysicsDirectSpaceState3D, center: Vector3, half_ex
 			params.transform = Transform3D(Basis.IDENTITY, point)
 			var hits := space.intersect_shape(params, 1)
 			var blocked := not hits.is_empty()
+			if not blocked and require_floor:
+				var down := PhysicsRayQueryParameters3D.create(Vector3(point.x, center.y + 0.5, point.z), Vector3(point.x, center.y - 0.6, point.z), mask)
+				blocked = space.intersect_ray(down).is_empty()
 			astar.set_point_solid(Vector2i(x, y), blocked)
 			if blocked:
 				solid_count += 1
@@ -144,3 +151,28 @@ func _nearest_free(id: Vector2i) -> Vector2i:
 				if in_bounds(candidate) and not astar.is_point_solid(candidate):
 					return candidate
 	return Vector2i(-1, -1)
+
+
+## Distância de caminho (m) da célula de `from` até cada célula alcançável
+## (BFS em 4 vizinhos). Usada para o drifter nascer longe do jogador.
+func path_distances(from: Vector3) -> Dictionary:
+	var out := {}
+	if not built:
+		return out
+	var start := _nearest_free(world_to_cell(from))
+	if start.x < 0:
+		return out
+	var queue: Array[Vector2i] = [start]
+	out[start] = 0.0
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		var d: float = out[c]
+		for dir: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + dir
+			if out.has(n) or not in_bounds(n) or astar.is_point_solid(n):
+				continue
+			out[n] = d + cell_size
+			queue.append(n)
+	return out

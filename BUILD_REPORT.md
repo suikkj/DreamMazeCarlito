@@ -936,3 +936,40 @@ QA autoplay atualizado: inclui `floor_7` e valida formato do objetivo; **62 chec
 - Andar 7 (`floor_7`): título agora `DEPÓSITO` (HUD `ANDAR 07 · DEPÓSITO`), objetivo próprio `ABRIR A CAIXA 034` (não herda mais o objetivo do corredor) e reforço de luz local na caixa 034.
 - Pesquisa de QA em `docs/QA-BUG-RESEARCH.md`; achado textual real (dois-pontos duplicados no objetivo) corrigido e com print antes em `shots/qa_errors/`.
 - **65/65 checks** na fonte e na build; screenshots em `shots/qa_final/` e `shots/qa_final_build/`.
+
+## QA 2ª sessão — jogar de verdade e consertar (2026-12-15)
+
+Harness novo `--qa-playtest` (`scripts/qa_playtest.gd`): anda com as ações reais (`move_forward`/`sprint`) por caminho A* sobre a colisão real, mira o objeto, espera o prompt do raycast, aperta E via `InputEventKey`, digita nos cadeados e clica botões por evento de mouse. O Drifter fica vivo e só há bypass após bug registrado. Fases: `story`, `elevator_lab`, `continue` (cópia do save real, hash conferido), `hide`, `keys`, `views`, `props`, `planes`, `mazegrid`, `gaps`, `probe`.
+
+**Bugs encontrados e corrigidos**
+
+- **Drifter matava em loop na chegada** (elevador e CONTINUAR): nascia a 2,5 m atrás do jogador e matava a cada 2,5 s (7 mortes em 15 s). Agora: spawn por distância de caminho (`spawn_min_path/max_path` 18–28 m), retângulo do elevador excluído do spawn, grade de navegação sobre o labirinto inteiro exigindo piso (`nav_require_floor`), `hunt` com refresh 1,5 s. Chegada/renascimento: `hunt_delay` 6 s (só ronda) + `arrival_grace` 6 s (bote bloqueado; encostar nele = susto e recuo). Mortes parado: 14,5 s / 13,7 s / 11,5 s depois de chegar. Renascer agora é na porta por onde entrou no labirinto (`_maze_respawn_from`), não sempre no elevador.
+- **Drifter atravessava paredes**: `_move_to` em linha reta fora da grade A* (±5,5 m). Grade agora cobre o labirinto todo (centro 24,21 · ±16,8 × ±15,8 · célula 0,45 · raio 0,26 · exige piso).
+- **Drifter era atravessável**: chegar a <1,3 m nele em PATROL/STALK/INVESTIGATE/SEARCH o coloca em CHASE; durante a carência ele dá o susto e recua mais rápido que o sprint (3 s, 1,6× a velocidade de caça).
+- **Contrato visual do Drifter** (3 falhas de exportação do GLB): (1) o material `SilhouetteBlack` veio sem `baseColorFactor` → aparecia CLARO com casaco/garrafa à mostra; agora o GLB recebe preto chapado (unshaded) em tudo que não é olho (`_apply_silhouette`); (2) o rosto aponta +X e o nó usa −Z como frente → ficava 90° de perfil; `root.rotation.y = 90°` (`drifter_yaw_deg`), medido com skinning (`face_dot` 0,01 → 1,00); (3) os olhos estão enterrados ~1–2 cm dentro do rosto (0 px vermelho no render) → ossos `eye_0_L/R` empurrados +3 cm com `set_bone_global_pose_override` (`_reveal_eyes`, `eye_push` 0,03). Check novo: `dr_olhos_vermelhos_visiveis` (conta px vermelhos no PNG do close: 124). Resíduo: sob visão noturna os olhos viram verde-médio e somem no preto.
+- **Drifter era mudo e a trilha de perseguição nunca tocava**: passos/respiração posicionais (`AudioStreamPlayer3D`); trilha do labirinto segue a ameaça real a cada 0,5 s (`_update_threat_music`: `chase` a <5 m ou à vista, `tension` a <16 m, `explore` longe; 4 s de histerese).
+- **Porta do Arquivo pulava o PERDICAO** vindo do labirinto (condição era `location == "achados"`); agora o cadeado abre para qualquer local ≠ arquivo, e ao fechar a nota o jogo entra no Arquivo.
+- **Capela**: o volume EXAMINAR AGALEON (1,2 × 2,0 × 0,7 m) engolia a vela do meio e o missal (que estava DENTRO da estátua). Volume reduzido ao tronco/cabeça; missal ao lado da estátua e reconstruído como livro (capa de couro, páginas, triângulo dourado); velas no topo do altar. `candles_done` passou a fechar.
+- **Props**: 36 livros/caixas flutuando ou atravessando estantes (alturas medidas por raio contra os triângulos reais — `probe`), 35 papéis/poças/manchas/nota EM PÉ (`PlaneMesh` nasce deitada; girada −90° em X), 13 fichários de 2,7–2,9 m (um modelo ajustado pela altura), caixotes dentro de pilastras, estante dentro da mesa da caixa 13, placa 034 atrás da alça (as hastes cortavam o 0 e o 4), papéis/nota 7 mm acima do tampo.
+- **Berços da Enfermaria** viraram caixas pretas (chapa 0,86 × 0,62 tapava o colchão) → grade com colchão visível.
+- **Visores do elevador**: o painel da cabine tinha "3" fixo em todo andar → mostra o andar real (`Game.floor_label`); o `Floor_Display` do GLB tem 2 quads (visor da porta 0,38 × 0,084 m e mini-visor dos botões 0,05 × 0,034 m) com "▲3" pintado → superfície escura + rótulo por quad com o andar do lugar (B2 no labirinto, 00 no corredor).
+- **Chegada pelo elevador** virada para a parede → usa `spawn_position/spawn_yaw` quando `entry == "entrada"`.
+- **Testes novos**: IA justa (nenhuma morte < 5 s depois de entrar/renascer), trilha por sala (corredor `explore` antes do mapa / `tension` depois), trilha de perseguição perto/longe, Drifter não atravessado, silhueta+olhos, rosto virado, closes de leitura (`probe`: placas, missal, berços, visores).
+
+**Resultados (fonte, janela 1280×720, APPDATA isolado; save real `377fd572…` inalterado)**
+
+| fase | checks | falhas | bugs | mortes |
+| --- | --- | --- | --- | --- |
+| `--qa-autoplay` | 65 | 0 | — | — |
+| `story` | 60 | 0 | 0 | 1 |
+| `elevator_lab` | 14 | 0 | 0 | 2 (esperadas) |
+| `continue` | 7 | 0 | 0 | 1 (esperada) |
+| `hide` | 5 | 0 | 0 | 0 |
+| `keys` | 14 | 0 | 0 | 0 |
+| `views` | 11 | 0 | 0 | 0 |
+| `props` | 33 | 0 | 0 | 0 |
+| `planes` | 22 | 0 | 0 | 0 |
+| `mazegrid` | 14 | 0 | 0 | 0 |
+| `probe` | 0 (só capturas/medições) | 0 | 0 | 0 |
+
+Bateria headless (`--mission-test`, `--flow`, `--smoke`, `--chain`, doors, travel, floor, map, pause, call, camera, elevator, pad, noise, eo, inventory, tablet, box, maze, 11 `--audit`, scripts de lote): 0 erro de script, 0 falha. Evidências antes/depois em `shots/qa_errors/` (README com a lista). Riscos residuais: olhos sob visão noturna; Drifter sem corpo físico (atravessável durante o recuo); microfone real, Discord RP e partida humana longa não testados.

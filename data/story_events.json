@@ -15,7 +15,20 @@
           "catch_mode": "kill",
           "use_navigation": true,
           "drifter_model": "res://assets/enemy/drifter.glb",
-          "drifter_scale": 0.92
+          "drifter_scale": 0.92,
+          "grid_center": [24.0, 0.0, 21.0],
+          "grid_half_extent": 16.8,
+          "grid_half_extent_z": 15.8,
+          "grid_cell": 0.45,
+          "nav_radius": 0.26,
+          "nav_require_floor": true,
+          "spawn_min_path": 18.0,
+          "spawn_max_path": 28.0,
+          "spawn_exclude": [[21.4, 29.4, 28.6, 36.6]],
+          "hunt": true,
+          "hunt_refresh": 1.5,
+          "hunt_delay": 6.0,
+          "arrival_grace": 6.0
         }
       }
     },

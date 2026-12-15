@@ -82,9 +82,48 @@ inimigo que persegue).
    `OBJETIVO · CAPELA: ...`; há check no QA e screenshot de antes em
    `shots/qa_errors/`.
 
+## 2ª sessão — o que o autoplay por handlers não via (2026-12-15)
+
+O `--qa-autoplay` dava 65/65 e mesmo assim o jogo tinha bugs graves. Ele
+chama handlers e teleporta. Isso não detecta o que o jogador sente: alcance,
+mira, colisão, IA com física e o espaço entre as salas. O `--qa-playtest`
+(`scripts/qa_playtest.gd`) faz o caminho humano. Ele anda com as actions
+`move_forward`/`sprint` por um caminho A* calculado sobre a colisão real,
+mira o objeto, espera o prompt do raycast e aperta E por `InputEventKey`.
+Digita nos cadeados por tecla, clica nos botões por evento de mouse e
+atravessa o labirinto com o Drifter vivo. Cada falha gera um BUG com
+screenshot. Bypass só existe para seguir a sessão e fica no relatório.
+
+Técnicas da pesquisa que viraram verificação automática:
+
+| Técnica (fonte) | Implementação | O que achou |
+| --- | --- | --- |
+| Teste de objeto flutuando/atravessando (Bugnet: clipping; VGBT) | `--qa-phase=props`: raios para baixo contra os **triângulos** reais das malhas, vão > 5 cm = flutuando; AABB encolhida contra colisão estática = atravessando; AABB > 1,2 m com < 15 cm de altura = escala absurda | 36 props flutuando ou atravessando prateleiras, 13 fichários de 2,7–2,9 m, caixotes dentro de pilastras, estante dentro da mesa da caixa 13 |
+| Orientação de decalque (visual glitch) | `--qa-phase=planes`: normal global de toda `PlaneMesh` abaixo de 1,2 m; vão até a superfície | 35 papéis, poças, manchas e a nota da senha **em pé**, meio enterrados (`PlaneMesh` já nasce deitada) |
+| Oclusão de interação (UX/“can't interact”) | o QA mira o objeto e compara o prompt | o volume de Agaleon engolia a vela do meio e o missal: o enigma das velas não fechava sem encostar no altar |
+| Softlock/loop de morte (QAPractices; Indie Release QA) | `elevator_lab`/`continue`: parado no labirinto, mede o intervalo entre mortes; o Drifter tem de matar, mas nunca a menos de 5 s da chegada/renascimento | spawn 2,5 m atrás do jogador e morte a cada 2,5 s ao **Continuar** — exatamente o save real do Lucas |
+| IA atravessando parede (AgentArea, gstack-game) | amostra a posição do Drifter a cada 0,25 s contra a colisão | `_move_to` andava em linha reta fora da grade A* de ±5,5 m |
+| Pontos de spawn/orientação | W por 1,5 s em cada entrada do labirinto | chegada pelo elevador virada para a parede |
+| Áudio como feedback (Indie Release QA: “every state has audio”) | `Music.state` × distância/estado do Drifter; trilha dominante por sala; player tocando e bus não mudo | o Drifter era mudo e a trilha de perseguição nunca tocava numa perseguição |
+| Teste de desempenho por sala | `--qa-phase=views`: FPS mín/médio e draw calls | 155–166 FPS, ≤ 324 draw calls: sem gargalo |
+
+Lição: o QA automatizado precisa **jogar pelo mesmo canal do jogador**
+(input → física → raycast → UI). Chamar handlers mede a lógica, não o jogo.
+
 ## Regra de ouro
 
 Nenhuma alegação de “pronto para lançar” sem: build identificada (commit),
 regressão completa verde, QA de progressão/save/input, auditoria visual das
 salas e uma partida humana sem atalhos. Os testes automatizados reduzem risco;
 não substituem a experiência de um jogador novo.
+
+### Contrato visual do vilão: conferir o render, não a cena
+
+O `drifter.glb` está no jogo com duas falhas de exportação que nenhum teste de
+lógica pega: o material `SilhouetteBlack` saiu sem `baseColorFactor` (o padrão
+do glTF é branco, então o Drifter aparecia claro, com casaco e bolsa de
+detalhe) e os olhos ficaram enterrados ~1–2 cm dentro da malha do rosto. Foi
+preciso medir com skinning real (poses dos ossos × binds), conferir o eixo do
+rosto (o GLB olha para +X e o nó usa −Z como frente → 90° fora) e contar
+pixels vermelhos no PNG. Lição: tarefa visual se aceita com contagem no render
+(`_count_red`) e comparação numérica, nunca com "parece preto".
