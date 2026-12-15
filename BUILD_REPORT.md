@@ -902,3 +902,8 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 **Executado:** CLI/headless: `mission` 40/40, `flow`, `smoke`, `chain`, `floor`, `map`, `travel`, `doors` (labirinto 6/6 e enfermaria 2/2), `eo`, `noise`, `pad`, `call`, `pause`, `camera`, `elevator`, `doors-rot` 6/6, `inventory`, `tablet`, `box`, `floor-open` (hold, marcador ok), `map-open` (hold, marcador ok), `elevator-call`, `maze-test` (166 raios, 0 hits, 7 spawns). Scripts: `test_lote2_logic` (fails=0), `lote3_runtime_test` (57 checks, 0 failures), `test_audio_buses`, `test_theme_fonts`, `test_b722_load`, `test_ui_layout` (3 resoluções, 35 controles, 0 failures). Auditoria `--audit` em 11 salas/andar extra: todas exit 0.
 
 **Achados de teste:** (1) `test_lote2_logic` e `lote3_runtime_test` tinham expectativas antigas (mapa sem elevador, caixa sem armário, velas sem cabo, spawn no escritório, silhueta obrigatoriamente procedural) — atualizados para o contrato atual; (2) `hud.set_floor` referenciava `Game` em tempo de compilação, quebrando `test_ui_layout --script` sem autoload — fallback local para label; (3) `test_ui_layout` deixou de estourar timeout. Nenhuma falha de runtime restante.
+
+
+## Viewmodel das mãos — 2026-12-15
+
+Os braços low-poly apareciam por padrão e cobriam o centro/HUD. `player.gd` voltou a deixar o viewmodel desligado por padrão; `--showhands` continua disponível só para inspeção de QA. Build reexportada e smoke ok.

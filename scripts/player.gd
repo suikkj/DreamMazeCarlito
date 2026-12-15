@@ -209,9 +209,12 @@ func _ready() -> void:
 			# corpo flutuando na frente da lente. O viewmodel fica desligado por
 			# padrão e só aparece com --showhands, para inspeção do asset.
 			_arms = arms
-			# Viewmodel em primeira pessoa ligado por padrão; --noarms desliga
-			# para capturas de QA sem mãos.
-			_show_arms = not OS.get_cmdline_user_args().has("--noarms")
+			# Sem mãos/viewmodel por padrão: os braços low-poly ficavam
+			# ocupando o centro da tela e cobrindo o HUD. --showhands é
+			# apenas inspeção de QA; --noarms continua aceito.
+			_show_arms = OS.get_cmdline_user_args().has("--showhands")
+			if OS.get_cmdline_user_args().has("--noarms"):
+				_show_arms = false
 			arms.visible = _show_arms
 			_show_viewmodel = _show_arms
 		# o conjunto fica entre as mãos, na altura do peito; não no canto solto.
