@@ -2835,7 +2835,10 @@ func _travel_to_floor(floor_num: int) -> void:
 	if world != null and player != null:
 		var center: Vector3 = world.elevator_center_point()
 		if center != Vector3.ZERO:
-			player.teleport(Vector3(center.x, 0.05, center.z), PI)
+			# olha para fora da cabine (o elevador de cada andar tem yaw próprio)
+			var el := world.find_child("Elevator", true, false) as Node3D
+			var out_dir := Vector3(0, 0, 1) if el == null else el.global_transform.basis.z
+			player.teleport(Vector3(center.x, 0.05, center.z), atan2(-out_dir.x, -out_dir.z))
 	hud.visible = false
 	if world != null:
 		world.open_elevator()

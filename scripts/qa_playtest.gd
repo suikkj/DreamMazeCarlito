@@ -105,6 +105,8 @@ func run() -> bool:
 			await _phase_walk()
 		"nav":
 			await _phase_nav()
+		"floors":
+			await _phase_floors()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -384,6 +386,51 @@ func _nav_flood(nav: DrifterNavGrid, start: Vector2i) -> int:
 
 ## Verifica a navegação do Drifter: grade pronta, labirinto todo conectado e
 ## o A* devolvendo o caminho mínimo (comparado a Dijkstra independente).
+## Salas em andares: sobe e desce só de elevador (corredor -> escritório ->
+## achados -> corredor), sem porta de sala no labirinto.
+func _phase_floors() -> void:
+	Game.story_bypass = true
+	Game.new_run(20261220)
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	await _ride_elevator(1, "escritorio")
+	await _w(1.0)
+	_check("andar 1 é o Escritório e chega pela cabine", _loc() == "escritorio" and bool(main.world.get("_elevator_open")), "%s open=%s" % [_loc(), str(main.world.get("_elevator_open"))])
+	# sai da cabine andando para dentro da sala
+	var el := main.world.find_child("Elevator", true, false) as Node3D
+	var out_dir := el.global_transform.basis.z if el != null else Vector3(0, 0, 1)
+	var target_sala: Vector3 = main.player.global_position + out_dir * 1.8
+	var walked := await _walk_to(target_sala, false, 6.0)
+	_check("sai da cabine andando para dentro do escritório", walked == "ok", walked)
+	await _shot("floor_escritorio_cabine")
+	# volta para a cabine e sobe para o andar 2
+	var center: Vector3 = main.world.elevator_center_point()
+	await _walk_to(Vector3(center.x, 0.05, center.z), false, 8.0)
+	if not bool(main.world.get("_elevator_open")):
+		await _use_id("elevator", "ELEVADOR")
+		await _w(1.2)
+	await _ride_elevator(2, "achados")
+	await _w(0.8)
+	_check("elevador do Escritório leva ao andar 2 (Achados)", _loc() == "achados", _loc())
+	# e do achados volta ao corredor (andar 0)
+	await _ride_elevator(0, "corredor")
+	await _w(0.6)
+	_check("elevador dos Achados volta ao corredor (andar 0)", _loc() == "corredor", _loc())
+	# no labirinto não existe porta para sala: nenhum interact door_* de sala
+	Game.story_bypass = true
+	main._load_location("labirinto", "", false)
+	await _w(1.2)
+	var room_doors := 0
+	for n in main.world.get_children():
+		var nm := str(n.name)
+		if nm.begins_with("door_") and nm != "door_corredor":
+			room_doors += 1
+	_check("labirinto sem portas de sala (só o elevador de entrada)", room_doors == 0, "portas=%d" % room_doors)
+
+
 func _phase_nav() -> void:
 	Game.story_bypass = false
 	Game.new_run(20261219)
