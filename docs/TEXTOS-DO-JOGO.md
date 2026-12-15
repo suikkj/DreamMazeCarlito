@@ -1,6 +1,6 @@
 # DreamMaze — Falas, missões e textos de tela
 
-> **CANON DO BUILD (correção de auditoria):** a ordem linear é `Corredor → Escritório → Achados e Perdidos → Arquivo Morto → Enfermaria → Capela → Sala de Máquinas → Quarto? → Crisálida`. A chave de fenda e a palavra `PERDICAO` estão na gaveta dos Achados; o missal da Capela é pista redundante. A senha da gaveta é `MINERVA`; `PERDICAO` abre o Arquivo. O Andar 7 (Depósito) é extra, fora da história. A ficha C-12 usa `Função: Estudante` e `Classificação: vaso`.
+> **CANON DO BUILD (correção de auditoria):** a ordem linear é `Corredor → Escritório → Achados e Perdidos → Arquivo Morto → Enfermaria → Capela → Sala de Máquinas → Quarto? → Crisálida`. A chave de fenda e a palavra `PERDICAO` estão na gaveta dos Achados; o missal da Capela é pista redundante. Depois da caixa 13 o jogador volta ao Escritório para abrir o armário (fusível 1) antes de ir à Enfermaria; na Capela precisa pegar o cabo da válvula antes de ir às Máquinas.A senha da gaveta é `MINERVA`; `PERDICAO` abre o Arquivo. O Andar 7 (Depósito) é extra, fora da história. A ficha C-12 usa `Função: Estudante` e `Classificação: vaso`.
 
 > Documento gerado a partir do código e do roteiro do projeto. As strings são transcrições verbatim, com os acentos originais; não foram corrigidas nem resumidas. Onde a fonte é uma proposta, o texto original é mantido e marcado quando o próprio código o marca.
 

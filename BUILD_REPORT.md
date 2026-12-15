@@ -877,3 +877,14 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 **Verificado:** `flow`, `smoke` no labirinto (com Drifter, HideSpot e `AI ok`), `chain` até `tape01 done`, `eo` (MINERVA) e `doors` enfermaria `2/2`; build reexportada e testada com `smoke` (`drifter=...` + `AI ok`) e `chain`; save real `869370ec…` intocado.
 
 **Ainda em aberto:** o spawn da entrada do Labirinto pelo Escritório continua nascendo voltado para uma parede de cela (o jogador precisa virar); `floor_7`/Depósito segue como andar extra fora da história (documentado no canon); Discord continua sem `DISCORD_APP_ID`; mic real sem teste de hardware; docs antigos/relatórios de lote continuam na árvore. Nada foi enviado ao GitHub.
+
+
+## Lógica de missão e HUD persistente — 2026-12-14
+
+**Decisões:** a história agora fecha o passo inteiro antes de avançar: Corredor exige mapa + uso do elevador; Arquivo exige caixa 13 + armário do Escritório (fusível 1); Capela exige velas + cabo da válvula. O objetivo é central (`Game.current_objective`), persistente no HUD (`hud.set_objective`), atualizado por `Game.progress_changed` e independente da sala/notificação. `notify` continua usando o subtítulo temporário, sem apagar o objetivo.
+
+**Feito:** `hud._objective` separado de `_subtitle`; `Game.room_completed` com sub-requisitos; `Game.current_objective` com objetivo de cada sub-passo; `_load_location` usa o objetivo central; handlers deixam de escrever `objective` à mão; `elevator_used`, `cabinet_open`, `cabo_taken`; `open_quarto_memory` exige foto, recibo e grampo; `cabo_valvula` não é mais pré-requisito oculto; `candle_step` não duplica mais `chave_fenda`; `read_missal` não manda abrir um Arquivo já concluído; `--mission-test` cobre 35 transições/portões.
+
+**Verificado:** `--mission-test` 35/35; `flow`, `smoke`, `chain`, `travel`, `doors`, `eo` verdes; HUD capturado após 5,5 s ainda mostra `OBJETIVO: RETIRE O MAPA DA PAREDE`; entrada do Labirinto agora nasce no primeiro trecho reto da rota BFS (geometria N/W + vizinho) em vez de 1,25 m da porta. Save real `869370ec…` intacto.
+
+**Ainda fora do escopo desta rodada:** Discord sem `DISCORD_APP_ID`, mic físico sem teste de hardware, Andar 7 como extra documentado.

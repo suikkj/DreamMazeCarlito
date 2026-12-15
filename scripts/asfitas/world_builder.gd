@@ -1511,6 +1511,12 @@ func maze_entry_pose(from_loc: String) -> Dictionary:
 	var layout := _load_maze_layout()
 	if layout.is_empty():
 		return {"pos": spawn_position, "yaw": spawn_yaw}
+	var grid: Dictionary = layout.get("grid", {})
+	var x0 := float(grid.get("origin", [8.0, 6.0])[0])
+	var z0 := float(grid.get("origin", [8.0, 6.0])[1])
+	var cell := float(grid.get("cell", 2.0))
+	var cols := int(grid.get("cols", 16))
+	var rows := int(grid.get("rows", 12))
 	var defs: Array = [layout.get("entry", {})]
 	defs.append_array(layout.get("rooms", []))
 	var wanted := "entrada" if from_loc == "corredor" else from_loc
@@ -1529,16 +1535,98 @@ func maze_entry_pose(from_loc: String) -> Dictionary:
 		if slot != Vector2.ZERO:
 			x = slot.x
 			z = slot.y
+		var pos := Vector3(x, 0.05, z - 1.25)
+		var yaw := 0.0
 		match str(spec.get("side", "S")):
 			"W":
-				return {"pos": Vector3(x + 1.25, 0.05, z), "yaw": -PI / 2.0}
+				pos = Vector3(x + 1.25, 0.05, z)
+				yaw = -PI / 2.0
 			"E":
-				return {"pos": Vector3(x - 1.25, 0.05, z), "yaw": PI / 2.0}
+				pos = Vector3(x - 1.25, 0.05, z)
+				yaw = PI / 2.0
 			"N":
-				return {"pos": Vector3(x, 0.05, z + 1.25), "yaw": PI}
-			_:
-				return {"pos": Vector3(x, 0.05, z - 1.25), "yaw": 0.0}
+				pos = Vector3(x, 0.05, z + 1.25)
+				yaw = PI
+		# O slot ativo da porta pode cair num ponto da grade em que a parede
+		# leste/oeste está fechada. Em vez de fixar o yaw pelo lado da sala,
+		# avance uma célula pela rota até a entrada e mire no passo seguinte.
+		var route := _maze_entry_route(layout, x0, z0, cell, cols, rows, pos, yaw)
+		pos = route.get("pos", pos)
+		yaw = float(route.get("yaw", yaw))
+		return {"pos": pos, "yaw": yaw}
 	return {"pos": spawn_position, "yaw": spawn_yaw}
+
+
+func _maze_entry_route(layout: Dictionary, x0: float, z0: float, cell: float, cols: int, rows: int, pos: Vector3, fallback: float) -> Dictionary:
+	var walls: Array = layout.get("walls", [])
+	if walls.is_empty():
+		return {"pos": pos, "yaw": fallback}
+	var start := Vector2i(clampi(int(floor((pos.x - x0) / cell)), 0, cols - 1), clampi(int(floor((pos.z - z0) / cell)), 0, rows - 1))
+	var target := Vector2i(8, 11)
+	if start == target:
+		return {"pos": pos, "yaw": fallback}
+	var dirs := [[Vector2i(0, -1), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(-1, 0), 8]]
+	var queue: Array[Vector2i] = [start]
+	var prev: Dictionary = {start: null}
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		if cur == target:
+			break
+		var row: int = cur.y
+		var col: int = cur.x
+		var bits := int(walls[row][col])
+		for d in dirs:
+			var step: Vector2i = d[0]
+			var nxt: Vector2i = cur + step
+			if nxt.x < 0 or nxt.y < 0 or nxt.x >= cols or nxt.y >= rows:
+				continue
+			# Norte/oeste são paredes da célula atual; leste/sul são a
+			# parede oeste/norte da célula vizinha (interior não usa 2/4).
+			if step.y == -1 and bits & 1:
+				continue
+			if step.x == -1 and bits & 8:
+				continue
+			var nb := int(walls[nxt.y][nxt.x])
+			if step.x == 1 and nb & 8:
+				continue
+			if step.y == 1 and nb & 1:
+				continue
+			if prev.has(nxt):
+				continue
+			prev[nxt] = cur
+			queue.append(nxt)
+	if not prev.has(target):
+		return {"pos": pos, "yaw": fallback}
+	var path: Array[Vector2i] = []
+	var cur: Vector2i = target
+	while cur != start:
+		path.append(cur)
+		var parent: Variant = prev[cur]
+		if parent == null:
+			return {"pos": pos, "yaw": fallback}
+		cur = parent
+	path.reverse()
+	var spawn_idx := 0
+	for i in range(0, max(0, path.size() - 2)):
+		if i + 2 < path.size() and path[i + 1] - path[i] == path[i + 2] - path[i + 1]:
+			spawn_idx = i
+			break
+	var first: Vector2i = path[spawn_idx]
+	var aim: Vector2i = first
+	if spawn_idx + 1 < path.size():
+		aim = path[spawn_idx + 1]
+	var spawn_pos := Vector3(x0 + (float(first.x) + 0.5) * cell, 0.05, z0 + (float(first.y) + 0.5) * cell)
+	var delta: Vector2i = aim - first
+	var yaw := fallback
+	if delta.x > 0:
+		yaw = -PI / 2.0
+	elif delta.x < 0:
+		yaw = PI / 2.0
+	elif delta.y > 0:
+		yaw = PI
+	elif delta.y < 0:
+		yaw = 0.0
+	return {"pos": spawn_pos, "yaw": yaw}
 
 
 func _dark_silhouette() -> StandardMaterial3D:

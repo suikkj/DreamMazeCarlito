@@ -26,6 +26,7 @@ var _prompt_key: Keycap
 var _prompt_icon: TextureRect
 var _prompt_text: Label
 var _subtitle: Label
+var _objective: Label
 var _threat_rect: ColorRect
 var _death: ColorRect
 var _death_label: Label
@@ -199,6 +200,15 @@ func _build() -> void:
 	_subtitle.custom_minimum_size.x = 760
 	_subtitle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(_subtitle)
+
+	# Objetivo persistente da missão: não usa o timer dos avisos/subtítulos.
+	_objective = _label("", &"HudLabel")
+	_objective.visible = false
+	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective.custom_minimum_size.x = 760
+	_objective.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(_objective)
 
 	var bottom := HBoxContainer.new()
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -420,6 +430,14 @@ func subtitle(text: String, seconds: float = 4.0) -> void:
 	_subtitle.text = text
 	_subtitle.visible = true
 	_sub_timer = seconds
+
+
+## Objetivo da missão: fica na tela até o estado da história mudar.
+func set_objective(text: String) -> void:
+	if _objective == null:
+		return
+	_objective.text = text
+	_objective.visible = text.strip_edges() != ""
 
 
 func death_flash() -> void:

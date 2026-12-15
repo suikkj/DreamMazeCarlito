@@ -107,6 +107,7 @@ var _smoke := false
 var _flow := false
 var _chain := false
 var _noise_test := false
+var _mission_test := false
 var _shot_path := ""
 var _shot_delay := 1.25
 var _entry_from := ""
@@ -184,6 +185,7 @@ func _ready() -> void:
 	story.name = "StoryEvents"
 	add_child(story)
 	story.event_fired.connect(_on_story_event)
+	Game.progress_changed.connect(_on_progress_changed)
 	discord = DISCORD_SCRIPT.new()
 	discord.name = "DiscordPresence"
 	add_child(discord)
@@ -231,6 +233,8 @@ func _ready() -> void:
 			_pause_test = true
 		if arg == "--noise-test":
 			_noise_test = true
+		if arg == "--mission-test":
+			_mission_test = true
 		if arg.begins_with("--shot="):
 			_shot_path = arg.split("=", true, 1)[1]
 		if arg.begins_with("--shot-delay="):
@@ -691,6 +695,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_pad_test")
 	if _map_test:
 		call_deferred("_run_map_test")
+	if _mission_test:
+		call_deferred("_run_mission_test")
 	if _shot_path != "":
 		call_deferred("_run_screenshot")
 
@@ -964,6 +970,72 @@ func _run_screenshot() -> void:
 	get_tree().quit(0 if err == OK else 1)
 
 
+func _mission_check(checks: Array, label: String, cond: bool) -> void:
+	checks.append({"label": label, "ok": cond})
+	if not cond:
+		print("[MISSION] FAIL ", label)
+
+
+func _run_mission_test() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261208)
+	var checks: Array = []
+	_mission_check(checks, "start step 0", Game.story_step() == 0)
+	_mission_check(checks, "start objective map", Game.current_objective().contains("MAPA"))
+	_mission_check(checks, "start escritorio locked", Game.room_gate_reason("escritorio") != "")
+	Game.set_flag("map_taken", true)
+	_mission_check(checks, "map step still 0", Game.story_step() == 0)
+	_mission_check(checks, "map objective elevator", Game.current_objective().contains("ELEVADOR"))
+	_mission_check(checks, "map still escritorio locked", Game.room_gate_reason("escritorio") != "")
+	Game.set_flag("elevator_used", true)
+	_mission_check(checks, "elevator step 1", Game.story_step() == 1)
+	_mission_check(checks, "elevator objective office", Game.current_objective().contains("ESCRITÓRIO"))
+	_mission_check(checks, "office unlocked", Game.room_gate_reason("escritorio") == "")
+	Game.set_flag("office_note_read", true)
+	_mission_check(checks, "office step 2", Game.story_step() == 2)
+	_mission_check(checks, "office objective achados", Game.current_objective().contains("ACHADOS"))
+	Game.set_flag("drawer_open", true)
+	_mission_check(checks, "achados step 3", Game.story_step() == 3)
+	_mission_check(checks, "achados objective arquivo", Game.current_objective().contains("ARQUIVO"))
+	Game.set_flag("archive_box_open", true)
+	_mission_check(checks, "archive step still 3", Game.story_step() == 3)
+	_mission_check(checks, "archive objective cabinet", Game.current_objective().contains("ARMÁRIO"))
+	_mission_check(checks, "enfermaria still locked", Game.room_gate_reason("enfermaria") != "")
+	Game.set_flag("cabinet_open", true)
+	_mission_check(checks, "cabinet step 4", Game.story_step() == 4)
+	_mission_check(checks, "cabinet objective enfermaria", Game.current_objective().contains("ENFERMARIA"))
+	_mission_check(checks, "maquinas still locked", Game.room_gate_reason("maquinas") != "")
+	Game.set_flag("music_box_open", true)
+	_mission_check(checks, "enfermaria step 5", Game.story_step() == 5)
+	_mission_check(checks, "enfermaria objective capela", Game.current_objective().contains("CAPELA"))
+	_mission_check(checks, "capela unlocked", Game.room_gate_reason("capela") == "")
+	_mission_check(checks, "maquinas after enfermaria locked", Game.room_gate_reason("maquinas") != "")
+	Game.set_flag("candles_done", true)
+	_mission_check(checks, "capela still step 5", Game.story_step() == 5)
+	_mission_check(checks, "capela objective cable", Game.current_objective().contains("CABO"))
+	_mission_check(checks, "maquinas after candles locked", Game.room_gate_reason("maquinas") != "")
+	Game.set_flag("cabo_taken", true)
+	_mission_check(checks, "cable step 6", Game.story_step() == 6)
+	_mission_check(checks, "cable objective machines", Game.current_objective().contains("MÁQUINAS"))
+	_mission_check(checks, "maquinas unlocked", Game.room_gate_reason("maquinas") == "")
+	Game.set_flag("fuses_inserted", true)
+	_mission_check(checks, "fuses objective valve", Game.current_objective().contains("VÁLVULA"))
+	Game.set_flag("valves_done", true)
+	_mission_check(checks, "valves step 7", Game.story_step() == 7)
+	_mission_check(checks, "valves objective freight", Game.current_objective().contains("ELEVADOR"))
+	Game.set_flag("memory_done", true)
+	_mission_check(checks, "memory step 8", Game.story_step() == 8)
+	_mission_check(checks, "memory objective chrysalis", Game.current_objective().contains("CRISÁLIDA"))
+	Game.set_flag("tape01_done", true)
+	_mission_check(checks, "tape step 9", Game.story_step() == 9)
+	var failed := 0
+	for row in checks:
+		if not bool(row["ok"]):
+			failed += 1
+	print("[MISSION] ok=%s checks=%d failed=%d step=%d objective=%s" % [failed == 0, checks.size(), failed, Game.story_step(), Game.current_objective()])
+	get_tree().quit(0 if failed == 0 else 1)
+
+
 func _run_flow() -> void:
 	# O fluxo de QA usa boot curto (boot_seen em memória), sem gravar settings.
 	Game.settings["boot_seen"] = true
@@ -1214,7 +1286,7 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 		"map":
 			_set_modal(true)
 			hud.visible = false
-			map.open(current_location, visited, str(Game.get_flag("objective", "")))
+			map.open(current_location, visited, Game.current_objective())
 		"pause":
 			_set_modal(true)
 			hud.visible = false
@@ -1604,15 +1676,10 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
 	_spawn_ai(loc, world.objective)
 	hud.set_room("ANDAR %s · %s" % [Game.floor_label(mapped_floor), world.title])
-	var objective_text := Game.story_objective(loc)
-	if objective_text == "":
-		# Labirinto e corredor não são passos: mostram o objetivo do passo atual,
-		# não um texto por sala.
-		objective_text = Game.story_objective()
+	var objective_text := Game.current_objective()
 	if objective_text == "" or Game.story_bypass:
 		objective_text = world.objective
-	hud.subtitle("OBJETIVO: " + objective_text, 4.0)
-	Game.set_flag("objective", objective_text)
+	hud.set_objective("OBJETIVO: " + objective_text)
 	Game.save_game(true)
 	if discord != null:
 		discord.set_activity("DreamMaze — Fita 01", "Explorando: " + world.title)
@@ -1941,6 +2008,13 @@ func _spawn_ai(loc: String, objective := "") -> void:
 	story.notify_location(loc, objective)
 
 
+func _on_progress_changed() -> void:
+	if hud == null:
+		return
+	var text := Game.current_objective()
+	hud.set_objective("OBJETIVO: " + text if text != "" else "")
+
+
 func _on_story_event(event: Dictionary) -> void:
 	var action := str(event.get("action", ""))
 	var payload: Dictionary = event.get("payload", {})
@@ -2074,7 +2148,7 @@ func toggle_map() -> void:
 		return
 	_set_modal(true)
 	hud.visible = false
-	map.open(current_location, visited, str(Game.get_flag("objective", "")))
+	map.open(current_location, visited, Game.current_objective())
 
 
 func toggle_inventory() -> void:
@@ -2267,7 +2341,6 @@ func take_map() -> void:
 	Game.run["elevator_unlocked"] = true
 	Game.save_game(true)
 	Game.set_flag("map_taken", true)
-	Game.set_flag("objective", "ENTRE NO ELEVADOR E APERTE O PAINEL")
 	if world != null:
 		world.hide_map_board()
 		world.set_prompt("elevator", "CHAMAR ELEVADOR", true)
@@ -2635,6 +2708,10 @@ func _on_floor_selected(floor_num: int) -> void:
 	if floor_num == 11:
 		notify("O 11 está sem carga. O elevador recusa o destino.")
 		return
+	if current_location == "corredor" and bool(Game.get_flag("map_taken", false)):
+		# O primeiro uso do painel no corredor conta como entrar no elevador;
+		# sem isto o andar 1 ficaria bloqueado pelo próprio portão da história.
+		Game.set_flag("elevator_used", true)
 	var gate := _floor_gate_reason(floor_num)
 	if gate != "":
 		notify(gate)
@@ -2673,6 +2750,7 @@ func _travel_to_floor(floor_num: int) -> void:
 	Game.run["floor"] = floor_num
 	Game.run["elevator_floor"] = floor_num
 	Game.save_game(true)
+	Game.set_flag("elevator_used", true)
 	_load_location(loc, "", true)
 	if floor_num == 7:
 		Game.run["floor7_visited"] = true
@@ -2714,7 +2792,6 @@ func elevator_dead() -> void:
 func read_glados_note() -> void:
 	Game.add_note("glados_note")
 	Game.set_flag("office_note_read", true)
-	Game.set_flag("objective", "VÁ ATÉ OS ACHADOS E PERDIDOS")
 	_show_note("BILHETE — G. VOLTORN", """Sr. Linus,
 
 Encontrei a chave do seu armário nos corredores. Creio que tenha caído de seu jaleco. Irei levá-la a sala de achados e perdidos, pois não é seguro deixar ela apenas em sua sala.
@@ -2778,7 +2855,6 @@ O diagrama das válvulas está aberto no canto da tela.""", "L. LYNNUS  ·  SESS
 
 func open_cabinet() -> void:
 	if not Game.has_item("armario_key"):
-		Game.set_flag("objective", "ENCONTRE A CHAVE DO ARMÁRIO NO ARQUIVO")
 		notify("Trancado. Merda. A chave não tá aqui.")
 		return
 	Game.add_item("fusivel_1")
@@ -2818,7 +2894,6 @@ func open_archive_lock() -> void:
 func read_missal() -> void:
 	Game.set_flag("knows_perdicao", true)
 	Game.add_note("missal")
-	Game.set_flag("objective", "ABRA O ARQUIVO")
 	_show_note("MISSAL DE AGALEON", """Agaleon, que sela o ninho;
 Piedade, que fecha os olhos;
 Perdição, que abre a boca.
@@ -2836,6 +2911,7 @@ func take_valve_handle() -> void:
 		notify("O confessionário está trancado.")
 		return
 	Game.add_item("cabo_valvula")
+	Game.set_flag("cabo_taken", true)
 	Game.set_flag("eo05_letter", true)
 	_show_note("CONFESSIONÁRIO", """Um cabo de válvula, ainda com graxa.
 
@@ -2865,8 +2941,6 @@ func candle_step(name: String) -> void:
 	if _candle_input.size() == 3:
 		_candle_input.clear()
 		Game.set_flag("candles_done", true)
-		Game.add_item("chave_fenda")
-		Game.set_flag("objective", "ABRA A CAIXA 13 NO ARQUIVO")
 		_show_note("ALTAR DE AGALEON", """As três velas acendem na ordem.
 
 O compartimento sob o altar abre com um clique seco. Dentro, uma chave de fenda, ainda fria.
@@ -2887,7 +2961,6 @@ func open_archive_box() -> void:
 	Game.add_item("armario_key")
 	Game.add_item("fusivel_3")
 	Game.add_item("recibo_jerico")
-	Game.set_flag("objective", "VOLTE AO ESCRITÓRIO E ABRA O ARMÁRIO")
 	_show_note("CAIXA 13", """O selo racha e a caixa abre.
 
 Dentro:
@@ -2918,7 +2991,6 @@ func machine_panel() -> void:
 		return
 	Game.set_flag("fuses_inserted", true)
 	notify("Os três fusíveis entram. O painel ainda está apagado.")
-	Game.set_flag("objective", "FECHE A VÁLVULA: C → A → B")
 
 
 func valve_step(name: String) -> void:
@@ -2941,12 +3013,18 @@ func valve_step(name: String) -> void:
 	if _candle_input.size() == 3:
 		_candle_input.clear()
 		Game.set_flag("valves_done", true)
-		Game.set_flag("objective", "ENTRE NO ELEVADOR DE CARGA")
 		notify("O vapor para. O gerador liga. O elevador de carga abre.")
 		Music.play("chase", 1.0)
 
 
 func open_quarto_memory() -> void:
+	var missing: Array[String] = []
+	for required in ["foto_polaroid", "recibo_jerico", "grampo_oribela"]:
+		if not Game.has_item(required):
+			missing.append(required)
+	if not missing.is_empty():
+		notify("Faltam na bancada: " + ", ".join(missing) + ". A memória não fecha.")
+		return
 	_show_note("BANCADA DE REVELAÇÃO", """Três slots gravados na madeira: MEU, DELES, O QUE NÃO É MEU.
 
 A câmera pertence a Carlito.
@@ -2955,7 +3033,6 @@ O recibo e o grampo não pertencem a ele.
 
 Quando a combinação se encaixa, a parede atrás da bancada se abre.""", "QUARTO?  ·  ESTÚDIO")
 	Game.set_flag("memory_done", true)
-	Game.set_flag("objective", "ATRAVESSE A PAREDE")
 	notify("A parede se abre. O corredor de metal e ouro espera.")
 
 
@@ -3085,7 +3162,6 @@ C-13 — PASCOAL, CARLITO.
 C-12 — NARCISO, ORIBELA. Entrada: 5874.""", "L. LYNNUS  ·  SESSÃO ATIVA")
 	elif ctx == "box034":
 		Game.set_flag("box034_open", true)
-		Game.set_flag("objective", "ABRIR O TABLET")
 		notify("O que? O meu video? Por que ele ta aqui?")
 		open_tablet()
 	elif ctx == "crypto":
@@ -3107,7 +3183,6 @@ O Doutor não assina. O nome está carimbado na madeira, como se alguém o tives
 		# continua como confirmação e a rota do labirinto continua válida.
 		Game.add_item("chave_fenda")
 		Game.set_flag("knows_perdicao", true)
-		Game.set_flag("objective", "VÁ AO ARQUIVO MORTO")
 		_show_note("GAVETA — VOLTORN, G.", """Dentro não está a chave. Está um caderno de transferências:
 
 “Chave do armário do Dr. Linus — recebida em 12/07; transferida para o Arquivo Morto, caixa 13. A porta do Arquivo abre com a terceira palavra da oração de Agaleon.”
@@ -3124,7 +3199,6 @@ A porta cede com um clique hidráulico. O corredor de estantes se abre no escuro
 		Game.set_flag("music_box_open", true)
 		Game.add_item("fusivel_2")
 		Game.add_item("fita_cassete_oribela")
-		Game.set_flag("objective", "LEVE OS TRÊS FUSÍVEIS À SALA DE MÁQUINAS")
 		_show_note("CAIXA DE MÚSICA", """A melodia 3-1-4-2-5 toca uma última vez.
 
 A caixa abre: um fusível de porcelana e uma fita cassete.

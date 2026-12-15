@@ -1,6 +1,6 @@
 # ENTRE MONSTROS E MÁQUINAS — AS FITAS
 
-> **CANON DO BUILD (correção de auditoria):** a ordem linear é `Corredor → Escritório → Achados e Perdidos → Arquivo Morto → Enfermaria → Capela → Sala de Máquinas → Quarto? → Crisálida`. A chave de fenda e a palavra `PERDICAO` estão na gaveta dos Achados; o missal da Capela é pista redundante. A senha da gaveta é `MINERVA`; `PERDICAO` abre o Arquivo. O Andar 7 (Depósito) é extra, fora da história. A ficha C-12 usa `Função: Estudante` e `Classificação: vaso`.
+> **CANON DO BUILD (correção de auditoria):** a ordem linear é `Corredor → Escritório → Achados e Perdidos → Arquivo Morto → Enfermaria → Capela → Sala de Máquinas → Quarto? → Crisálida`. A chave de fenda e a palavra `PERDICAO` estão na gaveta dos Achados; o missal da Capela é pista redundante. Depois da caixa 13 o jogador volta ao Escritório para abrir o armário (fusível 1) antes de ir à Enfermaria; na Capela precisa pegar o cabo da válvula antes de ir às Máquinas.A senha da gaveta é `MINERVA`; `PERDICAO` abre o Arquivo. O Andar 7 (Depósito) é extra, fora da história. A ficha C-12 usa `Função: Estudante` e `Classificação: vaso`.
 ## Roteiro do Capítulo 1 — Fita 01: Carlito Pascoal
 
 > **Documento de narrativa.** Este é o documento que define *o que é contado e mostrado* no primeiro capítulo. O documento técnico (`TECNICO-CAP1.md`) define *como* isso é construído em Godot.

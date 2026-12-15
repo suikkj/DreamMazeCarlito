@@ -272,6 +272,15 @@ func story_index(room_id: String) -> int:
 
 
 func room_completed(room_id: String) -> bool:
+	# Alguns passos têm sub-requisitos que a flag única não expressa. A
+	# história só avança quando o passo inteiro fechou.
+	match room_id:
+		"corredor":
+			return bool(get_flag("map_taken", false)) and bool(get_flag("elevator_used", false))
+		"arquivo":
+			return bool(get_flag("archive_box_open", false)) and bool(get_flag("cabinet_open", false))
+		"capela":
+			return bool(get_flag("candles_done", false)) and bool(get_flag("cabo_taken", false))
 	var flag := str(STORY_DONE_FLAGS.get(room_id, ""))
 	return flag != "" and bool(get_flag(flag, false))
 
@@ -295,12 +304,55 @@ func current_story_room() -> String:
 
 
 func story_objective(room_id := "") -> String:
-	var room := room_id
-	if room == "":
-		room = current_story_room()
-	if room == "":
-		return ""
-	return str(STORY_OBJECTIVES.get(room, ""))
+	if room_id == "" or room_id == current_story_room():
+		return current_objective()
+	return str(STORY_OBJECTIVES.get(room_id, ""))
+
+
+## Objetivo persistente da etapa atual. Não depende da sala em que o jogador
+## está: sala concluída não pode sobrescrever a missão corrente.
+func current_objective() -> String:
+	var room := current_story_room()
+	match room:
+		"corredor":
+			if not bool(get_flag("map_taken", false)):
+				return "RETIRE O MAPA DA PAREDE"
+			if not bool(get_flag("elevator_used", false)):
+				return "ENTRE NO ELEVADOR E APERTE O PAINEL"
+			return "VÁ PARA O ESCRITÓRIO"
+		"escritorio":
+			return "ESCRITÓRIO: LEIA O BILHETE DE GLADOS"
+		"achados":
+			return "ACHADOS E PERDIDOS: ABRA A GAVETA 0712"
+		"arquivo":
+			if not bool(get_flag("archive_box_open", false)):
+				return "ARQUIVO MORTO: ABRA A CAIXA 13"
+			if not bool(get_flag("cabinet_open", false)):
+				return "VOLTE AO ESCRITÓRIO E ABRA O ARMÁRIO"
+			return "VÁ PARA A ENFERMARIA"
+		"enfermaria":
+			return "ENFERMARIA: ABRA A CAIXA DE MÚSICA"
+		"capela":
+			if not bool(get_flag("candles_done", false)):
+				return "CAPELA: ACENDA AS VELAS NA ORDEM"
+			if not bool(get_flag("cabo_taken", false)):
+				return "CAPELA: PEGUE O CABO DA VÁLVULA"
+			return "VÁ PARA A SALA DE MÁQUINAS"
+		"maquinas":
+			if not bool(get_flag("fuses_inserted", false)):
+				return "SALA DE MÁQUINAS: REÚNA OS TRÊS FUSÍVEIS"
+			if not bool(get_flag("valves_done", false)):
+				return "FECHE A VÁLVULA: C → A → B"
+			return "ENTRE NO ELEVADOR DE CARGA"
+		"quarto":
+			if str(get_flag("location", "")) != "quarto":
+				return "ENTRE NO ELEVADOR DE CARGA"
+			if not bool(get_flag("memory_done", false)):
+				return "QUARTO?: REVELE A MEMÓRIA NA BANCADA"
+			return "ATRAVESSE A PAREDE"
+		"crisalida":
+			return "CRISÁLIDA: ENCARE O QUE RESTA"
+	return ""
 
 
 func story_progress_text() -> String:
@@ -680,6 +732,7 @@ func set_flag(key: String, value: Variant = true) -> void:
 	flags[key] = value
 	run["flags"] = flags
 	save_game(true)
+	progress_changed.emit()
 
 
 func get_flag(key: String, default: Variant = false) -> Variant:
