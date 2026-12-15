@@ -2790,7 +2790,7 @@ func _on_floor_selected(floor_num: int) -> void:
 	if floor_num == 3 and not bool(Game.get_flag("archive_open", false)) and bool(Game.get_flag("knows_perdicao", false)):
 		# Salas são andares: o painel do 3 acende os oito discos e pede a
 		# terceira palavra da oração (antes isso era a porta do labirinto).
-		lock_context = "archive"
+		lock_context = "archive_floor"
 		_set_modal(true)
 		hud.visible = false
 		lock.open_text("PAINEL — ARQUIVO MORTO", "Oito discos. A terceira palavra da oração abre a boca.", "PERDICAO", 3)
@@ -3276,6 +3276,13 @@ O Doutor não assina. O nome está carimbado na madeira, como se alguém o tives
 No fim do caderno, a oração está copiada à mão; a terceira palavra, PERDICAO, está sublinhada.
 
 Também: uma chave de fenda pequena, ainda com graxa; um grampo de cabelo da Oribela e uma fita VHS: FITA 02 — ORIBELA NARCISO — NÃO REPRODUZIR.""", "ACHADOS E PERDIDOS  ·  GAVETA")
+	elif ctx == "archive_floor":
+		# Painel do andar 3 (cada sala é um andar): só libera o andar, sem
+		# teleportar — a viagem é pelo elevador.
+		Game.set_flag("archive_open", true)
+		_show_note("PAINEL — ARQUIVO MORTO", """Os oito discos giram. A palavra PERDICAO abre a boca.
+
+O painel acende o 3. O Arquivo Morto espera no labirinto do andar 3.""", "PAINEL  ·  ANDAR 3")
 	elif ctx == "archive":
 		Game.set_flag("archive_open", true)
 		_show_note("PORTA DO ARQUIVO", """Os oito discos giram. A palavra PERDICAO abre a boca.
