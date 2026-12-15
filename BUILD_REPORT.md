@@ -973,3 +973,39 @@ Harness novo `--qa-playtest` (`scripts/qa_playtest.gd`): anda com as ações rea
 | `probe` | 0 (só capturas/medições) | 0 | 0 | 0 |
 
 Bateria headless (`--mission-test`, `--flow`, `--smoke`, `--chain`, doors, travel, floor, map, pause, call, camera, elevator, pad, noise, eo, inventory, tablet, box, maze, 11 `--audit`, scripts de lote): 0 erro de script, 0 falha. Evidências antes/depois em `shots/qa_errors/` (README com a lista). Riscos residuais: olhos sob visão noturna; Drifter sem corpo físico (atravessável durante o recuo); microfone real, Discord RP e partida humana longa não testados.
+
+
+---
+
+## Labirinto procedural por andar + Drifter em todos os labirintos (2026-12-15)
+
+**Feito**
+- Cada andar 1–10 tem o **seu próprio labirinto** gerado por `MazeGen` (`scripts/asfitas/maze_gen.gd`: backtracker + braid 0.8, 16×12, célula 2 m, seed = seed do run × 131 + andar). O B2 (−2) continua com o layout fixo do `labyrinth_layout.json`.
+- Fluxo: elevador (corredor/labirinto) → **labirinto do andar** → porta da sala do andar (borda norte, coluna sorteada) → sala → porta de volta ao labirinto do mesmo andar. O elevador fica só no corredor e nos labirintos; as salas (Escritório, Achados, Arquivo, Enfermaria, Capela, Máquinas, Quarto, ANDAR 7/DEPÓSITO) voltaram a ter porta para o labirinto (`_service_shell` com vão de 1,36 m).
+- `Game.run["maze_floor"]` (−2 = B2; N = gerado); `current_floor()/set_location()/sync_floor()` usam o andar do labirinto; `_travel_to_floor(N)` carrega `labirinto` com `maze_floor = N`; `maze_entry_pose` devolve a porta do labirinto gerado; spawn de renascimento olha para o corredor aberto da entrada. HUD: “ANDAR 0N · LABIRINTO”. Mapa: camada = andar atual (planta da sala; B2 segue com o PNG).
+- **Drifter em todos os labirintos**: eventos por location `labirinto` (spawn longe 14–24 m, nav grid pelo piso, esconderijo ao lado da entrada). Caçada 3,85 m/s (corrida 4,05), recuo 1,12×.
+- **Voz dele caçando**: `assets/audio/ele_chase_voice.ogg` (áudio do Lucas, WAV 11,87 s convertido em OGG) toca em `AudioStreamPlayer3D` no Drifter quando ele entra em CHASE (`_play_voice`, contador `voice_plays`).
+- Trilha de perseguição: `_threat_calm_time = 4.0` ao carregar local (mundo novo não herda “chase” da vida anterior — era o que fazia a trilha de caça tocar com o Drifter a > 20 m depois de renascer).
+- Correções: elevador duplicado no labirinto gerado (cabine travada); PERDICAO no painel do andar 3 usa contexto `archive_floor` (não teleporta mais para o Arquivo).
+
+**Verificação (rodadas reais, fonte)**
+| fase | checks | falhas | bugs | mortes |
+| --- | --- | --- | --- | --- |
+| `story` (corredor → 1 → … → 10 → final) | 84 | 0 | 0 | 0 (debug_noai) |
+| `floors` (topologia + caçada no labirinto gerado do andar 1) | 27 | 0 | 0 | 2 (esperadas, >5 s) |
+| `mazegrid` (8 andares: W anda, porta alcançável, HUD) | 24 | 0 | 0 | 0 |
+| `map2` | 14 | 0 | 0 | 0 |
+| `autoplay` | 66 | 0 | 0 | — |
+| `nav` / `elevator_lab` / `continue` / `hide` | 7 / 14 / 7 / 5 | 0 | 0 | 0/2/2/0 |
+| `keys` / `views` / `props` / `planes` / `probe` | 14 / 11 / 33 / 22 / 0 | 0 | 0 | 0 |
+| `tests/maze_gen_test.gd` (20 seeds) | conectadas 192/192, 0 vazamento, 3–6 becos, determinístico | | | |
+
+Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: explore 23 / tension 66 / chase 27, perto 9/9 chase, longe 0; elevator_lab 18/69/19, perto 8/10; continue 19/60/20, perto 9/11. Voz: `voice_plays=1` no floors.
+
+**Build exportada** (`build/DreamMaze.exe`, export release “Windows Desktop”): `floors` **PASS 27/27** (0 falhas, 0 bugs, 2 mortes esperadas; música 24/57/35, perto 9/9, longe 0/0).
+
+**Falta / riscos**
+- `story`/`floors`/`mazegrid` rodam com `debug_noai` (roteiro/topologia); o Drifter em labirinto gerado é coberto pela janela de 30 s do `floors` (2 mortes, música e voz ok), não por uma travessia completa com ele caçando.
+- Olhos do Drifter na visão noturna: sem causa confirmada (a foto mais recente do close em NV saiu coberta pelo “SINAL PERDIDO”).
+- Planta do labirinto gerado não é desenhada na camada do mapa (só o B2 tem PNG).
+- Sem partida humana completa; microfone real não testado; Discord RP sem `DISCORD_APP_ID`.
