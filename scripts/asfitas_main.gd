@@ -23,6 +23,7 @@ const INVENTORY_SCRIPT := preload("res://scripts/asfitas/inventory_ui.gd")
 const TABLET_SCRIPT := preload("res://scripts/asfitas/tablet_ui.gd")
 const FLOOR_PANEL_SCRIPT := preload("res://scripts/asfitas/floor_panel.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
+const QA_AUTOPLAY := preload("res://scripts/qa_autoplay.gd")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
@@ -108,6 +109,8 @@ var _flow := false
 var _chain := false
 var _noise_test := false
 var _mission_test := false
+var _qa_autoplay := false
+var _qa_out := ""
 var _shot_path := ""
 var _shot_delay := 1.25
 var _entry_from := ""
@@ -235,6 +238,10 @@ func _ready() -> void:
 			_noise_test = true
 		if arg == "--mission-test":
 			_mission_test = true
+		if arg == "--qa-autoplay":
+			_qa_autoplay = true
+		if arg.begins_with("--qa-out="):
+			_qa_out = arg.split("=", true, 1)[1]
 		if arg.begins_with("--shot="):
 			_shot_path = arg.split("=", true, 1)[1]
 		if arg.begins_with("--shot-delay="):
@@ -292,6 +299,8 @@ func _ready() -> void:
 	if _flow:
 		_run_flow()
 		return
+	if _qa_autoplay and start_loc == "":
+		start_loc = "corredor"
 	if start_tape:
 		_start_chapter()
 		return
@@ -697,6 +706,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_map_test")
 	if _mission_test:
 		call_deferred("_run_mission_test")
+	if _qa_autoplay:
+		call_deferred("_start_qa_autoplay")
 	if _shot_path != "":
 		call_deferred("_run_screenshot")
 
@@ -959,6 +970,15 @@ func _run_ai_smoke() -> void:
 		print("[SMOKE] AI ok")
 	else:
 		print("[SMOKE] AI FAIL hidden=%s breath=%s stalk=%s state=%s mult=%.2f dist=%.2f" % [hidden_ok, breath_ok, stalk_ok, ele.state, player.hearing_multiplier, player.global_position.distance_to(ele.global_position)])
+
+
+func _start_qa_autoplay() -> void:
+	var qa := QA_AUTOPLAY.new()
+	qa.main = self
+	qa.out_dir = _qa_out if _qa_out != "" else "user://qa_autoplay"
+	add_child(qa)
+	var ok: bool = await qa.run()
+	get_tree().quit(0 if ok else 1)
 
 
 func _run_screenshot() -> void:

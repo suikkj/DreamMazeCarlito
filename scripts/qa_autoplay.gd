@@ -1,0 +1,280 @@
+extends Node
+## QA autoplay: percorre a história canônica usando os handlers/estados reais
+## do jogo, tira screenshot de cada etapa e grava um relatório JSON.
+##
+## Uso (janela, não headless):
+##   Godot --path . -- --loc=corredor --qa-autoplay --qa-out=C:/.../qa_autoplay
+## Também pode ser executado na build exportada, com --qa-out absoluto.
+
+var main: Variant
+var out_dir := "user://qa_autoplay"
+var checks := 0
+var failures := 0
+var shots: Array = []
+var music_states: Array[String] = []
+var steps: Array = []
+
+
+func run() -> bool:
+	if out_dir.begins_with("res://"):
+		out_dir = ProjectSettings.globalize_path(out_dir)
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	Game.story_bypass = false
+	Game.new_run(20261214)
+	main._load_location("corredor", "", true)
+	await _w(0.8)
+	await _shot("01_corredor")
+	_check("início no corredor", main.current_location == "corredor")
+	_check("objetivo inicial", _objective().contains("MAPA"), _objective())
+	_check("HUD visível", bool(main.hud.visible))
+	_check("música exploração", _music("explore"), Music.state)
+	# Controle real: o input de movimento é o mesmo action usado pelo jogador.
+	var p0: Vector3 = main.player.global_position
+	Input.action_press("move_forward")
+	await _w(0.35)
+	Input.action_release("move_forward")
+	await _w(0.1)
+	_check("input de movimento (W)", p0.distance_to(main.player.global_position) > 0.02, str(p0.distance_to(main.player.global_position)))
+
+	await main.take_map()
+	await _w(0.25)
+	await _shot("02_corredor_mapa")
+	_check("mapa pego", Game.has_item("mapa") and bool(Game.get_flag("map_taken", false)))
+	_check("corredor não avança sem elevador", Game.story_step() == 0)
+	_check("objetivo elevador", _objective().contains("ELEVADOR"), _objective())
+	_check("música tensão no mapa", _music("tension"), Music.state)
+
+	main._on_floor_selected(1)
+	await _w(3.6)
+	await _shot("03_escritorio")
+	_check("elevador leva ao escritório", main.current_location == "escritorio", main.current_location)
+	_check("história avança para escritório", Game.story_step() == 1)
+	_check("objetivo escritório", _objective().contains("ESCRITÓRIO"), _objective())
+	_check("música segura no escritório", _music("safe"), Music.state)
+
+	main.read_glados_note()
+	await _w(0.2)
+	await main._chain_close_note()
+	await _w(0.15)
+	await _shot("04_escritorio_bilhete")
+	_check("bilhete lido", bool(Game.get_flag("office_note_read", false)))
+	_check("história avança para achados", Game.story_step() == 2)
+	_check("objetivo achados", _objective().contains("ACHADOS"), _objective())
+
+	await main.goto_location("achados")
+	await _w(0.7)
+	await _shot("05_achados")
+	_check("chegou aos achados", main.current_location == "achados", main.current_location)
+
+	main.open_drawer()
+	await _w(0.2)
+	await _submit_code("0712")
+	await _w(0.15)
+	await _shot("06_achados_gaveta")
+	_check("gaveta 0712", bool(Game.get_flag("drawer_open", false)))
+	_check("chave e Perdição", Game.has_item("chave_fenda") and bool(Game.get_flag("knows_perdicao", false)))
+	_check("história avança para arquivo", Game.story_step() == 3)
+	_check("objetivo arquivo", _objective().contains("ARQUIVO"), _objective())
+
+	main.open_archive_lock()
+	await _w(0.2)
+	await _submit_code("PERDICAO")
+	await _w(0.15)
+	_check("porta do arquivo aberta", bool(Game.get_flag("archive_open", false)))
+	await main.goto_location("arquivo")
+	await _w(0.7)
+	await _shot("07_arquivo")
+	_check("chegou ao arquivo", main.current_location == "arquivo", main.current_location)
+	_check("música do arquivo", _music("office"), Music.state)
+
+	main.open_archive_box()
+	await _w(0.2)
+	await main._chain_close_note()
+	await _w(0.15)
+	await _shot("08_arquivo_caixa13")
+	_check("caixa 13", bool(Game.get_flag("archive_box_open", false)))
+	_check("ainda no arquivo até o armário", Game.story_step() == 3 and _objective().contains("ARMÁRIO"), _objective())
+
+	await main.goto_location("escritorio")
+	await _w(0.7)
+	main.open_cabinet()
+	await _w(0.2)
+	await main._chain_close_note()
+	await _w(0.15)
+	await _shot("09_escritorio_armario")
+	_check("armário aberto", bool(Game.get_flag("cabinet_open", false)) and Game.has_item("fusivel_1") and Game.has_item("foto_polaroid"))
+	_check("história avança para enfermaria", Game.story_step() == 4)
+	_check("objetivo enfermaria", _objective().contains("ENFERMARIA"), _objective())
+
+	await main.goto_location("enfermaria")
+	await _w(0.7)
+	await _shot("10_enfermaria")
+	_check("chegou à enfermaria", main.current_location == "enfermaria", main.current_location)
+	main.nursery_music_box()
+	await _w(0.2)
+	await _submit_code("31425")
+	await _w(0.15)
+	_check("caixa de música", bool(Game.get_flag("music_box_open", false)) and Game.has_item("fusivel_2"))
+	_check("história avança para capela", Game.story_step() == 5)
+	_check("objetivo capela", _objective().contains("CAPELA"), _objective())
+
+	await main.goto_location("capela")
+	await _w(0.7)
+	await _shot("11_capela")
+	_check("chegou à capela", main.current_location == "capela", main.current_location)
+	_check("música segura na capela", _music("safe"), Music.state)
+	main.read_missal()
+	await _w(0.2)
+	await main._chain_close_note()
+	main.candle_step("agaleon")
+	main.candle_step("piedade")
+	main.candle_step("perdicao")
+	await _w(0.25)
+	await main._chain_close_note()
+	await _w(0.15)
+	_check("velas na ordem", bool(Game.get_flag("candles_done", false)))
+	_check("capela ainda exige cabo", Game.story_step() == 5 and _objective().contains("CABO"), _objective())
+	main.take_valve_handle()
+	await _w(0.2)
+	await main._chain_close_note()
+	await _w(0.15)
+	await _shot("12_capela_cabo")
+	_check("cabo da válvula", Game.has_item("cabo_valvula"))
+	_check("história avança para máquinas", Game.story_step() == 6)
+	_check("objetivo máquinas", _objective().contains("MÁQUINAS"), _objective())
+
+	await main.goto_location("maquinas")
+	await _w(0.7)
+	await _shot("13_maquinas")
+	_check("chegou às máquinas", main.current_location == "maquinas", main.current_location)
+	main.machine_panel()
+	await _w(0.1)
+	_check("três fusíveis instalados", bool(Game.get_flag("fuses_inserted", false)))
+	_check("objetivo válvula", _objective().contains("VÁLVULA"), _objective())
+	main.valve_step("C")
+	main.valve_step("A")
+	main.valve_step("B")
+	await _w(0.1)
+	_check("válvula C-A-B", bool(Game.get_flag("valves_done", false)))
+	_check("música de perseguição na válvula", _music("chase"), Music.state)
+	_check("história avança para quarto", Game.story_step() == 7)
+	_check("objetivo elevador de carga", _objective().contains("CARGA"), _objective())
+
+	main.freight_elevator()
+	await _w(1.6)
+	await _shot("14_quarto")
+	_check("chegou ao quarto", main.current_location == "quarto", main.current_location)
+	_check("música de tensão no quarto", _music("tension"), Music.state)
+	main.open_quarto_memory()
+	await _w(0.2)
+	await main._chain_close_note()
+	await _w(0.15)
+	_check("memória do quarto", bool(Game.get_flag("memory_done", false)))
+	_check("história avança para crisálida", Game.story_step() == 8)
+	_check("objetivo crisálida", _objective().contains("CRISÁLIDA"), _objective())
+
+	main.enter_chrysalis()
+	await _w(1.5)
+	await _shot("15_crisalida")
+	_check("chegou à crisálida", main.current_location == "crisalida", main.current_location)
+	main.start_final()
+	await _w(0.3)
+	await _shot("16_escolha_final")
+	_check("escolha final abriu", bool(main.choice.visible))
+	main.choice.chosen.emit(1)
+	await _w(0.3)
+	await main._chain_close_note()
+	await _w(0.2)
+	await _shot("17_final")
+	_check("final concluído", bool(Game.get_flag("tape01_done", false)))
+	_check("história completa", Game.story_step() == 9)
+
+	# Fase do Drifter/música no labirinto, em um run separado para não herdar
+	# o final da crisálida.
+	Game.new_run(20261215)
+	Game.story_bypass = false
+	main._load_location("labirinto", "", true)
+	await _w(0.8)
+	main.story.notify_location("labirinto", "")
+	await _w(1.0)
+	await _shot("18_labirinto_drifter")
+	_check("Drifter nasce no labirinto", main.ele != null)
+	if main.ele != null:
+		_check("Drifter usa GLB ou silhueta", str(main.ele.asset_source) == "procedural" or str(main.ele.asset_source).ends_with("drifter.glb"), str(main.ele.asset_source))
+		_check("Drifter em modo kill", str(main.ele.config.get("catch_mode", "")) == "kill", str(main.ele.config.get("catch_mode", "")))
+		main.ele.configure({"catch_mode": "kill"})
+		main.story.notify_location("labirinto", "OBJETIVO")
+		await _w(0.5)
+	await _shot("19_labirinto_drifter_ativo")
+	_check("música do labirinto", _music("explore") or _music("tension") or _music("chase"), Music.state)
+
+	_write_report()
+	var ok := failures == 0
+	print("[QA] %s checks=%d failures=%d shots=%d dir=%s" % ["PASS" if ok else "FAIL", checks, failures, shots.size(), out_dir])
+	return ok
+
+
+func _w(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _objective() -> String:
+	if main == null or main.hud == null:
+		return ""
+	var label: Variant = main.hud.get("_objective")
+	if label == null:
+		return ""
+	return str(label.text)
+
+
+func _music(expected: String) -> bool:
+	if Music.state == expected:
+		return true
+	return false
+
+
+func _check(label: String, ok: bool, detail: String = "") -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+	var row := {"label": label, "ok": ok, "detail": detail, "step": Game.story_step(), "location": main.current_location if main != null else "", "objective": _objective(), "music": Music.state}
+	steps.append(row)
+	print("[QA] %s %s%s" % ["ok " if ok else "FAIL", label, (" — " + detail) if detail != "" else ""])
+
+
+func _shot(name: String) -> String:
+	await _w(0.25)
+	await RenderingServer.frame_post_draw
+	var img: Image = main.get_viewport().get_texture().get_image()
+	var path := out_dir.path_join(name + ".png")
+	var err := img.save_png(path)
+	shots.append({"name": name, "path": path, "ok": err == OK})
+	if err != OK:
+		_check("screenshot " + name, false, "erro %d" % err)
+	music_states.append(Music.state)
+	print("[QA] shot %s err=%d" % [path, err])
+	return path
+
+
+func _submit_code(code: String) -> void:
+	main.lock._input_text = code
+	main.lock._submit()
+	await _w(0.15)
+	await main._chain_close_note()
+
+
+func _write_report() -> void:
+	var report := {
+		"timestamp": Time.get_datetime_string_from_system(),
+		"checks": checks,
+		"failures": failures,
+		"shots": shots,
+		"music_states": music_states,
+		"steps": steps,
+	}
+	var path := out_dir.path_join("qa_report.json")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(report, "  "))
+		f.close()
+	print("[QA] report=%s" % path)

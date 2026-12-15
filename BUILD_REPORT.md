@@ -907,3 +907,13 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 ## Viewmodel das mãos — 2026-12-15
 
 Os braços low-poly apareciam por padrão e cobriam o centro/HUD. `player.gd` voltou a deixar o viewmodel desligado por padrão; `--showhands` continua disponível só para inspeção de QA. Build reexportada e smoke ok.
+
+
+## QA Autoplay in-engine — 2026-12-15
+
+Implementado `--qa-autoplay` (`scripts/qa_autoplay.gd`): percorre a história canônica com os handlers/estados reais, testa input de movimento via action do jogador, verifica objetivo/HUD, portões, inventário, música (`Music.state`), Drifter no labirinto e tira screenshot de cada etapa + `qa_report.json`.
+
+Uso (janela, necessário para screenshots):
+`Godot --path . -- --qa-autoplay --qa-out=C:/caminho/qa_autoplay` (também funciona na build: `build/DreamMaze.exe -- --qa-autoplay --qa-out=...`). `--devlight` é opcional para as capturas.
+
+**Resultado:** fonte e build **PASS 60/60**, 19 screenshots; o primeiro run só falhou numa expectativa do próprio QA (Quarto usa música `tension`, não `explore`), corrigida. Nenhuma falha de mecânica encontrada no roteiro automatizado.
