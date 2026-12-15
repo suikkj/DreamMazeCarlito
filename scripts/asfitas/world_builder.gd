@@ -341,7 +341,7 @@ func _build_floor(n: int) -> void:
 
 
 func _build_floor7() -> void:
-	title = "ANDAR 7 — DEPÓSITO"
+	title = "DEPÓSITO"
 	objective = "ABRIR A CAIXA 034"
 	var w := 10.0
 	var d := 10.0
@@ -387,8 +387,13 @@ func _build_floor7() -> void:
 	box(Vector3(1.70, 0.06, 0.74), Vector3(2.7, 0.80, -1.5), _mat_wood, false)
 	prop("cardboard_box_01", -3.3, 1.3, 0.3, 0.72, 0.0, true)
 	prop("wooden_crate", 3.0, 2.8, -0.2, 0.55, 0.0, true)
-	_lamp(Vector3(0.0, h - 0.25, -0.5), Color(0.96, 0.76, 0.42), 1.3, 6.5, true)
+	_lamp(Vector3(0.0, h - 0.25, -0.5), Color(0.96, 0.76, 0.42), 0.95, 6.5, true)
 	_lamp(Vector3(2.7, 1.55, -2.4), Color(1.0, 0.62, 0.28), 0.55, 3.4, false)
+	_lamp(Vector3(-2.2, 2.15, 0.4), Color(0.92, 0.76, 0.48), 0.75, 5.0, false)
+	_lamp(Vector3(0.4, 1.8, 2.4), Color(0.72, 0.74, 0.60), 0.40, 4.0, false)
+	_lamp(Vector3(-2.4, 1.55, -1.0), Color(1.0, 0.78, 0.50), 1.35, 4.6, true)
+	_lamp(Vector3(-2.4, 1.10, -0.9), Color(1.0, 0.70, 0.32), 0.55, 2.6, false)
+	_lamp(Vector3(2.7, 1.70, -1.5), Color(0.80, 0.80, 0.65), 0.85, 4.0, false)
 	_sign("SAÍDA PELO ELEVADOR", Vector3(0, 1.75, 3.6), Vector2(1.6, 0.20), PI, ArchiveTokens.AMBER)
 
 

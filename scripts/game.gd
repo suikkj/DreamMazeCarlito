@@ -336,6 +336,8 @@ func story_objective(room_id := "") -> String:
 ## Objetivo persistente da etapa atual. Não depende da sala em que o jogador
 ## está: sala concluída não pode sobrescrever a missão corrente.
 func current_objective() -> String:
+	if str(get_flag("location", "")) == "floor_7":
+		return ""
 	var room := current_story_room()
 	match room:
 		"corredor":

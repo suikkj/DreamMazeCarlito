@@ -917,3 +917,22 @@ Uso (janela, necessário para screenshots):
 `Godot --path . -- --qa-autoplay --qa-out=C:/caminho/qa_autoplay` (também funciona na build: `build/DreamMaze.exe -- --qa-autoplay --qa-out=...`). `--devlight` é opcional para as capturas.
 
 **Resultado:** fonte e build **PASS 60/60**, 19 screenshots; o primeiro run só falhou numa expectativa do próprio QA (Quarto usa música `tension`, não `explore`), corrigida. Nenhuma falha de mecânica encontrada no roteiro automatizado.
+
+
+## Auditoria visual final + pesquisa de bugs — 2026-12-15
+
+Pesquisa de taxonomias/checklists de QA registrada em `docs/QA-BUG-RESEARCH.md` (Bugnet 14 tipos, QAPractices, Indie Release QA, AgentArea, gstack-game, VGBT/arXiv, Quest-n-Click, Code-note).
+
+**Achado real:** HUD exibia `OBJETIVO: CAPELA: ...` (dois-pontos duplicados). Corrigido para `OBJETIVO · CAPELA: ...`; evidência antes/depois em `shots/qa_errors/01_objetivo_dois_pontos_capela_antes.png`; check novo no QA.
+
+**Falsos positivos descartados após captura normal:** glare do Quarto e piso preto da Crisálida são iluminação/arte; a “vela deitada” da Capela é o cartão de hino no altar (as três velas são cilindros verticais no código).
+
+QA autoplay atualizado: inclui `floor_7` e valida formato do objetivo; **62 checks, 0 failures, 20 screenshots** na fonte e na build. `--devlight` só para diagnóstico; captura normal usada para julgar visual.
+
+
+## QA final — 2026-12-15 (2ª passada)
+
+- `--qa-autoplay` corrigido para fechar o leitor de final (não confundir com a `note` comum), congelar o Drifter na captura e rodar Drifter/andar 7 antes do final; 65 checks, 19 screenshots.
+- Andar 7 (`floor_7`): título agora `DEPÓSITO` (HUD `ANDAR 07 · DEPÓSITO`), objetivo próprio `ABRIR A CAIXA 034` (não herda mais o objetivo do corredor) e reforço de luz local na caixa 034.
+- Pesquisa de QA em `docs/QA-BUG-RESEARCH.md`; achado textual real (dois-pontos duplicados no objetivo) corrigido e com print antes em `shots/qa_errors/`.
+- **65/65 checks** na fonte e na build; screenshots em `shots/qa_final/` e `shots/qa_final_build/`.

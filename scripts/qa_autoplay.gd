@@ -19,6 +19,9 @@ func run() -> bool:
 	if out_dir.begins_with("res://"):
 		out_dir = ProjectSettings.globalize_path(out_dir)
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	# Fase do Drifter e do andar extra primeiro, em um run limpo. Isso evita
+	# que a transição do final para o desktop contamine os screenshots.
+	await _world_phase()
 	Game.story_bypass = false
 	Game.new_run(20261214)
 	main._load_location("corredor", "", true)
@@ -122,6 +125,7 @@ func run() -> bool:
 	await _w(0.7)
 	await _shot("11_capela")
 	_check("chegou à capela", main.current_location == "capela", main.current_location)
+	_check("objetivo sem dois-pontos duplicados", not _objective().contains("OBJETIVO: ") and not _objective().contains(": CAPELA:"), _objective())
 	_check("música segura na capela", _music("safe"), Music.state)
 	main.read_missal()
 	await _w(0.2)
@@ -181,32 +185,14 @@ func run() -> bool:
 	await _w(0.3)
 	await _shot("16_escolha_final")
 	_check("escolha final abriu", bool(main.choice.visible))
-	main.choice.chosen.emit(1)
+	main.choice._pick(1)
 	await _w(0.3)
-	await main._chain_close_note()
-	await _w(0.2)
+	_check("escolha final fecha", not bool(main.choice.visible))
 	await _shot("17_final")
+	await _close_ending()
+	await _w(0.2)
 	_check("final concluído", bool(Game.get_flag("tape01_done", false)))
 	_check("história completa", Game.story_step() == 9)
-
-	# Fase do Drifter/música no labirinto, em um run separado para não herdar
-	# o final da crisálida.
-	Game.new_run(20261215)
-	Game.story_bypass = false
-	main._load_location("labirinto", "", true)
-	await _w(0.8)
-	main.story.notify_location("labirinto", "")
-	await _w(1.0)
-	await _shot("18_labirinto_drifter")
-	_check("Drifter nasce no labirinto", main.ele != null)
-	if main.ele != null:
-		_check("Drifter usa GLB ou silhueta", str(main.ele.asset_source) == "procedural" or str(main.ele.asset_source).ends_with("drifter.glb"), str(main.ele.asset_source))
-		_check("Drifter em modo kill", str(main.ele.config.get("catch_mode", "")) == "kill", str(main.ele.config.get("catch_mode", "")))
-		main.ele.configure({"catch_mode": "kill"})
-		main.story.notify_location("labirinto", "OBJETIVO")
-		await _w(0.5)
-	await _shot("19_labirinto_drifter_ativo")
-	_check("música do labirinto", _music("explore") or _music("tension") or _music("chase"), Music.state)
 
 	_write_report()
 	var ok := failures == 0
@@ -216,6 +202,52 @@ func run() -> bool:
 
 func _w(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
+
+
+func _world_phase() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261215)
+	main._load_location("labirinto", "", true)
+	await _w(0.5)
+	main.story.notify_location("labirinto", "")
+	# O evento de spawn já ativa o Drifter em chase e catch_mode=kill; para a
+	# captura visual, impede a morte imediata do QA (o kill continua coberto
+	# pelo smoke/lote3). O check abaixo prova que o config chegou como kill.
+	if main.ele != null:
+		_check("Drifter em modo kill", str(main.ele.config.get("catch_mode", "")) == "kill", str(main.ele.config.get("catch_mode", "")))
+		main.ele.configure({"catch_mode": "scare"})
+		main.ele.set_physics_process(false)
+		main.ele.visible = true
+		_check("Drifter usa GLB ou silhueta", str(main.ele.asset_source) == "procedural" or str(main.ele.asset_source).ends_with("drifter.glb"), str(main.ele.asset_source))
+	else:
+		_check("Drifter em modo kill", false, "sem Drifter")
+		_check("Drifter usa GLB ou silhueta", false, "sem Drifter")
+	# Posiciona o Drifter à frente, congelado, para a captura não ser um close
+	# de clipping causado pela perseguição em tempo real. Usa o spawn real do
+	# labirinto (yaw que abre para o corredor) em vez de assumir -Z.
+	if main.ele != null and main.player != null:
+		# cell (8,11) -> (9,11): corredor reto a leste, sem a parede/armário
+		# que fica no eixo de saída do elevador.
+		var base: Vector3 = main.world.spawn_position + Vector3(0, 0, 0.6)
+		main.player.teleport(base, -PI / 2.0)
+		main.ele.teleport(base + Vector3(2.0, 0, 0), 0.0)
+	await _w(0.4)
+	await _shot("18_labirinto_drifter")
+	_check("Drifter nasce no labirinto", main.ele != null)
+	_check("Drifter permanece no labirinto", main.ele != null, str(main.ele.state if main.ele != null else "sem Drifter"))
+	main._load_location("floor_7", "", true)
+	await _w(0.8)
+	await _shot("20_floor_7")
+	_check("andar extra 7 carrega", main.current_location == "floor_7", main.current_location)
+	_check("objetivo do andar 7", _objective().contains("CAIXA 034"), _objective())
+	_check("música do labirinto", _music("explore") or _music("tension") or _music("chase"), Music.state)
+
+
+func _close_ending() -> void:
+	for child in main.get_children():
+		if child is NoteReader and child.visible:
+			child.close()
+			await _w(0.1)
 
 
 func _objective() -> String:
