@@ -365,11 +365,20 @@ func _phase_walk() -> void:
 	for i in 4:
 		e.call("_face", pl.global_position - e.global_position, 10.0)
 	await _frames(4)
+	var dl: bool = bool(e.get("_anim_ok"))
+	var dl_len: float = float(e.get("_anim_len")) if dl else TAU
 	for i in 16:
-		e.call("_apply_walk_pose", 1.0, float(i) * TAU / 16.0)
+		if dl:
+			e.call("_apply_deadlock_pose", float(i) * dl_len / 16.0)
+		else:
+			e.call("_apply_walk_pose", 1.0, float(i) * TAU / 16.0)
 		await _frames(3)
 		await _shot("walk_%02d" % i)
-	e.call("_apply_walk_pose", 0.0, 0.0)
+	if dl:
+		e.call("_apply_deadlock_pose", 0.0)
+	else:
+		e.call("_apply_walk_pose", 0.0, 0.0)
+	print("[QA2] walk: clipe Deadlock=%s len=%.2f" % [str(dl), dl_len])
 	# volta ao estado normal
 	e.global_transform = saved_xf
 	e.process_mode = Node.PROCESS_MODE_INHERIT
@@ -830,6 +839,8 @@ func _drifter_closeup() -> void:
 	var saved_xf: Transform3D = e.global_transform
 	e.process_mode = Node.PROCESS_MODE_DISABLED
 	e.visible = true
+	e.call("_reset_anim_bones")
+	e.call("_apply_walk_pose", 0.0, 0.0)   # pose parada (cabeça reta)
 	var placed := false
 	for c in cands:
 		var yaw_deg: float = float(c[1])

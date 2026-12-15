@@ -467,6 +467,15 @@ var _walk_phase := 0.0
 var _walk_speed := 0.0
 var _walk_last := Vector3.ZERO
 
+# --- animação do Drifter do Deadlock (drifter_anim.json, extraída do VPK) ---
+var _anim_ok := false
+var _anim_len := 0.6
+var _anim_t := 0.0
+var _anim_base := 6.5          # m/s em que o clipe roda em escala 1
+var _anim_bones: Array = []
+var _anim_rest: Array = []
+var _anim_parents: Array = []
+
 
 func _setup_walk(model: Node) -> void:
 	_walk_skel = null
@@ -487,6 +496,7 @@ func _setup_walk(model: Node) -> void:
 	_walk_last = global_position
 	_walk_ready = _walk_idx.size() >= 6
 	_apply_walk_pose(0.0, 0.0)
+	_setup_deadlock_anim()
 
 
 ## Gira a pose global `g` em torno de `pivot` pelo eixo/ângulo (espaço do modelo).
@@ -537,13 +547,162 @@ func _apply_walk_pose(amp: float, phase: float) -> void:
 		_walk_skel.set_bone_global_pose_override(int(_walk_idx["spine_1"]), _piv(sg, sg.origin, lat, lean) , 1.0, true)
 
 
+## Carrega os clipes do Drifter do Deadlock (convertedos de drifter.gltf) e
+## monta a tabela: por osso do nosso Skeleton3D -> chaves de rotação/posição.
+func _setup_deadlock_anim() -> void:
+	_anim_ok = false
+	_anim_bones.clear()
+	_anim_rest.clear()
+	_anim_parents.clear()
+	if _walk_skel == null:
+		return
+	var path := "res://assets/enemy/drifter_anim.json"
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var clips: Dictionary = (parsed as Dictionary).get("clips", {})
+	var chosen := ""
+	for nm in clips.keys():
+		if str(nm).ends_with("out_of_combat_run_center"):
+			chosen = str(nm)
+			break
+	if chosen == "":
+		return
+	var clip: Dictionary = clips[chosen]
+	_anim_len = maxf(float(clip.get("length", 0.6)), 0.05)
+	var tracks: Dictionary = clip.get("tracks", {})
+	var n := _walk_skel.get_bone_count()
+	_anim_rest.resize(n)
+	_anim_parents.resize(n)
+	for i in n:
+		_anim_rest[i] = _walk_skel.get_bone_rest(i)
+		_anim_parents[i] = _walk_skel.get_bone_parent(i)
+	for bn in tracks.keys():
+		var bi := _walk_skel.find_bone(str(bn))
+		if bi < 0:
+			continue
+		var tr: Dictionary = tracks[bn]
+		_anim_bones.append({"body": bi, "rot": tr.get("rot", []), "pos": tr.get("pos", [])})
+	_anim_ok = _anim_bones.size() >= 30
+	_anim_base = float(config.get("walk_anim_base_speed", 6.5))
+	_anim_t = 0.0
+
+
+func _samp_q(keys: Array, t: float) -> Quaternion:
+	var n := keys.size()
+	if n == 0:
+		return Quaternion.IDENTITY
+	if n == 1:
+		return Quaternion(float(keys[0][1]), float(keys[0][2]), float(keys[0][3]), float(keys[0][4]))
+	var lo := 0
+	var hi := n - 1
+	while lo < hi - 1:
+		var mid := (lo + hi) >> 1
+		if float(keys[mid][0]) <= t:
+			lo = mid
+		else:
+			hi = mid
+	var k0: Array = keys[lo]
+	var k1: Array = keys[lo + 1]
+	var t0 := float(k0[0])
+	var t1 := float(k1[0])
+	var f := 0.0 if t1 <= t0 else clampf((t - t0) / (t1 - t0), 0.0, 1.0)
+	return Quaternion(float(k0[1]), float(k0[2]), float(k0[3]), float(k0[4])).slerp(
+		Quaternion(float(k1[1]), float(k1[2]), float(k1[3]), float(k1[4])), f)
+
+
+func _samp_v(keys: Array, t: float) -> Vector3:
+	var n := keys.size()
+	if n == 0:
+		return Vector3.ZERO
+	if n == 1:
+		return Vector3(float(keys[0][1]), float(keys[0][2]), float(keys[0][3]))
+	var lo := 0
+	var hi := n - 1
+	while lo < hi - 1:
+		var mid := (lo + hi) >> 1
+		if float(keys[mid][0]) <= t:
+			lo = mid
+		else:
+			hi = mid
+	var k0: Array = keys[lo]
+	var k1: Array = keys[lo + 1]
+	var t0 := float(k0[0])
+	var t1 := float(k1[0])
+	var f := 0.0 if t1 <= t0 else clampf((t - t0) / (t1 - t0), 0.0, 1.0)
+	return Vector3(float(k0[1]), float(k0[2]), float(k0[3])).lerp(
+		Vector3(float(k1[1]), float(k1[2]), float(k1[3])), f)
+
+
+## Aplica o clipe do Deadlock no instante t: pose local por osso -> pose global
+## (percorrendo a hierarquia do nosso esqueleto) -> override global.
+func _apply_deadlock_pose(t: float) -> void:
+	if not _anim_ok or _walk_skel == null:
+		return
+	var n := _anim_rest.size()
+	var glob: Array = []
+	glob.resize(n)
+	var loc_rot := {}
+	var loc_pos := {}
+	for e in _anim_bones:
+		var bi: int = int(e["body"])
+		var rk: Array = e["rot"]
+		if rk.size() > 0:
+			loc_rot[bi] = _samp_q(rk, t)
+		var pk: Array = e["pos"]
+		if pk.size() > 0:
+			loc_pos[bi] = _samp_v(pk, t)
+	for i in n:
+		var local: Transform3D = _anim_rest[i]
+		if loc_rot.has(i):
+			local.basis = Basis(loc_rot[i])
+		if loc_pos.has(i):
+			local.origin = loc_pos[i]
+		var p: int = _anim_parents[i]
+		if p >= 0:
+			glob[i] = (glob[p] as Transform3D) * local
+		else:
+			glob[i] = local
+	for e in _anim_bones:
+		var bi: int = int(e["body"])
+		_walk_skel.set_bone_global_pose_override(bi, glob[bi], 1.0, true)
+
+
+## Devolve ao repouso os ossos animados pelo clipe (pescoço, cabeça, dedos…).
+func _reset_anim_bones() -> void:
+	if not _anim_ok or _walk_skel == null:
+		return
+	for e in _anim_bones:
+		var bi: int = int(e["body"])
+		var nm := _walk_skel.get_bone_name(bi)
+		if nm.begins_with("eye_"):
+			continue   # olhos têm override próprio (_reveal_eyes)
+		_walk_skel.set_bone_global_pose_override(bi, _walk_skel.get_bone_global_rest(bi), 1.0, true)
+
+
 func _tick_walk(delta: float) -> void:
 	if not _walk_ready:
 		return
 	var moved := Vector2(global_position.x - _walk_last.x, global_position.z - _walk_last.z).length()
 	_walk_last = global_position
 	var spd := moved / maxf(delta, 0.0001)
-	_walk_speed = lerpf(_walk_speed, minf(spd, 6.0), clampf(delta * 6.0, 0.0, 1.0))
+	_walk_speed = lerpf(_walk_speed, minf(spd, 8.0), clampf(delta * 6.0, 0.0, 1.0))
+	if _anim_ok:
+		if _walk_speed < 0.15:
+			# parado: devolve pescoço/cabeça/dedos ao repouso (senão ficam com o
+			# último quadro do clipe) e usa a pose com braços caídos
+			_reset_anim_bones()
+			_apply_walk_pose(0.0, 0.0)
+		else:
+			var rate := clampf(_walk_speed / maxf(_anim_base, 0.5), 0.22, 1.7)
+			_anim_t += delta * rate
+			if _anim_t >= _anim_len:
+				_anim_t = fmod(_anim_t, _anim_len)
+			_apply_deadlock_pose(_anim_t)
+		return
+	# fallback procedural (sem o JSON do Deadlock)
 	var amp := clampf(_walk_speed / 1.1, 0.0, 1.0)
 	_walk_phase += _walk_speed * delta * 3.4
 	_apply_walk_pose(amp, _walk_phase)
