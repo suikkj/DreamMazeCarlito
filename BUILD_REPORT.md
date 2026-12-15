@@ -859,3 +859,12 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 - **Geral:** HUD com baixo contraste em áreas claras, salas com texturas repetitivas e iluminação sem motivação; o jogo funciona, mas o acabamento visual ainda não é de versão final.
 
 **Hipóteses/limites:** não houve partida humana completa; a avaliação visual foi feita sobre `--devlight`; o bridge `--shot` e `--entry-from` é de QA e não foi incluído na build `c2e18ce`. Nada foi enviado ao GitHub.
+
+
+## Passe de arte das salas — 2026-12-08
+
+**Feito:** nova textura `assets/textures/2k/hospital_tile_color.jpg` (azulejo verde-acinzentado com rejunte, sem xadrez preto/branco) aplicada a `_mat_tile`/`_mat_green_tile`; piso e madeira menos especulares. Enfermaria: berços com grades, tecido escuro no lugar das placas brancas e luz na porta leste/caixa de música. Achados e Arquivo: caixas de papelão, fichários e livros nas prateleiras e no piso. Capela: bancos em duas alas com nave central, tapete e luz de preenchimento à esquerda. Quarto: cama com tecido escuro, cabeceira e luz de leitura. Crisálida: piso de concreto, teto/pilares de pedra e quatro luzes de preenchimento. Labirinto: luzes nas bocas das salas e no eixo da rota; entrada pelo Escritório mantém yaw -90°.
+
+**Verificado:** build `build/DreamMaze.exe` reexportada (3,9 GB); `smoke` labirinto exit 0 com `drifter=res://assets/enemy/drifter.glb` + `AI ok`; `chain` exit 0 até `tape01 done`; `flow`, `doors_enf 2/2`, `travel`, `noise`, `eo` verdes antes do export; save real `869370ec…` intocado. Capturas finais em `shots/arts_final/`: Enfermaria, Capela, Quarto e Crisálida foram consideradas aceitáveis na revisão visual; Achados/Arquivo e Escritório/Corredor foram retrabalhados; Labirinto continua escuro e a entrada pelo Escritório começa voltada para uma parede (é uma cela do labirinto; o jogador precisa virar).
+
+**Limites:** o HUD ainda usa abreviações de câmera em inglês (`MIC OFF`, `BAT`, `SP`) e `ANDAR` alterna 1/01; Achados ainda tem faixas finas do asset `steel_shelves` que leem como artefato; não houve partida humana nova. Nada foi enviado ao GitHub.

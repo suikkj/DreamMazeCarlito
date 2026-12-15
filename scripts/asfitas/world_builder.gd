@@ -24,6 +24,7 @@ var _mat_wood_floor: StandardMaterial3D
 var _mat_metal: StandardMaterial3D
 var _mat_dark_metal: StandardMaterial3D
 var _mat_paper: StandardMaterial3D
+var _mat_fabric: StandardMaterial3D
 var _mat_glass: StandardMaterial3D
 var _flickers: Array[OmniLight3D] = []
 var _flicker_base: Array[float] = []
@@ -85,18 +86,21 @@ func _clear() -> void:
 
 func _make_materials() -> void:
 	_mat_stone = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.38, 0.40, 0.36), 0.94, 0.02, 0.34, "res://assets/textures/2k/concrete_rough.jpg")
-	_mat_stone_floor = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.32, 0.34, 0.31), 0.76, 0.02, 0.40, "res://assets/textures/2k/concrete_rough.jpg")
+	_mat_stone_floor = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.32, 0.34, 0.31), 0.88, 0.02, 0.40, "res://assets/textures/2k/concrete_rough.jpg")
 	_mat_concrete = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.44, 0.45, 0.40), 0.92, 0.03, 0.30, "res://assets/textures/2k/concrete_rough.jpg")
-	_mat_concrete_floor = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.31, 0.33, 0.29), 0.70, 0.02, 0.38, "res://assets/textures/2k/concrete_rough.jpg")
-	_mat_tile = _pbr("res://assets/textures/2k/tile_color.jpg", "res://assets/textures/2k/tile_normal.jpg", Color(0.52, 0.58, 0.54), 0.58, 0.02, 0.48, "res://assets/textures/2k/tile_rough.jpg")
-	_mat_green_tile = _pbr("res://assets/textures/2k/tile_color.jpg", "res://assets/textures/2k/tile_normal.jpg", Color(0.40, 0.53, 0.43), 0.56, 0.02, 0.52, "res://assets/textures/2k/tile_rough.jpg")
-	_mat_wood = _pbr("res://assets/textures/2k/wood_color.jpg", "res://assets/textures/2k/wood_normal.jpg", Color(0.48, 0.37, 0.24), 0.62, 0.02, 0.28, "res://assets/textures/2k/wood_rough.jpg")
-	_mat_wood_floor = _pbr("res://assets/textures/2k/wood_color.jpg", "res://assets/textures/2k/wood_normal.jpg", Color(0.44, 0.34, 0.23), 0.56, 0.02, 0.32, "res://assets/textures/2k/wood_rough.jpg")
+	_mat_concrete_floor = _pbr("res://assets/textures/2k/concrete_color.jpg", "res://assets/textures/2k/concrete_normal.jpg", Color(0.31, 0.33, 0.29), 0.88, 0.02, 0.38, "res://assets/textures/2k/concrete_rough.jpg")
+	_mat_tile = _pbr("res://assets/textures/2k/hospital_tile_color.jpg", "res://assets/textures/2k/tile_normal.jpg", Color(0.62, 0.67, 0.62), 0.76, 0.02, 0.42, "res://assets/textures/2k/tile_rough.jpg")
+	_mat_green_tile = _pbr("res://assets/textures/2k/hospital_tile_color.jpg", "res://assets/textures/2k/tile_normal.jpg", Color(0.50, 0.62, 0.54), 0.74, 0.02, 0.46, "res://assets/textures/2k/tile_rough.jpg")
+	_mat_wood = _pbr("res://assets/textures/2k/wood_color.jpg", "res://assets/textures/2k/wood_normal.jpg", Color(0.48, 0.37, 0.24), 0.68, 0.02, 0.28, "res://assets/textures/2k/wood_rough.jpg")
+	_mat_wood_floor = _pbr("res://assets/textures/2k/wood_color.jpg", "res://assets/textures/2k/wood_normal.jpg", Color(0.44, 0.34, 0.23), 0.74, 0.02, 0.32, "res://assets/textures/2k/wood_rough.jpg")
 	_mat_metal = _pbr("res://assets/textures/2k/metal_color.jpg", "res://assets/textures/2k/metal_normal.jpg", Color(0.42, 0.44, 0.41), 0.42, 0.72, 0.24, "res://assets/textures/2k/metal_rough.jpg", "res://assets/textures/2k/metal_metal.jpg")
 	_mat_dark_metal = _pbr("res://assets/textures/2k/metal_color.jpg", "res://assets/textures/2k/metal_normal.jpg", Color(0.22, 0.24, 0.22), 0.50, 0.58, 0.30, "res://assets/textures/2k/metal_rough.jpg", "res://assets/textures/2k/metal_metal.jpg")
 	_mat_paper = StandardMaterial3D.new()
 	_mat_paper.albedo_color = Color(0.78, 0.72, 0.58)
 	_mat_paper.roughness = 0.92
+	_mat_fabric = StandardMaterial3D.new()
+	_mat_fabric.albedo_color = Color(0.40, 0.35, 0.28)
+	_mat_fabric.roughness = 0.96
 	_mat_glass = StandardMaterial3D.new()
 	_mat_glass.albedo_color = Color(0.23, 0.33, 0.32, 0.35)
 	_mat_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1460,9 +1464,39 @@ func _build_maze() -> void:
 		main.notify("A silhueta não se move enquanto você filma."))
 	# Luz fixa de leitura do elevador de entrada, no saguão, não presa ao
 	# jogador; substitui as luzes rasantes por porta que pareciam seguir a câmera.
-	_lamp(Vector3(25.0, 2.45, 28.55), Color(0.84, 0.70, 0.48), 0.42, 3.8, false)
+	_lamp(Vector3(25.0, 2.45, 28.55), Color(0.84, 0.70, 0.48), 1.05, 6.5, true)
+	# luz baixa nas bocas das salas e no eixo do labirinto, para ler a rota sem devlight
+	for raw_room in layout.get("rooms", []):
+		if not raw_room is Dictionary:
+			continue
+		var room_spec_lux: Dictionary = raw_room
+		var door_lux: Variant = room_spec_lux.get("door", [])
+		if door_lux is Array and (door_lux as Array).size() >= 2:
+			var lx := float((door_lux as Array)[0])
+			var lz := float((door_lux as Array)[1])
+			var side_lux := str(room_spec_lux.get("side", "S"))
+			var in_x := 0.0
+			var in_z := 0.0
+			if side_lux == "W":
+				in_x = 1.4
+			elif side_lux == "E":
+				in_x = -1.4
+			elif side_lux == "N":
+				in_z = 1.4
+			else:
+				in_z = -1.4
+			_lamp(Vector3(lx + in_x, 2.35, lz + in_z), Color(0.56, 0.66, 0.56), 0.95, 5.5, false)
+	var route_lux: Variant = layout.get("route_to_office", [])
+	if route_lux is Array:
+		var rr: Array = route_lux
+		for ri in range(2, rr.size(), 7):
+			var cell_lux: Variant = rr[ri]
+			if cell_lux is Array and (cell_lux as Array).size() >= 2:
+				var cc := float((cell_lux as Array)[0])
+				var cr := float((cell_lux as Array)[1])
+				_lamp(Vector3(x0 + (cc + 0.5) * cell, 2.5, z0 + (cr + 0.5) * cell), Color(0.46, 0.56, 0.50), 0.42, 5.4, false)
 	spawn_position = Vector3(25.0, 0.05, 28.4)
-	spawn_yaw = 0.0
+	spawn_yaw = PI / 2.0
 
 
 func _load_maze_layout() -> Dictionary:
@@ -1557,6 +1591,16 @@ func _build_lost_found() -> void:
 	for x in [-5.2, 0.0, 5.2]:
 		prop("steel_shelves", x, -1.2, 0.0, 2.2, 0.0, true)
 		prop("steel_shelves", x, -4.6, 0.0, 2.2, 0.0, true)
+	# objetos perdidos: caixas etiquetadas, fichários e livros nas prateleiras
+	for x in [-5.0, 0.2, 5.4]:
+		prop("cardboard_box_01", x, -1.15, 0.12, 0.32, 0.66, false)
+		prop("cardboard_box_01", x - 0.18, -4.55, -0.10, 0.30, 1.10, false)
+		prop("binder_notebook", x + 0.35, -4.55, 0.35, 0.12, 0.66, false)
+		prop("books", x + 0.30, -1.15, 0.10, 0.18, 1.10, false)
+	prop("cardboard_box_01", -6.7, 2.8, 0.25, 0.72, 0.0, false)
+	prop("cardboard_box_01", 6.6, 2.2, -0.30, 0.58, 0.0, false)
+	prop("binder_notebook", -6.55, 3.55, 0.55, 0.12, 0.0, false)
+	prop("wooden_chair", 2.9, 4.2, PI, 0.88, 0.0, true)
 	# balcão de atendimento e sino
 	box(Vector3(4.2, 0.95, 0.72), Vector3(0.0, 0.475, 4.4), _mat_wood, true)
 	box(Vector3(4.3, 0.08, 0.86), Vector3(0.0, 0.99, 4.4), _mat_dark_metal, false)
@@ -1619,7 +1663,7 @@ func _build_chapel() -> void:
 	var w := 12.0
 	var d := 10.0
 	var h := 4.2
-	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_tile)
+	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_stone_floor)
 	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_stone)
 	box(Vector3(0.22, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_stone)
 	box(Vector3(0.22, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_stone)
@@ -1700,11 +1744,20 @@ func _build_chapel() -> void:
 	for i in range(6):
 		var x := -4.6 + i * 1.8
 		_lamp(Vector3(x, 1.35, -2.9), Color(1.0, 0.52, 0.18), 0.45, 2.4, false)
-	# bancos
+	# preenchimento suave à esquerda e na nave; a metade esquerda não pode sumir
+	_lamp(Vector3(-2.8, 2.5, 2.6), Color(0.62, 0.58, 0.44), 0.65, 5.5, false)
+	_lamp(Vector3(0, 2.2, 1.0), Color(0.55, 0.48, 0.34), 0.45, 5.0, false)
+	# bancos em duas alas, com nave central livre até o altar
+	var carpet := StandardMaterial3D.new()
+	carpet.albedo_color = Color(0.20, 0.055, 0.045)
+	carpet.roughness = 0.96
+	carpet.cull_mode = BaseMaterial3D.CULL_DISABLED
+	box(Vector3(1.55, 0.012, 5.4), Vector3(0, 0.008, 0.9), carpet, false)
 	for z in [0.2, 1.2, 2.0]:
-		box(Vector3(6.8, 0.10, 0.42), Vector3(0, 0.55, z), _mat_wood, true)
-		box(Vector3(6.8, 0.55, 0.10), Vector3(0, 0.28, z - 0.24), _mat_wood, true)
-	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.4)
+		for sx in [-2.35, 2.35]:
+			box(Vector3(2.5, 0.10, 0.42), Vector3(sx, 0.55, z), _mat_wood, true)
+			box(Vector3(2.5, 0.55, 0.10), Vector3(sx, 0.28, z - 0.24), _mat_wood, true)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.1)
 
 
 func _gold_material() -> StandardMaterial3D:
@@ -2016,6 +2069,14 @@ func _build_archive() -> void:
 	for z in [-4.8, -1.6, 1.6, 4.0]:
 		for x in [-6.4, -1.0, 4.4]:
 			prop("steel_shelves", x, z, 0.0, 2.6, 0.0, true)
+	# caixas e fichários entre as estantes, sem encher os corredores
+	for z in [-4.75, -1.55, 1.65]:
+		for x in [-6.3, -0.9, 4.5]:
+			prop("cardboard_box_01", x + 0.25, z, 0.10, 0.34, 0.78, false)
+			prop("cardboard_box_01", x + 0.20, z, -0.10, 0.30, 1.30, false)
+			prop("binder_notebook", x - 0.28, z + 0.04, 0.25, 0.11, 0.78, false)
+	prop("cardboard_box_01", -8.2, 5.2, 0.35, 0.78, 0.0, false)
+	prop("cardboard_box_01", -7.4, 5.7, -0.2, 0.58, 0.0, false)
 	# mesa de leitura
 	box(Vector3(2.8, 0.82, 1.0), Vector3(7.2, 0.41, 0.0), _mat_wood, true)
 	box(Vector3(2.9, 0.06, 1.12), Vector3(7.2, 0.86, 0.0), _mat_dark_metal, false)
@@ -2137,7 +2198,10 @@ func _build_nursery() -> void:
 		var x := -7.2 + (i % 7) * 2.4
 		var z := -0.2 if i < 7 else 1.6
 		box(Vector3(0.86, 0.55, 0.62), Vector3(x, 0.28, z), _mat_metal, true)
-		box(Vector3(0.80, 0.06, 0.56), Vector3(x, 0.60, z), _mat_paper, false)
+		box(Vector3(0.80, 0.06, 0.56), Vector3(x, 0.60, z), _mat_fabric, false)
+		box(Vector3(0.035, 0.42, 0.62), Vector3(x - 0.43, 0.43, z), _mat_metal, false)
+		box(Vector3(0.035, 0.42, 0.62), Vector3(x + 0.43, 0.43, z), _mat_metal, false)
+		box(Vector3(0.86, 0.035, 0.62), Vector3(x, 0.64, z), _mat_metal, false)
 	# cortina de observação e vidro escuro
 	box(Vector3(5.4, 2.4, 0.10), Vector3(5.4, 1.2, -d * 0.5 + 0.12), _mat_glass, false)
 	box(Vector3(5.5, 0.12, 0.35), Vector3(5.4, 2.42, -d * 0.5 + 0.20), _mat_dark_metal, false)
@@ -2163,8 +2227,10 @@ func _build_nursery() -> void:
 	_door("maquinas", "SALA DE MÁQUINAS", "IR À SALA DE MÁQUINAS", false, "", Vector3(w * 0.5, 0, mz), -PI / 2.0)
 	# luz fluorescente piscando
 	_fixture(Vector3(0, h - 0.06, 0.0), Vector3(2.0, 0.05, 0.20), Color(0.66, 0.88, 0.68))
-	_lamp(Vector3(0, h - 0.16, 0.0), Color(0.64, 0.85, 0.66), 1.6, 10.0, true, true)
+	_lamp(Vector3(0, h - 0.16, 0.0), Color(0.64, 0.85, 0.66), 1.9, 11.0, true, true)
 	_lamp(Vector3(-7.0, 2.3, -3.4), Color(0.46, 0.60, 0.52), 0.6, 5.0, false)
+	_lamp(Vector3(8.2, 2.35, -1.8), Color(0.92, 0.82, 0.60), 1.25, 4.2, false)
+	_lamp(Vector3(6.8, 1.8, 1.4), Color(0.86, 0.74, 0.48), 0.55, 2.6, false)
 	# vulto atrás do vidro
 	var s := Node3D.new()
 	s.position = Vector3(5.4, 0, -d * 0.5 + 0.45)
@@ -2646,8 +2712,10 @@ func _build_quarto() -> void:
 	_lamp(Vector3(2.0, 1.28, 0.65), Color(1.0, 0.86, 0.58), 0.55, 2.8, false)
 	# cama e armário: o “Quarto?” precisa ler como quarto, não só como bancada
 	box(Vector3(1.35, 0.35, 2.0), Vector3(-2.8, 0.175, 0.7), _mat_wood, true)
-	box(Vector3(1.25, 0.16, 1.9), Vector3(-2.8, 0.43, 0.7), _mat_paper, false)
-	box(Vector3(0.82, 0.10, 0.42), Vector3(-2.8, 0.56, 1.35), _mat_paper, false)
+	box(Vector3(1.25, 0.16, 1.9), Vector3(-2.8, 0.43, 0.7), _mat_fabric, false)
+	box(Vector3(0.82, 0.10, 0.42), Vector3(-2.8, 0.56, 1.35), _mat_fabric, false)
+	box(Vector3(1.36, 0.78, 0.10), Vector3(-2.8, 0.60, 1.76), _mat_wood, true)
+	_lamp(Vector3(-2.8, 1.25, 1.25), Color(0.86, 0.66, 0.42), 0.90, 3.6, false)
 	box(Vector3(1.4, 2.2, 0.6), Vector3(3.0, 1.1, -2.7), _mat_wood, true)
 	box(Vector3(0.035, 0.62, 0.50), Vector3(3.0, 1.10, -2.39), _mat_dark_metal, false)
 	# parede de câmeras antigas
@@ -2676,8 +2744,8 @@ func _build_chrysalis() -> void:
 	var w := 12.0
 	var d := 12.0
 	var h := 5.0
-	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_dark_metal)
-	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_dark_metal)
+	box(Vector3(w, 0.22, d), Vector3(0, -0.11, 0), _mat_concrete_floor)
+	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_stone)
 	box(Vector3(0.22, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_stone)
 	box(Vector3(0.22, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_stone)
 	box(Vector3(w, h, 0.22), Vector3(0, h * 0.5, -d * 0.5), _mat_stone)
@@ -2693,7 +2761,7 @@ func _build_chrysalis() -> void:
 		var ang := TAU * i / 12.0
 		var px := cos(ang) * 4.2
 		var pz := sin(ang) * 4.2
-		box(Vector3(0.8, 1.8, 0.8), Vector3(px, 0.9, pz), _mat_dark_metal, true, pods)
+		box(Vector3(0.8, 1.8, 0.8), Vector3(px, 0.9, pz), _mat_stone, true, pods)
 	# o Ele, de costas, com o rosto do Carlito
 	var ele := Node3D.new()
 	ele.position = Vector3(0, 0, -2.4)
@@ -2716,9 +2784,13 @@ func _build_chrysalis() -> void:
 	grate.metallic = 0.7
 	grate.roughness = 0.45
 	box(Vector3(5.0, 0.06, 8.0), Vector3(0, 0.02, 2.0), grate, false)
-	# luz dourada doente
-	_lamp(Vector3(0, 4.2, 0), Color(0.82, 0.60, 0.22), 2.8, 12.0, true)
-	_lamp(Vector3(0, 1.8, 0), Color(0.46, 0.32, 0.10), 1.0, 5.0, false)
+	# luz dourada doente, com preenchimento para a crisálida e o anel não sumirem
+	_lamp(Vector3(0, 4.2, 0), Color(0.82, 0.60, 0.22), 4.2, 15.0, true)
+	_lamp(Vector3(0, 1.8, 0), Color(0.56, 0.40, 0.14), 1.8, 7.0, false)
+	_lamp(Vector3(0, 2.2, 1.8), Color(0.86, 0.64, 0.30), 1.3, 6.0, false)
+	_lamp(Vector3(0, 2.8, 4.0), Color(0.72, 0.58, 0.34), 1.4, 7.0, false)
+	_lamp(Vector3(-4.2, 2.4, 0), Color(0.62, 0.48, 0.24), 0.8, 5.0, false)
+	_lamp(Vector3(4.2, 2.4, 0), Color(0.62, 0.48, 0.24), 0.8, 5.0, false)
 	interact("chrysalis", Vector3(0, 1.3, 1.1), Vector3(1.6, 2.4, 1.2), "ENCARAR A CRISÁLIDA", func() -> void: main.start_final())
 	spawn_position = Vector3(0, 0.05, 5.0)
 	spawn_yaw = 0.0
