@@ -127,6 +127,7 @@ func run() -> bool:
 ## labirinto entre as salas (o --qa-autoplay pulava o labirinto).
 func _phase_story() -> void:
 	Game.story_bypass = false
+	main.debug_noai = true      # roteiro/progressão (IA coberta nas fases com Drifter)
 	Game.new_run(20261216)
 	main._load_location("corredor", "", false)
 	await _w(1.2)
@@ -473,6 +474,13 @@ func _phase_floors() -> void:
 	await _ride_elevator(0, "corredor")
 	await _w(0.4)
 	_check("elevador volta ao corredor", _loc() == "corredor" and Game.current_floor() == 0, "%s floor=%d" % [_loc(), Game.current_floor()])
+	# com a IA ligada, o Drifter nasce no labirinto gerado do andar (como no B2)
+	main.debug_noai = false
+	Game.run["maze_floor"] = 1
+	main._load_location("labirinto", "", false)
+	await _w(2.5)
+	_check("Drifter aparece no labirinto gerado do andar 1", main.ele != null and is_instance_valid(main.ele), "ele=%s" % str(main.ele != null))
+	main._clear_ai()
 
 
 func _phase_nav() -> void:
@@ -1487,52 +1495,39 @@ func _phase_gaps() -> void:
 ## ela, mede se o jogador sai andando (W por 1,5 s) e desenha a grade de
 ## colisão vista de cima com o componente alcançável e as portas.
 func _phase_mazegrid() -> void:
+	# Cada andar tem o SEU labirinto procedural com UMA porta para a sala do andar.
 	Game.story_bypass = true
 	main.debug_noai = true
 	Game.new_run(20261221)
-	for room in ["escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "corredor"]:
-		main._load_location("labirinto", room, false)
+	for room in ["escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "quarto", "floor_7"]:
+		var fl: int = Game.floor_for_location(room)
+		Game.run["maze_floor"] = fl
+		main._load_location("labirinto", "", false)
 		await _w(0.9)
 		_connect_player()
 		_grid_key = ""
 		_ensure_grid()
 		var start: Vector3 = main.player.global_position
-		var comp := _flood(_nearest_free(_cell_of(start)))
-		var doors := {}
-		for other in ["escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas"]:
-			var area := _area_prefix("door_%s_" % other)
-			if area == null:
-				doors[other] = "sem porta"
-				continue
-			var reach := false
-			for sp in _stand_points(area):
-				if comp.has(_cell_of(sp)):
-					reach = true
-					break
-			doors[other] = reach
-		var free_cells := 0
-		for x in _grid_size.x:
-			for z in _grid_size.y:
-				if not _astar.is_point_solid(Vector2i(x, z)):
-					free_cells += 1
-		# andar de verdade: W por 1,5 s
 		Input.action_press("move_forward")
 		await _w(1.5)
 		Input.action_release("move_forward")
 		await _w(0.2)
 		var walked := start.distance_to(main.player.global_position)
-		var yaw_deg := rad_to_deg(main.player.rotation.y)
-		print("[GRID] entrada=%s pos=(%.2f, %.2f) yaw=%.0f comp=%d/%d andou=%.2f portas=%s" % [room, start.x, start.z, yaw_deg, comp.size(), free_cells, walked, str(doors)])
-		_check("entrada por %s: anda ao apertar W" % room, walked > 0.8, "andou %.2f m" % walked)
-		var unreachable: Array = []
-		for k in doors:
-			if typeof(doors[k]) == TYPE_BOOL and not bool(doors[k]):
-				unreachable.append(k)
-		_check("entrada por %s: todas as portas alcançáveis" % room, unreachable.is_empty(), "inalcançáveis=%s" % str(unreachable))
-		_grid_png("grid_%s" % room, comp, start)
-		main.player.teleport(start, main.player.rotation.y)
-		await _w(0.2)
-		await _shot("entry_%s" % room)
+		_check("labirinto do andar %d (%s): anda ao apertar W" % [fl, room], walked > 0.8, "andou %.2f m" % walked)
+		var area := _area_prefix("door_%s_" % room)
+		if area == null:
+			await _bug("CRÍTICA", "Progressão", "Labirinto do andar %d sem porta para %s" % [fl, room], "")
+			_check("porta de %s no labirinto do andar %d" % [room, fl], false, "sem interato door_%s_" % room)
+			continue
+		var cands := _stand_points(area)
+		var reachable := false
+		for s in cands.slice(0, 5):
+			if not _plan(main.player.global_position, s).is_empty():
+				reachable = true
+				break
+		_check("porta de %s alcançável a pé no labirinto do andar %d" % [room, fl], reachable, "cands=%d" % cands.size())
+		await _shot("maze_f%d_%s" % [fl, room])
+		_check("HUD mostra o andar %d no labirinto" % fl, int(Game.current_floor()) == fl, "floor=%d" % int(Game.current_floor()))
 
 
 func _flood(seed_cell: Vector2i) -> Dictionary:
@@ -1594,7 +1589,7 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 		await _w(1.4)
 	_grid_key = ""
 	var center: Vector3 = main.world.elevator_center_point()
-	var walked := await _walk_to(Vector3(center.x, 0.05, center.z), false, 12.0)
+	var walked := await _walk_to(Vector3(center.x, 0.05, center.z), true, 40.0)
 	if walked == "died":
 		# o Drifter pegou no caminho: renasce e tenta a viagem de novo (até 3x)
 		_ride_deaths = int(_ride_deaths) + 1
