@@ -121,9 +121,19 @@ func _test_story_events() -> void:
 	story.notify_location("corredor", "OBJETIVO")
 	_check(hits.is_empty(), "local errado não dispara")
 	story.notify_location("escritorio", "PROCURAR A CHAVE DO ARMÁRIO")
-	_check(hits.size() == 1 and str(hits[0].get("action")) == "enemy_spawn", "escritório dispara spawn")
-	story.notify_location("escritorio", "PROCURAR A CHAVE DO ARMÁRIO")
-	_check(hits.size() == 2, "spawn once=false respeita reentrada")
+	_check(hits.is_empty(), "escritório não dispara spawn (Drifter só no labirinto)")
+	story.notify_location("labirinto", "")
+	var spawns := 0
+	for ev in hits:
+		if str(ev.get("action", "")) == "enemy_spawn":
+			spawns += 1
+	_check(spawns == 1, "labirinto dispara spawn")
+	story.notify_location("labirinto", "")
+	spawns = 0
+	for ev in hits:
+		if str(ev.get("action", "")) == "enemy_spawn":
+			spawns += 1
+	_check(spawns == 2, "spawn once=false respeita reentrada")
 	story.set_table([
 		{"id": "x", "location": "a", "action": "subtitle", "once": true, "payload": {"text": "oi"}},
 	])
@@ -227,7 +237,7 @@ func _test_ele_runtime() -> void:
 	await get_tree().physics_frame
 	var snap: Dictionary = ele.debug_snapshot()
 	_check(int(snap.get("state", -1)) == ElePresence.State.DORMANT, "Ele começa DORMANT")
-	_check(str(snap.get("asset_source", "")) == "procedural", "silhueta procedural")
+	_check(str(snap.get("asset_source", "")) == "procedural" or str(snap.get("asset_source", "")).ends_with("drifter.glb"), "silhueta procedural ou Drifter privado")
 	_check(str(snap.get("catch_mode", "")) == "scare", "default scare")
 	_check(bool(snap.get("nav_built", false)), "grade de navegação construída")
 	_check(int(snap.get("patrol_points", 0)) > 0, "waypoints de patrulha gerados")

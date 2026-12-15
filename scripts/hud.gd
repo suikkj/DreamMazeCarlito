@@ -337,7 +337,11 @@ func set_date(t: String) -> void:
 
 func set_floor(n: int) -> void:
 	if _floor != null:
-		_floor.text = "ANDAR " + Game.floor_label(n)
+		var game := get_node_or_null("/root/Game")
+		if game != null:
+			_floor.text = "ANDAR " + str(game.floor_label(n))
+		else:
+			_floor.text = "ANDAR " + (("B%d" % abs(n)) if n < 0 else ("%02d" % n))
 
 
 func set_archive(t: String) -> void:

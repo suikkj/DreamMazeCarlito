@@ -895,3 +895,10 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 **Achado:** o save real `869370ec…` é v2, está em `enfermaria` com inventário `['mapa']` e só `map_taken`; com os novos sub-requisitos (`elevator_used`, `cabinet_open`, `cabo_taken`) ele abriria com objetivo errado e portões à frente. Corrigido com `Game.migrate_run/_migrate_legacy_story`: saves v2 em sala posterior reconstroem os passos anteriores (flags + itens), sem marcar a sala atual como concluída. O save real não foi carregado nem alterado nos testes.
 
 **Verificado:** `--mission-test` 40/40 (inclui fallback de flags legadas e migração pura do save v2); suíte completa verde: `flow`, `smoke`, `chain`, `floor`, `map`, `travel`, `doors` labirinto/enfermaria, `eo`, `noise`, `pad`, `call`, `pause`; `FLOOR_GATE_TEST blocked3..10=true`; save real `869370ec…` intacto.
+
+
+## Bateria ampla de testes — 2026-12-14
+
+**Executado:** CLI/headless: `mission` 40/40, `flow`, `smoke`, `chain`, `floor`, `map`, `travel`, `doors` (labirinto 6/6 e enfermaria 2/2), `eo`, `noise`, `pad`, `call`, `pause`, `camera`, `elevator`, `doors-rot` 6/6, `inventory`, `tablet`, `box`, `floor-open` (hold, marcador ok), `map-open` (hold, marcador ok), `elevator-call`, `maze-test` (166 raios, 0 hits, 7 spawns). Scripts: `test_lote2_logic` (fails=0), `lote3_runtime_test` (57 checks, 0 failures), `test_audio_buses`, `test_theme_fonts`, `test_b722_load`, `test_ui_layout` (3 resoluções, 35 controles, 0 failures). Auditoria `--audit` em 11 salas/andar extra: todas exit 0.
+
+**Achados de teste:** (1) `test_lote2_logic` e `lote3_runtime_test` tinham expectativas antigas (mapa sem elevador, caixa sem armário, velas sem cabo, spawn no escritório, silhueta obrigatoriamente procedural) — atualizados para o contrato atual; (2) `hud.set_floor` referenciava `Game` em tempo de compilação, quebrando `test_ui_layout --script` sem autoload — fallback local para label; (3) `test_ui_layout` deixou de estourar timeout. Nenhuma falha de runtime restante.
