@@ -1508,6 +1508,7 @@ func _build_maze() -> void:
 	var generated := maze_floor != -2
 	var gen_ecol := 8
 	var gen_dcol := -1
+	var gen_spawn_yaw := PI / 2.0
 	var gen_seed := int(Game.run.get("seed", 1)) * 131 + maze_floor * 17
 	var gen_rng := RandomNumberGenerator.new()
 	gen_rng.seed = gen_seed
@@ -1523,6 +1524,14 @@ func _build_maze() -> void:
 		gen_dcol = 2 + int(gen_rng.randi() % maxi(1, cols - 4))
 		walls[rows - 1][gen_ecol] = int(walls[rows - 1][gen_ecol]) & ~4
 		walls[0][gen_dcol] = int(walls[0][gen_dcol]) & ~1
+		# renascimento na entrada: olha para o primeiro corredor aberto da célula
+		var eb := int(walls[rows - 1][gen_ecol])
+		if (eb & 1) == 0:
+			gen_spawn_yaw = 0.0
+		elif (eb & 8) == 0:
+			gen_spawn_yaw = PI / 2.0
+		elif (eb & 2) == 0:
+			gen_spawn_yaw = -PI / 2.0
 	else:
 		walls = (layout["walls"] as Array).duplicate(true)
 		# Portas móveis do Lote 2: sela todos os slots candidatos ANTES de
@@ -1671,7 +1680,7 @@ func _build_maze() -> void:
 	# jogador; substitui as luzes rasantes por porta que pareciam seguir a câmera.
 	_lamp(Vector3(25.0, 2.45, 28.55), Color(0.84, 0.70, 0.48), 1.05, 6.5, true)
 	spawn_position = Vector3(25.0, 0.05, 28.4)
-	spawn_yaw = PI / 2.0
+	spawn_yaw = gen_spawn_yaw if generated else PI / 2.0
 
 
 func _load_maze_layout() -> Dictionary:
