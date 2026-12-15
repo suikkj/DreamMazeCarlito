@@ -1011,6 +1011,7 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
 - **Andar 10 / Crisálida**: confirmado que é assim — o cruzar é sala final, não tem porta de volta (nunca teve); o painel do 10 exige `memory_done` (gate) e a porta do labirinto 10 leva à Crisálida.
 - `*.gd.uid` gerados pelo Godot versionados.
 - Re-verificação após `_ortho_path`: `floors` 27/27 (voz `voice_ok=true`; música 18/67/32, perto 11/12, longe 0), `elevator_lab` 14/14, `continue` 7/7, `escape` 6/6, `map2` 15/15.
+- Build exportada re-gerada e re-testada: `floors` 27/27 e `escape` 6/6 (0 falhas, 0 bugs).
 
 **Falta / riscos**
 - `story`/`floors`/`mazegrid` rodam com `debug_noai` (roteiro/topologia); o Drifter em labirinto gerado é coberto pela janela de 30 s do `floors` e pela fuga do `escape` (correndo até a porta), não por uma travessia completa de fuga voltando ao elevador.
