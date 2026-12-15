@@ -1013,6 +1013,11 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
 - Re-verificação após `_ortho_path`: `floors` 27/27 (voz `voice_ok=true`; música 18/67/32, perto 11/12, longe 0), `elevator_lab` 14/14, `continue` 7/7, `escape` 6/6, `map2` 15/15.
 - Build exportada re-gerada e re-testada: `floors` 27/27 e `escape` 6/6 (0 falhas, 0 bugs).
 
+**Rodada 3 (mesmo dia) — fuga completa de ida e volta**
+- Fase `escape` estendida: entrada do labirinto 1 → porta do Escritório (correndo, Drifter caçando) → volta pela porta → travessia até o elevador → painel → **andar 2**. **PASS 13/13**, 0 mortes, 0 bypasses (~14,9 s por perna; Drifter ativo: INVESTIGATE/STALK/CHASE).
+- A fase primeiro falhava porque não pegava o **mapa** (`elevator`/`elevator_pad` exigem `Game.has_item("mapa")` → “painel sem energia”/sem prompt): corrigido no QA (pega o mapa no corredor antes).
+- Balanceamento: `arrival_grace` 6 → **12 s** (carência após chegar/renascer; `hunt_delay` segue 6 s). Com 6 s o andarilho do QA (corre em linha reta, não se esconde) morria 2× na volta; com 12 s a volta passa sem mortes. Confirmado que ele continua matando quem fica parado: `floors` 27/27 (morte aos ~85 s), `elevator_lab` 14/14 (morte 34,7 s, gap ≥ 5 s), `continue` 7/7 (17,0 s).
+
 **Falta / riscos**
-- `story`/`floors`/`mazegrid` rodam com `debug_noai` (roteiro/topologia); o Drifter em labirinto gerado é coberto pela janela de 30 s do `floors` e pela fuga do `escape` (correndo até a porta), não por uma travessia completa de fuga voltando ao elevador.
+- `story`/`floors`/`mazegrid` rodam com `debug_noai` (roteiro/topologia); o Drifter em labirinto gerado é coberto pela janela de 30 s do `floors` e pela fuga completa (ida e volta) do `escape`.
 - Sem partida humana completa; microfone real não testado; Discord RP sem `DISCORD_APP_ID`.

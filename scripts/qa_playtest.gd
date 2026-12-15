@@ -458,6 +458,12 @@ func _phase_escape() -> void:
 	Game.story_bypass = true
 	main.debug_noai = false
 	Game.new_run(20261230)
+	# pega o mapa no corredor (sem ele o elevador e o painel não respondem)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
 	Game.run["maze_floor"] = 1
 	main._load_location("labirinto", "", false)
 	var arrived := _now()
@@ -499,6 +505,13 @@ func _phase_escape() -> void:
 		_check("fuga: nenhuma morte a menos de 5 s da chegada/renascimento", fair, "gaps=%s" % str(gaps))
 	else:
 		_check("fuga: atravessou o labirinto sem morrer", true, "0 mortes")
+	# volta completa: sala → porta → labirinto do andar 1 → elevador → andar 2
+	if ok:
+		await _wait_control(2.0)
+		await _exit_to_maze()
+		_check("volta ao labirinto do andar 1 pela porta da sala", _loc() == "labirinto" and Game.current_floor() == 1, "%s floor=%d" % [_loc(), Game.current_floor()])
+		await _ride_elevator(2, "labirinto")
+		_check("fuga completa: labirinto 1 → elevador → labirinto do andar 2", _loc() == "labirinto" and Game.current_floor() == 2, "%s floor=%d" % [_loc(), Game.current_floor()])
 	_music_verdict()
 	_overlap_verdict()
 	main._clear_ai()
