@@ -37,7 +37,7 @@ __pycache__/
 
 # Assets privados / Source 2 (não redistribuir; build privada local)
 /assets_sourced/private/
-/assets/enemy/drifter.glb
+/assets/enemy/
 *.vpk
 *.vmdl_c
 *.vtex_c

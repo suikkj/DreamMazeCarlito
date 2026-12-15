@@ -841,3 +841,21 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 **Verificado no executável exportado:** `--headless -- --loc=labirinto --smoke` exit 0 com `[SMOKE] drifter=res://assets/enemy/drifter.glb`, `[SMOKE] AI ok`, sem o erro do viewmodel de braços; `--headless -- --loc=escritorio --chain` exit 0 até `ending choice`/`tape01 done`. Save real `869370ec…` intocado; testes em `APPDATA` isolado.
 
 **Limites:** não houve captura/partida humana com o Drifter em janela (o asset foi provado por `asset_source` e o smoke de IA); o ataque `kill` não teve teste automatizado direto (o caminho é `_catch` + `player.die`); a build tem 3,9 GB; Discord continua sem `DISCORD_APP_ID` (no-op); mic real não foi testado em hardware; nada foi enviado ao GitHub.
+
+
+## QA visual e de regressão — 2026-12-08
+
+**Testes funcionais (projeto, APPDATA isolado, save b722):** `flow`, `smoke` (labirinto com Drifter), `chain` (até `ending choice`/`tape01 done`), `doors` (lab 6/6, enfermaria 2/2), `travel`, `floor`, `map`, `pause`, `noise`, `pad`, `call` e `eo` — todos exit 0 e critérios ok. Save real `869370ec…` intocado. A build `build/DreamMaze.exe` (commit `c2e18ce`) já tinha passado em `smoke` com `drifter=res://assets/enemy/drifter.glb` + `AI ok` e em `chain`.
+
+**Abertura real e capturas:** o jogo foi aberto em janela (Vulkan/Forward+, 1280×720) e foram geradas 14 capturas em `shots/verify/` com `--devlight` (luz de QA; não é a iluminação normal). Foram analisadas visualmente: Escritório (mesa, porta, armário), Corredor, Achados, Arquivo, Enfermaria (entrada e porta leste), Capela, Máquinas, Quarto, Crisálida e Labirinto (direto e entrada pelo Escritório).
+
+**Achados visuais (não corrigidos nesta rodada):**
+- **Labirinto:** a entrada pelo Escritório nasce encostada numa parede/quina; a cena só fica legível depois de virar. `--loc=labirinto` direto nasce praticamente dentro da parede.
+- **Enfermaria:** textura de piso/parede em xadrez preto/verde de alto contraste gera moiré e leitura de blockout; a porta leste aparece como um vão preto com malha metálica, sem luz/batente legível; camas brancas estouradas.
+- **Crisálida:** subexposta; blocos negros somem no piso/parede, sem leitura de caminho.
+- **Capela/Quarto:** enquadramento obstruído (banco/camas), luz central estourada, objetos escuros sem contraste.
+- **Achados/Arquivo:** estantes vazias e repetitivas; iluminação sem fonte; piso especular excessivo; as salas leem como maquete.
+- **Escritório/Corredor:** são os mais legíveis; ainda há papéis/etiquetas com clipping e reflexo especular forte no corredor.
+- **Geral:** HUD com baixo contraste em áreas claras, salas com texturas repetitivas e iluminação sem motivação; o jogo funciona, mas o acabamento visual ainda não é de versão final.
+
+**Hipóteses/limites:** não houve partida humana completa; a avaliação visual foi feita sobre `--devlight`; o bridge `--shot` e `--entry-from` é de QA e não foi incluído na build `c2e18ce`. Nada foi enviado ao GitHub.

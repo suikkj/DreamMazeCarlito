@@ -107,6 +107,9 @@ var _smoke := false
 var _flow := false
 var _chain := false
 var _noise_test := false
+var _shot_path := ""
+var _shot_delay := 1.25
+var _entry_from := ""
 
 
 func _ready() -> void:
@@ -228,6 +231,12 @@ func _ready() -> void:
 			_pause_test = true
 		if arg == "--noise-test":
 			_noise_test = true
+		if arg.begins_with("--shot="):
+			_shot_path = arg.split("=", true, 1)[1]
+		if arg.begins_with("--shot-delay="):
+			_shot_delay = maxf(0.1, float(arg.split("=", true, 1)[1]))
+		if arg.begins_with("--entry-from="):
+			_entry_from = arg.split("=", true, 1)[1]
 		if arg == "--pad-test":
 			_pad_test = true
 		if arg == "--map-test":
@@ -646,7 +655,7 @@ func _start_immediate(loc: String, fresh := true) -> void:
 	mode = "game"
 	_ensure_player()
 	player.set_viewmodel_visible(true)
-	_load_location(loc)
+	_load_location(loc, _entry_from)
 	_fade_to(0.0, 0.3)
 	_hud_on()
 	if vhs != null:
@@ -682,6 +691,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 		call_deferred("_run_pad_test")
 	if _map_test:
 		call_deferred("_run_map_test")
+	if _shot_path != "":
+		call_deferred("_run_screenshot")
 
 
 func _run_smoke() -> void:
@@ -942,6 +953,15 @@ func _run_ai_smoke() -> void:
 		print("[SMOKE] AI ok")
 	else:
 		print("[SMOKE] AI FAIL hidden=%s breath=%s stalk=%s state=%s mult=%.2f dist=%.2f" % [hidden_ok, breath_ok, stalk_ok, ele.state, player.hearing_multiplier, player.global_position.distance_to(ele.global_position)])
+
+
+func _run_screenshot() -> void:
+	await get_tree().create_timer(_shot_delay).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var err := img.save_png(_shot_path)
+	print("SHOT path=%s err=%d size=%dx%d" % [_shot_path, err, img.get_width(), img.get_height()])
+	get_tree().quit(0 if err == OK else 1)
 
 
 func _run_flow() -> void:
