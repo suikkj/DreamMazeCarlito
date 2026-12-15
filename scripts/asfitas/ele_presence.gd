@@ -417,7 +417,24 @@ func _reveal_eyes(model: Node) -> void:
 		# set_bone_pose_position guarda a pose, mas o global pose/skinning desta
 		# versão não recalcula; o override global persistente recalcula.
 		var gr := skel.get_bone_global_rest(bi)
-		skel.set_bone_global_pose_override(bi, Transform3D(gr.basis, gr.origin + Vector3(push, 0.0, 0.0)), 1.0, true)
+		var pushed := Transform3D(gr.basis, gr.origin + Vector3(push, 0.0, 0.0))
+		_eye_ids.append(bi)
+		_eye_base.append(pushed)
+		skel.set_bone_global_pose_override(bi, pushed, 1.0, true)
+
+
+## Reaplica os olhos acompanhando a cabeça: com o clipe do Deadlock a cabeça
+## gira/inclina, então o override global fixo deixaria os olhos para trás.
+## eye_global = delta_da_cabeca * (rest_do_olho + push)  — delta = atual * rest⁻¹
+func _apply_eye_pose(head_global: Transform3D) -> void:
+	if _eye_ids.is_empty() or _walk_skel == null:
+		return
+	var hi := _walk_skel.find_bone("head")
+	if hi < 0:
+		return
+	var hd: Transform3D = head_global * _walk_skel.get_bone_global_rest(hi).affine_inverse()
+	for i in _eye_ids.size():
+		_walk_skel.set_bone_global_pose_override(int(_eye_ids[i]), hd * (_eye_base[i] as Transform3D), 1.0, true)
 
 
 ## O GLB exportou o material "SilhouetteBlack" sem baseColorFactor, e o padrão
@@ -469,6 +486,8 @@ var _walk_last := Vector3.ZERO
 
 # --- animação do Drifter do Deadlock (drifter_anim.json, extraída do VPK) ---
 var _anim_ok := false
+var _eye_ids: Array = []
+var _eye_base: Array = []
 var _anim_len := 0.6
 var _anim_t := 0.0
 var _anim_base := 6.5          # m/s em que o clipe roda em escala 1
@@ -668,6 +687,9 @@ func _apply_deadlock_pose(t: float) -> void:
 	for e in _anim_bones:
 		var bi: int = int(e["body"])
 		_walk_skel.set_bone_global_pose_override(bi, glob[bi], 1.0, true)
+	var hi := _walk_skel.find_bone("head")
+	if hi >= 0 and hi < glob.size():
+		_apply_eye_pose(glob[hi])
 
 
 ## Devolve ao repouso os ossos animados pelo clipe (pescoço, cabeça, dedos…).
@@ -680,6 +702,9 @@ func _reset_anim_bones() -> void:
 		if nm.begins_with("eye_"):
 			continue   # olhos têm override próprio (_reveal_eyes)
 		_walk_skel.set_bone_global_pose_override(bi, _walk_skel.get_bone_global_rest(bi), 1.0, true)
+	var hi := _walk_skel.find_bone("head")
+	if hi >= 0:
+		_apply_eye_pose(_walk_skel.get_bone_global_rest(hi))
 
 
 func _tick_walk(delta: float) -> void:

@@ -72,6 +72,9 @@ func _init() -> void:
 
 
 var anim_ok := false
+var eye_ids: Array = []
+var eye_base: Array = []
+var head_idx := -1
 var anim_len := 0.6
 var anim_bones: Array = []
 var rest: Array = []
@@ -142,7 +145,14 @@ func _setup_anim() -> void:
 			continue
 		anim_bones.append({"body": bi, "rot": tracks[bn].get("rot", []), "pos": tracks[bn].get("pos", [])})
 	anim_ok = anim_bones.size() >= 30
-	print("[PREV] clipe=", chosen, " ossos=", anim_bones.size(), " len=", anim_len)
+	head_idx = skel.find_bone("head")
+	for bn in ["eye_0_L", "eye_0_R"]:
+		var eb := skel.find_bone(str(bn))
+		if eb >= 0:
+			var gr := skel.get_bone_global_rest(eb)
+			eye_ids.append(eb)
+			eye_base.append(Transform3D(gr.basis, gr.origin + Vector3(0.03, 0.0, 0.0)))
+	print("[PREV] clipe=", chosen, " ossos=", anim_bones.size(), " len=", anim_len, " olhos=", eye_ids.size())
 
 
 func _apply_dl_pose(t: float) -> void:
@@ -167,6 +177,10 @@ func _apply_dl_pose(t: float) -> void:
 		glob[i] = local if p < 0 else (glob[p] as Transform3D) * local
 	for e in anim_bones:
 		skel.set_bone_global_pose_override(int(e["body"]), glob[int(e["body"])], 1.0, true)
+	if head_idx >= 0 and head_idx < glob.size():
+		var hd: Transform3D = (glob[head_idx] as Transform3D) * skel.get_bone_global_rest(head_idx).affine_inverse()
+		for i in eye_ids.size():
+			skel.set_bone_global_pose_override(int(eye_ids[i]), hd * (eye_base[i] as Transform3D), 1.0, true)
 
 
 func _process(_d: float) -> bool:
