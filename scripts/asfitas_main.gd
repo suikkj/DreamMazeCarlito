@@ -1603,7 +1603,7 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 		world.open_elevator()
 	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
 	_spawn_ai(loc, world.objective)
-	hud.set_room("%s · %s" % [("NÍVEL %d" % mapped_floor) if mapped_floor < 0 else ("ANDAR %d" % mapped_floor), world.title])
+	hud.set_room("ANDAR %s · %s" % [Game.floor_label(mapped_floor), world.title])
 	var objective_text := Game.story_objective(loc)
 	if objective_text == "":
 		# Labirinto e corredor não são passos: mostram o objetivo do passo atual,
@@ -2180,7 +2180,7 @@ func open_crypto_drawer() -> void:
 	lock_context = "crypto"
 	_set_modal(true)
 	hud.visible = false
-	lock.open_text("GAVETA DO ARQUIVISTA", "A palavra decifrada. O manual e as quatro conclusões são a chave.", "MINERVA", 3, "ARQUIVISTA")
+	lock.open_text("GAVETA DO ARQUIVISTA", "A palavra decifrada. O manual e as quatro conclusões são a chave.", "MINERVA", 3)
 
 
 func read_house_plan() -> void:

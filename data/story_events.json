@@ -10,7 +10,7 @@
       "enabled": true,
       "payload": {
         "offset": [0.0, 0.0, 2.5],
-        "spawn_hide": false,
+        "spawn_hide": true,
         "config": {
           "catch_mode": "kill",
           "use_navigation": true,

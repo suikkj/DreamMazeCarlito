@@ -2740,7 +2740,7 @@ func _build_quarto() -> void:
 
 func _build_chrysalis() -> void:
 	title = "CRISÁLIDA"
-	objective = "OLHE OU FECHE OS OLHOS"
+	objective = "ENCARE O QUE RESTA"
 	var w := 12.0
 	var d := 12.0
 	var h := 5.0
@@ -2762,21 +2762,8 @@ func _build_chrysalis() -> void:
 		var px := cos(ang) * 4.2
 		var pz := sin(ang) * 4.2
 		box(Vector3(0.8, 1.8, 0.8), Vector3(px, 0.9, pz), _mat_stone, true, pods)
-	# o Ele, de costas, com o rosto do Carlito
-	var ele := Node3D.new()
-	ele.position = Vector3(0, 0, -2.4)
-	ele.rotation.y = 0.0
-	add_child(ele)
-	box(Vector3(0.55, 1.9, 0.40), Vector3(0, 0.95, 0), _mat_dark_metal, false, ele)
-	var head := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.19
-	sph.height = 0.38
-	head.mesh = sph
-	head.material_override = _skin_material()
-	head.position = Vector3(0, 2.0, 0)
-	ele.add_child(head)
 	# corredor de metal e ouro: chão de grade
+	# (sem o "Ele" estático aqui: a regra é que ele só aparece no labirinto)
 	var grate := StandardMaterial3D.new()
 	if ResourceLoader.exists("res://assets/textures/metal_floor.png"):
 		grate.albedo_texture = load("res://assets/textures/metal_floor.png")

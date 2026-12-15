@@ -209,12 +209,10 @@ func _ready() -> void:
 			# corpo flutuando na frente da lente. O viewmodel fica desligado por
 			# padrão e só aparece com --showhands, para inspeção do asset.
 			_arms = arms
-			_show_arms = OS.get_cmdline_user_args().has("--showhands")
-			if OS.get_cmdline_user_args().has("--noarms"):
-				_show_arms = false
+			# Viewmodel em primeira pessoa ligado por padrão; --noarms desliga
+			# para capturas de QA sem mãos.
+			_show_arms = not OS.get_cmdline_user_args().has("--noarms")
 			arms.visible = _show_arms
-			# Vistas em primeira pessoa de bodycam ficam sem viewmodel por
-			# padrão; as mãos são apenas inspeção de QA com --showhands.
 			_show_viewmodel = _show_arms
 		# o conjunto fica entre as mãos, na altura do peito; não no canto solto.
 		camcorder.scale = Vector3(0.46, 0.46, 0.46)

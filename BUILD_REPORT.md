@@ -868,3 +868,12 @@ dois locais; gate de strings escopado `1`; save `b72253…` restaurado e
 **Verificado:** build `build/DreamMaze.exe` reexportada (3,9 GB); `smoke` labirinto exit 0 com `drifter=res://assets/enemy/drifter.glb` + `AI ok`; `chain` exit 0 até `tape01 done`; `flow`, `doors_enf 2/2`, `travel`, `noise`, `eo` verdes antes do export; save real `869370ec…` intocado. Capturas finais em `shots/arts_final/`: Enfermaria, Capela, Quarto e Crisálida foram consideradas aceitáveis na revisão visual; Achados/Arquivo e Escritório/Corredor foram retrabalhados; Labirinto continua escuro e a entrada pelo Escritório começa voltada para uma parede (é uma cela do labirinto; o jogador precisa virar).
 
 **Limites:** o HUD ainda usa abreviações de câmera em inglês (`MIC OFF`, `BAT`, `SP`) e `ANDAR` alterna 1/01; Achados ainda tem faixas finas do asset `steel_shelves` que leem como artefato; não houve partida humana nova. Nada foi enviado ao GitHub.
+
+
+## Correções de auditoria — 2026-12-08
+
+**Feito (da mais grave para a mais leve):** (1) documentação de roteiro alinhada à ordem do build (Achados → Arquivo → Enfermaria → Capela), com origem de `PERDICAO`/chave de fenda na gaveta dos Achados e `C-12` com `Função: Estudante`/`Classificação: vaso`; (2) removido o `Ele` estático da Crisálida — a regra de que ele só aparece no labirinto voltou a valer; (3) o HideSpot voltou a nascer no labirinto (`spawn_hide:true`), restaurando esconder-se + respiração + câmera no armário; (4) viewmodel em primeira pessoa ligado por padrão (`--noarms` só para QA); (5) HUD unificado em `ANDAR %s` (ex.: `ANDAR 04`, `ANDAR B2`); (6) `MINERVA` é a única senha da gaveta (alias `ARQUIVISTA` removido do lock); (7) objetivo da Crisálida unificado em `ENCARE O QUE RESTA`.
+
+**Verificado:** `flow`, `smoke` no labirinto (com Drifter, HideSpot e `AI ok`), `chain` até `tape01 done`, `eo` (MINERVA) e `doors` enfermaria `2/2`; build reexportada e testada com `smoke` (`drifter=...` + `AI ok`) e `chain`; save real `869370ec…` intocado.
+
+**Ainda em aberto:** o spawn da entrada do Labirinto pelo Escritório continua nascendo voltado para uma parede de cela (o jogador precisa virar); `floor_7`/Depósito segue como andar extra fora da história (documentado no canon); Discord continua sem `DISCORD_APP_ID`; mic real sem teste de hardware; docs antigos/relatórios de lote continuam na árvore. Nada foi enviado ao GitHub.

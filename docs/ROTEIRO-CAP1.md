@@ -1,4 +1,6 @@
 # ENTRE MONSTROS E MÁQUINAS — AS FITAS
+
+> **CANON DO BUILD (correção de auditoria):** a ordem linear é `Corredor → Escritório → Achados e Perdidos → Arquivo Morto → Enfermaria → Capela → Sala de Máquinas → Quarto? → Crisálida`. A chave de fenda e a palavra `PERDICAO` estão na gaveta dos Achados; o missal da Capela é pista redundante. A senha da gaveta é `MINERVA`; `PERDICAO` abre o Arquivo. O Andar 7 (Depósito) é extra, fora da história. A ficha C-12 usa `Função: Estudante` e `Classificação: vaso`.
 ## Roteiro do Capítulo 1 — Fita 01: Carlito Pascoal
 
 > **Documento de narrativa.** Este é o documento que define *o que é contado e mostrado* no primeiro capítulo. O documento técnico (`TECNICO-CAP1.md`) define *como* isso é construído em Godot.
@@ -198,7 +200,7 @@ Kali aparece em uma ficha, em uma nota de Roselynne (“Você é incrível, apes
 |---|---|---|---|---|
 | **Prólogo** | Corredor de Pedra | acordar, ativar a câmera, pegar o mapa, descer | o elevador não é uma saída | 10–15 min |
 | **Ato I — O Labirinto** | Labirinto → Escritório | achar o escritório, entender onde está | o Linus sabia; a chave está nos achados e perdidos | 40–60 min |
-| **Ato II — O Arquivo** | Achados e Perdidos → Capela → Arquivo → Escritório → Enfermaria | recuperar a chave, a chave de fenda, o cabo e os fusíveis; decifrar o laptop | Carlito é C-13; ele entregou três pessoas; Oribela é C-12 | 70–100 min |
+| **Ato II — O Arquivo** | Achados e Perdidos → Arquivo Morto → Enfermaria → Capela | recuperar a chave, a chave de fenda, o cabo e os fusíveis; decifrar o laptop | Carlito é C-13; ele entregou três pessoas; Oribela é C-12 | 70–100 min |
 | **Ato III — A Máquina** | Sala de Máquinas → “Quarto?” → Crisálida | religar o elevador, enfrentar a memória, chegar à crisálida | o “Ele” é o primeiro guia; o Carlito é o próximo | 40–60 min |
 | **Epílogo** | Laptop / Fita 02 | o vídeo termina; o desktop volta; a segunda fita aparece | o ciclo continua | 3–5 min |
 
@@ -396,7 +398,7 @@ Se o jogador olhar para trás com os próprios olhos, o “Ele” está lá, a 8
 - `FE-009.txt` — uma ficha redigida; só o código e a palavra “sobrevivente”; **não** explicar.
 - `LIXEIRA` — um arquivo chamado `nao_abra.txt`; se abrir, a tela pisca e o jogo volta ao desktop. Um susto pequeno, sem consequência. (IMSCARED vibe.)
 
-**O armário:** um armário de metal baixo, com uma fechadura simples. Ao interagir: “Trancado. A chave não está aqui.” O bilhete da Glados diz que a chave foi para os Achados; o caderno dos Achados corrige: foi transferida para o **Arquivo, caixa 13**. O jogador precisa do Arquivo e da **chave de fenda da Capela** para abrir a caixa. Quando ele voltar com a chave, o armário abre e revela:
+**O armário:** um armário de metal baixo, com uma fechadura simples. Ao interagir: “Trancado. A chave não está aqui.” O bilhete da Glados diz que a chave foi para os Achados; o caderno dos Achados corrige: foi transferida para o **Arquivo, caixa 13**. O jogador precisa do Arquivo e da **chave de fenda da gaveta dos Achados** para abrir a caixa. Quando ele voltar com a chave, o armário abre e revela:
 - um **fusível de porcelana** (item de puzzle da Sala de Máquinas);
 - uma **foto Polaroid** do Carlito com cinco pessoas — Sunny, Oribela, Jericó, Dottir e Kevin —; a Oribela está no canto, sorrindo; atrás, escrito “A ÚLTIMA — ANTES”;
 - uma **fita VHS** sem etiqueta; se o jogador levar ao Arquivo, ela toca a voz da Oribela: “Carlito, eu confiei em você.” (a fita é a semente da Fita 02).
@@ -427,7 +429,7 @@ Se o jogador olhar para trás com os próprios olhos, o “Ele” está lá, a 8
 - O código é `0712` — 12 de julho. O calendário do Escritório está em `DD/MM`; a gaveta pede `MMDD`. O jogador precisa **inverter**: 12/07 → 0712. Se não viu o calendário, pode voltar (a porta do Escritório continua aberta).
 - 3 erros = 60 s de bloqueio e o “Ele” se aproxima; sem dica.
 - Dentro: **não** está a chave. Está um **caderno de transferências**: “Chave do armário do Dr. Linus — recebida em 12/07; transferida para o Arquivo Morto, caixa 13. A porta do Arquivo abre com a terceira palavra da oração de Agaleon.” Também: o **grampo de cabelo** da Oribela e a **fita VHS** `FITA 02 — O. NARCISO — NÃO REPRODUZIR`.
-- O jogador entende: a chave está no Arquivo; a palavra está na Capela. O caminho é Achados → Capela → Arquivo → Escritório.
+- O jogador entende: a chave está no Arquivo; a palavra está no caderno dos Achados. O caminho é Achados → Arquivo → Enfermaria → Capela.
 
 **A primeira perseguição:**
 - Quando o jogador pega o **caderno de transferências**, o sino do balcão toca sozinho. A luz pisca. O “Ele” está na porta de entrada, a 12 m, imóvel.
@@ -456,7 +458,7 @@ Se o jogador olhar para trás com os próprios olhos, o “Ele” está lá, a 8
 
 **Os documentos:**
 - **Ficha C-13:** “Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim. A forma alegre ainda tenta; sedar se necessário.”
-- **Ficha C-12:** “Nome: Oribela Narciso. Idade: 29. Função: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
+- **Ficha C-12:** “Nome: Oribela Narciso. Idade: 29. Função: Estudante. Classificação: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
 - **Log do Linus 1:** “A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou. Eu escrevi isso no relatório e ninguém leu.”
 - **Log do Linus 2:** “C-13 não é um paciente. É um guia. Ele traz os outros. O problema é que ele ainda acredita que está salvando alguém.”
 - **Log do Linus 3:** “Se você está lendo isso, não olhe para ele. Ele aprende pelo olhar. A câmera é uma testemunha; enquanto ela grava, ele não pode tomar tudo. Não sei por quê. Talvez ele goste de ser visto.”
@@ -645,8 +647,8 @@ Se o jogador olhar para trás com os próprios olhos, o “Ele” está lá, a 8
 | # | Enigma | Onde a pista está | Onde a solução é usada | Caminhada obrigatória | Anti-brute-force | Recompensa |
 |---|---|---|---|---|---|---|
 | 1 | **Cadeado 0712** | calendário do Escritório: **12/07** circulado (`DD/MM`; a gaveta pede `MMDD`); etiqueta `VOLTORN, G.` sem número | gaveta de metal nos **Achados e Perdidos** | Escritório → Achados | 4 dígitos; 3 erros = 60 s de bloqueio e o “Ele” se aproxima; sem dica | caderno dos Achados; grampo; fita 02 |
-| 2 | **Porta do Arquivo** | missal da **Capela**: a oração termina em “Agaleon… Piedade… Perdição” | fechadura de **letras** na porta do **Arquivo** | Achados → Capela → Arquivo | 8 letras; sem teclado numérico; 3 erros = o “Ele” na porta | entrada do Arquivo |
-| 3 | **Caixa 13** | caderno dos Achados: “chave transferida para o Arquivo, caixa 13”; ficha C-13 no laptop | caixa de metal no **Arquivo** | Arquivo + Capela (chave de fenda) | envelope selado com o selo de Agaleon; **não** é código; precisa da chave de fenda da Capela | chave do armário; fusível 3; recibo de Jericó |
+| 2 | **Porta do Arquivo** | missal da **Capela**: a oração termina em “Agaleon… Piedade… Perdição” | fechadura de **letras** na porta do **Arquivo** | Achados e Perdidos → Arquivo Morto → Enfermaria → Capela | 8 letras; sem teclado numérico; 3 erros = o “Ele” na porta | entrada do Arquivo |
+| 3 | **Caixa 13** | caderno dos Achados: “chave transferida para o Arquivo, caixa 13”; ficha C-13 no laptop | caixa de metal no **Arquivo** | Arquivo + Achados (chave de fenda) | envelope selado com o selo de Agaleon; **não** é código; precisa da chave de fenda da gaveta dos Achados | chave do armário; fusível 3; recibo de Jericó |
 | 4 | **Armário do Linus** | bilhete da Glados (Escritório) + caderno dos Achados (a chave foi transferida) | armário no **Escritório** | Arquivo → Escritório | chave física; sem código; o jogador precisa **voltar** | fusível 1; foto dos cinco; fita da Oribela |
 | 5 | **Login do laptop** | nota `POEOERR` (Escritório); `AGALEON` (missal da Capela); tabela de Vigenère (Arquivo); `2004` (foto do peixe) | laptop no **Escritório** | Escritório → Capela → Arquivo → Escritório | **senha de texto** de 11 caracteres; 3 tentativas; 30 s de bloqueio; sem feedback parcial | ficha C-13; diagrama das válvulas; documento “Piedade” |
 | 6 | **Velas de Agaleon** | cartão de hino (Escritório) + mural (Capela) | capela | Escritório → Capela | ordem de 3; erro = gás e o “Ele” na porta; sem morte | chave de fenda (o cabo está no confessionário) |
@@ -779,7 +781,7 @@ Seis enigmas que ligam o site do RAM ao jogo: a **pergunta** fica no site (Setor
 > Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim. A forma alegre ainda tenta; sedar se necessário.
 
 **C-12**
-> Nome: Oribela Narciso. Idade: 29. Função: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.
+> Nome: Oribela Narciso. Idade: 29. Função: Estudante. Classificação: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.
 
 **C-11**
 > Nome: Jericó. Idade: 31. Função: vaso. Estado: arquivado. Observação: consertou a câmera do guia. O guia escolheu ele. Manter o recibo na sala de memória.
