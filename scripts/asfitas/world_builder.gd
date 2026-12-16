@@ -2620,7 +2620,7 @@ func _build_nursery() -> void:
 	# na grade, braço até o centro, cruzeta de madeira, fios e cartões de papel
 	# pequenos com notas — os cartões "2" e "5" são as duas últimas notas.
 	_nursery_mobile(Vector3(4.8, 0.0, -0.2))
-	interact("nursery_mobile", Vector3(4.8, 1.30, -0.2), Vector3(0.9, 0.7, 0.9), "EXAMINAR O MÓBILE", func() -> void: main.examine_mobile())
+	interact("nursery_mobile", Vector3(4.8, 1.30, -0.2), Vector3(0.9, 0.7, 0.9), "INSPECIONAR O MÓBILE", func() -> void: main.inspect_mobile())
 	# posto de enfermagem
 	box(Vector3(3.0, 0.95, 0.7), Vector3(-6.2, 0.47, 3.4), _mat_wood, true)
 	box(Vector3(3.1, 0.08, 0.8), Vector3(-6.2, 0.99, 3.4), _mat_dark_metal, false)

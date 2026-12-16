@@ -123,6 +123,8 @@ func run() -> bool:
 			await _phase_partitura()
 		"tablet":
 			await _phase_tablet()
+		"nursery_event":
+			await _phase_nursery_event()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -460,6 +462,53 @@ func _phase_map2() -> void:
 	await _shot("mapa_labirinto")
 	main.map.close()
 	await _w(0.3)
+
+
+## Evento de terror da Enfermaria (móbile): música → choro (12 s) → 8 s subindo
+## → luz vermelha + porta trancada + "É sua culpa Carlito." → 5 s → tudo para.
+func _phase_nursery_event() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261244)
+	main._load_location("enfermaria", "", false)
+	await _w(1.0)
+	_connect_player()
+	var area := _area("nursery_mobile")
+	var prompt := ""
+	if area != null and area.has_meta("interaction"):
+		prompt = str((area.get_meta("interaction") as Dictionary).get("prompt", ""))
+	_check("móbile mostra o botão INSPECIONAR", prompt == "INSPECIONAR O MÓBILE", prompt)
+	main.inspect_mobile()
+	await _w(1.5)
+	var mus: AudioStreamPlayer = main.get("_ev_music")
+	var cryp: AudioStreamPlayer = main.get("_ev_cry")
+	_check("aos 1,5 s: música de bebê tocando, sem choro", mus != null and mus.playing and (cryp == null or not cryp.playing), "music=%s cry=%s" % [str(mus != null and mus.playing), str(cryp != null and cryp.playing)])
+	var door0 := _area_prefix("door_labirinto_")
+	var door_on0 := bool((door0.get_meta("interaction") as Dictionary).get("enabled", false)) if door0 != null else false
+	_check("aos 1,5 s: porta ainda destrancada e luz normal", door_on0 and main.env_node.environment.ambient_light_color.r < 0.9, "")
+	await _w(11.0)   # t ≈ 12,5 s
+	var v1 := cryp.volume_db if cryp != null else 0.0
+	_check("aos 12,5 s: choro de bebê começou (baixo)", cryp != null and cryp.playing and mus.playing and v1 < -15.0, "cry_db=%.1f" % v1)
+	await _w(4.0)    # t ≈ 16,5 s
+	var v2 := cryp.volume_db if cryp != null else 0.0
+	_check("choro vai ficando mais alto", v2 > v1 + 5.0, "%.1f -> %.1f dB" % [v1, v2])
+	await _w(4.0)    # t ≈ 20,5 s
+	var env: Environment = main.env_node.environment
+	var door_a := _area_prefix("door_labirinto_")
+	var door_on := bool((door_a.get_meta("interaction") as Dictionary).get("enabled", true)) if door_a != null else true
+	var sub_lbl: Variant = main.hud.get("_subtitle")
+	var sub_txt := str(sub_lbl.text) if sub_lbl != null else ""
+	_check("aos 20 s: sala vermelha", env.ambient_light_color.r > 0.9 and env.ambient_light_color.g < 0.3, str(env.ambient_light_color))
+	_check("aos 20 s: porta trancada e sem interato", not door_on, "enabled=%s" % str(door_on))
+	_check("aos 20 s: 'É sua culpa Carlito.' na tela", sub_txt == "É sua culpa Carlito." and bool((sub_lbl as Label).visible), sub_txt)
+	await _shot("nursery_red")
+	await _w(5.3)    # t ≈ 25,8 s
+	var door_b := _area_prefix("door_labirinto_")
+	var door_on2 := bool((door_b.get_meta("interaction") as Dictionary).get("enabled", false)) if door_b != null else false
+	_check("aos ~26 s: tudo para (música e choro)", not mus.playing and not cryp.playing, "music=%s cry=%s" % [str(mus.playing), str(cryp.playing)])
+	_check("aos ~26 s: luz normal de volta", env.ambient_light_color.r < 0.9, str(env.ambient_light_color))
+	_check("aos ~26 s: porta destrancada de novo", door_on2, "enabled=%s" % str(door_on2))
+	await _shot("nursery_after")
 
 
 ## Tablet da caixa 034: abre a UI e confere que o vídeo (Obelisk) toca.

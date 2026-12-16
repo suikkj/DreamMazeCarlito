@@ -69,6 +69,12 @@ var visited: Array[String] = []
 var lock_context := ""
 var _modal := false
 var _death_choice_open := false
+var _nursery_event_running := false
+var _ev_music: AudioStreamPlayer
+var _ev_cry: AudioStreamPlayer
+var _ev_saved_lights: Array = []
+var _ev_saved_amb_color := Color(0.50, 0.54, 0.46)
+var _ev_saved_amb_energy := 1.0
 var _elevator_attempts := 0
 var _esc_down := false
 var _esc_block_until := 0
@@ -2896,6 +2902,115 @@ func read_partitura() -> void:
 3 — 1 — 4
 
 No canto, a lápis: “para a caixa”.""", "ESCRITÓRIO  ·  ESTANTE")
+
+
+## Evento de terror da Enfermaria (móbile). Linha do tempo:
+##  0 s  música de bebê (caixinha) começa;
+## 12 s  choro de bebê entra, baixo, e sobe até o volume cheio;
+## 20 s  (8 s de choro subindo) sala inteira vermelha, porta trancada pra
+##       sempre — sem interato — e "É sua culpa Carlito." na tela;
+## 25 s  tudo para, a porta destranca. Depois disso o móbile volta a ser só
+##       a pista ("2 — 5") via examine_mobile().
+func inspect_mobile() -> void:
+	if _nursery_event_running:
+		return
+	if bool(Game.get_flag("mobile_event_done", false)):
+		examine_mobile()
+		return
+	_nursery_event_running = true
+	Game.set_flag("mobile_event_done", true)
+	_ensure_event_audio()
+	Music.stop(0.8)
+	if _ev_music.stream != null:
+		_ev_music.volume_db = -4.0
+		_ev_music.play()
+	await get_tree().create_timer(12.0).timeout
+	if _ev_cry.stream != null:
+		_ev_cry.volume_db = -32.0
+		_ev_cry.play()
+	var t := 0.0
+	while t < 8.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if _ev_cry.stream != null:
+			_ev_cry.volume_db = lerpf(-32.0, 0.0, clampf(t / 8.0, 0.0, 1.0))
+	_set_nursery_red(true)
+	_set_nursery_door_locked(true)
+	hud.subtitle("É sua culpa Carlito.", 5.6)
+	print("[EVENTO] enfermaria: luz vermelha, porta trancada, texto")
+	await get_tree().create_timer(5.0).timeout
+	if _ev_music.stream != null:
+		_ev_music.stop()
+	if _ev_cry.stream != null:
+		_ev_cry.stop()
+	_set_nursery_red(false)
+	_set_nursery_door_locked(false)
+	_nursery_event_running = false
+	Music.play("explore", 1.5)
+	print("[EVENTO] enfermaria: tudo para, porta destranca")
+
+
+func _ensure_event_audio() -> void:
+	if _ev_music == null:
+		_ev_music = AudioStreamPlayer.new()
+		_ev_music.name = "EventBabyMusic"
+		_ev_music.bus = &"SFX"
+		add_child(_ev_music)
+		if ResourceLoader.exists("res://assets/audio/baby_music.ogg"):
+			_ev_music.stream = load("res://assets/audio/baby_music.ogg")
+			if _ev_music.stream is AudioStreamOggVorbis:
+				(_ev_music.stream as AudioStreamOggVorbis).loop = true
+	if _ev_cry == null:
+		_ev_cry = AudioStreamPlayer.new()
+		_ev_cry.name = "EventBabyCry"
+		_ev_cry.bus = &"SFX"
+		add_child(_ev_cry)
+		if ResourceLoader.exists("res://assets/audio/baby_cry.ogg"):
+			_ev_cry.stream = load("res://assets/audio/baby_cry.ogg")
+			if _ev_cry.stream is AudioStreamOggVorbis:
+				(_ev_cry.stream as AudioStreamOggVorbis).loop = true
+
+
+## Sala inteira vermelha: ambiente + todas as luzes 3D do mundo em vermelho.
+func _set_nursery_red(on: bool) -> void:
+	if env_node == null or env_node.environment == null:
+		return
+	var env := env_node.environment
+	if on:
+		_ev_saved_amb_color = env.ambient_light_color
+		_ev_saved_amb_energy = env.ambient_light_energy
+		env.ambient_light_color = Color(1.0, 0.10, 0.08)
+		env.ambient_light_energy = maxf(env.ambient_light_energy, 1.0) * 1.5
+		_ev_saved_lights.clear()
+		if world != null:
+			for n in world.find_children("*", "Light3D", true, false):
+				var l := n as Light3D
+				if l == null:
+					continue
+				_ev_saved_lights.append([l, l.light_color, l.light_energy])
+				l.light_color = Color(1.0, 0.10, 0.08)
+				l.light_energy = l.light_energy * 1.6 + 0.5
+	else:
+		env.ambient_light_color = _ev_saved_amb_color
+		env.ambient_light_energy = _ev_saved_amb_energy
+		for e in _ev_saved_lights:
+			var lv: Variant = e[0]
+			if lv != null and is_instance_valid(lv):
+				(lv as Light3D).light_color = e[1]
+				(lv as Light3D).light_energy = e[2]
+		_ev_saved_lights.clear()
+
+
+## Tranca/destranca a(s) porta(s) da sala (interato some enquanto trancada).
+func _set_nursery_door_locked(lock: bool) -> void:
+	if world == null:
+		return
+	for n in world.find_children("hit_door_*", "Area3D", true, false):
+		var a := n as Area3D
+		if a.has_meta("interaction"):
+			var d: Dictionary = a.get_meta("interaction")
+			d["enabled"] = not lock
+			a.set_meta("interaction", d)
 
 
 func examine_mobile() -> void:
