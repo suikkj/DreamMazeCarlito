@@ -180,10 +180,9 @@ func is_active() -> bool:
 
 
 func _refresh() -> void:
-	var room := _room_name(_current_floor)
-	_status.text = "ANDAR ATUAL: %d%s  ·  %s" % [
+	# No painel do elevador só os andares — sem o nome da sala.
+	_status.text = "ANDAR ATUAL: %d  ·  %s" % [
 		_current_floor,
-		(" · " + room) if room != "" else "",
 		"MAPA NA MÃO: 7 LIBERADO" if _has_map else "ANDAR 7 PRECISA DO MAPA",
 	]
 	for i in range(_floors.size()):
@@ -195,7 +194,6 @@ func _refresh() -> void:
 		var current := n == _current_floor
 		b.text = _floor_label(n)
 		b.disabled = dead or locked or current
-		var room_label := _room_name(n)
 		var tip := "ANDAR %d" % n
 		if n == 8:
 			tip = "INTERDITADO — SEM CARGA"
@@ -205,8 +203,6 @@ func _refresh() -> void:
 			tip = "PRECISA DO MAPA"
 		elif current:
 			tip = "ANDAR ATUAL"
-		if room_label != "" and not dead and not refused:
-			tip += " · " + room_label
 		b.tooltip_text = tip
 
 
@@ -227,11 +223,8 @@ func _short_room(room: String) -> String:
 
 
 func _floor_label(n: int) -> String:
-	var number := ("B%d" % abs(n)) if n < 0 else ("%02d" % n)
-	var room := _room_name(n)
-	if room == "":
-		return number
-	return "%s\n%s" % [number, _short_room(room)]
+	# Só o número do andar (o nome da sala não aparece no painel).
+	return ("B%d" % abs(n)) if n < 0 else ("%02d" % n)
 
 
 func _choose(n: int) -> void:

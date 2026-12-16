@@ -70,7 +70,8 @@ func _build() -> void:
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# sem EXPAND: o corpo não empurra os botões até a borda (cortava a borda do último)
+	_body.size_flags_vertical = Control.SIZE_FILL
 	_body.add_theme_font_override("font", UiFonts.serif())
 	_body.add_theme_font_size_override("font_size", 22)
 	_body.add_theme_color_override("font_color", Color(0.86, 0.82, 0.69))

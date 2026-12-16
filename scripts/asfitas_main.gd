@@ -68,6 +68,7 @@ var current_location := ""
 var visited: Array[String] = []
 var lock_context := ""
 var _modal := false
+var _death_choice_open := false
 var _elevator_attempts := 0
 var _esc_down := false
 var _esc_block_until := 0
@@ -3329,17 +3330,52 @@ func _on_nv_changed(on: bool) -> void:
 
 
 func _on_caught() -> void:
-	if mode != "game":
+	if mode != "game" or _death_choice_open:
 		return
 	hud.death_flash()
 	player.set_cinematic(true)
 	await get_tree().create_timer(1.5).timeout
-	# renasce onde entrou no labirinto (antes: sempre no elevador, do outro
-	# lado do mapa para quem vinha da Capela ou das Máquinas)
-	_load_location(current_location, _maze_respawn_from if current_location == "labirinto" else "")
+	if mode != "game" or _death_choice_open:
+		return
+	# "SINAL PERDIDO" + tela de escolha: Rebobinar a fita ou Sair da gravação.
+	_death_choice_open = true
+	_set_modal(true)
+	hud.visible = false
+	choice.open("SINAL PERDIDO", """A fita corrompeu. Ele chegou perto demais.
+
+O que você faz com a gravação?""", ["Rebobinar a fita", "Sair da gravação"])
+	choice.chosen.connect(_on_death_choice, CONNECT_ONE_SHOT)
+
+
+func _on_death_choice(index: int) -> void:
+	_death_choice_open = false
+	_set_modal(false)
+	if index == 1:
+		# Sair da gravação: volta para o menu da tela do laptop (desktop).
+		player.heal()
+		player.set_cinematic(false)
+		_to_desktop()
+		return
+	_rebobinar_fita()
+
+
+## Rebobinar a fita: renasce no elevador do andar onde morreu. O mundo é
+## recarregado, então o Drifter volta ao lugar de origem (spawn do andar) e
+## a caçada recomeça com a carência de chegada.
+func _rebobinar_fita() -> void:
+	var loc := current_location
+	_load_location(loc, "", false)
 	player.heal()
 	player.set_cinematic(false)
 	hud.visible = true
+	if world == null:
+		return
+	if loc == "labirinto":
+		var c: Vector3 = world.elevator_center_point()
+		player.teleport(Vector3(c.x, 0.05, c.z), 0.0)
+		world.open_elevator()
+		if ele != null and is_instance_valid(ele):
+			ele.activate("chase")
 
 
 ## Trilha do labirinto segue a ameaça real: perseguição quando o Drifter está
@@ -3351,7 +3387,7 @@ func _update_threat_music() -> void:
 		_threat_calm_time = 0.0
 		Music.play("chase", 0.8)
 		return
-	_threat_calm_time += 0.5
+	_threat_calm_time += 0.25
 	if Music.state == "chase" and _threat_calm_time < 4.0:
 		return
 	Music.play("tension" if lvl == 1 else "explore", 2.0)
@@ -3383,7 +3419,7 @@ func _process(delta: float) -> void:
 	if mode == "game" and current_location == "labirinto" and ele != null and is_instance_valid(ele) and not _modal:
 		_threat_music_clock -= delta
 		if _threat_music_clock <= 0.0:
-			_threat_music_clock = 0.5
+			_threat_music_clock = 0.25
 			_update_threat_music()
 	if mode == "game" and not _modal and not _rewind_active and rewind != null:
 		rewind.capture(delta)

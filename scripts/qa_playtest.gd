@@ -113,6 +113,8 @@ func run() -> bool:
 			await _phase_map2()
 		"escape":
 			await _phase_escape()
+		"death":
+			await _phase_death()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -452,6 +454,72 @@ func _phase_map2() -> void:
 	await _w(0.3)
 
 
+## Força a morte: cola o Drifter no jogador e zera a carência.
+func _force_death() -> void:
+	var e = main.ele
+	if e == null or not is_instance_valid(e):
+		return
+	e.call("teleport", main.player.global_position + Vector3(0.9, 0.0, 0.0), 0.0)
+	e.set("_catch_cooldown", 0.0)
+	e.call("_set_state", 4)
+
+
+## Morte: "SINAL PERDIDO" + escolha (Rebobinar a fita / Sair da gravação).
+func _phase_death() -> void:
+	Game.story_bypass = true
+	main.debug_noai = false
+	Game.new_run(20261231)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	Game.run["maze_floor"] = 1
+	main._load_location("labirinto", "escritorio", false)   # como se voltasse do escritório
+	await _w(1.0)
+	_connect_player()
+	await _wait_control(3.0)
+	# --- 1ª morte: escolhe "Rebobinar a fita"
+	await _force_death()
+	var guard := 0.0
+	while not (main.choice != null and main.choice.visible) and guard < 12.0:
+		await _w(0.2)
+		guard += 0.2
+	_check("morte abre a tela SINAL PERDIDO com as duas opções", main.choice != null and main.choice.visible, "visible=%s" % str(main.choice != null and main.choice.visible))
+	if main.choice == null or not main.choice.visible:
+		await _bug("CRÍTICA", "Morte", "Tela de morte não apareceu após o Drifter pegar o jogador", "")
+		return
+	var bt: Array = main.choice.get("_buttons")
+	var t0 := str(bt[0].text).strip_edges() if bt.size() > 0 else ""
+	var t1 := str(bt[1].text).strip_edges() if bt.size() > 1 else ""
+	_check("opções da tela de morte: 'Rebobinar a fita' e 'Sair da gravação'", t0 == "Rebobinar a fita" and t1 == "Sair da gravação", "%s | %s" % [t0, t1])
+	await _shot("death_choice")
+	await _click(bt[0])
+	await _w(0.8)
+	await _wait_control(4.0)
+	var ep: Vector3 = main.world.elevator_center_point()
+	var dp := Vector2(main.player.global_position.x - ep.x, main.player.global_position.z - ep.z).length()
+	_check("Rebobinar a fita: renasce no elevador do andar onde morreu", _loc() == "labirinto" and dp < 1.2 and int(Game.current_floor()) == 1 and bool(main.player.alive), "loc=%s d=%.2f floor=%d alive=%s" % [_loc(), dp, int(Game.current_floor()), str(main.player.alive)])
+	var ed := 999.0
+	if main.ele != null and is_instance_valid(main.ele):
+		ed = Vector2(main.ele.global_position.x - main.player.global_position.x, main.ele.global_position.z - main.player.global_position.z).length()
+	_check("Rebobinar a fita: Drifter de volta ao lugar de origem (longe do elevador)", ed > 8.0, "dist=%.1f" % ed)
+	await _shot("death_rebobinar")
+	# --- 2ª morte: escolhe "Sair da gravação"
+	await _force_death()
+	guard = 0.0
+	while not (main.choice != null and main.choice.visible) and guard < 12.0:
+		await _w(0.2)
+		guard += 0.2
+	if main.choice != null and main.choice.visible:
+		var bt2: Array = main.choice.get("_buttons")
+		if bt2.size() > 1:
+			await _click(bt2[1])
+	await _w(1.2)
+	_check("Sair da gravação: volta ao menu do laptop (desktop)", str(main.mode) == "frame" and bool(main.desktop.visible) and not main.choice.visible, "mode=%s desktop=%s" % [str(main.mode), str(main.desktop.visible)])
+	await _shot("death_desktop")
+
+
 ## Fuga: com o Drifter caçando no labirinto gerado, atravessar até a porta da
 ## sala (correndo). Mede tentativas, mortes e tempo — é o teste de escapar vivo.
 func _phase_escape() -> void:
@@ -664,10 +732,7 @@ func _phase_walk() -> void:
 		await _w(0.2)
 		wt += 0.2
 	print("[QA2] walk: morte forçada em %.1fs" % wt)
-	wt = 0.0
-	while not bool(pl.get("alive")) and wt < 8.0:
-		await _w(0.2)
-		wt += 0.2
+	await _wait_respawn()             # clica em "Rebobinar a fita" no menu de morte
 	await _w(1.0)                     # sobreposição "SINAL PERDIDO" some
 	e = main.ele
 	if e == null or not is_instance_valid(e):
@@ -765,10 +830,10 @@ func _phase_elevator_lab() -> void:
 	await _judge_deaths(arrived, "elevador")
 	_music_verdict()
 	_overlap_verdict()
-	var wait_alive := 0.0
-	while not bool(main.player.alive) and wait_alive < 6.0:
-		await _w(0.25)
-		wait_alive += 0.25
+	if main.choice != null and main.choice.visible:
+		await _choose_rebobinar()
+	if not bool(main.player.alive):
+		await _wait_respawn()
 	await _drifter_closeup()
 
 
@@ -1858,6 +1923,8 @@ func _use_area(area: Area3D, expect: String, run: bool, label: String) -> String
 	if area == null:
 		return "fail"
 	await _wait_control(3.0)
+	if not is_instance_valid(area):
+		return "died"   # mundo recarregado durante a espera (morte + Rebobinar a fita)
 	var cands := _stand_points(area)
 	if cands.is_empty():
 		await _bug("ALTA", "Colisão", "Nenhum ponto livre para alcançar " + label, "a ≤2,45 m com linha de visão em %s" % _loc())
@@ -2251,6 +2318,8 @@ func _wait_location(loc: String, timeout: float) -> void:
 func _wait_control(timeout: float) -> void:
 	var t := 0.0
 	while t < timeout:
+		if main.choice != null and main.choice.visible:
+			await _choose_rebobinar()
 		if main.player != null and is_instance_valid(main.player) and bool(main.player.alive) and not bool(main.player.cinematic) and not bool(main.get("_modal")):
 			return
 		await _w(0.1)
@@ -2259,12 +2328,27 @@ func _wait_control(timeout: float) -> void:
 
 func _wait_respawn() -> void:
 	var t := 0.0
-	while t < 6.0:
+	while t < 10.0:
 		await _w(0.2)
 		t += 0.2
-		if main.player != null and bool(main.player.alive) and not bool(main.player.cinematic):
+		if main.choice != null and main.choice.visible:
+			await _choose_rebobinar()
+		if main.player != null and bool(main.player.alive) and not bool(main.player.cinematic) \
+				and not (main.choice != null and main.choice.visible):
 			break
 	await _w(0.2)
+
+
+## Na tela de morte ("SINAL PERDIDO") clica em "Rebobinar a fita" (botão 0).
+func _choose_rebobinar() -> void:
+	if main.choice == null or not main.choice.visible:
+		return
+	var btns: Array = main.choice.get("_buttons")
+	if not btns.is_empty() and btns[0] is Button:
+		await _click(btns[0])
+	else:
+		main.choice.chosen.emit(0)
+	await _w(0.3)
 
 
 # ------------------------------------------------------------------ registro
@@ -2481,7 +2565,7 @@ func _overlap_verdict() -> void:
 	var worst := INF
 	for r in drifter_samples:
 		var d := float(r["dist"])
-		if not (str(r["state"]) in ["CATCH", "RETREAT"]) and d < 0.45:
+		if not (str(r["state"]) in ["CATCH", "RETREAT", "DORMANT"]) and d < 0.45:
 			overlaps += 1
 			if overlaps <= 6:
 				print("[QA2] atravessou: t=%s state=%s dist=%.2f drifter=%s player=%s" % [str(r.get("t", "?")), str(r.get("state", "?")), d, str(r.get("pos", "?")), str(r.get("player", "?"))])
