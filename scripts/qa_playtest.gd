@@ -119,6 +119,8 @@ func run() -> bool:
 			await _phase_clues()
 		"mobile":
 			await _phase_mobile()
+		"partitura":
+			await _phase_partitura()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -456,6 +458,30 @@ func _phase_map2() -> void:
 	await _shot("mapa_labirinto")
 	main.map.close()
 	await _w(0.3)
+
+
+## Captura a partitura na estante do Escritório de perto, com câmera livre.
+func _phase_partitura() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261241)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	var views := [[Vector3(2.95, 1.45, -0.55), Vector3(3.742, 1.42, -0.86)], [Vector3(2.6, 1.62, -0.35), Vector3(3.75, 1.40, -0.86)], [Vector3(3.35, 1.42, -0.98), Vector3(3.742, 1.42, -0.86)]]
+	var idx := 0
+	for v in views:
+		idx += 1
+		var cam := Camera3D.new()
+		cam.fov = 55.0
+		main.world.add_child(cam)
+		cam.global_position = v[0]
+		cam.look_at(v[1], Vector3.UP)
+		cam.current = true
+		await _frames(4)
+		await _shot("partitura_%d" % idx)
+		cam.queue_free()
+		await _frames(2)
 
 
 ## Captura o móbile do berçário (Enfermaria) de perto, com câmera livre.

@@ -2307,7 +2307,23 @@ func _build_office() -> void:
 		var bz: float = -1.15 + float(row[1])
 		prop("books", 3.755, bz, -PI / 2.0 + float(row[1]) * 0.06, 0.17, by + 0.003, false)
 	# A partitura: folha de música na estante (as três primeiras notas: 3-1-4)
-	box(Vector3(0.012, 0.30, 0.42), Vector3(3.742, 1.424, -0.86), _mat_paper, false)
+	box(Vector3(0.010, 0.30, 0.42), Vector3(3.746, 1.424, -0.86), _mat_paper, false)
+	var part_tex := "res://assets/props/partitura.png"
+	var part_mat := StandardMaterial3D.new()
+	part_mat.roughness = 0.96
+	part_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if ResourceLoader.exists(part_tex):
+		part_mat.albedo_texture = load(part_tex)
+	else:
+		part_mat.albedo_color = Color(0.84, 0.79, 0.66)
+	var part_sheet := MeshInstance3D.new()
+	var part_quad := QuadMesh.new()
+	part_quad.size = Vector2(0.415, 0.295)
+	part_sheet.mesh = part_quad
+	part_sheet.material_override = part_mat
+	part_sheet.position = Vector3(3.739, 1.426, -0.86)
+	part_sheet.rotation = Vector3(0.0, -PI / 2.0, deg_to_rad(6.0))
+	add_child(part_sheet)
 	interact("partitura", Vector3(3.73, 1.42, -0.86), Vector3(0.5, 0.55, 0.6), "LER A PARTITURA", func() -> void: main.read_partitura())
 	prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, true)
 	prop("plant", -3.85, 2.55, 0.0, 1.34, 0.0, true)
