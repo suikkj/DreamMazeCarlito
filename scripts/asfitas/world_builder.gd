@@ -2306,25 +2306,33 @@ func _build_office() -> void:
 		var by: float = row[0]
 		var bz: float = -1.15 + float(row[1])
 		prop("books", 3.755, bz, -PI / 2.0 + float(row[1]) * 0.06, 0.17, by + 0.003, false)
-	# A partitura: folha de música na estante (as três primeiras notas: 3-1-4)
-	box(Vector3(0.010, 0.30, 0.42), Vector3(3.746, 1.424, -0.86), _mat_paper, false)
+	# A partitura: folha em retrato (A4) em pé na prateleira de 1,274 m, à
+	# direita dos livros (sem sobrepor), encostada no fundo da estante com
+	# ~12° de inclinação. Frente e verso como dois quads colados (papel fino).
 	var part_tex := "res://assets/props/partitura.png"
 	var part_mat := StandardMaterial3D.new()
 	part_mat.roughness = 0.96
-	part_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if ResourceLoader.exists(part_tex):
 		part_mat.albedo_texture = load(part_tex)
 	else:
 		part_mat.albedo_color = Color(0.84, 0.79, 0.66)
-	var part_sheet := MeshInstance3D.new()
-	var part_quad := QuadMesh.new()
-	part_quad.size = Vector2(0.415, 0.295)
-	part_sheet.mesh = part_quad
-	part_sheet.material_override = part_mat
-	part_sheet.position = Vector3(3.739, 1.426, -0.86)
-	part_sheet.rotation = Vector3(0.0, -PI / 2.0, deg_to_rad(6.0))
-	add_child(part_sheet)
-	interact("partitura", Vector3(3.73, 1.42, -0.86), Vector3(0.5, 0.55, 0.6), "LER A PARTITURA", func() -> void: main.read_partitura())
+	var back_mat := StandardMaterial3D.new()
+	back_mat.albedo_color = Color(0.74, 0.69, 0.56)
+	back_mat.roughness = 0.98
+	var tilt := deg_to_rad(12.0)
+	var part_size := Vector2(0.21, 0.297)
+	var part_basis := Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.RIGHT, -tilt)
+	var part_center := Vector3(3.80 + sin(tilt) * part_size.y * 0.5, 1.274 + 0.004 + cos(tilt) * part_size.y * 0.5, -0.78)
+	for face in [0, 1]:
+		var part_sheet := MeshInstance3D.new()
+		var part_quad := QuadMesh.new()
+		part_quad.size = part_size
+		part_sheet.mesh = part_quad
+		part_sheet.material_override = part_mat if face == 0 else back_mat
+		var fb := part_basis if face == 0 else part_basis * Basis(Vector3.UP, PI)
+		part_sheet.transform = Transform3D(fb, part_center + part_basis.z * (0.0008 if face == 0 else -0.0008))
+		add_child(part_sheet)
+	interact("partitura", part_center, Vector3(0.45, 0.45, 0.45), "LER A PARTITURA", func() -> void: main.read_partitura())
 	prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, true)
 	prop("plant", -3.85, 2.55, 0.0, 1.34, 0.0, true)
 	prop("security_camera", 4.02, 3.25, -PI / 2, 0.30, 2.25, false)

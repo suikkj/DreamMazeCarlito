@@ -468,7 +468,7 @@ func _phase_partitura() -> void:
 	main._load_location("escritorio", "", false)
 	await _w(1.0)
 	_connect_player()
-	var views := [[Vector3(2.95, 1.45, -0.55), Vector3(3.742, 1.42, -0.86)], [Vector3(2.6, 1.62, -0.35), Vector3(3.75, 1.40, -0.86)], [Vector3(3.35, 1.42, -0.98), Vector3(3.742, 1.42, -0.86)]]
+	var views := [[Vector3(3.05, 1.48, -0.72), Vector3(3.83, 1.42, -0.78)], [Vector3(2.6, 1.62, -0.35), Vector3(3.80, 1.40, -0.86)], [Vector3(3.40, 1.43, -0.78), Vector3(3.83, 1.42, -0.78)]]
 	var idx := 0
 	for v in views:
 		idx += 1
