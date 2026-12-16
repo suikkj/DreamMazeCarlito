@@ -1039,3 +1039,15 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
 - QA (`floors`): novos checks “Drifter NÃO caça ao chegar pelo elevador (adormecido) — state=0” e “Drifter acorda quando o jogador sai da sala para o labirinto — state=2”. **PASS 29/29** em fonte e na build exportada.
 - `escape` 13/13 (a ida até a sala é sem caçada; a volta, saindo do escritório, é caçada), `elevator_lab` 14/14 e `continue` 7/7 (B2), `story`/`mazegrid`/`map2` sem mudança de fluxo.
 - Build exportada agora com `exclude_filter` sem `shots*` (commit `abdf0e9`): `build/DreamMaze.exe` 318 MB. Instalador recompilado com `Compression=lzma2/max`: `build/installer/DreamMaze_Setup.exe` **215 MB**; instalação silenciosa testada e o jogo instalado passa `floors` 29/29.
+
+
+## Tela de morte e painel do elevador (2026-12-15)
+
+- **Sinal Perdido + escolha**: ao ser pego, `hud.death_flash()` mostra “SINAL PERDIDO” e em seguida a escolha (`AsFitasChoice`) “SINAL PERDIDO — A fita corrompeu. Ele chegou perto demais. O que você faz com a gravação?” com **Rebobinar a fita** e **Sair da gravação** (asfitas_main: `_on_caught`, `_on_death_choice`, `_rebobinar_fita`).
+  - *Rebobinar a fita*: recarrega o local (mundo novo → **Drifter de volta ao lugar de origem**, longe do elevador) e põe o jogador **no elevador do andar onde morreu** (cabine aberta), com a caçada reativada e a carência de chegada.
+  - *Sair da gravação*: `_to_desktop()` → volta ao menu da tela do laptop.
+- **Painel do elevador** (`floor_panel.gd`): só o número do andar nos botões, no status (“ANDAR ATUAL: N · MAPA NA MÃO…”) e no tooltip — sem nome de sala.
+- **Choice UI**: corpo com `SIZE_FILL` (com `EXPAND_FILL` o último botão encostava no rodapé e a borda inferior sumia).
+- **Trilha de perseguição**: reavaliação a cada 0,25 s (era 0,5 s) — responde mais rápido ao Drifter a < 5 m.
+- **QA**: nova fase `death` (5 checks): tela abre com as 2 opções certas; Rebobinar → jogador a 0,00 m do elevador do andar 1, Drifter a 14,3 m (origem); Sair → `mode=frame` e desktop visível. **PASS 5/5** em fonte, na build exportada e no jogo instalado. Regressões: `floors` 29/29, `escape` 13/13 (2 rodadas na build), `elevator_lab` 14/14, `continue` 7/7, `story` 84/84. Capturas: `shots/qa2_new/death1/death_choice.png`, `death3/…`, `p_floors/floor_panel.png`.
+- Build 318 MB e instalador (215 MB) recompilados; instalação silenciosa testada (o `death` passa no jogo instalado).
