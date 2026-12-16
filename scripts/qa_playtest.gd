@@ -117,6 +117,8 @@ func run() -> bool:
 			await _phase_death()
 		"clues":
 			await _phase_clues()
+		"mobile":
+			await _phase_mobile()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -454,6 +456,30 @@ func _phase_map2() -> void:
 	await _shot("mapa_labirinto")
 	main.map.close()
 	await _w(0.3)
+
+
+## Captura o móbile do berçário (Enfermaria) de perto, com câmera livre.
+func _phase_mobile() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261240)
+	main._load_location("enfermaria", "", false)
+	await _w(1.0)
+	_connect_player()
+	var views := [[Vector3(6.04, 1.5, 2.3), Vector3(6.04, 1.45, 0.0)], [Vector3(4.6, 1.75, 1.7), Vector3(6.04, 1.5, 0.0)]]
+	var idx := 0
+	for v in views:
+		idx += 1
+		var cam := Camera3D.new()
+		cam.fov = 58.0
+		main.world.add_child(cam)
+		cam.global_position = v[0]
+		cam.look_at(v[1], Vector3.UP)
+		cam.current = true
+		await _frames(4)
+		await _shot("mobile_%d" % idx)
+		cam.queue_free()
+		await _frames(2)
 
 
 ## Pistas da caixa de música: partitura (Escritório) e móbile (Enfermaria).
