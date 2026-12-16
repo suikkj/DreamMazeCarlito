@@ -2474,6 +2474,68 @@ func _build_archive() -> void:
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
 
 
+## Móbile de berço realista: haste presa na grade, braço, cruzeta, fios e
+## cartões com notas (dois numerados: 2 e 5). Gira devagar.
+func _nursery_mobile(crib: Vector3) -> void:
+	var rail_y := 0.84
+	var post_x := crib.x + 0.40
+	var post_z := crib.z + 0.27
+	var top_y := 1.62
+	# grampo na grade + haste vertical
+	box(Vector3(0.05, 0.06, 0.05), Vector3(post_x, rail_y + 0.01, post_z), _mat_dark_metal, false)
+	box(Vector3(0.016, top_y - rail_y, 0.016), Vector3(post_x, (rail_y + top_y) * 0.5, post_z), _mat_metal, false)
+	# braço em L até o centro do berço
+	var arm_len := Vector2(post_x - crib.x, post_z - crib.z).length()
+	var arm_yaw := atan2(post_x - crib.x, post_z - crib.z)
+	box(Vector3(0.014, 0.014, arm_len), Vector3((post_x + crib.x) * 0.5, top_y, (post_z + crib.z) * 0.5), _mat_metal, false, self, arm_yaw)
+	# pivô giratório
+	var pivot := Node3D.new()
+	pivot.name = "NurseryMobile"
+	pivot.position = Vector3(crib.x, top_y - 0.03, crib.z)
+	add_child(pivot)
+	box(Vector3(0.03, 0.05, 0.03), Vector3(0, 0.0, 0), _mat_dark_metal, false, pivot)
+	# cruzeta de madeira (dois palitos cruzados)
+	box(Vector3(0.56, 0.012, 0.012), Vector3(0, -0.04, 0), _mat_wood, false, pivot)
+	box(Vector3(0.012, 0.012, 0.56), Vector3(0, -0.04, 0), _mat_wood, false, pivot)
+	var card_mat := StandardMaterial3D.new()
+	card_mat.albedo_color = Color(0.78, 0.72, 0.58)
+	card_mat.roughness = 0.95
+	card_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var thread_mat := StandardMaterial3D.new()
+	thread_mat.albedo_color = Color(0.70, 0.68, 0.60)
+	thread_mat.roughness = 1.0
+	# (posição na cruzeta, comprimento do fio, texto do cartão)
+	var hangs := [
+		[Vector3(0.26, 0, 0), 0.20, "♪"],
+		[Vector3(-0.26, 0, 0), 0.26, "2"],
+		[Vector3(0, 0, 0.26), 0.17, "♩"],
+		[Vector3(0, 0, -0.26), 0.23, "5"],
+		[Vector3(0, 0, 0), 0.32, "♫"],
+	]
+	for hg in hangs:
+		var at: Vector3 = hg[0]
+		var ln: float = hg[1]
+		box(Vector3(0.003, ln, 0.003), Vector3(at.x, -0.04 - ln * 0.5, at.z), thread_mat, false, pivot)
+		var cy := -0.04 - ln - 0.055
+		var card := box(Vector3(0.085, 0.11, 0.004), Vector3(at.x, cy, at.z), card_mat, false, pivot)
+		card.rotation.y = atan2(at.x, at.z) if at.length() > 0.01 else 0.0
+		for face in [1.0, -1.0]:
+			var lbl := Label3D.new()
+			lbl.text = str(hg[2])
+			lbl.font = UiFonts.mono()
+			lbl.font_size = 64
+			lbl.pixel_size = 0.0011
+			lbl.modulate = Color(0.16, 0.10, 0.06) if str(hg[2]) in ["2", "5"] else Color(0.30, 0.22, 0.14)
+			lbl.outline_size = 0
+			lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+			lbl.double_sided = false
+			lbl.position = Vector3(0, 0, 0.0035 * face)
+			lbl.rotation.y = 0.0 if face > 0.0 else PI
+			card.add_child(lbl)
+	var tw := pivot.create_tween().set_loops()
+	tw.tween_property(pivot, "rotation:y", TAU, 24.0).from(0.0)
+
+
 func _build_nursery() -> void:
 	title = "ENFERMARIA"
 	objective = "RESTAURE A ENERGIA"
@@ -2530,10 +2592,11 @@ func _build_nursery() -> void:
 	for i in range(5):
 		var kb := box(Vector3(0.055, 0.025, 0.09), Vector3(6.58 + i * 0.11, 0.96, 1.4), _mat_metal, false)
 	interact("music_box", Vector3(6.8, 0.95, 1.4), Vector3(0.7, 0.5, 0.5), "TOCAR A CAIXA DE MÚSICA", func() -> void: main.nursery_music_box())
-	# móbile de papel: duas notas finais
-	for i in range(5):
-		box(Vector3(0.18, 0.24, 0.015), Vector3(5.6 + i * 0.22, 1.55 + sin(i) * 0.15, 0.0), _mat_paper, false)
-	interact("nursery_mobile", Vector3(6.04, 1.5, 0.0), Vector3(1.4, 0.6, 0.6), "EXAMINAR O MÓBILE", func() -> void: main.examine_mobile())
+	# móbile de berço preso ao berço do canto (x 4,8 · z -0,2): haste de metal
+	# na grade, braço até o centro, cruzeta de madeira, fios e cartões de papel
+	# pequenos com notas — os cartões "2" e "5" são as duas últimas notas.
+	_nursery_mobile(Vector3(4.8, 0.0, -0.2))
+	interact("nursery_mobile", Vector3(4.8, 1.30, -0.2), Vector3(0.9, 0.7, 0.9), "EXAMINAR O MÓBILE", func() -> void: main.examine_mobile())
 	# posto de enfermagem
 	box(Vector3(3.0, 0.95, 0.7), Vector3(-6.2, 0.47, 3.4), _mat_wood, true)
 	box(Vector3(3.1, 0.08, 0.8), Vector3(-6.2, 0.99, 3.4), _mat_dark_metal, false)

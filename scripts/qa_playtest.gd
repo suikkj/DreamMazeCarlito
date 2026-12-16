@@ -466,7 +466,7 @@ func _phase_mobile() -> void:
 	main._load_location("enfermaria", "", false)
 	await _w(1.0)
 	_connect_player()
-	var views := [[Vector3(6.04, 1.5, 2.3), Vector3(6.04, 1.45, 0.0)], [Vector3(4.6, 1.75, 1.7), Vector3(6.04, 1.5, 0.0)]]
+	var views := [[Vector3(4.8, 1.55, 1.15), Vector3(4.8, 1.32, -0.2)], [Vector3(3.6, 1.95, 0.9), Vector3(4.8, 1.2, -0.2)], [Vector3(4.8, 1.40, 0.55), Vector3(4.8, 1.33, -0.2)]]
 	var idx := 0
 	for v in views:
 		idx += 1
