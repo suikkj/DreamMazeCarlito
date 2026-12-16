@@ -70,7 +70,7 @@ func _build() -> void:
 	col.add_child(header)
 
 	var title := Label.new()
-	title.text = "OBELISK // ARQUIVO DE VÍDEO"
+	title.text = "EXPEDIÇÃO 03 - CASA ESTRANHA // ARQUIVO DE VÍDEO"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", UiFonts.mono())
 	title.add_theme_font_size_override("font_size", 15)
