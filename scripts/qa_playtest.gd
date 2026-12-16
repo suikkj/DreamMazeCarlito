@@ -121,6 +121,8 @@ func run() -> bool:
 			await _phase_mobile()
 		"partitura":
 			await _phase_partitura()
+		"tablet":
+			await _phase_tablet()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -458,6 +460,28 @@ func _phase_map2() -> void:
 	await _shot("mapa_labirinto")
 	main.map.close()
 	await _w(0.3)
+
+
+## Tablet da caixa 034: abre a UI e confere que o vídeo (Obelisk) toca.
+func _phase_tablet() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261242)
+	Game.add_item("tablet")
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	main.tablet.open()
+	await _w(2.5)
+	var pl: VideoStreamPlayer = main.tablet.get("_player")
+	var has_stream := pl != null and pl.stream != null
+	var playing := pl != null and pl.is_playing()
+	_check("tablet da caixa 034 abre e toca o vídeo", has_stream and playing, "stream=%s playing=%s" % [str(has_stream), str(playing)])
+	await _shot("tablet_video_a")
+	await _w(3.0)
+	await _shot("tablet_video_b")
+	main.tablet.close()
+	await _w(0.4)
 
 
 ## Captura a partitura na estante do Escritório de perto, com câmera livre.

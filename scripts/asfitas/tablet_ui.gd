@@ -1,13 +1,15 @@
 class_name AsFitasTablet
 extends CanvasLayer
-## Tablet do andar 7. Reproduz o .ogv privado em um painel 4:3.
-## O arquivo é ignorado pelo Git; quando ele não existe, a UI diz isso e
-## não inventa um vídeo substituto.
+## Tablet da caixa 034. Reproduz um .ogv em um painel 4:3
+## ("Obelisk — The House With No Windows", vídeo de 8:24 do Lucas, em
+## assets/video/caixa034_tablet.ogv). Se o arquivo não existir, a UI diz
+## isso e não inventa um vídeo substituto.
 
 signal closed
 signal stored
 
-const VIDEO_PATH := "res://assets_sourced/private/video/eo01_tablet.ogv"
+const VIDEO_PATH := "res://assets/video/caixa034_tablet.ogv"
+const VIDEO_PATH_LEGADO := "res://assets_sourced/private/video/eo01_tablet.ogv"
 
 var _active := false
 var _root: Control
@@ -159,9 +161,14 @@ func close() -> void:
 func _ensure_stream() -> void:
 	if _player.stream != null:
 		return
-	if not FileAccess.file_exists(VIDEO_PATH):
+	var path := ""
+	if ResourceLoader.exists(VIDEO_PATH) or FileAccess.file_exists(VIDEO_PATH):
+		path = VIDEO_PATH
+	elif ResourceLoader.exists(VIDEO_PATH_LEGADO) or FileAccess.file_exists(VIDEO_PATH_LEGADO):
+		path = VIDEO_PATH_LEGADO
+	if path == "":
 		return
-	var stream := load(VIDEO_PATH) as VideoStream
+	var stream := load(path) as VideoStream
 	if stream != null:
 		_player.stream = stream
 
