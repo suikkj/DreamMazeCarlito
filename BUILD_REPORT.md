@@ -1051,3 +1051,17 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
 - **Trilha de perseguição**: reavaliação a cada 0,25 s (era 0,5 s) — responde mais rápido ao Drifter a < 5 m.
 - **QA**: nova fase `death` (5 checks): tela abre com as 2 opções certas; Rebobinar → jogador a 0,00 m do elevador do andar 1, Drifter a 14,3 m (origem); Sair → `mode=frame` e desktop visível. **PASS 5/5** em fonte, na build exportada e no jogo instalado. Regressões: `floors` 29/29, `escape` 13/13 (2 rodadas na build), `elevator_lab` 14/14, `continue` 7/7, `story` 84/84. Capturas: `shots/qa2_new/death1/death_choice.png`, `death3/…`, `p_floors/floor_panel.png`.
 - Build 318 MB e instalador (215 MB) recompilados; instalação silenciosa testada (o `death` passa no jogo instalado).
+
+
+## Partitura e móbile + atualização sem perder o save (2026-12-16)
+
+- Jogadores relataram não achar a **partitura** nem o **móbile** (pistas da caixa de música 3-1-4-2-5). Eles existiam só como decoração (o móbile) ou nem existiam como objeto (a partitura).
+  - **Escritório**: folha na estante (box `_mat_paper` em x 3,742 y 1,424 z -0,86) + interato `partitura` (“LER A PARTITURA”) → nota `main.read_partitura()`: “3 — 1 — 4 … para a caixa”, flag `partitura_read`, nota `partitura` no diário.
+  - **Enfermaria**: interato `nursery_mobile` sobre as folhas do móbile (“EXAMINAR O MÓBILE”) → nota `main.examine_mobile()`: “2 — 5 … As duas últimas.”, flag `mobile_seen`.
+- **Save à prova de atualização**:
+  - `Game.save_game`: grava em `.tmp`, guarda o anterior em `dreammaze_save.json.prev` e troca com `DirAccess.rename` (fechar o jogo no meio não corrompe).
+  - `Game.load_run`: ao migrar um save antigo (v < SAVE_VERSION) copia o original para `dreammaze_save.json.v<N>.bak` antes de migrar (o save real v2 do usuário vira `.v2.bak`).
+  - `asfitas_main._notification(NOTIFICATION_WM_CLOSE_REQUEST)`: fechar a janela salva o progresso (`Game.save_game(true)`).
+  - Instalador **1.1** (mesmo AppId): `UsePreviousAppDir=yes`, `DisableDirPage=auto`, `CloseApplications=yes` — roda o Setup novo por cima e atualiza no lugar; o save mora em `%APPDATA%\Godot\app_userdata\DreamMaze` (o instalador não toca nele).
+- **QA**: nova fase `clues` (4 checks: interatos existem; nota da partitura contém “3 — 1 — 4”; nota do móbile contém “2 — 5”) → **PASS 4/4** em fonte e na build; `continue` 8/8 com check novo “save antigo preservado em backup antes de migrar (.v2.bak)”; a pasta de teste mostrou `dreammaze_save.json`, `.prev` e `.v2.bak`.
+- Instalador 215.350.733 bytes compilado; instalado duas vezes em `C:\dm-work\install_upd` (2ª como atualização) com rc=0 e **save intacto** (sha256 igual antes/depois).
