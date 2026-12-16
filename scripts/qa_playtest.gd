@@ -115,6 +115,8 @@ func run() -> bool:
 			await _phase_escape()
 		"death":
 			await _phase_death()
+		"clues":
+			await _phase_clues()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -451,6 +453,49 @@ func _phase_map2() -> void:
 	_check("camada do labirinto (B2) acessível pelo mapa", int(main.map.get("_layer_floor")) == -2, str(main.map.get("_layer_floor")))
 	await _shot("mapa_labirinto")
 	main.map.close()
+	await _w(0.3)
+
+
+## Pistas da caixa de música: partitura (Escritório) e móbile (Enfermaria).
+func _phase_clues() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261235)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	var a := _area("partitura")
+	_check("Escritório tem a partitura na estante (interato)", a != null, "area=%s" % str(a != null))
+	if a == null:
+		await _bug("CRÍTICA", "Conteúdo", "Partitura ausente no Escritório", "")
+	main.read_partitura()
+	await _w(0.6)
+	var body := ""
+	if main.note != null:
+		var lab: Variant = main.note.get("_body")
+		if lab is Label:
+			body = (lab as Label).text
+	_check("partitura mostra as três primeiras notas (3 — 1 — 4)", main.note != null and main.note.visible and body.contains("3 — 1 — 4"), body.substr(0, 60))
+	await _shot("clue_partitura")
+	await _close_modals()
+	await _w(0.3)
+	main._load_location("enfermaria", "", false)
+	await _w(1.0)
+	_connect_player()
+	var m2 := _area("nursery_mobile")
+	_check("Enfermaria tem o móbile no berçário (interato)", m2 != null, "area=%s" % str(m2 != null))
+	if m2 == null:
+		await _bug("CRÍTICA", "Conteúdo", "Móbile ausente na Enfermaria", "")
+	main.examine_mobile()
+	await _w(0.6)
+	var body2 := ""
+	if main.note != null:
+		var lab2: Variant = main.note.get("_body")
+		if lab2 is Label:
+			body2 = (lab2 as Label).text
+	_check("móbile mostra as duas últimas notas (2 — 5)", main.note != null and main.note.visible and body2.contains("2 — 5"), body2.substr(0, 60))
+	await _shot("clue_mobile")
+	await _close_modals()
 	await _w(0.3)
 
 
@@ -848,6 +893,7 @@ func _phase_continue() -> void:
 	await _w(1.5)
 	_connect_player()
 	_check("continuar abre o labirinto", _loc() == "labirinto", _loc())
+	_check("save antigo preservado em backup antes de migrar (.v2.bak)", FileAccess.file_exists("user://dreammaze_save.json.v2.bak"), "user://dreammaze_save.json.v2.bak")
 	await _shot("continue_arrival")
 	await _w(25.0)
 	await _judge_deaths(arrived, "continuar")

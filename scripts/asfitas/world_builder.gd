@@ -2306,6 +2306,9 @@ func _build_office() -> void:
 		var by: float = row[0]
 		var bz: float = -1.15 + float(row[1])
 		prop("books", 3.755, bz, -PI / 2.0 + float(row[1]) * 0.06, 0.17, by + 0.003, false)
+	# A partitura: folha de música na estante (as três primeiras notas: 3-1-4)
+	box(Vector3(0.012, 0.30, 0.42), Vector3(3.742, 1.424, -0.86), _mat_paper, false)
+	interact("partitura", Vector3(3.73, 1.42, -0.86), Vector3(0.5, 0.55, 0.6), "LER A PARTITURA", func() -> void: main.read_partitura())
 	prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, true)
 	prop("plant", -3.85, 2.55, 0.0, 1.34, 0.0, true)
 	prop("security_camera", 4.02, 3.25, -PI / 2, 0.30, 2.25, false)
@@ -2530,6 +2533,7 @@ func _build_nursery() -> void:
 	# móbile de papel: duas notas finais
 	for i in range(5):
 		box(Vector3(0.18, 0.24, 0.015), Vector3(5.6 + i * 0.22, 1.55 + sin(i) * 0.15, 0.0), _mat_paper, false)
+	interact("nursery_mobile", Vector3(6.04, 1.5, 0.0), Vector3(1.4, 0.6, 0.6), "EXAMINAR O MÓBILE", func() -> void: main.examine_mobile())
 	# posto de enfermagem
 	box(Vector3(3.0, 0.95, 0.7), Vector3(-6.2, 0.47, 3.4), _mat_wood, true)
 	box(Vector3(3.1, 0.08, 0.8), Vector3(-6.2, 0.99, 3.4), _mat_dark_metal, false)

@@ -2888,6 +2888,26 @@ func elevator_dead() -> void:
 	Audio.play_sfx("door_locked", -10.0)
 
 
+func read_partitura() -> void:
+	Game.set_flag("partitura_read", true)
+	Game.add_note("partitura")
+	_show_note("PARTITURA", """Uma folha de música presa na estante. Três notas, numeradas à mão:
+
+3 — 1 — 4
+
+No canto, a lápis: “para a caixa”.""", "ESCRITÓRIO  ·  ESTANTE")
+
+
+func examine_mobile() -> void:
+	Game.set_flag("mobile_seen", true)
+	Game.add_note("mobile")
+	_show_note("MÓBILE", """Móbile de papel sobre o berço. As notas giram devagar, cada uma com um número:
+
+2 — 5
+
+As duas últimas.""", "ENFERMARIA  ·  BERÇÁRIO")
+
+
 func read_glados_note() -> void:
 	Game.add_note("glados_note")
 	Game.set_flag("office_note_read", true)
@@ -3399,6 +3419,13 @@ func _fade_to(alpha: float, seconds: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", alpha, seconds)
 	await tw.finished
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# fechar a janela salva o progresso (atualizar o jogo não perde o save)
+		if Game != null and Game.in_game:
+			Game.save_game(true)
 
 
 func _process(delta: float) -> void:

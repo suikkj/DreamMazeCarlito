@@ -3,7 +3,7 @@
 ; Gera build\installer\DreamMaze_Setup.exe (payload = build\DreamMaze.exe)
 
 #define MyAppName "DreamMaze"
-#define MyAppVersion "1.0"
+#define MyAppVersion "1.1"
 #define MyAppExeName "DreamMaze.exe"
 
 [Setup]
@@ -26,6 +26,12 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableWelcomePage=no
+; Atualização: mesmo AppId + UsePreviousAppDir instala por cima (mesma pasta),
+; sem tocar no save do jogador (%APPDATA%\Godot\app_userdata\DreamMaze).
+UsePreviousAppDir=yes
+DisableDirPage=auto
+CloseApplications=yes
+RestartApplications=no
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"

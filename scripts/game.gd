@@ -594,6 +594,13 @@ func load_run(path: String = SAVE_PATH) -> bool:
 		# inventar estado; começa limpo em vez de quebrar.
 		has_save = false
 		return false
+	# Atualização do jogo: o save antigo é preservado em .v<N>.bak antes de migrar.
+	if v < SAVE_VERSION and path == SAVE_PATH:
+		var bak := SAVE_PATH + ".v%d.bak" % v
+		if not FileAccess.file_exists(bak):
+			var dd := DirAccess.open("user://")
+			if dd != null:
+				dd.copy(SAVE_PATH, bak)
 	d = migrate_run(d)
 	run = _fresh_run(int(d.get("seed", START_SEED)))
 	for k: String in run.keys():
@@ -716,12 +723,21 @@ func save_game(force: bool = false) -> void:
 	run["story_step"] = story_step()
 	run["saved_at"] = Time.get_unix_time_from_system()
 	run["room_plans"] = room_plans
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	# Grava em .tmp e troca de uma vez: fechar o jogo no meio nunca corrompe o save.
+	var tmp_path := SAVE_PATH + ".tmp"
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
 		push_warning("Não consegui abrir o save: %s" % SAVE_PATH)
 		return
 	f.store_string(JSON.stringify(run, "\t"))
 	f.close()
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	if FileAccess.file_exists(SAVE_PATH):
+		dir.copy(SAVE_PATH, SAVE_PATH + ".prev")
+		dir.remove(SAVE_PATH)
+	dir.rename(tmp_path, SAVE_PATH)
 	has_save = true
 
 
