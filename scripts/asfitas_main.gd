@@ -2423,6 +2423,12 @@ func play_archive_tape() -> void:
 Você insere mesmo assim. A tela mostra a Oribela de costas, olhando para uma parede de metal.
 
 “Carlito, eu confiei em você.”""", "ARQUIVO MORTO  ·  VHS")
+	elif Game.has_item("fita_vhs_sem_etiqueta"):
+		_show_note("TOCADOR DE FITAS", """A fita sem etiqueta gira. A imagem treme, sem foco: a casa de madeira, de dia, e cinco pessoas na porta.
+
+A voz de fora do quadro é a do Dr. Linus: “Antes da última. Esta não vai para o Arquivo.”
+
+A câmera dá a volta no quintal e para em Carlito, de frente para a parede sul. O Dr. Linus pergunta: “Está vendo a porta?” Carlito responde que não. A fita acaba aí.""", "ARQUIVO MORTO  ·  VHS")
 	else:
 		notify("O tocador está vazio.")
 

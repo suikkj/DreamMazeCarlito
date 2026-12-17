@@ -756,6 +756,28 @@ func _phase_tape_save() -> void:
 	await _w(0.5)
 	_check("login aceita usuário 'lynnus' + senha PIEDADE2004", lk_login and bool(Game.get_flag("laptop_open", false)), "login=%s open=%s" % [str(lk_login), str(Game.get_flag("laptop_open", false))])
 	await _close_modals()
+	await _w(0.3)
+	# 7) tocador de fitas: a fita SEM ETIQUETA (sem nome) também toca
+	Game.new_run(20261255)
+	Game.add_item("fita_vhs_sem_etiqueta")
+	main._load_location("arquivo", "", false)
+	await _w(1.0)
+	_connect_player()
+	var vhs := _area("vhs_player")
+	_check("tocador de fitas existe no Arquivo Morto", vhs != null, "area=%s" % str(vhs != null))
+	if vhs != null:
+		await _use_area(vhs, "COLOCAR UMA FITA", true, "tocador de fitas")
+		await _w(0.7)
+	var vnote_ok := false
+	if main.note != null and main.note.visible:
+		var vt: Variant = main.note.get("_title")
+		var vb: Variant = main.note.get("_body")
+		if vt != null and vb != null:
+			vnote_ok = str((vt as Label).text) == "TOCADOR DE FITAS" and str((vb as Label).text).contains("sem etiqueta")
+	_check("fita sem etiqueta TOCA no tocador (nota TOCADOR DE FITAS)", vnote_ok)
+	await _shot("tape_sem_etiqueta")
+	await _close_modals()
+	await _w(0.3)
 
 
 ## Pistas da caixa de música: partitura (Escritório) e móbile (Enfermaria).

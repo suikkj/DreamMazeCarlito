@@ -1095,3 +1095,9 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
   - Corredor (andar 0) continua com a planta da sala (`_draw_room`).
 - **Mapa-mural do corredor** (`assets/textures/map_board.png`, gerado por `tools/gen_map_board.py`): agora é uma prancha com **12 quadros** — uma planta por andar (B2, 00 CORREDOR, 01 ESCRITÓRIO, 02 ACHADOS E PERDIDOS, 03 ARQUIVO MORTO, 04 ENFERMARIA, 05 CAPELA, 06 SALA DE MÁQUINAS, 07 ANDAR 7, 09 QUARTO?, 10 CRISÁLIDA) + quadro LEGENDA (elevador, porta da sala, parede e a nota “PAREDES MÓVEIS: esta planta é de referência — a planta viva está no seu mapa (TAB)”). O B2 usa as paredes reais do JSON; os outros andares são plantas de referência do mesmo gerador.
 - **QA `map2`** ampliado para 20 checks: porta da planta == porta do 3D (andar 1), elevador na coluna 8, B2 = layout fixo com 1 abertura no sul, **todo andar com labirinto tem planta própria** (11 andares), camada B2 e andar 5 (CAPELA) capturados. PASS 20/20. `tools/gen_documents.py` não gera mais o mapa (só `tools/gen_map_board.py`).
+
+## Fita sem etiqueta no tocador (2026-12-17)
+
+- Bug: `play_archive_tape()` só conhecia `fita_cassete_oribela` e `fita_02`; a **fita VHS sem etiqueta** (do armário do Dr. Linus, `fita_vhs_sem_etiqueta`) caía no `else` → "O tocador está vazio." mesmo com a fita no inventário.
+- Fix: novo ramo que toca a fita sem etiqueta (nota `TOCADOR DE FITAS`: casa de madeira de dia, cinco pessoas na porta, Dr. Linus "Antes da última. Esta não vai para o Arquivo."; Carlito de frente para a parede sul — "Está vendo a porta?").
+- QA `tape_save` 11 → **13 checks**: tocador existe no Arquivo Morto; fita sem etiqueta toca a nota certa. PASS 13/13.
