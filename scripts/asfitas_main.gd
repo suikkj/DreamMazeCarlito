@@ -659,8 +659,6 @@ func _start_chapter() -> void:
 	if _has_started:
 		return
 	_has_started = true
-	Game.new_run()
-	_clear_game()
 	desktop.visible = false
 	if title != null:
 		title.visible = false
@@ -668,6 +666,17 @@ func _start_chapter() -> void:
 		backdrop.visible = false
 	if vhs != null:
 		vhs.visible = false
+	# "Abrir a fita" com um jogo em andamento RETOMA o save (lugar salvo, mesmas
+	# flags) — nunca chama new_run(). Só começa do zero quando não há progresso
+	# (o NOVO JOGO no título já apagou o save antes).
+	if Game.has_save and not (Game.run.get("flags", {}) as Dictionary).is_empty():
+		var resume_loc := str(Game.get_flag("location", ""))
+		if resume_loc == "":
+			resume_loc = "corredor"
+		_start_immediate(resume_loc, false)
+		return
+	Game.new_run()
+	_clear_game()
 	mode = "intro"
 	Music.stop(0.6)
 	intro.visible = true
@@ -2338,9 +2347,6 @@ func open_crypto_drawer() -> void:
 	if bool(Game.get_flag("eo06_solved", false)):
 		notify("A gaveta está aberta.")
 		return
-	if not bool(Game.get_flag("saw_crypto_table", false)):
-		notify("A gaveta tem uma fechadura de palavra.")
-		return
 	lock_context = "crypto"
 	_set_modal(true)
 	hud.visible = false
@@ -2802,7 +2808,7 @@ func _on_floor_selected(floor_num: int) -> void:
 		# O primeiro uso do painel no corredor conta como entrar no elevador;
 		# sem isto o andar 1 ficaria bloqueado pelo próprio portão da história.
 		Game.set_flag("elevator_used", true)
-	if floor_num == 3 and not bool(Game.get_flag("archive_open", false)) and bool(Game.get_flag("knows_perdicao", false)):
+	if floor_num == 3 and not bool(Game.get_flag("archive_open", false)):
 		# Salas são andares: o painel do 3 acende os oito discos e pede a
 		# terceira palavra da oração (antes isso era a porta do labirinto).
 		lock_context = "archive_floor"
@@ -3115,9 +3121,6 @@ func open_drawer() -> void:
 func open_archive_lock() -> void:
 	if bool(Game.get_flag("archive_open", false)):
 		goto_location("arquivo")
-		return
-	if not bool(Game.get_flag("knows_perdicao", false)):
-		notify("Oito discos. A palavra não está aqui.")
 		return
 	lock_context = "archive"
 	_set_modal(true)

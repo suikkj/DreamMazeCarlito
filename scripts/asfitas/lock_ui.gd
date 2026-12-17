@@ -322,8 +322,10 @@ func _submit() -> void:
 			_reject("A PALAVRA NÃO FECHA")
 	elif _mode == "login":
 		var user := _user_field.text.strip_edges().to_lower()
-		var password := _pass_field.text.strip_edges().to_upper()
-		if user == _expected_user and password == _expected_pass:
+		var password := _pass_field.text.strip_edges().to_upper().replace(" ", "")
+		var user_clean := user.replace(".", "").replace(" ", "")
+		var user_ok := user_clean == "linus" or user_clean == "lynnus" or user_clean == "llynnus" or user == _expected_user
+		if user_ok and password == _expected_pass:
 			_accepted()
 		else:
 			_reject("ACESSO NEGADO")

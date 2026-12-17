@@ -125,6 +125,8 @@ func run() -> bool:
 			await _phase_tablet()
 		"nursery_event":
 			await _phase_nursery_event()
+		"tape_save":
+			await _phase_tape_save()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -579,6 +581,97 @@ func _phase_mobile() -> void:
 		await _shot("mobile_%d" % idx)
 		cam.queue_free()
 		await _frames(2)
+
+
+## Regressão dos bugs do jogador: abrir a fita NÃO pode resetar o save, e as
+## senhas (PERDICAO / MINERVA / login) abrem sem exigir flag de objetivo.
+func _phase_tape_save() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	# 1) fita com jogo em andamento retoma o save
+	Game.new_run(20261250)
+	Game.set_flag("map_taken", true)
+	Game.set_location("escritorio")
+	Game.save_game(true)
+	var seed_before := int(Game.run.get("seed", -1))
+	main._has_started = false
+	main.mode = "frame"
+	main.desktop.visible = true
+	main.desktop.set_process(true)
+	await _w(0.3)
+	main._on_tape_selected(1)
+	await _w(1.6)
+	_check("abrir a fita com jogo em andamento NÃO reseta o save (mesma seed)", int(Game.run.get("seed", -1)) == seed_before, "seed=%d antes=%d" % [int(Game.run.get("seed", -1)), seed_before])
+	_check("retoma no lugar salvo (escritório), não na intro", main.current_location == "escritorio" and main.mode == "game" and not main.intro.visible, "%s / %s" % [main.current_location, main.mode])
+	_check("flags do save preservadas (map_taken)", bool(Game.get_flag("map_taken", false)))
+	# 2) sem save (NOVO JOGO), a fita começa do zero
+	Game.delete_save()
+	main._clear_game()
+	main._has_started = false
+	main.mode = "frame"
+	main.desktop.visible = true
+	main.desktop.set_process(true)
+	await _w(0.3)
+	main._on_tape_selected(1)
+	await _w(0.6)
+	_check("sem save, a fita começa um jogo novo (intro)", main.mode == "intro" and (Game.run.get("flags", {}) as Dictionary).is_empty() and int(Game.run.get("seed", -1)) != seed_before, "mode=%s seed=%d" % [main.mode, int(Game.run.get("seed", -1))])
+	main.intro.set("_running", false)
+	main.intro.visible = false
+	# 3) porta do Arquivo: teclado de palavra sem precisar de flag
+	Game.new_run(20261251)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	main.open_archive_lock()
+	await _w(0.4)
+	_check("porta do Arquivo pede a palavra sem exigir 'knows_perdicao'", _lock_open() and str(main.lock_context) == "archive", "ctx=%s" % str(main.lock_context))
+	await _type("PERDICAO")
+	await _w(0.5)
+	_check("PERDICAO digitada à mão abre o Arquivo", bool(Game.get_flag("archive_open", false)), "archive_open=%s" % str(Game.get_flag("archive_open", false)))
+	await _close_modals()
+	await _w(0.3)
+	# 4) painel do andar 3: mesma senha, sem flag
+	Game.new_run(20261252)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	main._on_floor_selected(3)
+	await _w(0.4)
+	_check("painel do andar 3 pede PERDICAO sem exigir flag", _lock_open() and str(main.lock_context) == "archive_floor", "ctx=%s" % str(main.lock_context))
+	await _type("PERDICAO")
+	await _w(0.5)
+	_check("PERDICAO no painel destrava o andar 3", bool(Game.get_flag("archive_open", false)))
+	await _close_modals()
+	await _w(0.3)
+	# 5) gaveta do arquivista: MINERVA sem ter lido o manual
+	Game.new_run(20261253)
+	main._load_location("arquivo", "", false)
+	await _w(1.0)
+	_connect_player()
+	main.open_crypto_drawer()
+	await _w(0.4)
+	_check("gaveta do arquivista pede a palavra sem exigir o manual", _lock_open() and str(main.lock_context) == "crypto", "ctx=%s" % str(main.lock_context))
+	await _type("MINERVA")
+	await _w(0.5)
+	_check("MINERVA abre a gaveta do arquivista", bool(Game.get_flag("eo06_solved", false)))
+	await _close_modals()
+	await _w(0.3)
+	# 6) login do Linus: aceita lynnus/linus, senha PIEDADE2004
+	Game.new_run(20261254)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	main.open_laptop()
+	await _w(0.4)
+	var lk: Variant = main.lock
+	var lk_login := _lock_open() and str(main.lock.get("_mode")) == "login"
+	if lk != null:
+		(lk.get("_user_field") as LineEdit).text = "lynnus"
+		(lk.get("_pass_field") as LineEdit).text = "piedade2004"
+		(lk as Node).call("_submit")
+	await _w(0.5)
+	_check("login aceita usuário 'lynnus' + senha PIEDADE2004", lk_login and bool(Game.get_flag("laptop_open", false)), "login=%s open=%s" % [str(lk_login), str(Game.get_flag("laptop_open", false))])
+	await _close_modals()
 
 
 ## Pistas da caixa de música: partitura (Escritório) e móbile (Enfermaria).
