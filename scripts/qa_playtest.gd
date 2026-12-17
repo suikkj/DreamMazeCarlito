@@ -440,9 +440,48 @@ func _phase_map2() -> void:
 	await _ride_elevator(1, "labirinto")
 	await _w(0.8)
 	_check("labirinto do andar 1 registra a planta do labirinto no mapa", Game.room_plans.has("labirinto_1"), str(Game.room_plans.keys()))
+	# --- mapa por andar: a planta desenhada do labirinto bate com o labirinto 3D
+	var paper: Variant = main.map.get("_drawing")
+	var plan1: Dictionary = paper.call("_maze_plan", 1)
+	var dcol1 := int(plan1.get("dcol", -1))
+	var real_door: Array = (Game.room_plans.get("labirinto_1", {}) as Dictionary).get("door", [])
+	var real_dcol := -1
+	if real_door.size() >= 1:
+		real_dcol = int(round((float(real_door[0]) - 8.0) / 2.0 - 0.5))
+	_check("mapa do andar 1: porta da planta = porta do labirinto 3D", dcol1 >= 0 and dcol1 == real_dcol, "planta=%d 3d=%d" % [dcol1, real_dcol])
+	_check("mapa do andar 1: elevador ao sul na coluna 8", int(plan1.get("ecol", -1)) == 8, str(plan1.get("ecol", -1)))
+	var plan_b2: Dictionary = paper.call("_maze_plan", -2)
+	var b2_walls: Array = plan_b2.get("walls", [])
+	var b2_s_open := 0
+	if b2_walls.size() == 12:
+		for c in 16:
+			if (int(b2_walls[11][c]) & 4) == 0:
+				b2_s_open += 1
+	_check("mapa do B2: vem do layout fixo, só o elevador (col 8) aberto no sul", b2_walls.size() == 12 and b2_s_open == 1 and int(plan_b2.get("dcol", -1)) == -1 and not bool(plan_b2.get("has_room", true)), "abertos_s=%d" % b2_s_open)
+	var missing: Array = []
+	for ff in main.map.floors_list():
+		var fl2 := int(ff)
+		if fl2 == 0:
+			continue
+		var pl: Dictionary = paper.call("_maze_plan", fl2)
+		if (pl.get("walls", []) as Array).is_empty():
+			missing.append(fl2)
+	_check("todo andar com labirinto tem planta própria (B2 e 01..10)", missing.is_empty() and main.map.floors_list().size() >= 11, "faltando=%s andares=%d" % [str(missing), main.map.floors_list().size()])
 	main.toggle_map()
 	await _w(0.6)
 	await _shot("mapa_labirinto_andar1")
+	main.map.set("_layer_floor", -2)
+	main.map.call("_update_layer_label")
+	main.map.call("_set_drawing_pose")
+	await _w(0.4)
+	_check("camada B2 mostra a planta do B2 (layout fixo)", int(main.map.get("_layer_floor")) == -2, str(main.map.get("_layer_floor")))
+	await _shot("mapa_b2")
+	main.map.set("_layer_floor", 5)
+	main.map.call("_update_layer_label")
+	main.map.call("_set_drawing_pose")
+	await _w(0.4)
+	await _shot("mapa_andar5_capela")
+	main.map.cycle_layer(1)
 	main.map.close()
 	await _w(0.3)
 	var area := _area_prefix("door_escritorio_")

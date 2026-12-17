@@ -4,7 +4,6 @@ extends CanvasLayer
 
 signal closed
 
-const MAP_TEXTURE := "res://assets/textures/map_board.png"
 
 var _active := false
 var _current := ""
@@ -165,8 +164,20 @@ func _input(event: InputEvent) -> void:
 
 
 class MapPaper extends Control:
+	## Labirinto por andar: cada andar (B2 e 01..10) tem a sua própria planta.
+	## B2 vem do layout fixo (data/labyrinth_layout.json, com os vãos de sala
+	## selados igual ao 3D); os demais andares usam o MazeGen com a MESMA
+	## semente de world_builder._build_maze — o mapa existe antes de o
+	## jogador visitar o andar e bate com o labirinto de verdade.
+	const MG := preload("res://scripts/asfitas/maze_gen.gd")
+	const MAZE_COLS := 16
+	const MAZE_ROWS := 12
+	const MAZE_CELL := 2.0
+	const MAZE_X0 := 8.0
+	const MAZE_Z0 := 6.0
+	const ELEV_COL := 8
+
 	var map_view: AsFitasMap
-	var _texture: Texture2D
 	var layer_floor := -2
 	var player_floor := 0
 	var player_pos := Vector3.ZERO
@@ -174,8 +185,6 @@ class MapPaper extends Control:
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if ResourceLoader.exists("res://assets/textures/map_board.png"):
-			_texture = load("res://assets/textures/map_board.png") as Texture2D
 
 	func _process(_delta: float) -> void:
 		if map_view != null and map_view.visible:
@@ -189,7 +198,7 @@ class MapPaper extends Control:
 		var font := UiFonts.mono()
 		var ink := Color(0.14, 0.12, 0.08)
 		var red := Color(0.45, 0.12, 0.06)
-		# ---- índice de andares (uma camada por andar: a sala daquele andar)
+		# ---- índice de andares (um mapa por andar)
 		var list_w := 250.0
 		draw_line(page.position + Vector2(list_w, 14), page.position + Vector2(list_w, page.size.y - 14), ink, 1.0)
 		draw_string(font, page.position + Vector2(16, 32), "ANDARES", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
@@ -209,111 +218,183 @@ class MapPaper extends Control:
 		draw_string(font, page.position + Vector2(16, page.size.y - 18), "◆ OBJETIVO · ← → TROCAR ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
 		# ---- área do desenho da camada escolhida
 		var area := Rect2(page.position + Vector2(list_w + 18, 14), page.size - Vector2(list_w + 34, 30))
-		if layer_floor == -2:
-			_draw_labyrinth(font, area, ink)
+		if layer_floor == 0:
+			_draw_room(font, area, ink, red)
 			return
-		_draw_room(font, area, ink, red)
+		_draw_maze(font, area, ink, red, layer_floor)
 
-	func _draw_labyrinth(font: Font, area: Rect2, ink: Color) -> void:
-		if _texture == null:
-			draw_string(font, area.position + Vector2(24, 40), "PLANTA INDISPONÍVEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
+	## Semente do labirinto do andar — idêntica à de world_builder._build_maze.
+	static func maze_seed_for(floor_num: int) -> int:
+		return int(Game.run.get("seed", 1)) * 131 + floor_num * 17
+
+	## Coluna da porta da sala no labirinto gerado (1º randi da RNG do andar).
+	static func maze_door_col(floor_num: int) -> int:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = maze_seed_for(floor_num)
+		return 2 + int(rng.randi() % maxi(1, MAZE_COLS - 4))
+
+	## Mesma conversão de world_builder._maze_cell_for_door (slot → célula/bit).
+	static func cell_for_door(side: String, pos: Vector2, x0: float, z0: float, cell: float, cols: int, rows: int) -> Array:
+		var col := 0
+		var row := 0
+		var bit := 0
+		match side:
+			"W":
+				col = 0
+				row = int(floor((pos.y - z0) / cell))
+				bit = 8
+			"E":
+				col = cols - 1
+				row = int(floor((pos.y - z0) / cell))
+				bit = 2
+			"S":
+				col = int(floor((pos.x - x0) / cell))
+				row = rows - 1
+				bit = 4
+			"N":
+				col = int(floor((pos.x - x0) / cell))
+				row = 0
+				bit = 1
+			_:
+				return []
+		if col < 0 or col >= cols or row < 0 or row >= rows:
+			return []
+		return [col, row, bit]
+
+	## Planta do labirinto do andar: {cols, rows, walls, ecol, dcol, has_room}.
+	func _maze_plan(floor_num: int) -> Dictionary:
+		if floor_num == -2:
+			var layout: Dictionary = Game.layout_data()
+			if layout.is_empty():
+				return {}
+			var grid: Dictionary = layout.get("grid", {})
+			var origin: Array = grid.get("origin", [8.0, 6.0])
+			var x0 := float(origin[0])
+			var z0 := float(origin[1])
+			var cell := float(grid.get("cell", MAZE_CELL))
+			var cols := int(grid.get("cols", MAZE_COLS))
+			var rows := int(grid.get("rows", MAZE_ROWS))
+			var walls: Array = (layout.get("walls", []) as Array).duplicate(true)
+			if walls.is_empty():
+				return {}
+			for item in layout.get("rooms", []):
+				if not item is Dictionary:
+					continue
+				var rs: Dictionary = item
+				var rid := str(rs.get("id", ""))
+				if rid == "" or Game.door_slots(rid).is_empty():
+					continue
+				var side := str(rs.get("side", "S"))
+				for slot in Game.door_slots(rid):
+					var seal := cell_for_door(side, slot, x0, z0, cell, cols, rows)
+					if seal.size() == 3:
+						walls[int(seal[1])][int(seal[0])] = int(walls[int(seal[1])][int(seal[0])]) | int(seal[2])
+			return {"cols": cols, "rows": rows, "walls": walls, "ecol": ELEV_COL, "dcol": -1, "has_room": false}
+		var seed_v := maze_seed_for(floor_num)
+		var gen: Dictionary = MG.generate(MAZE_COLS, MAZE_ROWS, seed_v)
+		var w2: Array = gen.get("walls", [])
+		if w2.is_empty():
+			return {}
+		var dcol := maze_door_col(floor_num)
+		w2[MAZE_ROWS - 1][ELEV_COL] = int(w2[MAZE_ROWS - 1][ELEV_COL]) & ~4
+		w2[0][dcol] = int(w2[0][dcol]) & ~1
+		return {"cols": MAZE_COLS, "rows": MAZE_ROWS, "walls": w2, "ecol": ELEV_COL, "dcol": dcol, "has_room": true}
+
+	## Planta do labirinto do andar: paredes, ELEVADOR (sul), PORTÃO da sala
+	## (norte, com o nome da sala) e a posição do jogador se ele está aqui.
+	func _draw_maze(font: Font, area: Rect2, ink: Color, red: Color, floor_num: int) -> void:
+		var room_loc := Game.location_for_floor(floor_num)
+		var room_nm := str(Game.ROOM_NAMES.get(room_loc, room_loc.to_upper())) if room_loc != "" else ""
+		var has_room := floor_num != -2 and room_nm != ""
+		var title := "ANDAR %s  ·  LABIRINTO" % Game.floor_label(floor_num)
+		if has_room:
+			title = "ANDAR %s  ·  LABIRINTO  +  %s" % [Game.floor_label(floor_num), room_nm]
+		draw_string(font, area.position + Vector2(4, 26), title, HORIZONTAL_ALIGNMENT_LEFT, area.size.x - 8, 22, ink)
+		draw_line(area.position + Vector2(4, 38), area.position + Vector2(area.size.x - 4, 38), ink, 1.0)
+		var plan: Dictionary = _maze_plan(floor_num)
+		if plan.is_empty():
+			draw_string(font, area.position + Vector2(4, 80), "PLANTA INDISPONÍVEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
 			return
-		var scl := minf(area.size.x / _texture.get_width(), area.size.y / _texture.get_height())
-		var size := Vector2(_texture.get_width(), _texture.get_height()) * scl
-		var pos := area.position + (area.size - size) * 0.5
-		draw_rect(Rect2(pos - Vector2(5, 5), size + Vector2(10, 10)), Color(0.16, 12.0 / 100.0, 7.0 / 100.0, 0.45))
-		draw_texture_rect(_texture, Rect2(pos, size), false)
-		# A numeração vem de Game.floor_for_location — mesma fonte do elevador/HUD.
-		var renumber := [
-			[Vector2(467, 927), Game.floor_for_location("capela")],
-			[Vector2(1187, 591), Game.floor_for_location("arquivo")],
-			[Vector2(1187, 351), Game.floor_for_location("enfermaria")],
-		]
-		for item in renumber:
-			var p: Vector2 = item[0]
-			var center: Vector2 = pos + (p / Vector2(2048.0, 1256.0)) * size
-			var rr: float = 19.0 * scl
-			var fs: int = int(max(10.0, 28.0 * scl))
-			draw_circle(center, rr, Color(0.73, 0.67, 0.51))
-			draw_arc(center, rr, 0.0, TAU, 32, Color(0.45, 0.12, 0.06), maxf(1.5, 2.0 * scl))
-			draw_string(font, center + Vector2(-rr, fs * 0.36), str(item[1]),
-				HORIZONTAL_ALIGNMENT_CENTER, rr * 2.0, fs, Color(0.45, 0.12, 0.06))
-		# O PNG tem "NÍVEL -3" queimado; substituir o cabeçalho pelo andar real.
-		var header := Rect2(pos, Vector2(size.x, size.y * 0.075))
-		draw_rect(header, Color(0.73, 0.67, 0.51))
-		draw_string(font, pos + Vector2(24, size.y * 0.052),
-			"PLANTA DO LABIRINTO  ·  NÍVEL %d" % layer_floor,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
-		if player_floor == layer_floor and player_pos != Vector3.ZERO:
-			var px := Vector2(392.0 + (player_pos.x - 8.0) * 24.0,
-				492.0 + (player_pos.z - 13.0) * 24.0)
-			var mp := pos + (px / Vector2(2048.0, 1256.0)) * size
+		var cols := int(plan.get("cols", MAZE_COLS))
+		var rows := int(plan.get("rows", MAZE_ROWS))
+		var walls: Array = plan.get("walls", [])
+		var ecol := int(plan.get("ecol", ELEV_COL))
+		var dcol := int(plan.get("dcol", -1))
+		var top_pad := 70.0 if has_room else 44.0
+		var box := Rect2(area.position + Vector2(30, top_pad), area.size - Vector2(60, top_pad + 40))
+		var cs := minf(box.size.x / float(cols), box.size.y / float(rows))
+		cs = minf(cs, 44.0)
+		var msize := Vector2(cs * cols, cs * rows)
+		var origin := box.position + (box.size - msize) * 0.5
+		draw_rect(Rect2(origin, msize), Color(0.66, 0.60, 0.45, 0.9), true)
+		draw_rect(Rect2(origin, msize), ink, false, 2.0)
+		var lw := maxf(2.0, cs * 0.15)
+		for r in range(rows):
+			if r >= walls.size():
+				break
+			var row_arr: Array = walls[r]
+			for c in range(cols):
+				if c >= row_arr.size():
+					break
+				var bits := int(row_arr[c])
+				var x := origin.x + c * cs
+				var y := origin.y + r * cs
+				if (bits & 1) != 0:
+					draw_line(Vector2(x, y), Vector2(x + cs, y), ink, lw)
+				if (bits & 8) != 0:
+					draw_line(Vector2(x, y), Vector2(x, y + cs), ink, lw)
+				if r == rows - 1 and (bits & 4) != 0:
+					draw_line(Vector2(x, y + cs), Vector2(x + cs, y + cs), ink, lw)
+				if c == cols - 1 and (bits & 2) != 0:
+					draw_line(Vector2(x + cs, y), Vector2(x + cs, y + cs), ink, lw)
+		var fs := int(clampf(cs * 0.5, 10.0, 15.0))
+		# ELEVADOR (sul, coluna 8): plaquinha ABAIXO da borda de baixo, fora do
+		# labirinto, para não ficar embaixo do marcador do jogador
+		var ex := origin.x + (ecol + 0.5) * cs
+		var ey := origin.y + rows * cs
+		var eh := maxf(18.0, cs * 0.5)
+		var er := Rect2(ex - cs * 1.15, ey + 4.0, cs * 2.3, eh)
+		draw_line(Vector2(ex - cs * 0.6, ey + 1.0), Vector2(ex + cs * 0.6, ey + 1.0), red, 2.0)
+		draw_rect(er, Color(0.82, 0.77, 0.60), true)
+		draw_rect(er, red, false, 2.0)
+		draw_string(font, er.position + Vector2(2, eh - 5.0), "ELEVADOR", HORIZONTAL_ALIGNMENT_CENTER, er.size.x - 4, fs, red)
+		# PORTA da sala (norte): vão vermelho na parede com batentes + caixa da sala
+		if has_room and dcol >= 0:
+			var dx := origin.x + (dcol + 0.5) * cs
+			var dy := origin.y
+			var half := cs * 0.42
+			draw_line(Vector2(dx - cs * 0.5, dy), Vector2(dx + cs * 0.5, dy), Color(0.66, 0.60, 0.45), maxf(lw + 1.0, cs * 0.22))
+			draw_line(Vector2(dx - half, dy), Vector2(dx - half, dy - cs * 0.35), red, 3.0)
+			draw_line(Vector2(dx + half, dy), Vector2(dx + half, dy - cs * 0.35), red, 3.0)
+			var label := room_nm if room_nm.begins_with("SALA") else "SALA · " + room_nm
+			var rw := maxf(170.0, font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 34.0)
+			var rh := 30.0
+			var rx := clampf(dx - rw * 0.5, box.position.x - 24.0, box.position.x + box.size.x + 24.0 - rw)
+			var ry := origin.y - 48.0
+			var rr := Rect2(rx, ry, rw, rh)
+			draw_rect(rr, Color(0.82, 0.77, 0.60), true)
+			draw_rect(rr, red, false, 2.0)
+			draw_string(font, rr.position + Vector2(0, rh - 8), label, HORIZONTAL_ALIGNMENT_CENTER, rw, 15, red)
+			draw_line(Vector2(clampf(dx, rx + 8.0, rx + rw - 8.0), ry + rh), Vector2(dx, dy - 10.0), red, 2.0)
+		# posição do jogador (quando ele está neste labirinto)
+		if player_floor == floor_num and player_pos != Vector3.ZERO:
+			var px := origin.x + (player_pos.x - MAZE_X0) / MAZE_CELL * cs
+			var py := origin.y + (player_pos.z - MAZE_Z0) / MAZE_CELL * cs
+			# prende o marcador dentro do labirinto: na soleira do elevador ele
+			# não pode cobrir a plaquinha ELEVADOR (que fica abaixo da borda)
+			var pp := Vector2(
+				clampf(px, origin.x + 11.0, origin.x + msize.x - 11.0),
+				clampf(py, origin.y + 11.0, origin.y + msize.y - 13.0))
 			var dir := Vector2(-sin(player_yaw), -cos(player_yaw))
-			draw_circle(mp, 8.0, Color(0.10, 0.72, 0.82))
-			draw_arc(mp, 12.0, 0.0, TAU, 24, Color(0.92, 0.98, 1.0), 2.0)
-			draw_line(mp, mp + dir * 20.0, Color(0.92, 0.98, 1.0), 2.0)
-			draw_string(font, mp + Vector2(15, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.98, 1.0))
-
-	## Planta do labirinto procedural do andar (camada N): paredes, elevador,
-	## porta da sala e a posição do jogador quando ele está nesse labirinto.
-	func _draw_maze_plan(font: Font, area: Rect2, ink: Color, red: Color, spec: Dictionary) -> void:
-		# o título "ANDAR N · SALA" já foi desenhado por _draw_room
-		var roomd := str(spec.get("room", ""))
-		var roomn := str(Game.ROOM_NAMES.get(roomd, roomd.to_upper()))
-		var walls: Array = spec.get("walls", [])
-		var elev: Array = spec.get("elevator", [])
-		var door: Array = spec.get("door", [])
-		var minx := INF
-		var maxx := -INF
-		var minz := INF
-		var maxz := -INF
-		for wl in walls:
-			var a: Array = wl
-			var wx := float(a[0])
-			var wz := float(a[1])
-			minx = minf(minx, wx - float(a[2]) * 0.5)
-			maxx = maxf(maxx, wx + float(a[2]) * 0.5)
-			minz = minf(minz, wz - float(a[3]) * 0.5)
-			maxz = maxf(maxz, wz + float(a[3]) * 0.5)
-		if not is_finite(minx) or not is_finite(maxx):
-			draw_string(font, area.position + Vector2(4, 80), "PLANTA VAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
-			return
-		var box_area := Rect2(area.position + Vector2(26, 52), area.size - Vector2(52, 52 + 26))
-		var span := Vector2(maxf(maxx - minx, 0.1), maxf(maxz - minz, 0.1))
-		var scl := minf(box_area.size.x / span.x, box_area.size.y / span.y)
-		var size := span * scl
-		var origin := box_area.position + (box_area.size - size) * 0.5
-		draw_rect(Rect2(origin, size), Color(0.66, 0.60, 0.45, 0.8), true)
-		draw_rect(Rect2(origin, size), ink, false, 2.0)
-		for wl in walls:
-			var a: Array = wl
-			var wx := float(a[0])
-			var wz := float(a[1])
-			var sw := maxf(float(a[2]) * scl, 2.0)
-			var sd := maxf(float(a[3]) * scl, 2.0)
-			var p0 := origin + Vector2((wx - minx) * scl - sw * 0.5, (wz - minz) * scl - sd * 0.5)
-			draw_rect(Rect2(p0, Vector2(sw, sd)), ink, true)
-		if elev.size() >= 2:
-			var ep := origin + Vector2((float(elev[0]) - minx) * scl, (float(elev[1]) - minz) * scl)
-			var er := Rect2(ep - Vector2(0.9 * scl, 0.45 * scl), Vector2(1.8 * scl, 0.9 * scl))
-			draw_rect(er, Color(0.82, 0.77, 0.60), true)
-			draw_rect(er, red, false, 2.0)
-			draw_string(font, er.position + Vector2(4, er.size.y - 3), "ELEVADOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
-		if door.size() >= 2:
-			var dp := origin + Vector2((float(door[0]) - minx) * scl, (float(door[1]) - minz) * scl)
-			draw_circle(dp, 6.0, red)
-			draw_string(font, dp + Vector2(10, -8), "PORTA · " + roomn, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, red)
-		if player_floor == layer_floor and player_pos != Vector3.ZERO:
-			var pp := origin + Vector2((player_pos.x - minx) * scl, (player_pos.z - minz) * scl)
-			draw_circle(pp, 7.0, Color(0.92, 0.98, 1.0))
-			draw_circle(pp, 3.0, ink)
-			draw_string(font, pp + Vector2(11, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.98, 1.0))
-		draw_string(font, Vector2(area.position.x + 4, area.position.y + area.size.y - 8),
-			"PLANTA DO LABIRINTO · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
-		if player_floor == layer_floor:
-			draw_string(font, Vector2(area.position.x + area.size.x - 215, area.position.y + area.size.y - 8),
-				"VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, red)
-
+			draw_line(pp, pp + dir * 18.0, Color(0.92, 0.98, 1.0), 2.5)
+			draw_circle(pp, 8.0, Color(0.10, 0.72, 0.82))
+			draw_arc(pp, 11.0, 0.0, TAU, 24, Color(0.92, 0.98, 1.0), 2.0)
+			draw_string(font, pp + Vector2(14, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.10, 0.30, 0.36))
+			draw_string(font, pp + Vector2(15, -9), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.98, 1.0))
+		# rodapé
+		draw_string(font, Vector2(area.position.x + 4, area.position.y + area.size.y - 8), "PLANTA DO LABIRINTO · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+		if player_floor == floor_num:
+			draw_string(font, Vector2(area.position.x + area.size.x - 215, area.position.y + area.size.y - 8), "VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, red)
 
 	func _draw_room(font: Font, area: Rect2, ink: Color, red: Color) -> void:
 		var loc := Game.location_for_floor(layer_floor)
@@ -322,10 +403,6 @@ class MapPaper extends Control:
 		draw_string(font, area.position + Vector2(4, 26),
 			"ANDAR %s  ·  %s" % [Game.floor_label(layer_floor), nm], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 		draw_line(area.position + Vector2(4, 38), area.position + Vector2(area.size.x - 4, 38), ink, 1.0)
-		var mdata: Variant = Game.room_plans.get("labirinto_%d" % layer_floor, null)
-		if mdata is Dictionary:
-			_draw_maze_plan(font, area, ink, red, mdata)
-			return
 		var data: Variant = Game.room_plans.get(loc, null)
 		if not data is Dictionary:
 			draw_string(font, area.position + Vector2(4, 80),

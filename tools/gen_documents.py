@@ -6,7 +6,6 @@ Gera, só com Pillow (sem numpy):
   assets/textures/paper_detail.png    papel envelhecido genérico (material)
   assets/textures/house_plan.png      planta baixa da casa (Quarto?)
   assets/props/partitura.png          partitura da estante do Escritório
-  assets/textures/map_board.png       mapa-mural (envelhecimento sobre tools/map_board_base.png)
 
 Uso: python tools/gen_documents.py   (a partir da raiz do projeto)
 """
@@ -524,30 +523,10 @@ def partitura() -> None:
     img.save(PROPS / "partitura.png")
 
 
-# ------------------------------------------------------------------ 6) mapa-mural
-
-def map_board() -> None:
-    base_path = ROOT / "tools" / "map_board_base.png"
-    if not base_path.exists():
-        # primeira execução: guarda o original limpo para não envelhecer em cima de envelhecido
-        Image.open(TEX / "map_board.png").convert("RGB").save(base_path)
-    img = Image.open(base_path).convert("RGB")
-    w, h = img.size
-    paper = aged_paper(w, h, 61, base=(236, 226, 196), dark=(190, 170, 130), blotch=0.35, foxing=0.6)
-    # multiplica a textura de papel sobre o desenho (mantém as linhas)
-    aged = ImageChops.multiply(img, paper.point(lambda v: min(255, int(v * 1.12))))
-    img = Image.blend(img, aged, 0.45)
-    img = fold(img, False, 0.5, 0.55)
-    img = fold(img, True, 0.5, 0.55)
-    img = edge_burn(img, strength=50, width_frac=0.025)
-    img.save(TEX / "map_board.png")
-
-
 if __name__ == "__main__":
     note_sheet()
     paper_document()
     paper_detail()
     house_plan()
     partitura()
-    map_board()
     print("ok")
