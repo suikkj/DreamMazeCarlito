@@ -127,6 +127,8 @@ func run() -> bool:
 			await _phase_nursery_event()
 		"tape_save":
 			await _phase_tape_save()
+		"docs":
+			await _phase_docs()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -581,6 +583,49 @@ func _phase_mobile() -> void:
 		await _shot("mobile_%d" % idx)
 		cam.queue_free()
 		await _frames(2)
+
+
+## Texturas dos documentos: leitor de notas, papéis do mundo, planta, mapa.
+func _phase_docs() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261260)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	main.read_glados_note()
+	await _w(3.2)
+	_check("leitor de notas abre com a folha nova", main.note != null and main.note.visible)
+	await _shot("doc_leitor")
+	await _close_modals()
+	await _w(0.3)
+	await _cam_shot(Vector3(-0.70, 1.35, -0.05), Vector3(-0.70, 0.79, -0.56), "doc_mesa_escritorio")
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	await _cam_shot(Vector3(-0.55, 1.80, -7.0), Vector3(-1.99, 1.80, -7.0), "doc_mapa_mural")
+	await _cam_shot(Vector3(-0.7, 1.1, 5.4), Vector3(-0.7, 0.0, 6.2), "doc_papeis_chao")
+	main._load_location("quarto", "", false)
+	await _w(1.0)
+	_connect_player()
+	await _cam_shot(Vector3(1.75, 1.75, 1.55), Vector3(1.75, 0.85, 1.05), "doc_planta_casa")
+	main.read_house_plan()
+	await _w(2.5)
+	await _shot("doc_planta_nota")
+	await _close_modals()
+
+
+func _cam_shot(from: Vector3, at: Vector3, name: String) -> void:
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	main.world.add_child(cam)
+	cam.global_position = from
+	cam.look_at(at, Vector3.UP if absf((at - from).normalized().y) < 0.98 else Vector3.FORWARD)
+	cam.current = true
+	await _frames(4)
+	await _shot(name)
+	cam.queue_free()
+	await _frames(2)
 
 
 ## Regressão dos bugs do jogador: abrir a fita NÃO pode resetar o save, e as

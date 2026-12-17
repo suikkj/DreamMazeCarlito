@@ -1074,3 +1074,14 @@ Música no labirinto (amostras 0,25 s, `_music_verdict`): fonte — floors: expl
 - **Login do Linus**: aceita `linus`, `lynnus`, `l. lynnus` (com ou sem ponto/espaço) e a senha PIEDADE2004 (espaços ignorados); dica no modal: "Usuário: o nome da tela (L. LYNNUS). Senha: a palavra da nota amarela pela tabela do Arquivo, mais o ano da foto do peixe."
 - **QA**: fase nova `tape_save` (11 checks: retomada pela fita sem resetar, jogo novo quando sem save, PERDICAO na porta e no painel do 3 sem flag, MINERVA na gaveta sem manual, login com lynnus + PIEDADE2004) → PASS 11/11 em fonte e na build Linux. Regressões: `continue` 8/8, `clues` 4/4, `elevator_lab` 14/14, `floors` 29/29 (1 falha inicial de temporização do Drifter sumiu no re-run, flaky).
 - **Linux**: preset `Linux/X11` em `export_presets.cfg` (mesmos filtros da build Windows, PCK embutido); templates 4.7.2 baixados (linux_release.x86_64); `build/linux/DreamMaze.x86_64` = 315.245.216 bytes. Testado no WSL Ubuntu 24.04: `--headless --version` = 4.7.2.stable e `--qa-playtest --qa-phase=tape_save` **PASS 11/11** rodando o binário Linux.
+
+## Texturas dos documentos (2026-12-17)
+
+- Gerador novo `tools/gen_documents.py` (Pillow puro): papel envelhecido com grão, fibras, foxing, vincos de dobra, anéis de café e borda gasta.
+- `assets/textures/note_sheet.png` (1960×1640, RGBA com borda irregular e marca de clipe) — folha do leitor de notas (`note_reader.gd`), no lugar do `paper_detail` esticado.
+- `assets/textures/paper_document.png` (1024×1448) — relatório datilografado da T.U.R. (cabeçalho, nº 0417, linhas datilografadas, frase riscada, assinatura de L. Lynnus, carimbo CONFIDENCIAL) nos papéis de mesa e chão (`_desk_paper`, `_papers_on_floor`).
+- `assets/textures/house_plan.png` (2048×1494) — planta baixa técnica coerente com a nota: SALA/COZINHA/QUARTO, 4 janelas (2 sala, 1 cozinha, 1 quarto), passagem sem porta sala↔cozinha, porta do quarto, porta da parede sul circulada a lápis vermelho com "?", cotas 9,20 × 5,60 m, escala 1:50, norte, legenda "PLANTA BAIXA — CASA DE MADEIRA / DES.: C. Pascoal".
+- `assets/props/partitura.png` (920×1300) — clave de sol real (glifo), compasso 3/4, notas Mi–Dó–Fá com 3 1 4 em vermelho, "Andante, dolce", "para a caixa".
+- `assets/textures/map_board.png` — envelhecimento leve sobre o original guardado em `tools/map_board_base.png` (geometria do mapa intacta para o `map_ui`).
+- `paper_detail.png` regenerado em 1024 (genérico). Mipmaps ligados nas texturas usadas em 3D (fim do moiré na planta/mapa).
+- Verificado por capturas in-game (fase QA nova `docs`: leitor, mesa do escritório, mapa-mural, papéis do chão, planta na mesa, nota da planta) e `partitura` — PASS.

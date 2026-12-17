@@ -47,12 +47,16 @@ func _build() -> void:
 
 	_paper = TextureRect.new()
 	_paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var path := "res://assets/textures/paper_detail.png"
+	# Folha própria do leitor (papel envelhecido, vincos de dobra, borda
+	# irregular com alpha); paper_detail é só o fallback.
+	var path := "res://assets/textures/note_sheet.png"
+	if not ResourceLoader.exists(path):
+		path = "res://assets/textures/paper_detail.png"
 	if ResourceLoader.exists(path):
 		_paper.texture = load(path)
 	_paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_paper.stretch_mode = TextureRect.STRETCH_SCALE
-	_paper.modulate = Color(1.0, 0.96, 0.82, 1.0)
+	_paper.modulate = Color(1.0, 0.98, 0.94, 1.0) if path.ends_with("note_sheet.png") else Color(1.0, 0.96, 0.82, 1.0)
 	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(_paper)
 

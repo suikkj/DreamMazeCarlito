@@ -229,7 +229,9 @@ func floor_paper(x: float, z: float, yaw := 0.0, tint := Color(0.72, 0.68, 0.55)
 	mi.rotation.y = yaw
 	mi.position = Vector3(x, 0.006, z)
 	var m := StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/textures/paper_detail.png"):
+	if ResourceLoader.exists("res://assets/textures/paper_document.png"):
+		m.albedo_texture = load("res://assets/textures/paper_document.png")
+	elif ResourceLoader.exists("res://assets/textures/paper_detail.png"):
 		m.albedo_texture = load("res://assets/textures/paper_detail.png")
 	m.albedo_color = tint
 	m.roughness = 0.94
@@ -247,7 +249,9 @@ func _desk_paper(x: float, y: float, z: float, yaw := 0.0) -> MeshInstance3D:
 	mi.rotation.y = yaw
 	mi.position = Vector3(x, y, z)
 	var m := StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/textures/paper_detail.png"):
+	if ResourceLoader.exists("res://assets/textures/paper_document.png"):
+		m.albedo_texture = load("res://assets/textures/paper_document.png")
+	elif ResourceLoader.exists("res://assets/textures/paper_detail.png"):
 		m.albedo_texture = load("res://assets/textures/paper_detail.png")
 	m.albedo_color = Color(0.83, 0.78, 0.65)
 	m.roughness = 0.95
@@ -3040,7 +3044,7 @@ func _build_quarto() -> void:
 	# planta legível: textura de papel, sem emissão e com leitura unshaded
 	var plan_mat := StandardMaterial3D.new()
 	plan_mat.albedo_texture = load("res://assets/textures/house_plan.png")
-	plan_mat.albedo_color = Color(0.58, 0.57, 0.52)
+	plan_mat.albedo_color = Color(0.66, 0.64, 0.58)
 	plan_mat.roughness = 1.0
 	plan_mat.emission_enabled = false
 	plan_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
