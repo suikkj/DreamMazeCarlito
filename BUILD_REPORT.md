@@ -1560,3 +1560,32 @@ rodando em seguida (mesmo código).
   (morte) e o desktop após o final; o rótulo END OF TAPE entrou no modo morte da escolha.
 - Gates f6k: `death_ui` 13/13, `ending` 14/14, `ending_sozinho` 3/3 — PASS; `autoplay` f6l em
   verificação (background).
+
+
+## S2/U7 (parte 1) — `ui_tokens()` ativo, achados estáticos e escala de OSD (18/12/2026)
+
+- `tools/static_checks.py`: **`ui_tokens()` criado e ativado** (28 telas: `scripts/asfitas/*.gd` +
+  `hud.gd`): bane teal/ciano v2 (`6FD3C0`, `4FC3B5`, `Color(0.62, 0.86, 0.90)`), fontes banidas
+  (Cinzel/Cormorant/Oswald por caminho `.ttf`; `found_footage_theme.gd` é o arquivo de tokens/
+  fallbacks e fica de fora) e gradientes decorativos (`GradientTexture2D`/`Gradient.new(`).
+- **2 bug reais achados pelo check**:
+  1. `desktop_ui.gd` `DesktopWallpaper._draw()` criava um `Gradient` morto (nunca usado) →
+     removido (o papel de parede segue desenhado por geometria/retângulo chapado).
+  2. `items()` do `static_checks.py` procurava `ITEM_DESC` a partir do início do arquivo e casava
+     com o **comentário** do topo do `inventory_ui.gd` reescrito no U4 → `names_block` vazio e
+     **todos** os itens acusados "sem entrada em ITEM_NAMES" (falso positivo). Agora procura
+     `const ITEM_NAMES` / `const ITEM_DESCRIPTIONS`; `static_checks.py` → **OK: nenhuma
+     inconsistência estática encontrada**.
+- QA nova fase **`ui_sizes`** (16 checks) PASS 16/16: para OSD 100/125/150% — margem da pausa e
+  das Opções = `int(96×escala)`, nada cortado (Labels/Buttons visíveis dentro do viewport em
+  pausa, Opções, Acervo e escolha da Crisálida), sem teal em StyleBox da pausa; restaura 100%.
+  Print `ui_scale_o150` revisado (10 linhas inteiras, dicas visíveis, 150% mostrado na linha
+  ESCALA DE OSD, sem sobreposição).
+- Nota: `osd_scale` já era aplicado em `hud`, `inventory_ui` (Acervo), `choice_ui`, `pause_ui`,
+  `options_ui` e na moldura `doc_frame`. **Ainda sem escala**: `title_ui`, `map_ui`,
+  `note_reader`, `zoom_view`, `desktop_ui`, `lock_ui` (aplicar na parte 2 do U7).
+- **Falta no U7**: `ui_found` (cada tela por método real: foco/Label/teal/PAUSE-PLAY coerentes +
+  prints 1280/1920), conversão fina das telas que ainda usam `ArchiveTheme`/`ArchiveTokens`
+  (`boot_sequence`, `desktop_ui`, `floor_panel`, `lock_ui`, `tablet_ui`) — sem teal/gradiente hoje
+  (o check passa), mas ainda não usam só os tokens v3 —, escala OSD nas telas restantes e
+  `docs/TEXTOS-DO-JOGO.md` (seção UI).

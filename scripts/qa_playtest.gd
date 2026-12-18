@@ -171,6 +171,8 @@ func run() -> bool:
 			await _phase_ui_desk_lock()
 		"ui_choice":
 			await _phase_ui_choice()
+		"ui_sizes":
+			await _phase_ui_sizes()
 		"navdbg":
 			await _phase_navdbg()
 		"ending":
@@ -5081,3 +5083,89 @@ func _phase_ui_choice() -> void:
 	_check("após a guarda, escolha emite o índice e fecha", got[0] == 1 and not c.visible, "got=%d" % got[0])
 	_check("HUD continua escondido se o Main o escondeu antes (morte)", not main.hud.visible, "")
 	main.hud.visible = true
+
+
+## U7: escala de OSD 100/125/150% (pausa, opções, acervo, escolha) sem corte.
+func _ui_rects_outside(node: Node, vp: Vector2) -> Array:
+	var bad: Array = []
+	var lim := Rect2(Vector2.ZERO, vp).grow(2.0)
+	for n in node.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree():
+			continue
+		if not (c is Label or c is Button):
+			continue
+		var r := c.get_global_rect()
+		if r.size.x < 1.0 or r.size.y < 1.0:
+			continue
+		if not lim.encloses(r):
+			bad.append("%s '%s' r=%s" % [c.get_class(), str(c.get("text")).substr(0, 18), str(r)])
+	return bad
+
+
+func _ui_has_teal(node: Node) -> bool:
+	for n in node.find_children("*", "Control", true, false):
+		var c := n as Control
+		for sb_name in ["panel", "normal", "focus", "hover"]:
+			if not c.has_theme_stylebox_override(sb_name):
+				continue
+			var sb: StyleBox = c.get_theme_stylebox(sb_name)
+			if sb is StyleBoxFlat:
+				for col in [(sb as StyleBoxFlat).bg_color, (sb as StyleBoxFlat).border_color]:
+					if col.a > 0.05 and absf(col.r - 0.435) < 0.09 and absf(col.g - 0.827) < 0.09 and absf(col.b - 0.753) < 0.09:
+						return true
+	return false
+
+
+func _phase_ui_sizes() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	var orig: Dictionary = Game.settings.duplicate(true)
+	var vp := get_viewport().get_visible_rect().size
+	var p: AsFitasPause = main.pause
+	var o: AsFitasOptions = p.get("_options")
+	for sc in [1.0, 1.25, 1.5]:
+		Game.set_setting("osd_scale", sc, false)
+		Game.settings_changed.emit()
+		await _frames(3)
+		p.open()
+		await _w(0.3)
+		var ml := int(p.get("_margin").get_theme_constant("margin_left"))
+		var bad_p := _ui_rects_outside(p, vp)
+		_check("OSD %d%%: margem da pausa = %d e nada cortado" % [int(sc * 100), int(96 * sc)], ml == int(96 * sc) and bad_p.is_empty(), "ml=%d bad=%s" % [ml, str(bad_p.slice(0, 2))])
+		_check("OSD %d%%: pausa sem teal em StyleBox" % int(sc * 100), not _ui_has_teal(p), "")
+		p.open_settings()
+		await _w(0.3)
+		var mol := int(o.get("_margin").get_theme_constant("margin_left"))
+		var bad_o := _ui_rects_outside(o, vp)
+		_check("OSD %d%%: opções margem %d e 10 linhas sem corte" % [int(sc * 100), int(96 * sc)], mol == int(96 * sc) and o.visible and bad_o.is_empty(), "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
+		await _shot("ui_scale_o%d" % int(sc * 100))
+		o.close()
+		p.resume()
+		await _frames(2)
+		# acervo (lista-índice) e escolha nas mesmas escalas
+		main.inventory.open(["mapa", "fusivel_1", "recado_cozinha", "doc_ramais"])
+		await _w(0.4)
+		var bad_i := _ui_rects_outside(main.inventory, vp)
+		_check("OSD %d%%: acervo sem corte" % int(sc * 100), main.inventory.visible and bad_i.is_empty(), str(bad_i.slice(0, 2)))
+		main.inventory.close()
+		await _frames(1)
+		var ch: AsFitasChoice = main.choice
+		var opts: Array[String] = ["Se tornar uma mácula — abrir a Crisálida e entrar", "Negar seu destino — dar meia volta"]
+		ch.open("A CRISÁLIDA", "O que você gostaria de se tornar agora, Carlito?", opts, false, 0)
+		await _w(0.4)
+		var bad_c := _ui_rects_outside(ch, vp)
+		_check("OSD %d%%: escolha sem corte" % int(sc * 100), ch.visible and bad_c.is_empty(), str(bad_c.slice(0, 2)))
+		ch._pick(0)
+		await _frames(2)
+		main.hud.visible = true
+	# restaura
+	for k in orig.keys():
+		Game.settings[k] = orig[k]
+	Game.settings_changed.emit()
+	await _frames(2)
+	_check("escala de OSD restaurada para 100%", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.0) < 0.001, "")

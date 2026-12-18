@@ -1280,9 +1280,6 @@ class DesktopWallpaper extends Control:
 
 	func _draw() -> void:
 		var r := get_rect()
-		var g := Gradient.new()
-		g.colors = PackedColorArray([Color(0.020, 0.035, 0.032), Color(0.012, 0.018, 0.017), Color(0.030, 0.043, 0.038)])
-		g.offsets = PackedFloat32Array([0.0, 0.58, 1.0])
 		draw_rect(r, Color(0.012, 0.020, 0.018))
 		# corredor de laboratório ao fundo — geometria simples, sem foto externa
 		var vanishing := Vector2(r.size.x * 0.58, r.size.y * 0.42)

@@ -86,8 +86,17 @@ def items() -> None:
             removed.setdefault(m.group(1), rel)
         # add items com formato dinâmico: add_item("fusivel_%d" % i)
     inv = read(SCRIPTS / "asfitas" / "inventory_ui.gd")
-    names_block = inv[inv.find("ITEM_NAMES"): inv.find("ITEM_DESC")]
-    desc_block = inv[inv.find("ITEM_DESC"):]
+    # O leitor do Acervo (v3) usa `const ITEM_NAMES := {` / `const ITEM_DESCRIPTIONS := {`;
+    # procurar "ITEM_DESC" a partir do início casava com o comentário do topo e
+    # deixava names_block vazio (todos os itens viravam "sem entrada").
+    npos = inv.find("const ITEM_NAMES")
+    dpos = inv.find("const ITEM_DESCRIPTIONS")
+    if npos < 0:
+        npos = inv.find("ITEM_NAMES")
+    if dpos < 0:
+        dpos = inv.find("ITEM_DESC", npos + 10)
+    names_block = inv[npos:dpos]
+    desc_block = inv[dpos:]
     names_in_inv = set(re.findall(r'"([a-z0-9_]+)"\s*:', names_block))
     for item in sorted(used):
         # Papéis recolhidos: "doc_<id>" é dinâmico (add_item("doc_" + id) em _take_paper).
@@ -216,6 +225,40 @@ def designs() -> None:
             add(f"[design] título com design mas sem _show_note/documento: {title}")
 
 
+def ui_tokens() -> None:
+    """Tokens da UI found-footage v3 (plano U7 / doc DIRECAO §7).
+
+    Telas de jogo/HUD/overlays não podem voltar aos anti-padrões da v2:
+    - teal de "site" (#6FD3C0 e vizinhos) em qualquer cor literal;
+    - fontes decorativas banidas (Cinzel/Cormorant/Oswald) nas telas;
+    - gradientes decorativos (GradientTexture2D/Gradient.new) em telas;
+    - `ICE := Color(0.62, 0.86, 0.90)` (ciano) ou `6FD3C0` em constantes.
+    Permitidos: VCR OSD Mono, Special Elite (etiquetas de papel) e Plex Mono.
+    """
+    screens = sorted((ROOT / "scripts" / "asfitas").glob("*.gd")) + [ROOT / "scripts" / "hud.gd"]
+    banned_literal = ["6FD3C0", "6fd3c0", "4FC3B5", "Color(0.62, 0.86, 0.90)", "0.62, 0.86, 0.90"]
+    banned_fonts = ["Cinzel", "Cormorant", "Oswald"]
+    ok = 0
+    for f in screens:
+        if not f.exists():
+            continue
+        name = f.name
+        txt = read(f)
+        ok += 1
+        for lit in banned_literal:
+            if lit in txt:
+                problems.append(f"ui_tokens: {name} usa cor teal/ciano banida '{lit}'")
+        if name != "found_footage_theme.gd":   # arquivo de tokens/fallbacks
+            for ff in banned_fonts:
+                if f"{ff}.ttf" in txt or f"{ff}-" in txt:
+                    problems.append(f"ui_tokens: {name} carrega fonte banida '{ff}'")
+        if "GradientTexture2D" in txt or "Gradient.new(" in txt:
+            problems.append(f"ui_tokens: {name} usa gradiente decorativo (banido no v3)")
+        if "VHS_Overlay" in txt:
+            pass
+    info(f"ui_tokens: {ok} telas varridas")
+
+
 def main() -> int:
     flags()
     items()
@@ -225,6 +268,7 @@ def main() -> int:
     prompts()
     documents()
     designs()
+    ui_tokens()
     print(f"INFO (não bloqueia): {len(infos)}")
     for i in infos:
         print("  .", i)
