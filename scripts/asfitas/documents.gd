@@ -149,3 +149,52 @@ static func desktop_text() -> String:
 		var d: Dictionary = DOCS[k]
 		parts.append(str(d["title"]) + "\n" + str(d["body"]))
 	return "\n\n".join(parts)
+
+
+## Design (imagem) de cada papel que tem design próprio: título do leitor → PNG.
+## Estes papéis são MOSTRADOS pelo zoom na imagem (o objeto/folha em si), no lugar
+## de uma folha de texto que explicava o objeto. Gerados por tools/gen_doc_designs.py
+## (os que usam arte já existente apontam para assets/props).
+const DESIGNS := {
+	"AVISO DE LACRE — SETOR LESTE": "res://assets/docs/lacre.png",
+	"AVISO AOS FUNCIONÁRIOS": "res://assets/docs/aviso_func.png",
+	"LISTA DE RAMAIS": "res://assets/docs/ramais.png",
+	"REQUISIÇÃO DE MATERIAL": "res://assets/docs/requisicao.png",
+	"ANOTAÇÃO DO CARLITO": "res://assets/docs/anotacao_carlito.png",
+	"AVISO DAS PRATELEIRAS": "res://assets/docs/prateleiras.png",
+	"FICHA DE OBJETO — MOCHILA": "res://assets/docs/mochila_tag.png",
+	"DIÁRIO DA BELA — O. NARCISO": "res://assets/docs/mochila_diario.png",
+	"FICHA C-11": "res://assets/docs/ficha_c11.png",
+	"FICHA C-01": "res://assets/docs/ficha_c01.png",
+	"FICHA C-13": "res://assets/docs/ficha_c13.png",
+	"FICHA C-12": "res://assets/docs/ficha_c12.png",
+	"LOG DO LYNNUS — TRECHO": "res://assets/docs/log_lynnus.png",
+	"DIÁRIO DO CARLITO — ÚLTIMA PÁGINA": "res://assets/docs/diario_carlito.png",
+	"ANÁLISE DO EXTERIOR — JERICÓ": "res://assets/docs/analise_jerico.png",
+	"QUADRO DE MEDICAÇÃO": "res://assets/docs/medicacao.png",
+	"ETIQUETA DE BERÇO": "res://assets/docs/etiqueta_berco.png",
+	"ORDEM DE SERVIÇO — TURNO DA NOITE": "res://assets/docs/ordem_servico.png",
+	"CADERNO DO MAQUINISTA": "res://assets/docs/caderno_maquinista.png",
+	"O PEDIDO DE PIEDADE": "res://assets/docs/pedido_piedade.png",
+	"A QUARTA PALAVRA": "res://assets/docs/quarta_palavra.png",
+	"RECIBO DE CONSERTO — JERICÓ": "res://assets/docs/recibo_jerico.png",
+	"AVISO NA ENTRADA": "res://assets/docs/aviso_crisalida.png",
+	"TÍQUETE A-0417 — VERSO": "res://assets/docs/tiquete_a0417.png",
+	"CADERNO DE REGISTRO": "res://assets/docs/caderno_registro.png",
+	"CARTÃO DE HINO — FRENTE E VERSO": "res://assets/docs/cartao_hino.png",
+	"MANUAL DE CRIPTOGRAFIA": "res://assets/docs/manual_criptografia.png",
+	"PLANTA DA CASA": "res://assets/docs/planta_casa.png",
+	"ARQUIVO MORTO — DOCUMENTOS": "res://assets/docs/arquivo_documentos.png",
+	"QUADRO DE CORTIÇA": "res://assets/docs/quadro_cortica.png",
+	"NOTA AMARELA": "res://assets/docs/nota_amarela.png",
+	"CALENDÁRIO": "res://assets/props/calendar.png",
+	"FOTO DO PEIXE": "res://assets/props/fish_photo.png",
+	"MISSAL DE AGALEON": "res://assets/docs/missal.png",
+	"BILHETE — G. VOLTORN": "res://assets/docs/bilhete_glados.png",
+	"GAVETA — VOLTORN, G.": "res://assets/docs/caderno_transferencias.png",
+}
+
+
+static func design_for_title(title: String) -> String:
+	return str(DESIGNS.get(title, ""))
+

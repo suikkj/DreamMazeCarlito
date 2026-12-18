@@ -788,9 +788,9 @@ func _phase_shots_docs() -> void:
 	_check("prints dos documentos novos capturados", n_ok == items.size(), "n=%d" % n_ok)
 
 
-## Documentos novos (TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS): todos abrem pelas
-## funções reais (read_doc/read_med_chart/read_mochila_tag), com o título certo,
-## e TODOS cabem na carta (inclui o desktop com os 5 arquivos juntos).
+## Documentos: todo papel com design abre o ZOOM com a imagem do próprio
+## documento (não uma folha de texto explicando o objeto); os que não têm design
+## (arquivos do desktop) abrem no leitor e precisam caber na carta.
 func _phase_docs_fit() -> void:
 	Game.story_bypass = true
 	main.debug_noai = true
@@ -802,9 +802,11 @@ func _phase_docs_fit() -> void:
 	_check("acervo tem os 26 documentos da proposta", AsFitasDocs.DOCS.size() >= 26, "total=%d" % AsFitasDocs.DOCS.size())
 	var bad: Array[String] = []
 	var wrong: Array[String] = []
+	var n_design := 0
 	for k in AsFitasDocs.DOCS.keys():
 		var d: Dictionary = AsFitasDocs.DOCS[k]
 		var id := str(k)
+		var dtitle := str(d["title"])
 		if id == "medicacao":
 			main.read_med_chart()
 		elif id == "mochila_tag":
@@ -813,30 +815,41 @@ func _phase_docs_fit() -> void:
 			main.read_doc("mochila_diario")
 		else:
 			main.read_doc(id)
-		var fw := 0.0
-		while fw < 5.0:
-			await _w(0.15)
-			fw += 0.15
-			if main.note != null and main.note.visible and not bool(main.note.call("fit_pending")):
-				var bf: Variant = main.note.get("_body")
-				if bf is Label and (bf as Label).visible_ratio >= 0.999:
-					break
-		var fit_ok: bool = main.note != null and main.note.visible and bool(main.note.call("body_fits"))
-		if not fit_ok:
-			var dbg := ""
-			if main.note != null:
-				var b2: Variant = main.note.get("_body")
-				if b2 is Label:
-					dbg = "linhas=%d fonte=%d" % [(b2 as Label).get_line_count(), (b2 as Label).get_theme_font_size("font_size")]
-			bad.append("%s [%s]" % [id, dbg])
-		var tl: Variant = main.note.get("_title") if main.note != null else null
-		if not (tl is Label and (tl as Label).text.to_upper() == str(d["title"]).to_upper()):
-			wrong.append("%s title='%s' esperado='%s'" % [id, ((tl as Label).text if tl is Label else "?"), str(d["title"])])
+		await _w(0.45)
+		var des := AsFitasDocs.design_for_title(dtitle)
+		if des != "" and ResourceLoader.exists(des):
+			n_design += 1
+			var zimg: Variant = main.zoom.get("_image") if main.zoom != null else null
+			var ztex := ""
+			if zimg is TextureRect and (zimg as TextureRect).texture != null:
+				ztex = (zimg as TextureRect).texture.resource_path
+			var zt: Variant = main.zoom.get("_title") if main.zoom != null else null
+			var ztitle := str((zt as Label).text) if zt is Label else ""
+			var okd: bool = main.zoom != null and main.zoom.visible and ztex.ends_with(des.get_file()) and ztitle.to_upper() == dtitle.to_upper() and not (main.note != null and main.note.visible)
+			if not okd:
+				wrong.append("%s (ztex='%s' esperado='%s' title='%s')" % [id, ztex.get_file(), des.get_file(), ztitle])
+			if id == "ficha_c11" or id == "nota_amarela":
+				await _shot("design_" + id)
+		else:
+			var fw := 0.0
+			while fw < 5.0:
+				await _w(0.15)
+				fw += 0.15
+				if main.note != null and main.note.visible and not bool(main.note.call("fit_pending")):
+					var bf: Variant = main.note.get("_body")
+					if bf is Label and (bf as Label).visible_ratio >= 0.999:
+						break
+			var fit_ok: bool = main.note != null and main.note.visible and bool(main.note.call("body_fits"))
+			if not fit_ok:
+				bad.append(id)
+			var tl: Variant = main.note.get("_title") if main.note != null else null
+			if not (tl is Label and (tl as Label).text.to_upper() == dtitle.to_upper()):
+				wrong.append("%s title='%s'" % [id, ((tl as Label).text if tl is Label else "?")])
 		await _close_modals()
 		await _w(0.2)
-	_check("todo documento abre com o título do texto", wrong.is_empty(), " | ".join(wrong).substr(0, 400))
-	_check("todo documento cabe na carta", bad.is_empty(), " | ".join(bad).substr(0, 400))
-	# desktop do Lynnus: os 5 arquivos juntos + diagrama
+	_check("todo papel com design abre o ZOOM com a imagem dele (não a folha explicando)", wrong.is_empty() and n_design >= 21, "designs=%d | %s" % [n_design, " | ".join(wrong).substr(0, 300)])
+	_check("documentos sem design (texto) abrem no leitor e cabem na carta", bad.is_empty(), " | ".join(bad).substr(0, 300))
+	# desktop do Lynnus: continua sendo TEXTO (é tela de computador, não papel)
 	main._show_note("DESKTOP DO DR. LYNNUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.", "L. LYNNUS  ·  SESSÃO ATIVA")
 	var dw := 0.0
 	while dw < 6.0:
@@ -845,7 +858,7 @@ func _phase_docs_fit() -> void:
 		if main.note != null and main.note.visible and not bool(main.note.call("fit_pending")):
 			break
 	var dfit: bool = main.note != null and main.note.visible and bool(main.note.call("body_fits"))
-	_check("desktop do Dr. Lynnus (5 arquivos) cabe na carta", dfit, "chars=%d" % AsFitasDocs.desktop_text().length())
+	_check("desktop do Dr. Lynnus (5 arquivos) continua no leitor de notas e cabe", dfit, "chars=%d" % AsFitasDocs.desktop_text().length())
 	await _close_modals()
 	await _w(0.3)
 
@@ -1208,7 +1221,11 @@ func _phase_glados_door() -> void:
 	var used := await _use_id("glados_note", "BILHETE")
 	await _w(0.4)
 	var ttl := ""
-	if main.note != null:
+	if main.zoom != null and main.zoom.visible:
+		var zt: Variant = main.zoom.get("_title")
+		if zt is Label:
+			ttl = (zt as Label).text
+	elif main.note != null:
 		var tl: Variant = main.note.get("_title")
 		if tl is Label:
 			ttl = (tl as Label).text
@@ -1250,7 +1267,11 @@ func _phase_office_walls() -> void:
 	var used := await _use_id("glados_note", "BILHETE")
 	await _w(0.5)
 	var title_now := ""
-	if main.note != null:
+	if main.zoom != null and main.zoom.visible:
+		var zt_w: Variant = main.zoom.get("_title")
+		if zt_w is Label:
+			title_now = (zt_w as Label).text
+	elif main.note != null:
 		var tl: Variant = main.note.get("_title")
 		if tl is Label:
 			title_now = (tl as Label).text
@@ -1271,6 +1292,16 @@ func _phase_office_walls() -> void:
 	Game.set_flag("candles_done", true)
 	for pair in [["MISSAL", func() -> void: main.read_missal()], ["CARTAO DE HINO", func() -> void: main.read_hymn_card()], ["CONFESSIONARIO", func() -> void: main.take_valve_handle()]]:
 		(pair[1] as Callable).call()
+		await _w(0.5)
+		if main.zoom != null and main.zoom.visible:
+			# papel com design: abre a imagem do documento (não a folha de texto)
+			var zimg_w: Variant = main.zoom.get("_image")
+			var zok: bool = zimg_w is TextureRect and (zimg_w as TextureRect).texture != null
+			_check("texto %s vira design (imagem do documento)" % str(pair[0]), zok, "")
+			await _shot("fit_" + str(pair[0]).to_lower())
+			await _close_modals()
+			await _w(0.3)
+			continue
 		var fw := 0.0
 		while fw < 5.0:
 			await _w(0.15)
@@ -1304,7 +1335,16 @@ func _phase_docs() -> void:
 	await _w(1.0)
 	_connect_player()
 	main.read_glados_note()
-	await _w(3.2)
+	await _w(0.6)
+	var bzimg: Variant = main.zoom.get("_image") if main.zoom != null else null
+	var bzok: bool = main.zoom != null and main.zoom.visible and bzimg is TextureRect and (bzimg as TextureRect).texture != null and (bzimg as TextureRect).texture.resource_path.ends_with("bilhete_glados.png")
+	_check("bilhete da Glados abre o design dele (zoom na imagem)", bzok, "")
+	await _shot("doc_bilhete_design")
+	await _close_modals()
+	await _w(0.3)
+	# papéis SEM design continuam no leitor de notas (folha de texto nova)
+	main._show_note("FOLHA DE TESTE", "Uma folha de teste do leitor de notas.\n\nO leitor abre com a textura nova do papel.", "QA  ·  DOCS")
+	await _w(2.6)
 	_check("leitor de notas abre com a folha nova", main.note != null and main.note.visible)
 	await _shot("doc_leitor")
 	await _close_modals()

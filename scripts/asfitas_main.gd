@@ -1192,6 +1192,8 @@ func _chain_sleep(seconds: float) -> void:
 func _chain_close_note() -> void:
 	if note != null and note.visible:
 		note.close()
+	if zoom != null and zoom.visible:
+		zoom.close()
 	await _chain_sleep(0.08)
 
 
@@ -2218,6 +2220,16 @@ func _enter_archive_after_note() -> void:
 
 
 func _show_note(note_title: String, body: String, meta := "ARQUIVO CONFIDENCIAL  ·  T.U.R.") -> void:
+	# Papel com design próprio: mostra O PAPEL (zoom na imagem do documento), no
+	# lugar de uma folha de texto explicando o objeto. Só cai no leitor de notas
+	# o que não tem design (ex.: a tela do desktop; coisas que não são papel).
+	var design := AsFitasDocs.design_for_title(note_title)
+	if design != "" and ResourceLoader.exists(design):
+		_set_modal(true)
+		hud.visible = false
+		zoom.closed.connect(_on_modal_closed, CONNECT_ONE_SHOT)
+		zoom.open(design, note_title, meta)
+		return
 	_set_modal(true)
 	hud.visible = false
 	note.closed.connect(_on_modal_closed, CONNECT_ONE_SHOT)

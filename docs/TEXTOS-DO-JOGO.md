@@ -3031,3 +3031,42 @@ A escolha "A CRISÁLIDA" (2 botões) continua igual: **Se tornar uma mácula**
    - **Cartão:** `FINAL — SOZINHO` · `FITA 01 · FIM DO ARQUIVO` · *O lugar fica vazio.*
 
 Depois do cartão: fade, `_finish_chapter()` → desktop com epílogo (como antes).
+
+
+---
+
+## Designs dos papéis (18/12/2026) — mostra o papel, não uma folha explicando
+
+Mudança de apresentação pedida pelo autor: **todo papel interativo que tem
+design próprio é MOSTRADO** — o zoom abre a imagem do documento (o papel em si:
+ficha, aviso, carta, diário, cartão, bilhete, recibo, quadro…), no lugar da
+folha de texto (`NoteReader`) que descrevia o objeto. `main._show_note(title, …)`
+consulta `AsFitasDocs.design_for_title(title)` (`scripts/asfitas/documents.gd`,
+`const DESIGNS`): se existe `res://assets/docs/<arquivo>.png`, abre o `zoom`
+(`AsFitasZoom`, layer 132: só a imagem + título + local + `[E]/[ESC] FECHAR`);
+senão cai no leitor de notas (o que não é papel: tela do desktop do Dr. Lynnus,
+móbile, tocador de fitas, caixa 13, altar, painel, porta etc.).
+
+Os designs foram gerados por `tools/gen_doc_designs.py` (Pillow, fontes do
+jogo: Special Elite para datilografado, Cormorant Itálico para manuscrito,
+Cinzel para missal/hino/mural, IBM Plex Mono para cabeçalhos/rodapés, Oswald
+para etiquetas). Os que usam arte já existente apontam direto para
+`assets/props/` (calendário, foto do peixe) ou são composições
+(`quadro_cortica.png`, `planta_casa.png`).
+
+Papéis que agora abrem o DESIGN (36 títulos):
+- Escritório: QUADRO DE CORTIÇA, NOTA AMARELA, CALENDÁRIO, FOTO DO PEIXE, LISTA DE RAMAIS, REQUISIÇÃO DE MATERIAL, ANOTAÇÃO DO CARLITO, BILHETE — G. VOLTORN.
+- Achados e Perdidos: TÍQUETE A-0417 — VERSO, CADERNO DE REGISTRO, AVISO DAS PRATELEIRAS, FICHA DE OBJETO — MOCHILA, DIÁRIO DA BELA — O. NARCISO.
+- Arquivo Morto: FICHA C-13, FICHA C-12, FICHA C-11, FICHA C-01, ARQUIVO MORTO — DOCUMENTOS, LOG DO LYNNUS — TRECHO, DIÁRIO DO CARLITO — ÚLTIMA PÁGINA, ANÁLISE DO EXTERIOR — JERICÓ, GAVETA — VOLTORN, G. (caderno de transferências).
+- Enfermaria: QUADRO DE MEDICAÇÃO, ETIQUETA DE BERÇO.
+- Capela: MISSAL DE AGALEON, CARTÃO DE HINO — FRENTE E VERSO, O PEDIDO DE PIEDADE, A QUARTA PALAVRA.
+- Máquinas: ORDEM DE SERVIÇO — TURNO DA NOITE, CADERNO DO MAQUINISTA.
+- Quarto?: PLANTA DA CASA (planta + legenda), RECIBO DE CONSERTO — JERICÓ.
+- Labirinto: AVISO DE LACRE — SETOR LESTE, AVISO AOS FUNCIONÁRIOS.
+- Crisálida: AVISO NA ENTRADA.
+- (A PARTITURA já abria só o zoom, desde o feedback de 17/12.)
+
+Continuam no leitor de notas (não são papel / não têm design): DESKTOP DO DR.
+LYNNUS (tela com os 5 arquivos), MÓBILE, TOCADOR DE FITAS, ARMÁRIO, CAIXA 13,
+BANCADA DE REVELAÇÃO, GAVETA DO ARQUIVISTA, PAINEL/PORTA DO ARQUIVO,
+CONFESSIONÁRIO, ALTAR DE AGALEON, CAIXA DE MÚSICA, FITA REVERSA, MAQUETE.

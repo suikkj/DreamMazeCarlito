@@ -193,6 +193,26 @@ def documents() -> None:
             infos.append(f"[docs] texto longo: {m.group(1)} ({len(m.group(3))} chars escapados)")
 
 
+def designs() -> None:
+    """Designs dos papéis (AsFitasDocs.DESIGNS): imagem existe e o título é usado."""
+    dg = read(SCRIPTS / "asfitas" / "documents.gd")
+    m = re.search(r"const DESIGNS := \{(.*?)\n\}", dg, re.S)
+    if not m:
+        add("[design] AsFitasDocs.DESIGNS não encontrado em documents.gd")
+        return
+    pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"res://([^"]+)"', m.group(1))
+    if len(pairs) < 30:
+        add(f"[design] poucos designs mapeados: {len(pairs)}")
+    mn = read(SCRIPTS / "asfitas_main.gd")
+    show_titles = set(re.findall(r'_show_note\(\s*"((?:[^"\\]|\\.)*)"', mn))
+    doc_titles = set(re.findall(r'"title": "((?:[^"\\]|\\.)*)"', dg))
+    for title, rel in pairs:
+        if not (ROOT / rel).exists():
+            add(f"[design] imagem do design não existe: {rel} ({title})")
+        if title not in show_titles and title not in doc_titles:
+            add(f"[design] título com design mas sem _show_note/documento: {title}")
+
+
 def main() -> int:
     flags()
     items()
@@ -201,6 +221,7 @@ def main() -> int:
     forbidden()
     prompts()
     documents()
+    designs()
     print(f"INFO (não bloqueia): {len(infos)}")
     for i in infos:
         print("  .", i)

@@ -40,3 +40,15 @@ dos 26 documentos da proposta `TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS.md`.
 
 - `diag` 100/100 · `docs_fit` 4/4 · `shots_docs` PASS · `static_checks` 0 problemas.
 - Demais fases (ver BUILD_REPORT.md, seção "Diagnóstico 2 e documentos novos").
+
+
+## Rodada 3 (mesma data) — designs dos papéis
+
+- `static_checks.designs()`: toda imagem de `AsFitasDocs.DESIGNS` existe em disco
+  e todo título com design aparece em `_show_note` ou nos documentos.
+- `docs_fit`: em vez de exigir `body_fits` de todos, exige que **todo papel com
+  design abra o zoom com a imagem certa** (e nunca a folha de texto); os 5
+  arquivos do desktop continuam no leitor e precisam caber.
+- `office_walls`, `glados_door`, `docs` e `clues` atualizados para o bilhete,
+  missal e cartão de hino virarem design (zoom) e o leitor ficar para o que não
+  é papel.
