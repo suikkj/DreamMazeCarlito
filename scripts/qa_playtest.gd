@@ -159,6 +159,8 @@ func run() -> bool:
 			await _phase_ui_vhs()
 		"ui_menu":
 			await _phase_ui_menu()
+		"ui_hud":
+			await _phase_ui_hud()
 		"navdbg":
 			await _phase_navdbg()
 		"ending":
@@ -4589,3 +4591,116 @@ func _phase_navdbg() -> void:
 		var pth: PackedVector2Array = _astar.get_point_path(a, nf) if nf.x >= 0 else PackedVector2Array()
 		print("[NAVDBG] cand=", c, " cell=", cc, " free?=", (not _astar.is_point_solid(cc)) if _astar.is_in_boundsv(cc) else false, " nf=", nf, " path=", pth.size(), " reach=", seen.has(nf))
 	await _shot("navdbg")
+
+
+## U3: HUD de camcorder found-footage v3 (OSD cantos, prompt sem caixa, legenda).
+func _phase_ui_hud() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	var h: Hud = main.hud
+	_check("HUD visível no corredor", h != null and h.visible and h.layer == 70, "layer=%s" % str(h.layer if h != null else "nil"))
+	if h == null:
+		return
+	# OSD topo esquerdo
+	_check("REC no topo esquerdo em VCR OSD Mono", str(h._rec_text.text) == "REC" and h._rec_text.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(h._rec_text.text))
+	_check("linha SP FITA 01", str(h._tape.text).begins_with("SP") and str(h._tape.text).contains("FITA"), str(h._tape.text))
+	_check("data âmbar 17/12/5912 03:13 no rodapé esquerdo", str(h._date.text) == "17/12/5912  03:13" and h._date.get_theme_color("font_color").is_equal_approx(FoundFootageUI.DATE_AMBER), str(h._date.text))
+	_check("objetivo definido pelo Main (texto OSD)", str(h._objective.text).contains("OBJETIVO") and h._objective.visible, str(h._objective.text))
+	# margem 96×54
+	var ml := h._margin.get_theme_constant("margin_left")
+	var mt := h._margin.get_theme_constant("margin_top")
+	_check("margem segura 96×54 (x osd_scale)", ml == 96 and mt == 54, "ml=%d mt=%d" % [ml, mt])
+	# nada de moldura PNG nem ViewfinderFrame v2
+	var trs := h.find_children("*", "TextureRect", true, false)
+	_check("sem hud_frame.png nem texturas no HUD", trs.is_empty(), "texturerects=%d" % trs.size())
+	# blink 1 Hz no ponto REC: amostra por 1,2 s
+	var lo := 1.0
+	var hi := 0.0
+	for i in 24:
+		await _w(0.05)
+		var a: float = h._rec_dot.modulate.a
+		lo = minf(lo, a)
+		hi = maxf(hi, a)
+	_check("ponto REC pisca 1 Hz", lo < 0.3 and hi > 0.9, "lo=%.2f hi=%.2f" % [lo, hi])
+	# prompt sem caixa: vai até o quadro do mapa e mira
+	var mb := _area("map_board")
+	var cands := _stand_points(mb)
+	if mb != null and not cands.is_empty():
+		main.player.teleport(cands[0], 0.0)
+		await _pframes(4)
+		for off in [Vector3.ZERO, Vector3(0, 0.12, 0), Vector3(0, -0.12, 0), Vector3(0.15, 0, 0), Vector3(-0.15, 0, 0)]:
+			await _aim_at(_area_center(mb) + off)
+			await _w(0.12)
+			if str(main.player.current_prompt) != "":
+				break
+		await _w(0.2)
+	var pr := str(main.player.current_prompt)
+	_check("prompt visível com interativo sob a mira", pr != "" and h._prompt_root.visible and h._prompt_text.text == "[E] " + pr, "prompt='%s' hud='%s'" % [pr, h._prompt_text.text])
+	_check("retícula ativa com 4 cantos de foco", h._reticle != null and h._reticle.active, "")
+	_check("prompt em OSD 28 px sem stylebox", h._prompt_text.get_theme_font_size("font_size") == 28 and h._prompt_text.get_theme_stylebox("normal") is StyleBoxEmpty, "")
+	await _shot("ui_hud_corredor")
+	# estados: NV, MIC, FOCO, PRENDE, bateria baixa — congela o refresh do Main
+	# (ele reaplica breath/battery/prompt todo frame) só para o print e a checagem.
+	main.set_process(false)
+	h.set_night_vision(true)
+	h.set_mic(true)
+	h.set_focus(true)
+	h.set_breath(true)
+	h.set_battery(0.12)
+	await _frames(2)
+	_check("estados NV/MIC/FOCO/PRENDE + bateria baixa visíveis", h._nv.visible and h._mic.visible and str(h._mic.text) == "MIC ON" and h._focus.visible and h._breath.visible and h._battery.ratio <= 0.15 and str(h._battery_label.text) == "BAT!", "")
+	await _shot("ui_hud_estado")
+	h.set_night_vision(false)
+	h.set_mic(false)
+	h.set_focus(false)
+	h.set_breath(false)
+	h.set_battery(0.72)
+	main.set_process(true)
+	await _frames(2)
+	# legenda com backplate 70% e Plex Mono
+	h.subtitle("É sua culpa Carlito.", 2.0)
+	await _frames(2)
+	var sb: StyleBox = h._subtitle.get_theme_stylebox("normal")
+	var sub_ok: bool = h._subtitle.visible and str(h._subtitle.text) == "É sua culpa Carlito." and h._subtitle.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Medium.ttf") and sb is StyleBoxFlat and absf((sb as StyleBoxFlat).bg_color.a - 0.70) < 0.02
+	_check("legenda Plex Mono 30 px sobre backplate 70%", sub_ok and h._subtitle.get_theme_font_size("font_size") == 30, "")
+	await _shot("ui_hud_legenda")
+	# legends desligadas escondem
+	var orig: Dictionary = Game.settings.duplicate(true)
+	h._subtitle.visible = false
+	Game.set_setting("legendas", false, false)
+	await _frames(1)
+	h.subtitle("NÃO DEVE APARECER", 1.0)
+	await _frames(1)
+	_check("legendas desligadas: subtitle() não mostra", not h._subtitle.visible, "")
+	for k in orig.keys():
+		Game.settings[k] = orig[k]
+	Game.settings_changed.emit()
+	await _frames(1)
+	# flash_saved: texto exato e ~3 s
+	h.flash_saved()
+	await _frames(2)
+	_check("flash_saved com texto exato e visível", h._saved_label.visible and str(h._saved_label.text) == "● SALVO  ·  OBJETIVO CONCLUÍDO", str(h._saved_label.text))
+	await _shot("ui_hud_salvo")
+	await _w(3.25)
+	_check("flash_saved some depois de ~3 s", not h._saved_label.visible, "")
+	# título de lugar: wipe em degraus e some em ~3 s
+	h.set_room("INT. CORREDOR — SUBSOLO")
+	await _frames(2)
+	var vc0: int = h._room_label.visible_characters
+	await _w(0.22)
+	var vc1: int = h._room_label.visible_characters
+	_check("título de lugar aparece com wipe em degraus", h._room_box.visible and str(h._room_label.text) == "INT. CORREDOR — SUBSOLO" and vc1 > vc0, "vc %d→%d" % [vc0, vc1])
+	await _shot("ui_hud_sala")
+	await _w(3.1)
+	_check("título de lugar some depois de 2,5 s", not h._room_box.visible, "")
+	# osd_scale aumenta a margem
+	Game.set_setting("osd_scale", 1.5, false)
+	await _frames(2)
+	var ml2 := h._margin.get_theme_constant("margin_left")
+	_check("osd_scale 1.5 → margem 144", ml2 == 144, "ml=%d" % ml2)
+	Game.set_setting("osd_scale", 1.0, false)
+	await _frames(1)

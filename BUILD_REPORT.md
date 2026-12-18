@@ -1380,3 +1380,37 @@ rodando em seguida (mesmo código).
   Correção: `_stand_points` filtra candidatos sem caminho A* a partir do jogador; `_use_area` tenta
   até 16 candidatos e, no primeiro `nopath`, invalida e reconstrói a grade uma vez. `navdbg`: 45
   candidatos, todos alcançáveis (`path=0` → 0). `story` f0s4 rodando para confirmar 85/85 sem bug.
+
+
+## S1/U3 — HUD de camcorder found-footage v3 (18/12/2026)
+
+- `scripts/hud.gd` reescrito (~470 linhas; API e campos lidos por QA preservados: `_subtitle`,
+  `_objective`, `_date`, `set_time/set_tape/set_date/flash_saved/set_floor/set_archive/set_battery/
+  set_prompt/set_night_vision/set_mic/set_focus/set_breath/set_room/set_threat/subtitle/
+  set_objective/death_flash/toast`).
+- Layout doc §4.2: topo esq. `REC ● 0:00:02` (VCR OSD Mono 26, ponto vermelho pisca 1 Hz) + `SP   FITA 01`;
+  topo dir. bateria **desenhada em `_draw()`** (88×40, contorno + pino + 4 células hachuradas, ≤15% →
+  `BAT!` vermelho, pisca 1 Hz), `MIC ON/OFF`, `FOCO`, `PRENDE`; centro: retícula de 12 px com
+  sub-traço escuro + **4 cantos de foco só com interativo sob a mira** + 3 pontos de poeira de lente
+  determinísticos (seed 5912); prompt `> [E] TEXTO` em OSD 28 px **sem caixa**, seta pisca 1 Hz;
+  legenda IBM Plex Mono 30 px sobre backplate preto 70%, máx. 2 linhas, respeita `legendas`/`subtitles`;
+  rodapé esq. `● SALVO · OBJETIVO CONCLUÍDO` (3,0 s) + data âmbar 28 px; rodapé dir. `ANDAR/ARQUIVO`,
+  `HD`, `AUTO` em bloco invertido, `F2.4`, `● NV` (verde, só com `set_night_vision(true)`). Margem
+  96×54 × `osd_scale`. Sem `hud_frame.png`, sem `ViewfinderFrame` v2, sem gradientes/cards. Barra de
+  zoom do topo-centro **não desenhada** (não há zoom de câmera em `player.gd`; doc manda esconder).
+  Glifos fora do VCR OSD Mono (`▸`, `▣`, `◉`) trocados por ASCII (`>`, `HD`, `●`).
+- Bugs achados e corrigidos durante o U3: `_sub_timer` não declarado (parse error); `set_battery`
+  escrevia `BAT!` sempre; **retícula não redesenhava** (`_draw` só rodou com `active=false` → cantos
+  nunca apareciam; agora `queue_redraw()` ao mudar `active` — confirmado no recorte 2x do print).
+  Primeiro print mostrou `▸`/`▣`/`◉` ilegíveis e retícula fraca → ASCII + sub-traço escuro.
+- QA nova fase **`ui_hud`** (19 checks) PASS 19/19: REC em OSD Mono, SP FITA 01, data âmbar, objetivo
+  do Main, margem 96×54, 0 TextureRect, REC pisca 1 Hz (0,12↔1,00), prompt `[E] RETIRAR MAPA`
+  visível com retícula ativa, OSD 28 sem stylebox, estados NV/MIC/FOCO/PRENDE + bateria baixa
+  (freeze temporário do `main._process` só para o print), legenda Plex Mono 30 + backplate 0,70,
+  legendas off → `subtitle()` não mostra, `flash_saved` texto exato e some em ~3 s, título de lugar
+  com wipe (0→15 chars) e some em 2,5 s, `osd_scale 1.5` → margem 144. Prints
+  `shots/qa2_new/f3f_ui_hud/` revisados (corredor/prompt, estados, legenda, sala, salvo).
+- Gates: `diag` 100/100, `keys` 14/14, `office_walls` 15/15, `clues` 5/5, `mudancas` 19/19;
+  `docs_fit`/`views` em seguida.
+- `story` f0s4 **PASS 85/85, 0 bugs, 0 bypasses** (segundo 85/85 seguido após `_stand_points`/`_use_area`
+  e chave da grade por andar) — bug intermitente de navegação no labirinto encerrado.
