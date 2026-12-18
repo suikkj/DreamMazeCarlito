@@ -44,6 +44,9 @@ var fade: ColorRect
 var vhs: ColorRect
 var vhs_mat: ShaderMaterial
 var vhs_overlay: AsFitasVHSOverlay
+var _frame43_layer: CanvasLayer
+var _frame43_l: ColorRect
+var _frame43_r: ColorRect
 var env_node: WorldEnvironment
 var _ambient_base := 1.0
 var _nv_env_applied := false
@@ -155,6 +158,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_environment()
 	_build_vhs()
+	_build_frame43()
 	_build_fade()
 	hud = HUD_SCENE.new()
 	add_child(hud)
@@ -466,6 +470,43 @@ func _apply_vhs_settings() -> void:
 func vhs_pulse(kind := "tracking") -> void:
 	if vhs_overlay != null:
 		vhs_overlay.pulse(kind)
+
+
+## Moldura 4:3 original (opção `moldura_43`): pilares pretos nas laterais, acima
+## do vídeo VHS (layer 60) e abaixo do HUD (70) — o OSD fica sobre os pilares
+## ("OSD deslocado"), sem SubViewport no MVP (plano U6).
+func _build_frame43() -> void:
+	_frame43_layer = CanvasLayer.new()
+	_frame43_layer.layer = 65
+	add_child(_frame43_layer)
+	_frame43_l = ColorRect.new()
+	_frame43_l.color = Color(0, 0, 0, 1)
+	_frame43_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame43_layer.add_child(_frame43_l)
+	_frame43_r = ColorRect.new()
+	_frame43_r.color = Color(0, 0, 0, 1)
+	_frame43_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame43_layer.add_child(_frame43_r)
+	if not Game.settings_changed.is_connected(_apply_frame43):
+		Game.settings_changed.connect(_apply_frame43)
+	get_viewport().size_changed.connect(_apply_frame43)
+	_apply_frame43()
+
+
+func _apply_frame43() -> void:
+	if _frame43_layer == null:
+		return
+	var on := bool(Game.get_setting("moldura_43", false))
+	_frame43_layer.visible = on
+	if not on:
+		return
+	var sz := get_viewport().get_visible_rect().size
+	var w43 := sz.y * 4.0 / 3.0
+	var bar := maxf(0.0, (sz.x - w43) * 0.5)
+	_frame43_l.position = Vector2(0, 0)
+	_frame43_l.size = Vector2(bar, sz.y)
+	_frame43_r.position = Vector2(sz.x - bar, 0)
+	_frame43_r.size = Vector2(bar, sz.y)
 
 
 func _build_fade() -> void:
@@ -985,6 +1026,9 @@ func _handle_escape() -> bool:
 		return false
 	if _modal:
 		if pause != null and pause.visible:
+			if pause.options_open():
+				pause.close_options()
+				return true
 			pause.resume()
 			return true
 		if _pad_active:

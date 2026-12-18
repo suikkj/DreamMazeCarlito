@@ -165,6 +165,8 @@ func run() -> bool:
 			await _phase_ui_acervo()
 		"ui_docosd":
 			await _phase_ui_docosd()
+		"ui_pauseopts":
+			await _phase_ui_pauseopts()
 		"navdbg":
 			await _phase_navdbg()
 		"ending":
@@ -4860,3 +4862,116 @@ func _phase_ui_docosd() -> void:
 	await _tap(KEY_ESCAPE)
 	await _w(0.4)
 	_check("mapa fecha com ESC", not mp.is_active(), "")
+
+
+## U6 (parte 1): pausa VCR v3 + tela de Opções convencional (azul de VCR).
+func _phase_ui_pauseopts() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	var orig: Dictionary = Game.settings.duplicate(true)
+	await _tap(KEY_ESCAPE)
+	await _w(0.5)
+	var p: AsFitasPause = main.pause
+	_check("ESC abre a pausa (árvore pausada)", p != null and p.visible and get_tree().paused, "")
+	if p == null or not p.visible:
+		return
+	_check("pausa: '❚❚ PAUSE' 96 px em VCR OSD Mono", str(p._pause_lbl.text) == "❚❚ PAUSE" and p._pause_lbl.get_theme_font_size("font_size") == 96 and p._pause_lbl.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(p._pause_lbl.text))
+	_check("pausa: contador + SP + data âmbar no topo direito", str(p._time.text).begins_with("0:") and str(p._sp.text) == "SP" and str(p._date.text) == "17/12/5912  03:13", "%s | %s" % [p._time.text, p._date.text])
+	var tag_ok := false
+	for n in p.find_children("*", "Label", true, false):
+		var l := n as Label
+		if l.text == "FITA 01 — CARLITO PASCOAL":
+			tag_ok = l.get_theme_font("font").resource_path.ends_with("SpecialElite-Regular.ttf")
+	_check("pausa: etiqueta de fita 'FITA 01 — CARLITO PASCOAL' (Special Elite)", tag_ok, "")
+	_check("pausa: lista CONTINUAR / OPÇÕES / FECHAR A FITA em OSD", str(p._resume_button.text) == "CONTINUAR" and str(p._settings_button.text) == "OPÇÕES" and str(p._quit_button.text) == "FECHAR A FITA", "")
+	_check("pausa: foco inicial em CONTINUAR", p._resume_button.has_focus(), "")
+	var lo := 1.0
+	var hi := 0.0
+	for i in 24:
+		await _w(0.05)
+		lo = minf(lo, p._pause_lbl.modulate.a)
+		hi = maxf(hi, p._pause_lbl.modulate.a)
+	_check("PAUSE pisca 1 Hz", lo < 0.5 and hi > 0.9, "lo=%.2f hi=%.2f" % [lo, hi])
+	await _shot("ui_pause")
+	# OPÇÕES: seta até o 2º item e Enter
+	await _tap(KEY_DOWN)
+	await _frames(2)
+	_check("seta para baixo leva o foco a OPÇÕES", p._settings_button.has_focus(), "")
+	await _tap(KEY_ENTER)
+	await _w(0.4)
+	var o: AsFitasOptions = p._options
+	_check("Enter em OPÇÕES abre a tela azul de VCR", o != null and o.visible, "")
+	if o == null or not o.visible:
+		return
+	var bg_ok := false
+	for c in o._root.get_children():
+		if c is ColorRect and (c as ColorRect).color.is_equal_approx(FoundFootageUI.VCR_BLUE):
+			bg_ok = true
+	_check("Opções: fundo azul VCR + 10 linhas OSD", bg_ok and o._rows.size() == 10, "rows=%d" % o._rows.size())
+	_check("Opções: 1ª linha selecionada em bloco invertido e com valor", str(o._rows[0].text).begins_with(" > VOLUME GERAL") and (o._rows[0].get_theme_stylebox("normal") is StyleBoxFlat), str(o._rows[0].text))
+	await _shot("ui_options")
+	# ajustar volume geral (←→) persiste em Game.settings
+	var m0: float = float(Game.get_setting("master", 0.85))
+	await _tap(KEY_RIGHT)
+	await _w(0.2)
+	var m1: float = float(Game.get_setting("master", 0.85))
+	_check("←→ ajusta VOLUME GERAL e persiste em Game.settings", absf(m1 - clampf(m0 + 0.1, 0.0, 1.0)) < 0.001 and str(o._rows[0].text).contains("%"), "%.2f→%.2f" % [m0, m1])
+	# escala de OSD (linha 4): 100% → 125% e margem da pausa 96→120
+	o._selected = 4
+	o._style()
+	await _frames(1)
+	await _tap(KEY_RIGHT)
+	await _w(0.25)
+	_check("ESCALA DE OSD 100% → 125% (osd_scale 1.25, margem 120)", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.25) < 0.001 and int(p._margin.get_theme_constant("margin_left")) == 120 and str(o._rows[4].text).contains("125%"), "scale=%.2f ml=%d" % [float(Game.get_setting("osd_scale", 1.0)), int(p._margin.get_theme_constant("margin_left"))])
+	# legendas (linha 5): alterna ON→OFF espelhando subtitles
+	o._selected = 5
+	o._style()
+	await _frames(1)
+	await _tap(KEY_ENTER)
+	await _w(0.2)
+	_check("LEGENDAS alterna e espelha subtitles", bool(Game.get_setting("legendas", true)) == false and bool(Game.get_setting("subtitles", true)) == false and str(o._rows[5].text).contains("OFF"), str(o._rows[5].text))
+	# OSD legível (linha 6) e fotossensibilidade (linha 7)
+	o._selected = 6
+	o._style()
+	await _frames(1)
+	await _tap(KEY_ENTER)
+	await _w(0.2)
+	_check("OSD LEGÍVEL liga (osd_legivel) e reduz o grão do VHS", bool(Game.get_setting("osd_legivel", false)) == true and absf(float(main.vhs_overlay.mat.get_shader_parameter("grain")) - 0.015) < 0.002, "grain=%.3f" % float(main.vhs_overlay.mat.get_shader_parameter("grain")))
+	o._selected = 7
+	o._style()
+	await _frames(1)
+	await _tap(KEY_ENTER)
+	await _w(0.2)
+	_check("FOTOSSENSIBILIDADE liga e espelha photosensitivity", bool(Game.get_setting("fotossensibilidade", false)) == true and bool(Game.get_setting("photosensitivity", false)) == true, "")
+	# reduzir VHS (linha 8)
+	o._selected = 8
+	o._style()
+	await _frames(1)
+	await _tap(KEY_ENTER)
+	await _w(0.2)
+	_check("REDUZIR VHS liga (motion=0 no shader)", bool(Game.get_setting("reduzir_vhs", false)) == true and float(main.vhs_overlay.mat.get_shader_parameter("motion")) == 0.0, "")
+	# moldura 4:3 (linha 9): pilares pretos no main
+	o._selected = 9
+	o._style()
+	await _frames(1)
+	await _tap(KEY_ENTER)
+	await _w(0.25)
+	_check("MOLDURA 4:3 cria pilares pretos (layer 65) nas laterais", bool(Game.get_setting("moldura_43", false)) == true and main._frame43_layer.visible and main._frame43_l.size.x > 10.0 and main._frame43_l.position.x == 0.0 and main._frame43_r.position.x > 1000.0, "bar=%.0f" % main._frame43_l.size.x)
+	# ESC fecha as Opções e volta à pausa (não retoma o jogo)
+	await _tap(KEY_ESCAPE)
+	await _w(0.3)
+	_check("ESC em Opções volta à pausa (jogo continua pausado)", not o.visible and p.visible and get_tree().paused, "")
+	# restaura opções de QA e fecha a pausa com ESC (retoma)
+	# (antes de restaurar: confirmar que o foco/estado da pausa segue ok)
+	await _tap(KEY_ESCAPE)
+	await _w(0.5)
+	_check("ESC na pausa retoma o jogo", not p.visible and not get_tree().paused, "")
+	for k in orig.keys():
+		Game.settings[k] = orig[k]
+	Game.settings_changed.emit()
+	await _frames(2)
+	_check("moldura 4:3 some ao restaurar", not main._frame43_layer.visible, "")

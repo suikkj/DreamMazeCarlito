@@ -1483,3 +1483,34 @@ rodando em seguida (mesmo código).
   revisado (rótulos OSD continuam fora da folha).
 - Gates f5h: `docs` 2/2, `shots_docs` 1/1, `mudancas` 19/19, `clues` 5/5, `partitura` 0, `tablet`
   1/1 (e `map2` 20/20 no f5d) — todos PASS. Commit `feat(documentos/mapa): …`.
+
+
+## S2/U6 (parte 1) — Pausa VCR v3 + tela de Opções convencional + moldura 4:3 (18/12/2026)
+
+- `scripts/asfitas/pause_ui.gd` reescrito (711→~250 linhas; API/sinais preservados: `open()`,
+  `resume()`, `set_time()`, `open_settings()`, `resumed`, `quit_to_desktop`): fotograma congelado
+  (véu 0,40), `❚❚ PAUSE` 96 px em VCR OSD Mono piscando 1 Hz, contador `0:mm:ss` + `SP` + data
+  âmbar no topo direito, lista `CONTINUAR` / `OPÇÕES` / `FECHAR A FITA` (2 passos: `CONFIRMAR?`
+  3 s → `quit_to_desktop`), etiqueta de papel inclinada `FITA 01 — CARLITO PASCOAL` no rodapé esq.,
+  dicas no rodapé dir.; margens 96×54 × `osd_scale`. `OPÇÕES` abre a tela nova.
+- **`scripts/asfitas/options_ui.gd` (novo, `AsFitasOptions`, layer 150, ALWAYS)** — a única tela
+  convencional (azul de VCR): 10 linhas OSD com seleção em bloco invertido (`>` + invert):
+  `VOLUME GERAL`/`MÚSICA`/`SFX` (barras `[###-] 85%`, passo 0,1), `SENSIBILIDADE DO MOUSE`
+  (0,2–2,5×), `ESCALA DE OSD` (100/125/150%), `LEGENDAS`, `OSD LEGÍVEL`, `FOTOSSENSIBILIDADE`
+  (espelha `photosensitivity`), `REDUZIR VHS`, `MOLDURA 4:3 ORIGINAL`. Tudo via `Game.set_setting`
+  (persiste JSON + `settings_changed`); áudio chama `Game.apply_settings()`. Teclado ↑↓←→ Enter Esc
+  e mouse (clique seleciona; clique de novo avança).
+- `asfitas_main.gd`: `_build_frame43()` — `moldura_43` liga pilares pretos laterais num CanvasLayer
+  65 (acima do VHS 60, abaixo do HUD 70 → OSD fica sobre os pilares), recalculados em resize e
+  `settings_changed`; `_handle_escape()` fecha primeiro as Opções (`pause.options_open()`), depois
+  a pausa. `pause_ui` avisa `main._esc_down` ao fechar Opções para o polling de Esc do `_process`
+  não ler o mesmo apertar como novo Esc (bug real: ESC em Opções retomava o jogo direto).
+- QA nova fase **`ui_pauseopts`** (21 checks) PASS 21/21: pausa por Esc, `❚❚ PAUSE` 96 px OSD Mono,
+  contador/SP/data, etiqueta Special Elite, lista OSD, foco em CONTINUAR, blink 1 Hz (lo<0,5
+  hi>0,9), seta+Enter abre Opções (fundo `VCR_BLUE`, 10 linhas, 1ª em bloco invertido), ←→ muda
+  volume geral (0,85→0,95) e persiste; escala 100→125% atualiza `osd_scale` e margem da pausa
+  (96→120); LEGENDAS espelha subtitles; OSD LEGÍVEL (grão do VHS 0,015); FOTOSSENSIBILIDADE;
+  REDUZIR VHS (motion=0); MOLDURA 4:3 cria pilares (layer 65); Esc em Opções volta à pausa; Esc
+  na pausa retoma; restauração das opções. Prints `shots/qa2_new/f6c_ui_pauseopts/` revisados
+  (`ui_pause`, `ui_options`).
+- Gates f6d: `keys` 14/14, `death_ui` 13/13, `mudancas` 19/19 — PASS.
