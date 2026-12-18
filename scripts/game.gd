@@ -11,6 +11,8 @@ signal died
 ## Disparado quando um objetivo é concluído e o jogo grava o save + o ponto
 ## de rebobinar da run (a HUD mostra "SALVO").
 signal objective_saved(label: String, objective: String, save_index: int)
+## Disparado por set_setting() — a UI (overlay VHS, HUD, menus) reaplica os valores.
+signal settings_changed
 
 const SAVE_PATH := "user://dreammaze_save.json"
 const SETTINGS_PATH := "user://dreammaze_settings.json"
@@ -94,6 +96,21 @@ var settings: Dictionary = {
 	"boot_seen": false,
 	"safe_area": 0.05,
 	"glyphs": "auto",
+	# UI found-footage v3 (doc DIRECAO-ARTE-UI-FOUND-FOOTAGE §3.3/§7)
+	"reduzir_vhs": false,
+	"osd_legivel": false,
+	"fotossensibilidade": false,
+	"osd_scale": 1.0,
+	"legendas": true,
+	"moldura_43": false,
+}
+
+## Chaves espelhadas (UI v3 ↔ UI v2) para não quebrar opções antigas.
+const SETTING_ALIASES := {
+	"photosensitivity": "fotossensibilidade",
+	"fotossensibilidade": "photosensitivity",
+	"subtitles": "legendas",
+	"legendas": "subtitles",
 }
 var has_save := false
 var in_game := false
@@ -886,6 +903,27 @@ func load_settings() -> void:
 	for k: String in settings.keys():
 		if d.has(k):
 			settings[k] = d[k]
+	# arquivos antigos só tinham as chaves v2: espelha uma na outra
+	for k: String in SETTING_ALIASES.keys():
+		if d.has(k) and not d.has(SETTING_ALIASES[k]):
+			settings[SETTING_ALIASES[k]] = settings[k]
+
+
+func get_setting(key: String, fallback: Variant = null) -> Variant:
+	if settings.has(key):
+		return settings[key]
+	return fallback
+
+
+## Define, espelha aliases, salva em user://dreammaze_settings.json (nunca no save
+## real), reaplica e avisa a UI. `persist=false` só em teste.
+func set_setting(key: String, value: Variant, persist := true) -> void:
+	settings[key] = value
+	if SETTING_ALIASES.has(key):
+		settings[SETTING_ALIASES[key]] = value
+	if persist:
+		save_settings()
+	settings_changed.emit()
 
 
 func save_settings() -> void:

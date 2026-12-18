@@ -43,6 +43,7 @@ var choice: AsFitasChoice
 var fade: ColorRect
 var vhs: ColorRect
 var vhs_mat: ShaderMaterial
+var vhs_overlay: AsFitasVHSOverlay
 var env_node: WorldEnvironment
 var _ambient_base := 1.0
 var _nv_env_applied := false
@@ -446,30 +447,25 @@ func _apply_location_lighting(loc: String) -> void:
 
 
 func _build_vhs() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 60
-	add_child(layer)
-	vhs = ColorRect.new()
-	vhs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vhs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vhs_mat = ShaderMaterial.new()
-	if ResourceLoader.exists("res://shaders/vhs.gdshader"):
-		vhs_mat.shader = load("res://shaders/vhs.gdshader")
-	vhs.material = vhs_mat
-	layer.add_child(vhs)
+	# U1: camada de vídeo VHS v3 (layer 60, abaixo do HUD 70). `vhs`/`vhs_mat`
+	# continuam apontando para o ColorRect e o ShaderMaterial do overlay para os
+	# toggles por modo e para o `nv` (visor noturno) que já existiam.
+	vhs_overlay = AsFitasVHSOverlay.new()
+	add_child(vhs_overlay)
+	vhs = vhs_overlay.rect
+	vhs_mat = vhs_overlay.mat
 	_apply_vhs_settings()
 
 
 func _apply_vhs_settings() -> void:
-	if vhs_mat == null:
-		return
-	var intensity := clampf(float(Game.settings.get("vhs_intensity", 1.0)), 0.0, 1.5)
-	var photo := bool(Game.settings.get("photosensitivity", false))
-	vhs_mat.set_shader_parameter("intensity", intensity)
-	vhs_mat.set_shader_parameter("fx_strength", 0.18 if photo else 1.0)
-	vhs_mat.set_shader_parameter("noise_amount", 0.008 if photo else 0.030)
-	vhs_mat.set_shader_parameter("tracking", 0.05 if photo else 0.40)
-	vhs_mat.set_shader_parameter("vignette_strength", 0.24 if photo else 0.26)
+	if vhs_overlay != null:
+		vhs_overlay.apply_settings(Game.settings)
+
+
+## Efeitos de tensão da camada VHS (ver vhs_overlay.gd): "tracking"/"roll"/"burst".
+func vhs_pulse(kind := "tracking") -> void:
+	if vhs_overlay != null:
+		vhs_overlay.pulse(kind)
 
 
 func _build_fade() -> void:
@@ -554,6 +550,7 @@ func _start_rewind() -> void:
 	_rewind_clock = 0.0
 	_rewind_view.texture = rewind.texture_at(_rewind_index)
 	_rewind_layer.visible = true
+	vhs_pulse("tracking")
 	player.set_cinematic(true)
 	hud.visible = false
 	threat.emit_noise(player.global_position, 0.65)
@@ -3759,6 +3756,8 @@ func _on_caught() -> void:
 	if mode != "game" or _death_choice_open:
 		return
 	_death_choice_open = true
+	vhs_pulse("burst")
+	vhs_pulse("roll")
 	# Morrer com um modal aberto (painel do elevador, teclado, mapa): fecha
 	# tudo e mostra a morte NA HORA — antes ela só aparecia ao sair do modal.
 	_close_gameplay_modals()

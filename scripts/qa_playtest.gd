@@ -67,7 +67,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# raio do planejador um pouco menor que o do jogador (0,32): quem decide
 	# se passa é a física real do CharacterBody3D, não a grade.
-	_cap.radius = 0.27
+	_cap.radius = 0.30
 	_cap.height = 1.72
 	_probe.radius = 0.12
 
@@ -155,6 +155,8 @@ func run() -> bool:
 			await _phase_asset_zoo()
 		"ui_kit":
 			await _phase_ui_kit()
+		"ui_vhs":
+			await _phase_ui_vhs()
 		"ending":
 			await _phase_ending()
 		"ending_sozinho":
@@ -3258,7 +3260,7 @@ func _walk_to(target: Vector3, run := false, max_time := 40.0, arrive := 0.32) -
 			break
 		while idx < path.size() - 1 and Vector2(path[idx].x - p.x, path[idx].z - p.z).length() < 0.42:
 			idx += 1
-		var look := mini(idx + 2, path.size() - 1)
+		var look := mini(idx + 1, path.size() - 1)  # 1 ponto à frente: menos corte de curva nos corredores do labirinto
 		var aim: Vector3 = path[look]
 		if idx >= path.size() - 1:
 			aim = target
@@ -3276,7 +3278,7 @@ func _walk_to(target: Vector3, run := false, max_time := 40.0, arrive := 0.32) -
 		if since > 1.8:
 			replans += 1
 			if replans > 3:
-				if unstucks < 2:
+				if unstucks < 3:
 					# encalhado num canto: desencosta (de lado + ré) e re-planeja
 					unstucks += 1
 					replans = 0
@@ -3312,7 +3314,14 @@ func _walk_to(target: Vector3, run := false, max_time := 40.0, arrive := 0.32) -
 
 
 func _ensure_grid() -> void:
-	var key := "%s|%s" % [_loc(), str(main.world.get_instance_id())]
+	# O labirinto existe em VÁRIOS andares com o mesmo `_loc()` ("labirinto") e o
+	# mesmo nó `world` é reconstruído no lugar (mesmo instance id). Sem o andar e
+	# o maze_floor na chave, a grade ficava presa ao labirinto de outro andar
+	# (ex.: B2) e o A* respondia "plan vazio" / "stuck" ao voltar para um andar
+	# já visitado. Inclui os dois para reconstruir a grade sempre que o andar muda.
+	var maze_floor := int(Game.run.get("maze_floor", -2))
+	var cur_floor := int(Game.current_floor())
+	var key := "%s|%s|%d|%d" % [_loc(), str(main.world.get_instance_id()), maze_floor, cur_floor]
 	if key == _grid_key and _astar != null:
 		return
 	var space: PhysicsDirectSpaceState3D = main.world.get_world_3d().direct_space_state
@@ -4328,3 +4337,72 @@ func _phase_ui_kit() -> void:
 	await _shot("ui_kit")
 	root_c.queue_free()
 	layer.queue_free()
+
+
+## U1: camada de vídeo VHS v3 (shader + overlay layer 60) e opções que a controlam.
+func _phase_ui_vhs() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("corredor", "", false)
+	await _w(0.8)
+	var ov = main.vhs_overlay
+	_check("camada VHS v3 existe (AsFitasVHSOverlay)", ov != null and ov is CanvasLayer, str(ov))
+	if ov == null:
+		return
+	_check("VHS em layer 60, abaixo do HUD (70)", ov.layer == 60 and main.hud.layer == 70, "vhs=%d hud=%d" % [ov.layer, main.hud.layer])
+	_check("shader é vhs_screen.gdshader", ov.mat.shader != null and ov.mat.shader.resource_path.ends_with("vhs_screen.gdshader"), str(ov.mat.shader.resource_path if ov.mat.shader != null else "nil"))
+	_check("overlay não captura mouse", ov.rect.mouse_filter == Control.MOUSE_FILTER_IGNORE, "")
+	var g0 := float(ov.mat.get_shader_parameter("grain"))
+	var sl0 := float(ov.mat.get_shader_parameter("scanlines"))
+	var ch0 := float(ov.mat.get_shader_parameter("chroma_px"))
+	_check("defaults v3: grão ≤8%, scanlines ≤15%, chroma 1–2 px", g0 <= 0.0801 and sl0 <= 0.1501 and ch0 >= 1.0 and ch0 <= 2.0, "grain=%.3f scan=%.3f chroma=%.2f" % [g0, sl0, ch0])
+	_check("sem estática 24/7: tracking desligado em repouso", float(ov.mat.get_shader_parameter("tracking_y")) < 0.0 and not ov.has_pulse("tracking"), "")
+	await _shot("ui_vhs_corredor")
+	# pulse tracking
+	main.vhs_pulse("tracking")
+	await _frames(3)
+	var ty: float = float(ov.mat.get_shader_parameter("tracking_y"))
+	_check("pulse('tracking') ativa a faixa", ov.has_pulse("tracking") and ty >= 0.0, "y=%.2f" % ty)
+	await _shot("ui_vhs_tracking")
+	await _w(0.75)
+	_check("faixa de tracking termina sozinha (não é estática)", float(ov.mat.get_shader_parameter("tracking_y")) < 0.0 and not ov.has_pulse("tracking"), "")
+	# opções: guarda e restaura depois (sem gravar em disco)
+	var orig: Dictionary = Game.settings.duplicate(true)
+	Game.set_setting("osd_legivel", true, false)
+	await _frames(2)
+	var g1 := float(ov.mat.get_shader_parameter("grain"))
+	var wob := float(ov.mat.get_shader_parameter("wobble_px"))
+	_check("osd_legivel: grão ×0,25 e jitter 0", absf(g1 - g0 * 0.25) < 0.0005 and wob == 0.0, "grain=%.4f wobble=%.2f" % [g1, wob])
+	main._load_location("escritorio", "", false)
+	await _w(0.9)
+	await _shot("ui_vhs_escritorio_legivel")
+	Game.set_setting("osd_legivel", false, false)
+	await _frames(2)
+	await _shot("ui_vhs_escritorio")
+	# fotossensibilidade
+	Game.set_setting("fotossensibilidade", true, false)
+	await _frames(2)
+	_check("fotossensibilidade espelha photosensitivity", bool(Game.settings.get("photosensitivity", false)) == true, "")
+	ov.pulse("burst")
+	var dur := 0.0
+	for pp in ov._pulses:
+		if pp["kind"] == "burst":
+			dur = float(pp["dur"])
+	_check("fotossensibilidade: burst ≤ 2 quadros (0,066 s)", dur > 0.0 and dur <= 0.0661, "dur=%.3f" % dur)
+	await _shot("ui_vhs_escritorio_foto")
+	await _w(0.2)
+	# reduzir_vhs
+	Game.set_setting("reduzir_vhs", true, false)
+	await _frames(2)
+	var mot := float(ov.mat.get_shader_parameter("motion"))
+	_check("reduzir_vhs: sem jitter/ruído animado (motion=0)", mot == 0.0, "motion=%.1f" % mot)
+	# alias legendas ↔ subtitles
+	Game.set_setting("legendas", false, false)
+	_check("legendas espelha subtitles", bool(Game.settings.get("subtitles", true)) == false, "")
+	# restaura tudo em memória e reaplica
+	for k in orig.keys():
+		Game.settings[k] = orig[k]
+	Game.settings_changed.emit()
+	await _frames(2)
+	_check("opções restauradas (motion=1, wobble>0)", float(ov.mat.get_shader_parameter("motion")) == 1.0 and float(ov.mat.get_shader_parameter("wobble_px")) > 0.0, "")

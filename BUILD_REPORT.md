@@ -1309,3 +1309,43 @@ alterado ainda (F1 em diante).
 `ending` 14/14, `ending_sozinho` 3/3, `keys` 14/14, `death_ui` 13/13, `mudancas` 19/19,
 `fitas2` 8/8, `facing` 4/4; `static_checks` 0 problemas; `--import` 0 erros. `story`/`autoplay`
 rodando em seguida (mesmo código).
+
+
+## S1/U1 — Camada de vídeo VHS found-footage v3 (18/12/2026)
+
+- `shaders/vhs_screen.gdshader` (novo): uniforms `grain` (6% · intensidade), `scanlines` (12%),
+  `chroma_px` 1,5, `vignette` 0,20, `head_switch_h` 18 px, `wobble_px` 0,8, `motion` (0=reduzir),
+  `tracking_y`/`tracking_strength`, `roll_px`, `burst`, `nv` (curva NV idêntica à v2), `gain`
+  (= "INTENSIDADE VHS" antiga). Nada de estática 24/7; não escurece a cena.
+- `scripts/asfitas/vhs_overlay.gd` (`class_name AsFitasVHSOverlay`, CanvasLayer layer 60 — abaixo
+  do HUD layer 70 —, `PROCESS_MODE_ALWAYS`): API `apply_settings()`, `set_nv()`, `pulse(kind)`
+  ("tracking"/"roll"/"burst") e `has_pulse()`. Reage a `Game.settings_changed`.
+- `scripts/game.gd`: `settings` ganhou `reduzir_vhs`, `osd_legivel`, `fotossensibilidade`,
+  `osd_scale`, `legendas`, `moldura_43`; `signal settings_changed`; `get_setting()`/`set_setting()`
+  (espelha aliases `fotossensibilidade↔photosensitivity`, `legendas↔subtitles`, salva em
+  `user://dreammaze_settings.json`, nunca no save). `set_setting` não mexe em áudio/display (quem
+  precisa chama `Game.apply_settings()`).
+- `scripts/asfitas_main.gd`: `_build_vhs()` instancia o overlay (mantém `vhs`/`vhs_mat` para os
+  toggles por modo e `nv`); `_apply_vhs_settings()` delega; `vhs_pulse(kind)`; ganchos: início do
+  REBOBINAR → `tracking`; `_on_caught` (morte) → `burst` + `roll`.
+- QA: fase **`ui_vhs`** (14 checks) PASS 14/14 — overlay/layer/shader, defaults (grão 0,060,
+  scanlines 0,120, chroma 1,5), tracking desligado em repouso, pulse liga e termina sozinho,
+  `osd_legivel` (grão 0,015 e wobble 0), `fotossensibilidade` (alias + burst ≤ 0,066 s),
+  `reduzir_vhs` (motion=0), alias `legendas↔subtitles`, restauração das opções. Prints:
+  `shots/qa2_new/f1c_ui_vhs/` (`ui_vhs_corredor`, `ui_vhs_escritorio`, `ui_vhs_escritorio_legivel`,
+  `ui_vhs_escritorio_foto`, `ui_vhs_tracking`) — revisados: HUD legível nas duas salas, grão/scanlines
+  sutis, tracking visível e banda ajustada (0,55→0,42 de mistura, largura 0,075→0,062).
+- Bug achado e corrigido: `SHADER ERROR: Redefinition of 'gain'` (uniform `gain` vs variável local do
+  bloco NV) → variável local renomeada `ngain`; runner agora também ecoa `SHADER ERROR`.
+- Nota: a UI v2 (ArchiveTokens/ArchiveTheme e telas atuais) permanece; o doc de arte v3 pede
+  `CanvasLayer 5`; no jogo o HUD está em 70, então o overlay ficou em 60 (mesma ordem relativa).
+- `story` (f0s2) e gates f1d rodando; resultado em seguida.
+
+- Gates f1d (escondidos, todos PASS): `diag` 100/100, `planes` 22/22, `keys` 14/14, `death_ui`
+  13/13, `mudancas` 19/19, `facing` 4/4, `props` 33/33, `views` 11/11.
+- BUG de QA corrigido no `_ensure_grid()`: o labirinto repete `_loc() == "labirinto"` em vários
+  andares e o nó `world` é reconstruído com o mesmo instance id; a chave da grade A* não incluía
+  o andar/`maze_floor`, então após visitar outro labirinto (ex.: B2) o A* respondia `plan vazio`
+  (`a=(180,6) b=(140,211)`) e o andar ficava "stuck" (bug intermitente em `story`). Chave agora
+  inclui `maze_floor` + `Game.current_floor()`; cápsula da grade subiu de 0,27→0,30 m (jogador
+  0,32). `story` f0s2 tinha 85 checks, 0 failures, 1 bug (stuck) — revalidando em f0s3.
