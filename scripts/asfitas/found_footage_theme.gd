@@ -130,9 +130,14 @@ static func apply_vcr_row(btn: Button) -> void:
 
 
 ## Etiqueta de fita física (papel LABEL_PAPER + Special Elite, leve rotação).
-## O texto é vivo (Label); nunca cozinhar texto em PNG.
-static func tape_label(text: String, font_size: int = 36, rot_deg: float = -1.5) -> PanelContainer:
+## O texto é vivo (Label); nunca cozinhar texto em PNG. Devolve um Control
+## wrapper: Containers (VBox/HBox) zeram a rotação dos filhos diretos, então o
+## PanelContainer rotacionado fica dentro de um Control neutro.
+static func tape_label(text: String, font_size: int = 36, rot_deg: float = -1.5) -> Control:
+	var wrap := Control.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = LABEL_PAPER
 	sb.border_color = LABEL_INK
@@ -151,9 +156,14 @@ static func tape_label(text: String, font_size: int = 36, rot_deg: float = -1.5)
 	l.add_theme_color_override("font_color", LABEL_INK)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(l)
+	wrap.add_child(panel)
+	var ms := panel.get_combined_minimum_size()
+	wrap.custom_minimum_size = ms + Vector2(16, 16)
+	panel.position = Vector2(8, 8)
+	panel.size = ms
+	panel.pivot_offset = ms * 0.5
 	panel.rotation_degrees = rot_deg
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return panel
+	return wrap
 
 
 ## Legenda (IBM Plex Mono) sobre backplate preto 70%, até 2 linhas.

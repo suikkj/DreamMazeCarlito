@@ -161,6 +161,8 @@ func run() -> bool:
 			await _phase_ui_menu()
 		"ui_hud":
 			await _phase_ui_hud()
+		"ui_acervo":
+			await _phase_ui_acervo()
 		"navdbg":
 			await _phase_navdbg()
 		"ending":
@@ -4704,3 +4706,85 @@ func _phase_ui_hud() -> void:
 	_check("osd_scale 1.5 → margem 144", ml2 == 144, "ml=%d" % ml2)
 	Game.set_setting("osd_scale", 1.0, false)
 	await _frames(1)
+
+
+## U4: Acervo / Biblioteca de Fitas (lista-índice, monitor 4:3, etiqueta de papel).
+func _phase_ui_acervo() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	Game.add_item("mapa")
+	Game.add_item("doc_ramais")
+	main.toggle_inventory()
+	await _w(0.5)
+	var inv: AsFitasInventory = main.inventory
+	_check("toggle_inventory abre o Acervo", inv != null and inv.visible and inv.is_active(), "")
+	if inv == null or not inv.visible:
+		return
+	var items: Array = inv.get("_items")
+	_check("itens do inventário preservados (_items)", items.has("mapa") and items.has("doc_ramais"), str(items))
+	_check("cabeçalho OSD: ACERVO — FITA 01 + PROVAS 01/26 + PAUSA", str(inv._provas.text) == "PROVAS 01/%02d" % AsFitasDocs.DOCS.size() and inv._provas.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(inv._provas.text))
+	# aba ativa em bloco invertido
+	var sb_act: StyleBox = inv._tab_itens.get_theme_stylebox("normal")
+	var sb_ina: StyleBox = inv._tab_escritos.get_theme_stylebox("normal")
+	_check("aba ativa é bloco invertido e a inativa não", sb_act is StyleBoxFlat and (sb_act as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.OSD_WHITE) and sb_ina is StyleBoxEmpty, "")
+	# linhas OSD: nº + nome, seleção = bloco invertido + '>' ; selo NOVO em coluna própria
+	var rows: Array = inv.get("_rows")
+	var btns: Array = inv.get("_row_buttons")
+	_check("lista-índice tem uma linha por item (não grade)", rows.size() == items.size() and btns.size() == items.size() and not (btns[0] is GridContainer), "rows=%d btns=%d" % [rows.size(), btns.size()])
+	var b0: Button = btns[0]
+	_check("linha selecionada tem bloco invertido e prefixo '>'", str(b0.text).begins_with("> ") and b0.get_theme_stylebox("normal") is StyleBoxFlat and b0.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(b0.text))
+	var badge0: Label = inv.get("_row_badges")[0]
+	_check("selo NOVO em vermelho em coluna própria (primeira vez)", badge0.visible and str(badge0.text) == "NOVO" and badge0.get_theme_color("font_color").is_equal_approx(FoundFootageUI.REC_RED), "")
+	await _shot("ui_acervo_lista")
+	# seleciona o papel: monitor mostra o design; ficha = etiqueta de papel + descrição + ação
+	inv.set("_selected", items.find("doc_ramais"))
+	inv.call("_style_slots")
+	inv.call("_refresh_info")
+	await _frames(2)
+	var tx: Texture2D = inv._monitor_tex.texture
+	var want: String = AsFitasDocs.design_for_title(str(AsFitasDocs.get_doc("ramais").get("title", "")))
+	_check("monitor 4:3 mostra o design do papel selecionado", inv._monitor_tex.visible and tx != null and tx.resource_path.ends_with(want.get_file()), "%s vs %s" % [(tx.resource_path if tx != null else "nil"), want])
+	var f_rot: bool = inv._tag_panel.rotation_degrees != 0.0
+	var f_nam: bool = str(inv._name_label.text) == "LISTA DE RAMAIS"
+	var f_fnt: bool = inv._name_label.get_theme_font("font").resource_path.ends_with("SpecialElite-Regular.ttf")
+	var f_sty: bool = inv._tag_panel.get_theme_stylebox("panel") is StyleBoxFlat and ((inv._tag_panel.get_theme_stylebox("panel")) as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.LABEL_PAPER)
+	_check("ficha: etiqueta de papel (Special Elite) com o título do doc", f_rot and f_nam and f_fnt and f_sty, "rot=%s nam=%s fnt=%s sty=%s font=%s" % [str(f_rot), str(f_nam), str(f_fnt), str(f_sty), str(inv._name_label.get_theme_font("font").resource_path)])
+	_check("ação OSD '[E] LER O DOCUMENTO' e dica 'ESC FECHAR'", str(inv._action_label.text) == "> [E] LER O DOCUMENTO" and str(inv._hint_label.text).contains("ESC FECHAR"), str(inv._action_label.text))
+	await _shot("ui_acervo_doc")
+	# aba ESCRITOS (F2): só papéis
+	await _tap(KEY_F2)
+	await _w(0.3)
+	var rows_e: Array = inv.get("_rows")
+	_check("F2 abre ESCRITOS (só papéis) com a aba em bloco invertido", rows_e.size() == 1 and items[int(rows_e[0])] == "doc_ramais" and inv._tab_escritos.get_theme_stylebox("normal") is StyleBoxFlat, "rows=%s" % str(rows_e))
+	await _shot("ui_acervo_escritos")
+	await _tap(KEY_F1)
+	await _w(0.3)
+	# item sem arte → SEM REGISTRO + ruído
+	inv.set("_selected", items.find("mapa"))
+	inv.call("_style_slots")
+	inv.call("_refresh_info")
+	await _frames(3)
+	_check("item sem arte mostra SEM REGISTRO com ruído", inv._monitor_empty.visible and str(inv._monitor_empty.text) == "SEM REGISTRO" and inv._noise.visible and not inv._monitor_tex.visible, "")
+	await _shot("ui_acervo_sem_registro")
+	# USAR o papel: fecha o acervo e abre o design no zoom; selo NOVO some
+	inv.set("_selected", items.find("doc_ramais"))
+	inv.call("_style_slots")
+	inv.call("_refresh_info")
+	inv.call("_use_selected")
+	await _w(0.5)
+	_check("E/USAR no papel fecha o acervo e abre o design no zoom", not inv.visible and main.zoom != null and main.zoom.visible, "")
+	_check("selo NOVO some ao examinar", not (inv.get("_new_ids") as Dictionary).has("doc_ramais"), "")
+	await _close_modals()
+	await _w(0.3)
+	# estado vazio
+	inv.open([])
+	await _frames(2)
+	_check("estado vazio: NENHUM REGISTRO NESTA ABA", inv._empty_list.visible and str(inv._empty_list.text) == "NENHUM REGISTRO NESTA ABA", "")
+	await _shot("ui_acervo_vazio")
+	inv.close()
+	await _frames(1)
+	_check("close() fecha e emite closed", not inv.visible and not inv.is_active(), "")

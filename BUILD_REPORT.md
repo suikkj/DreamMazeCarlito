@@ -1414,3 +1414,34 @@ rodando em seguida (mesmo código).
   `docs_fit`/`views` em seguida.
 - `story` f0s4 **PASS 85/85, 0 bugs, 0 bypasses** (segundo 85/85 seguido após `_stand_points`/`_use_area`
   e chave da grade por andar) — bug intermitente de navegação no labirinto encerrado.
+
+
+## S1/U4 — Acervo / "Biblioteca de Fitas" found-footage v3 (18/12/2026)
+
+- `scripts/asfitas/inventory_ui.gd` reescrito (479→~560 linhas): lista-índice em 3 zonas (sem grade
+  de cards). Cabeçalho `ACERVO — FITA 01` + `PROVAS cc/tt` (docs no inventário / `AsFitasDocs.DOCS`)
+  + `❚❚ PAUSA` (pisca devagar); abas `[F1] ITENS` / `[F2] ESCRITOS` (ativa = bloco invertido;
+  `[F3] MEMÓRIAS` omitida: não há dados).
+- Esquerda: linhas OSD numeradas (`> 02  LISTA DE RAMAIS` na selecionada = bloco invertido + `>` +
+  sombra dura; demais `  NN  NOME`), selo `NOVO` em vermelho em coluna própria (74 px), some ao
+  examinar o item (`_use_selected` apaga de `_new_ids`); scroll com `ensure_control_visible`.
+- Centro: monitor 4:3 (`AspectRatioContainer`) com o design do papel (`AsFitasDocs.DESIGNS` via
+  `design_for_title`), moldura 2 px e respiro 12 px; item sem arte → `SEM REGISTRO` + ruído animado
+  (`_Noise` desenha traços determinísticos/90 ms).
+- Direita: ficha = etiqueta de papel física (`LABEL_PAPER` + Special Elite 32, escurecida -1,4°,
+  tamanho recalculado por seleção) + descrição (Plex Mono 26) + ação `> [E] <hint>` + `ESC FECHAR`.
+- Rodapé `▲▼ SELECIONAR   E ABRIR / USAR   F1/F2 TROCAR   I / ESC FECHAR` + contador.
+- API/QA preservados: `open/close/is_active`, sinais `closed`/`item_used`, `_items` (ids),
+  `_selected` (índice em `_items`), `_use_selected()`; navegação por setas/WASD/clique, `I`/`Esc`
+  fecha, `F1`/`F2` troca aba. Sem COMBINAR/DESCARTAR/drag (D11).
+- Bug real achado pelo print/QA: **Containers (VBox) zeram a rotação de filhos diretos** → a etiqueta
+  de papel nunca inclinava (nem no menu do U2). `FoundFootageUI.tape_label()` agora devolve um
+  `Control` wrapper com o PanelContainer rotacionado dentro; a ficha do acervo usa wrapper próprio
+  (`_layout_tag()`); `ui_menu` revalidado 12/12 com o wrapper.
+- QA nova fase **`ui_acervo`** (16 checks) PASS 16/16: abertura via `toggle_inventory`, `_items`,
+  cabeçalho/PROVAS 01/26, aba ativa invertida, linhas OSD 1:1 (não grade), seleção `>` + invertida,
+  selo NOVO vermelho, monitor com design (`res://assets/docs/ramais.png`), ficha papel + Special
+  Elite + `[E] LER O DOCUMENTO`, F2 → ESCRITOS só docs, item sem arte → SEM REGISTRO + ruído,
+  USAR → fecha e abre o zoom, NOVO some, estado vazio, `close()`. Prints `shots/qa2_new/f4d_ui_acervo/`
+  revisados; monitor ganhou respiro 12 px e descrição subiu para 26 px após leitura visual.
+- Gates f4d: `ui_menu` 12/12, `mudancas` 19/19, `keys` 14/14, `death_ui` 13/13 — todos PASS.
