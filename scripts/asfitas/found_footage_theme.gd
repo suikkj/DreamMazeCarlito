@@ -187,3 +187,145 @@ static func _backplate() -> StyleBoxFlat:
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 4
 	return sb
+
+
+static func _osd_scale() -> float:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		var g := (ml as SceneTree).root.get_node_or_null("Game")
+		if g != null:
+			var st: Variant = g.get("settings")
+			if st is Dictionary:
+				return clampf(float((st as Dictionary).get("osd_scale", 1.0)), 0.75, 2.0)
+	return 1.0
+
+
+static func _clock_text() -> String:
+	var t := "00:00"
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		var g := (ml as SceneTree).root.get_node_or_null("Game")
+		if g != null and g.has_method("playtime_text"):
+			t = str(g.call("playtime_text"))
+	return ("0:" + t) if t.length() <= 5 else t
+
+
+## Moldura OSD de "papel filmado" (doc v3 §4.5/§4.7) para as telas de documento,
+## leitura e mapa: `❚❚ PAUSA 0:mm:ss` (topo esq.), `FITA 01 …` (topo dir.), dica
+## (rodapé esq.) e data âmbar (rodapé dir.), em faixas finas nas bordas da TELA
+## (nunca por cima do papel) + 4 colchetes de foco nos cantos da folha
+## (`SheetBrackets`: `fit_tex` = design 4:3-ish do zoom, `target` = folha do
+## leitor, `page_mode` = página do mapa). Devolve os Labels para o chamador
+## ajustar textos (ex.: trecho/andar) e o Control dos colchetes.
+static func doc_frame(parent: Control, opts: Dictionary = {}) -> Dictionary:
+	var s := _osd_scale()
+	var brackets := SheetBrackets.new()
+	brackets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	brackets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brackets.target = opts.get("bracket_target", null)
+	brackets.fit_tex = opts.get("fit_tex", null)
+	brackets.page_mode = bool(opts.get("page_mode", false))
+	parent.add_child(brackets)
+
+	var layer := Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(layer)
+
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", int(24.0 * s))
+	m.add_theme_constant_override("margin_right", int(24.0 * s))
+	m.add_theme_constant_override("margin_top", int(2.0 * s))
+	m.add_theme_constant_override("margin_bottom", int(2.0 * s))
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(m)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(col)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top)
+	var pause := osd_label(str(opts.get("pause", "❚❚ PAUSA  " + _clock_text())), 20, OSD_WHITE)
+	top.add_child(pause)
+	var sp1 := Control.new()
+	sp1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(sp1)
+	var trecho := osd_label(str(opts.get("trecho", "FITA 01")), 18, LCD_OSD)
+	top.add_child(trecho)
+
+	var mid := Control.new()
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(mid)
+
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 16)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(bottom)
+	var hint := osd_label(str(opts.get("hint", "[E] / [ESC] FECHAR")), 18, LCD_OSD)
+	bottom.add_child(hint)
+	var sp2 := Control.new()
+	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(sp2)
+	var date := osd_label(str(opts.get("date", "17/12/5912")), 18, DATE_AMBER)
+	bottom.add_child(date)
+	return {"layer": layer, "brackets": brackets, "pause": pause, "trecho": trecho, "hint": hint, "date": date}
+
+
+## Colchetes de foco 1-bit nos cantos da folha filmada.
+class SheetBrackets extends Control:
+	var target: Control
+	var fit_tex: TextureRect
+	var page_mode := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_d: float) -> void:
+		if is_visible_in_tree():
+			queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2()
+		if page_mode:
+			# página desenhada pelo MapPaper: Rect2(48, 26) até size - (96, 82)
+			r = Rect2(Vector2(48, 26), size - Vector2(96, 82))
+		elif fit_tex != null and is_instance_valid(fit_tex) and fit_tex.texture != null:
+			var gr := fit_tex.get_global_rect()
+			var ts := fit_tex.texture.get_size()
+			if ts.x <= 0.0 or ts.y <= 0.0:
+				return
+			var sc := minf(gr.size.x / ts.x, gr.size.y / ts.y)
+			var sz := ts * sc
+			r = Rect2(gr.position + (gr.size - sz) * 0.5 - get_global_rect().position, sz)
+		elif target != null and is_instance_valid(target):
+			var gr2 := target.get_global_rect()
+			r = Rect2(gr2.position - get_global_rect().position, gr2.size)
+		else:
+			return
+		if r.size.x < 10.0 or r.size.y < 10.0:
+			return
+		# na página do mapa os colchetes ficam por dentro da margem impressa;
+		# nas folhas (design/leitor), colados na borda externa da folha.
+		r = r.grow(-12.0 if page_mode else -2.0)
+		var arm := 28.0
+		var under := Color(0, 0, 0, 0.78)
+		var white := Color(OSD_WHITE, 1.0)
+		for sx in [-1.0, 1.0]:
+			for sy in [-1.0, 1.0]:
+				var c := Vector2(r.position.x + (0.0 if float(sx) < 0.0 else r.size.x), r.position.y + (0.0 if float(sy) < 0.0 else r.size.y))
+				var p1 := c + Vector2(-float(sx) * arm, 0.0)
+				var p2 := c + Vector2(0.0, -float(sy) * arm)
+				draw_line(c, p1, under, 5.0)
+				draw_line(c, p2, under, 5.0)
+				draw_line(c, p1, white, 2.5)
+				draw_line(c, p2, white, 2.5)

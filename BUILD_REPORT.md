@@ -1445,3 +1445,41 @@ rodando em seguida (mesmo código).
   USAR → fecha e abre o zoom, NOVO some, estado vazio, `close()`. Prints `shots/qa2_new/f4d_ui_acervo/`
   revisados; monitor ganhou respiro 12 px e descrição subiu para 26 px após leitura visual.
 - Gates f4d: `ui_menu` 12/12, `mudancas` 19/19, `keys` 14/14, `death_ui` 13/13 — todos PASS.
+
+
+## S2/U5 — Documento / leitura / mapa "papel filmado" (18/12/2026)
+
+- `scripts/asfitas/found_footage_theme.gd`: `FoundFootageUI.doc_frame(parent, opts)` — moldura OSD
+  reutilizável: `❚❚ PAUSA 0:mm:ss` (topo esq., tempo real de `Game.playtime_text()`), trecho
+  (topo dir., `FITA 01`/`FITA 01 — SETOR xx`), dica (rodapé esq.) e data âmbar `17/12/5912`
+  (rodapé dir.) em faixas finas nas bordas da TELA (nunca sobre o papel), + colchetes de foco
+  1-bit (`SheetBrackets`, `_draw` com sub-traço escuro) nos cantos da folha — modos: `fit_tex`
+  (rect exibido da textura no zoom), `target` (folha do leitor) e `page_mode` (página do mapa
+  `(48,26)–(w-96,h-82)`). Escala com `osd_scale`.
+- `scripts/asfitas/zoom_view.gd` (designs/partitura): reescrito sem `ArchiveTheme`/tokens v2;
+  título/meta em VCR OSD Mono (20/16), dim 0,90, imagem envolta em holder com moldura OSD
+  (`[E] / [ESC] FECHAR`); `open(path,title,meta)`/`_image`/`_title`/`_meta`/`_hint` preservados.
+- `scripts/asfitas/note_reader.gd`: leitura **direta** (sem typewriter/`visible_ratio` tween),
+  dim 0,86, moldura OSD + colchetes na folha (`_holder`); o Label `_hint` antigo fica vazio só
+  para `_body_room()` reservar a mesma linha (fit do corpo inalterado — `body_fits()`).
+- `scripts/asfitas/map_ui.gd`: moldura OSD com colchetes `page_mode`; trecho = `FITA 01 — SETOR
+  <andar>` atualizado em `_update_layer_label()` (acompanha ← →); dica `[TAB] FECHAR · ← → ANDAR`
+  vai para a moldura; lógica de planta/layers/camadas intacta.
+- QA nova fase **`ui_docosd`** (12 checks) PASS 12/12: moldura no zoom (PAUSA 0:mm:ss, FITA 01,
+  data âmbar, dica, colchetes `fit_tex`), leitor com moldura + `visible_ratio=1.0` + `body_fits`,
+  mapa com `page_mode`, trecho SETOR que muda com a seta e Esc fechando. Prints
+  `shots/qa2_new/f5c_ui_docosd/` (`ui_doc_zoom`, `ui_doc_note`, `ui_doc_map`) revisados; colchetes
+  ficaram mais fortes (traço 2,5 + sub-traço 5) após a leitura visual (no mapa estavam tênues).
+- Inspeção (04): não existe item inspecionável além de papéis → nenhuma tela nova (YAGNI, doc v3).
+- Gates f5d (em andamento): `docs`, `docs_fit`, `shots_docs`, `map2`, `partitura`, `tablet`,
+  `mudancas`, `clues`.
+
+- **Falso positivo antigo desmascarado pelo U5**: `body_fits()` do leitor usava `get_line_count()`,
+  que só conta linhas com `visible_ratio` revelado; com o typewriter o QA media o texto quase
+  invisível e dava "cabe" mesmo quando o desktop do Lynnus (1220 chars) não cabia (45 linhas ×
+  15 px = 677 > 641 de área). Com leitura direta (`visible_ratio = 1.0`) o `docs_fit` reprovou de
+  verdade → folha do leitor subiu de 820 para **900** de altura (canvas 1920×1124; room=721 ≥ 677).
+  `docs_fit` 4/4 PASS com a medição real; `ui_docosd` 12/12; print do leitor com folha maior
+  revisado (rótulos OSD continuam fora da folha).
+- Gates f5h: `docs` 2/2, `shots_docs` 1/1, `mudancas` 19/19, `clues` 5/5, `partitura` 0, `tablet`
+  1/1 (e `map2` 20/20 no f5d) — todos PASS. Commit `feat(documentos/mapa): …`.

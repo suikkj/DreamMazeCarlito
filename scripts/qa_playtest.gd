@@ -163,6 +163,8 @@ func run() -> bool:
 			await _phase_ui_hud()
 		"ui_acervo":
 			await _phase_ui_acervo()
+		"ui_docosd":
+			await _phase_ui_docosd()
 		"navdbg":
 			await _phase_navdbg()
 		"ending":
@@ -896,7 +898,12 @@ func _phase_docs_fit() -> void:
 		if main.note != null and main.note.visible and not bool(main.note.call("fit_pending")):
 			break
 	var dfit: bool = main.note != null and main.note.visible and bool(main.note.call("body_fits"))
-	_check("desktop do Dr. Lynnus (5 arquivos) continua no leitor de notas e cabe", dfit, "chars=%d" % AsFitasDocs.desktop_text().length())
+	var ddbg := ""
+	if main.note != null:
+		var nb: Label = main.note.get("_body")
+		var nh: Label = main.note.get("_hint")
+		ddbg = "fs=%d lines=%d needed=%.0f room=%.0f holderH=%.0f hintH=%.0f lh=%.1f vs=%s win=%s" % [nb.get_theme_font_size("font_size"), nb.get_line_count(), float(nb.get_line_count()) * float(nb.get_line_height()) + 2.0, float(main.note.call("_body_room")), (main.note.get("_holder") as Control).custom_minimum_size.y, nh.get_combined_minimum_size().y, nb.get_line_height(), str(get_viewport().get_visible_rect().size), str(get_window().size)]
+	_check("desktop do Dr. Lynnus (5 arquivos) continua no leitor de notas e cabe", dfit, "chars=%d %s" % [AsFitasDocs.desktop_text().length(), ddbg])
 	await _close_modals()
 	await _w(0.3)
 
@@ -4788,3 +4795,68 @@ func _phase_ui_acervo() -> void:
 	inv.close()
 	await _frames(1)
 	_check("close() fecha e emite closed", not inv.visible and not inv.is_active(), "")
+
+
+## U5: molduras OSD "papel filmado" no zoom de design, no leitor e no mapa.
+func _phase_ui_docosd() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	var z: AsFitasZoom = main.zoom
+	var n: NoteReader = main.note
+	var mp: AsFitasMap = main.map
+	# ---- 1) zoom de design (papel com ilustração)
+	main.read_doc("ramais")
+	await _w(0.5)
+	var zo: Dictionary = z.get("_osd")
+	_check("zoom tem moldura OSD (pausa/trecho/data/dica/colchetes)", z.visible and not zo.is_empty() and zo.has("brackets") and zo.has("pause"), "")
+	var zp: Label = zo.get("pause")
+	var zt: Label = zo.get("trecho")
+	var zd: Label = zo.get("date")
+	var zh: Label = zo.get("hint")
+	_check("zoom: '❚❚ PAUSA 0:mm:ss' + 'FITA 01' + data âmbar + '[E] / [ESC] FECHAR'",
+		zp != null and str(zp.text).begins_with("❚❚ PAUSA  0:") and str(zt.text) == "FITA 01" and str(zd.text) == "17/12/5912" and str(zh.text) == "[E] / [ESC] FECHAR" and zd.get_theme_color("font_color").is_equal_approx(FoundFootageUI.DATE_AMBER),
+		"pause='%s' trecho='%s' hint='%s'" % [str(zp.text if zp != null else "?"), str(zt.text if zt != null else "?"), str(zh.text if zh != null else "?")])
+	var zb = zo.get("brackets")
+	_check("zoom: colchetes usam a imagem exibida (fit_tex) e imagem segue TextureRect", zb != null and zb.fit_tex == z._image and z._image is TextureRect and z._image.texture != null, "")
+	await _frames(3)
+	await _shot("ui_doc_zoom")
+	await _tap(KEY_E)
+	await _w(0.4)
+	_check("zoom fecha com E", not z.visible, "")
+	# ---- 2) leitor de papel (sem design): leitura direta + moldura
+	main._show_note("TÍTULO DE TESTE", "Um corpo curto de teste.\nSegunda linha do mesmo papel.", "META DE TESTE")
+	await _w(0.4)
+	for i in 30:
+		if not bool(n.call("fit_pending")):
+			break
+		await _w(0.1)
+	var no: Dictionary = n.get("_osd")
+	_check("leitor abre com moldura OSD e colchetes na folha", n.visible and not no.is_empty() and no.get("brackets") != null and no["brackets"].target == n._holder, "")
+	_check("leitor: dica na moldura e trecho FITA 01", str((no.get("hint") as Label).text) == "[E] / [ESC] FECHAR" and str((no.get("trecho") as Label).text) == "FITA 01", "")
+	_check("leitura direta (sem typewriter): visible_ratio 1.0 e corpo cabe", is_equal_approx(n._body.visible_ratio, 1.0) and bool(n.call("body_fits")), "vr=%.2f" % n._body.visible_ratio)
+	await _frames(2)
+	await _shot("ui_doc_note")
+	await _tap(KEY_ESCAPE)
+	await _w(0.4)
+	_check("leitor fecha com ESC", not n.visible, "")
+	# ---- 3) mapa: moldura OSD + setor/andar no trecho (precisa do item "mapa")
+	Game.add_item("mapa")
+	main.toggle_map()
+	await _w(0.5)
+	var mo: Dictionary = mp.get("_osd")
+	_check("mapa tem moldura OSD com colchetes na página (page_mode)", mp.is_active() and not mo.is_empty() and mo.get("brackets") != null and bool(mo["brackets"].page_mode), "")
+	var mt: Label = mo.get("trecho")
+	_check("mapa: trecho 'FITA 01 — SETOR <andar>' e dica '[TAB] FECHAR · ← → ANDAR'", mt != null and str(mt.text).begins_with("FITA 01 — SETOR ") and str((mo.get("hint") as Label).text).contains("[TAB] FECHAR") and str((mo.get("hint") as Label).text).contains("ANDAR"), str(mt.text if mt != null else "?"))
+	await _frames(3)
+	await _shot("ui_doc_map")
+	var t_before := str(mt.text)
+	await _tap(KEY_RIGHT)
+	await _w(0.4)
+	_check("mapa: seta direita troca andar e atualiza o SETOR", mp.is_active() and str(mt.text) != t_before and str(mt.text).begins_with("FITA 01 — SETOR "), "%s → %s" % [t_before, str(mt.text)])
+	await _tap(KEY_ESCAPE)
+	await _w(0.4)
+	_check("mapa fecha com ESC", not mp.is_active(), "")

@@ -18,6 +18,7 @@ var objective_floor := -99
 var _player_floor := 0
 var _player_pos := Vector3.ZERO
 var _player_yaw := 0.0
+var _osd: Dictionary = {}
 
 
 func _ready() -> void:
@@ -66,7 +67,7 @@ func _build() -> void:
 	_root.add_child(hint_margin)
 
 	_hint = Label.new()
-	_hint.text = "[TAB] FECHAR   ·   ← → ANDAR"
+	_hint.text = " "
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -75,6 +76,16 @@ func _build() -> void:
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", Color(0.95, 0.88, 0.66))
 	hint_margin.add_child(_hint)
+
+	# U5: moldura OSD de "papel filmado" (doc v3 §4.7) — cantos na página do
+	# mapa (48,26)–(size-96,82) e rótulos nas bordas da tela; a dica visível
+	# passa a ser a da moldura (o Label antigo fica vazio, reservando o espaço).
+	_osd = FoundFootageUI.doc_frame(_root, {
+		"page_mode": true,
+		"trecho": "FITA 01",
+		"hint": "[TAB] FECHAR   ·   ← → ANDAR",
+	})
+	_hint = _osd["hint"]
 
 
 func open(location: String, visited: Array[String], objective := "") -> void:
@@ -91,6 +102,9 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	objective_floor = Game.floor_for_location(obj_room) if obj_room != "" else -99
 	_update_layer_label()
 	_set_drawing_pose()
+	if _osd.has("pause"):
+		var t := Game.playtime_text()
+		(_osd["pause"] as Label).text = "❚❚ PAUSA  " + (("0:" + t) if t.length() <= 5 else t)
 	visible = true
 	_active = true
 	_drawing.queue_redraw()
@@ -123,6 +137,8 @@ func _update_layer_label() -> void:
 	var rooms: Array = rooms_for(_layer_floor)
 	var room_text := "LABIRINTO" if _layer_floor == -2 else ("SEM SALAS MAPEADAS" if rooms.is_empty() else ", ".join(rooms))
 	_layer_label.text = "ANDAR %s  ·  %s" % [Game.floor_label(_layer_floor), room_text]
+	if _osd.has("trecho"):
+		(_osd["trecho"] as Label).text = "FITA 01 — SETOR %s" % Game.floor_label(_layer_floor)
 
 
 func cycle_layer(step: int) -> void:
