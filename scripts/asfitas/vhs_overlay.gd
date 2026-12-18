@@ -18,6 +18,10 @@ extends CanvasLayer
 const SHADER_PATH := "res://shaders/vhs_screen.gdshader"
 const PHOTO_MAX_TIME := 0.066  # ≤ 2 quadros a 30 fps
 
+## Tela que hospeda o overlay pode pedir outra layer (ex.: o menu principal usa
+## 85 para o VHS cobrir a própria UI; no jogo o padrão é 60, abaixo do HUD 70).
+var layer_override := -1
+
 var rect: ColorRect
 var mat: ShaderMaterial
 
@@ -31,7 +35,7 @@ var _pulses: Array = []  # [{kind, t, dur, ...}]
 
 
 func _ready() -> void:
-	layer = 60
+	layer = layer_override if layer_override >= 0 else 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rect = ColorRect.new()
 	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

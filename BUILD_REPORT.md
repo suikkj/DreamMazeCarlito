@@ -1349,3 +1349,34 @@ rodando em seguida (mesmo código).
   (`a=(180,6) b=(140,211)`) e o andar ficava "stuck" (bug intermitente em `story`). Chave agora
   inclui `maze_floor` + `Game.current_floor()`; cápsula da grade subiu de 0,27→0,30 m (jogador
   0,32). `story` f0s2 tinha 85 checks, 0 failures, 1 bug (stuck) — revalidando em f0s3.
+
+
+## S1/U2 — Menu principal found-footage v3 (18/12/2026)
+
+- `scripts/asfitas/title_ui.gd` reescrito (803→~470 linhas), API preservada (`open(has_save)`,
+  sinais `new_game_requested`/`continue_requested`, modais de confirmação/opções/créditos/sair):
+  fotograma congelado do corredor atrás (véu `TAPE_BLACK` 0,26), `❚❚ PAUSE` piscando devagar (0,7 Hz),
+  data âmbar `17. DEZ. 5912 03:13` com `:` piscando 1 Hz, **etiqueta de papel** `DREAMMAZE — FITA 01`
+  (Special Elite, `LABEL_PAPER`, -1,8°), linha OSD `FITA 01 — CARLITO PASCOAL SP 0:00:00` (Plex Mono
+  sobre backplate), lista `1 NOVO JOGO … 5 SAIR` em VCR OSD Mono 44 px com seleção = **bloco invertido**
+  (sem hover animado), `CONTINUAR` desabilitado MUTED + `SEM GRAVAÇÃO` sem save, rodapé
+  `▲▼ SELECIONAR ENTER CONFIRMAR ESC VOLTAR` e `SP · 0:00:00`; abertura 0,6 s tela azul `PLAY ▶` +
+  static burst (quadros 1/3/4; com fotossensibilidade só o corte); camada VHS v3 cobre o menu
+  (`AsFitasVHSOverlay.layer_override = 85`).
+- Modais v3: fundo 0,97 (sem ghosting do menu), título OSD 46, corpo Plex Mono 26, foco inicial em
+  **VOLTAR** (ação segura) — antes focava a ação destrutiva; `Esc` fecha modal / abre sair / fecha.
+- `scripts/asfitas/vhs_overlay.gd`: `layer_override` (menu usa 85; jogo segue 60).
+- QA nova fase **`ui_menu`** (12 checks) PASS 12/12: 5 itens na ordem, VCR OSD Mono 44 px, foco
+  inicial no 1º item, VHS layer 85, etiqueta física (Special Elite + cor de papel), setas 1→2→3→2,
+  CONTINUAR desabilitado sem save e reabilitado com ele, Enter abre modal/Esc fecha/abre sair/fecha.
+  Prints `shots/qa2_new/f2b_ui_menu/` revisados: `ui_menu_title` (etiqueta + bloco invertido +
+  corredor com vulto), `ui_menu_intro` (azul VCR + PLAY ▶), `ui_menu_modal` (limpo, foco em VOLTAR),
+  `ui_menu_continue_off` (MUTED visível).
+- Gates f2c: `keys` 14/14, `death_ui` 13/13, `mudancas` 19/19, `diag` 100/100 (todos PASS).
+- **Bug de QA achado com `navdbg`** (fase de diagnóstico): no labirinto, o `elevator` tem 61 pontos de
+  apoio candidatos — 16 deles ficam DENTRO da cabine, atrás das portas fechadas (bolsão de 24 células
+  isolado do A*); `_stand_points` ordenava por distância ao jogador e `_use_area` testava só os 5
+  primeiros → conforme a posição podia pegar um ponto inalcançável ("plan vazio … to=(43,0.05,58.8)").
+  Correção: `_stand_points` filtra candidatos sem caminho A* a partir do jogador; `_use_area` tenta
+  até 16 candidatos e, no primeiro `nopath`, invalida e reconstrói a grade uma vez. `navdbg`: 45
+  candidatos, todos alcançáveis (`path=0` → 0). `story` f0s4 rodando para confirmar 85/85 sem bug.

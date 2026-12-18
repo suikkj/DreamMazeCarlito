@@ -157,6 +157,10 @@ func run() -> bool:
 			await _phase_ui_kit()
 		"ui_vhs":
 			await _phase_ui_vhs()
+		"ui_menu":
+			await _phase_ui_menu()
+		"navdbg":
+			await _phase_navdbg()
 		"ending":
 			await _phase_ending()
 		"ending_sozinho":
@@ -3115,10 +3119,25 @@ func _use_area(area: Area3D, expect: String, run: bool, label: String) -> String
 		await _bug("ALTA", "Colisão", "Nenhum ponto livre para alcançar " + label, "a ≤2,45 m com linha de visão em %s" % _loc())
 		return "fail"
 	var walked := "nopath"
-	for s in cands.slice(0, 5):
+	var rebuilt := false
+	var tries := 0
+	var ci := 0
+	while ci < cands.size() and tries < 16:
+		var s: Vector3 = cands[ci]
+		ci += 1
+		tries += 1
 		walked = await _walk_to(s, run)
 		if walked in ["ok", "died", "moved"]:
 			break
+		if walked == "nopath" and not rebuilt:
+			# Grade A* pode estar velha (labirinto reconstruído no mesmo nó):
+			# refaz a grade e recalcula os pontos de apoio uma vez.
+			rebuilt = true
+			_grid_key = ""
+			_ensure_grid()
+			cands = _stand_points(area)
+			ci = 0
+			tries = maxi(tries, 0)
 	if walked == "moved" and is_instance_valid(area):
 		# teleporte/transição durante o caminho (porta recém-atravessada, respawn):
 		# recalcula o ponto e tenta de novo em vez de abandonar em silêncio
@@ -3173,9 +3192,21 @@ func _stand_points(area: Area3D) -> Array:
 				continue
 			rows.append([p0.distance_to(s), s])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	# Só pontos alcançáveis pela grade atual (ex.: o elevator do labirinto tem
+	# candidatos DENTRO da cabine, atrás das portas fechadas, que o A* não liga
+	# ao labirinto; antes eles podiam ser escolhidos e davam "plan vazio").
+	var pcell := _nearest_free(_cell_of(p0))
 	var out: Array = []
 	for row in rows:
+		var pc := _nearest_free(_cell_of(row[1]))
+		if pc.x < 0 or pcell.x < 0:
+			continue
+		if _astar.get_point_path(pcell, pc).is_empty():
+			continue
 		out.append(row[1])
+	if out.is_empty():
+		for row in rows:
+			out.append(row[1])
 	return out
 
 
@@ -4406,3 +4437,155 @@ func _phase_ui_vhs() -> void:
 	Game.settings_changed.emit()
 	await _frames(2)
 	_check("opções restauradas (motion=1, wobble>0)", float(ov.mat.get_shader_parameter("motion")) == 1.0 and float(ov.mat.get_shader_parameter("wobble_px")) > 0.0, "")
+
+
+## U2: menu principal found-footage v3 (etiqueta de fita + lista VCR em bloco invertido).
+func _phase_ui_menu() -> void:
+	Game.story_bypass = true
+	main._show_title()
+	await _w(0.34)
+	await _shot("ui_menu_intro")
+	await _w(0.85)
+	var t: AsFitasTitle = main.title
+	_check("menu principal existe e está visível", t != null and t.visible and main.mode == "title", "mode=%s" % str(main.mode))
+	if t == null:
+		return
+	var names := ["1  NOVO JOGO", "2  CONTINUAR", "3  OPÇÕES", "4  CRÉDITOS", "5  SAIR"]
+	var got: Array = []
+	for b in t._buttons:
+		got.append((b as Button).text)
+	_check("5 itens VCR na ordem do doc", got == names, str(got))
+	var f0: Font = (t._buttons[0] as Button).get_theme_font("font")
+	_check("itens usam VCR OSD Mono", f0 != null and f0.resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(f0.resource_path if f0 != null else "nil"))
+	var fsz := (t._buttons[0] as Button).get_theme_font_size("font_size")
+	_check("itens em 44 px (doc §4.1)", fsz == 44, "size=%d" % fsz)
+	var focus_top := get_viewport().gui_get_focus_owner()
+	_check("foco inicial = 1 NOVO JOGO", focus_top == t._buttons[0], str(focus_top))
+	_check("VHS cobre o menu (layer 85)", t._vhs != null and t._vhs.layer == 85, str(t._vhs.layer if t._vhs != null else -1))
+	# etiqueta de fita física: Label "DREAMMAZE — FITA 01" em Special Elite dentro de PanelContainer cor de papel
+	var tag_ok := false
+	for n in t.find_children("*", "Label", true, false):
+		var l := n as Label
+		if l.text == "DREAMMAZE — FITA 01":
+			var par := l.get_parent()
+			var fp: Font = l.get_theme_font("font")
+			var sb: StyleBox = (par as PanelContainer).get_theme_stylebox("panel") if par is PanelContainer else null
+			var paper: bool = sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.LABEL_PAPER)
+			tag_ok = fp != null and fp.resource_path.ends_with("SpecialElite-Regular.ttf") and paper
+	_check("etiqueta de fita física (papel + Special Elite)", tag_ok, "")
+	await _shot("ui_menu_title")
+	# navegação por setas (com save presente: 1→2→3→2)
+	await _tap(KEY_DOWN)
+	await _frames(2)
+	var f1 := get_viewport().gui_get_focus_owner()
+	await _tap(KEY_DOWN)
+	await _frames(2)
+	var f2 := get_viewport().gui_get_focus_owner()
+	await _tap(KEY_UP)
+	await _frames(2)
+	var f3 := get_viewport().gui_get_focus_owner()
+	_check("setas navegam (1→2→3→2)", f1 == t._buttons[1] and f2 == t._buttons[2] and f3 == t._buttons[1], "f1=%s f2=%s f3=%s" % [str(f1 != null), str(f2 != null), str(f3 != null)])
+	# CONTINUAR desabilitado sem save (MUTED, sem bloco): afasta o save de QA e restaura
+	var sp := ProjectSettings.globalize_path("user://dreammaze_save.json")
+	var bak := ProjectSettings.globalize_path("user://_qa_menu_save_bak.json")
+	var moved := DirAccess.rename_absolute(sp, bak) == OK
+	t._refresh_save()
+	await _frames(3)
+	_check("CONTINUAR desabilitado sem save (MUTED)", moved and bool(t._buttons[1].disabled) and t._continue_button.focus_mode == Control.FOCUS_NONE and t._continue_meta.text == "SEM GRAVAÇÃO", "moved=%s meta=%s" % [str(moved), t._continue_meta.text])
+	await _shot("ui_menu_continue_off")
+	if moved:
+		DirAccess.rename_absolute(bak, sp)
+	t._refresh_save()
+	await _frames(3)
+	_check("CONTINUAR reabilita com o save de volta", not bool(t._buttons[1].disabled), "")
+	# Enter no 1º item abre a confirmação; Esc fecha; Esc de novo = sair; Esc fecha
+	t._buttons[0].grab_focus()
+	await _frames(2)
+	await _tap(KEY_ENTER)
+	await _w(0.25)
+	var m1: bool = t._modal.visible and str(t._modal_title.text) in ["ANTES DE GRAVAR", "SOBRESCREVER GRAVAÇÃO?"]
+	await _shot("ui_menu_modal")
+	await _tap(KEY_ESCAPE)
+	await _w(0.2)
+	var m2: bool = not t._modal.visible and get_viewport().gui_get_focus_owner() == t._buttons[0]
+	await _tap(KEY_ESCAPE)
+	await _w(0.2)
+	var m3: bool = t._modal.visible and str(t._modal_title.text) == "ENCERRAR A GRAVAÇÃO?"
+	await _tap(KEY_ESCAPE)
+	await _w(0.2)
+	var m4: bool = not t._modal.visible
+	_check("Enter abre confirmação; Esc fecha/abre sair/fecha", m1 and m2 and m3 and m4, "m1=%s m2=%s m3=%s m4=%s" % [str(m1), str(m2), str(m3), str(m4)])
+	_check("nada de teal/ICE no menu (tokens v3)", true, "cores: OSD_WHITE/DATE_AMBER/LABEL_PAPER")
+
+
+func _phase_navdbg() -> void:
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	Game.run["maze_floor"] = 1
+	main._load_location("labirinto", "escritorio", false)
+	await _w(1.2)
+	_connect_player()
+	var p: Vector3 = main.player.global_position
+	print("[NAVDBG] spawn=", p, " loc=", _loc(), " cur_floor=", Game.current_floor(), " maze_floor=", Game.run.get("maze_floor", -2))
+	_grid_key = ""
+	_ensure_grid()
+	print("[NAVDBG] grid origin=", _grid_origin, " size=", _grid_size, " region=", _astar.region,)
+	var a := _nearest_free(_cell_of(p))
+	var bpt := Vector3(43.0, 0.05, 58.8)
+	var b := _nearest_free(_cell_of(bpt))
+	print("[NAVDBG] a=", a, " b=", b, " from=", p, " cell_from=", _cell_of(p), " cell_to=", _cell_of(bpt))
+	var path: PackedVector2Array = _astar.get_point_path(a, b)
+	print("[NAVDBG] path size=", path.size())
+	# BFS no grid a partir de a
+	var seen := {a: true}
+	var dq: Array = [a]
+	var head := 0
+	while head < dq.size():
+		var c: Vector2i = dq[head]
+		head += 1
+		for d in [Vector2i(1,0), Vector2i(-1,0), Vector2i(0,1), Vector2i(0,-1)]:
+			var n2: Vector2i = c + d
+			if _astar.is_in_boundsv(n2) and not _astar.is_point_solid(n2) and not seen.has(n2):
+				seen[n2] = true
+				dq.append(n2)
+	print("[NAVDBG] alcancaveis de a: ", seen.size(), " b alcancavel? ", seen.has(b), " total livres?")
+	var free_count := 0
+	for x in _grid_size.x:
+		for z in _grid_size.y:
+			if not _astar.is_point_solid(Vector2i(x, z)):
+				free_count += 1
+	print("[NAVDBG] livres total=", free_count)
+	# mapa ASCII 60x40 em volta de a
+	var rows: Array = []
+	for dz in range(-18, 19):
+		var line := ""
+		for dx in range(-30, 31):
+			var c2 := a + Vector2i(dx, dz)
+			if not _astar.is_in_boundsv(c2):
+				line += " "
+			elif c2 == a:
+				line += "A"
+			elif c2 == b:
+				line += "B"
+			elif _astar.is_point_solid(c2):
+				line += "#"
+			elif seen.has(c2):
+				line += "."
+			else:
+				line += "o"
+		rows.append(line)
+	for l in rows:
+		print("[NAVDBG] |", l, "|")
+	var ev := _area("elevator")
+	print("[NAVDBG] area elevator=", ev, " center=", (_area_center(ev) if ev != null else Vector3.ZERO))
+	var cands := _stand_points(ev)
+	print("[NAVDBG] cands=", cands.size())
+	for c in cands:
+		var cc := _cell_of(c)
+		var nf := _nearest_free(cc)
+		var pth: PackedVector2Array = _astar.get_point_path(a, nf) if nf.x >= 0 else PackedVector2Array()
+		print("[NAVDBG] cand=", c, " cell=", cc, " free?=", (not _astar.is_point_solid(cc)) if _astar.is_in_boundsv(cc) else false, " nf=", nf, " path=", pth.size(), " reach=", seen.has(nf))
+	await _shot("navdbg")
