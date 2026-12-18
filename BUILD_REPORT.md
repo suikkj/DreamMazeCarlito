@@ -1537,3 +1537,26 @@ rodando em seguida (mesmo código).
 - Gates f6h: `fitas2` 8/8, `keypad_mouse` 3/3 — PASS.
 - **Falta no U6**: `choice_ui.gd` (escolhas/cutscene/Crisálida) e o fluxo de morte/END OF TAPE no
   visual v3 (MORTE / REBOBINAR? / menu / END OF TAPE) — próximo bloco.
+
+
+## S2/U6 (parte 2b) — Escolha diegética v3 + morte SINAL PERDIDO / END OF TAPE (18/12/2026)
+
+- `scripts/asfitas/choice_ui.gd` reescrito (~330 linhas, `AsFitasChoice`): véu `TAPE_BLACK` 0,82
+  (ou 1,0 na morte), título 64 px VCR OSD Mono (autowrap, `REC_RED` e piscando 1 Hz na morte),
+  corpo Plex Mono 30 sem painel, opções VCR `[1]`/`[2]` fora do botão (texto do botão = a própria
+  opção para QA), foco = bloco invertido (`apply_vcr_row`), dicas no rodapé; na morte:
+  `END OF TAPE` em `REC_RED` no rodapé esq. e `FITA 01 · 17/12/5912 · ❚❚ PAUSA` no topo dir.;
+  fade-in 0,22 s; `guard_ms` via `_guard_until`; `_pick()` só com `_active` e visível; API/QA
+  preservados (`chosen`, `is_active`, `_buttons`, `_dim`, `_guard_until`, `_pick`).
+- **Escolha sem HUD**: `open()` guarda `_hud_was_visible` e esconde o HUD; `_pick()` devolve o
+  estado anterior (fluxos que já esconderam o HUD — morte/ending — continuam escondidos até o
+  Main reexibir; "Negar" na Crisálida devolve o HUD). O print mostrou HUD vazando atrás do véu
+  quando `open()` é chamado com o HUD ligado → corrigido e confirmado no print seguinte.
+- QA nova fase **`ui_choice`** (13 checks) PASS 13/13: fontes/tamanhos, opções exatas, foco
+  invertido, Enter confirma, HUD escondido/restaurado, morte com preto cheio + REC_RED + END OF
+  TAPE, guarda de 250 ms ignorando clique imediato, segundo `_pick` após a guarda. Prints
+  `shots/qa2_new/f6j_ui_choice/` (`ui_choice`, `ui_death_choice`) revisados.
+- Note: não existe tela "END OF TAPE" separada no fluxo — o fim de fita é o próprio SINAL PERDIDO
+  (morte) e o desktop após o final; o rótulo END OF TAPE entrou no modo morte da escolha.
+- Gates f6k: `death_ui` 13/13, `ending` 14/14, `ending_sozinho` 3/3 — PASS; `autoplay` f6l em
+  verificação (background).

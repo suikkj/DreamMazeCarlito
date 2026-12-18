@@ -169,6 +169,8 @@ func run() -> bool:
 			await _phase_ui_pauseopts()
 		"ui_desk_lock":
 			await _phase_ui_desk_lock()
+		"ui_choice":
+			await _phase_ui_choice()
 		"navdbg":
 			await _phase_navdbg()
 		"ending":
@@ -5036,3 +5038,46 @@ func _phase_ui_desk_lock() -> void:
 	lk.call("cancel")
 	await _w(0.3)
 	_check("cancel fecha o cadeado", not lk.visible, "")
+
+
+## U6 (parte 2b): escolha diegética v3 (Crisálida + SINAL PERDIDO/END OF TAPE).
+func _phase_ui_choice() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	var c: AsFitasChoice = main.choice
+	var got := [-1]
+	c.chosen.connect(func(i: int) -> void: got[0] = i)
+	c.open("A CRISÁLIDA", "O que você gostaria de se tornar agora, Carlito?", ["Se tornar uma mácula — abrir a Crisálida e entrar", "Negar seu destino — dar meia volta"], false, 0)
+	await _w(0.5)
+	_check("escolha abre (véu 0,82, não preto)", c.visible and is_equal_approx(c._dim.color.a, 0.82), "a=%.2f" % c._dim.color.a)
+	_check("título em VCR OSD Mono 64 px", c._title.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf") and c._title.get_theme_font_size("font_size") == 64 and str(c._title.text) == "A CRISÁLIDA", "")
+	_check("corpo em Plex Mono 30", c._body.get_theme_font("font").resource_path.to_lower().contains("plexmono") and c._body.get_theme_font_size("font_size") == 30, str(c._body.get_theme_font("font").resource_path))
+	_check("opções = texto original nos botões, [1]/[2] fora, foco no 1º em bloco invertido",
+		c._buttons.size() == 2 and str(c._buttons[0].text) == "Se tornar uma mácula — abrir a Crisálida e entrar" and str(c._buttons[1].text) == "Negar seu destino — dar meia volta" and c._buttons[0].has_focus() and c._buttons[0].get_theme_stylebox("focus") is StyleBoxFlat and c._buttons[0].get_theme_color("font_focus_color").is_equal_approx(FoundFootageUI.TAPE_BLACK), "")
+	_check("escolha normal não mostra END OF TAPE", not c._eot.visible, "")
+	_check("escolha esconde o HUD enquanto está aberta", not main.hud.visible, "")
+	await _shot("ui_choice")
+	await _tap(KEY_ENTER)
+	await _w(0.3)
+	_check("Enter confirma a opção focada (chosen=0, tela some)", got[0] == 0 and not c.visible, "got=%d" % got[0])
+	_check("HUD volta depois da escolha (estava visível)", main.hud.visible, "")
+	main.hud.visible = false   # simula fluxo de morte: Main já escondeu o HUD
+	# ---- morte: preto cheio + END OF TAPE + guarda de 250 ms
+	got[0] = -1
+	c.open("SINAL PERDIDO", "A fita corrompeu. Ele chegou perto demais.\nSua última lembrança é o corredor.", ["Rebobinar a fita", "Sair da gravação"], true, 250)
+	await _frames(1)
+	_check("morte: preto cheio, título REC_RED e END OF TAPE no rodapé", is_equal_approx(c._dim.color.a, 1.0) and c._title.get_theme_color("font_color").is_equal_approx(FoundFootageUI.REC_RED) and c._eot.visible and str(c._eot.text) == "END OF TAPE", "")
+	_check("morte: opções 'Rebobinar a fita' e 'Sair da gravação' (texto exato p/ QA)", str(c._buttons[0].text).strip_edges() == "Rebobinar a fita" and str(c._buttons[1].text).strip_edges() == "Sair da gravação", "%s | %s" % [c._buttons[0].text, c._buttons[1].text])
+	c._pick(0)
+	_check("guarda de 250 ms ignora o clique imediato", got[0] == -1 and c.visible, "")
+	await _w(0.45)
+	await _shot("ui_death_choice")
+	c._pick(1)
+	await _w(0.2)
+	_check("após a guarda, escolha emite o índice e fecha", got[0] == 1 and not c.visible, "got=%d" % got[0])
+	_check("HUD continua escondido se o Main o escondeu antes (morte)", not main.hud.visible, "")
+	main.hud.visible = true
