@@ -54,6 +54,14 @@ var _pw_field: LineEdit
 var _pw_error: Label
 var _status: Label
 var _battery_label: Label
+var _osd_root: Control
+var _crt: Control
+var _osd_rec: Label
+var _osd_clock: Label
+var _osd_bat: Label
+var _osd_date: Label
+var _osd_src: Label
+var _osd_t := 0.0
 var _file_size_label: Label
 var _off_overlay: ColorRect
 var _off_hint: Label
@@ -65,6 +73,7 @@ func _ready() -> void:
 	_tape01_done = bool(Game.get_flag("tape01_done", false))
 	_tape02_unlocked = bool(Game.get_flag("tape_oribela_unlocked", false))
 	_build()
+	_build_osd()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_process(true)
 
@@ -1075,12 +1084,127 @@ func _flat(bg: Color, border: Color, width: int) -> StyleBoxFlat:
 	return s
 
 
+## U6: camada OSD de camcorder por cima do desktop (doc v3 "desktop filmado"):
+## `● REC <tempo>`, bateria `[###-] nn%`, data âmbar e `TELA: KALI-OS`, mais
+## scanlines/vinheta CRT leves. Só visual — a lógica de FITAS/senha/rebobinar
+## continua intacta.
+func _build_osd() -> void:
+	# Tudo dentro do `_root` (mesmo canvas 210 do desktop): herda o visible do
+	# desktop — CanvasLayers filhas não herdavam e o OSD ficava sobre o jogo.
+	_crt = _CrtScan.new()
+	_crt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_crt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_crt)
+	_osd_root = Control.new()
+	_osd_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_osd_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_osd_root)
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", 26)
+	m.add_theme_constant_override("margin_right", 26)
+	m.add_theme_constant_override("margin_top", 12)
+	m.add_theme_constant_override("margin_bottom", 10)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_osd_root.add_child(m)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(col)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top)
+	_osd_rec = FoundFootageUI.osd_label("● REC", 22, FoundFootageUI.REC_RED)
+	top.add_child(_osd_rec)
+	_osd_clock = FoundFootageUI.osd_label("0:00:00", 22, FoundFootageUI.OSD_WHITE)
+	top.add_child(_osd_clock)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(sp)
+	var tr := VBoxContainer.new()
+	tr.add_theme_constant_override("separation", 0)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(tr)
+	_osd_bat = FoundFootageUI.osd_label("BAT [####-]", 20, FoundFootageUI.LCD_OSD)
+	_osd_bat.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tr.add_child(_osd_bat)
+	_osd_date = FoundFootageUI.osd_label("17/12/5912  03:13", 20, FoundFootageUI.DATE_AMBER)
+	_osd_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tr.add_child(_osd_date)
+
+	var mid := Control.new()
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(mid)
+
+	var foot := HBoxContainer.new()
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(foot)
+	var fsp := Control.new()
+	fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fsp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_child(fsp)
+	_osd_src = FoundFootageUI.osd_label("TELA: KALI-OS", 18, FoundFootageUI.LCD_OSD)
+	foot.add_child(_osd_src)
+
+
+func _osd_tick(delta: float) -> void:
+	if _osd_root == null:
+		return
+	_osd_t += delta
+	if _osd_rec != null:
+		_osd_rec.modulate.a = 1.0 if FoundFootageUI.blink() else 0.35
+	if _osd_clock != null and _osd_t >= 0.25:
+		_osd_t = 0.0
+		var t := Game.playtime_text()
+		_osd_clock.text = ("0:" + t) if t.length() <= 5 else t
+	if _osd_bat != null:
+		var n := clampi(int(ceil(_battery / 20.0)), 0, 5)
+		_osd_bat.text = "BAT [" + "#".repeat(n) + "-".repeat(5 - n) + "] %d%%" % int(round(_battery))
+
+
+class _CrtScan extends Control:
+	var _t := 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if is_visible_in_tree():
+			queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		if w <= 0.0 or h <= 0.0:
+			return
+		# scanlines leves (3 px) + faixa de moiré quase imperceptível
+		var y := 0.0
+		while y < h:
+			draw_line(Vector2(0, y), Vector2(w, y), Color(0, 0, 0, 0.08), 1.0)
+			y += 3.0
+		var my := fmod(_t * 9.0, h + 80.0) - 40.0
+		draw_rect(Rect2(0, my, w, 46.0), Color(1, 1, 1, 0.025))
+		# vinheta CRT discreta nas quatro bordas
+		draw_rect(Rect2(0, 0, w, 28), Color(0, 0, 0, 0.30))
+		draw_rect(Rect2(0, h - 30, w, 30), Color(0, 0, 0, 0.34))
+		draw_rect(Rect2(0, 0, 26, h), Color(0, 0, 0, 0.26))
+		draw_rect(Rect2(w - 26, 0, 26, h), Color(0, 0, 0, 0.26))
+
+
 func _process(delta: float) -> void:
 	if _screen_off:
 		return
 	_tick += delta
 	_battery = maxf(0.0, _battery - delta * 0.012)
 	_battery_label.text = "BAT %d%%" % int(round(_battery))
+	_osd_tick(delta)
 	_file_size += delta * 2.4
 	_file_size_label.text = "FITA_03  GRAVANDO  ·  %.1f MB" % _file_size
 	_update_tape_rows()

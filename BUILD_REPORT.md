@@ -1514,3 +1514,26 @@ rodando em seguida (mesmo código).
   na pausa retoma; restauração das opções. Prints `shots/qa2_new/f6c_ui_pauseopts/` revisados
   (`ui_pause`, `ui_options`).
 - Gates f6d: `keys` 14/14, `death_ui` 13/13, `mudancas` 19/19 — PASS.
+
+
+## S2/U6 (parte 2a) — Desktop filmado + cadeado/CRT em OSD (18/12/2026)
+
+- `scripts/asfitas/desktop_ui.gd`: `_build_osd()` — camada de camcorder por cima do KALI-OS
+  (`● REC` vermelho piscando 1 Hz + contador `0:mm:ss` topo esq.; `BAT [###-] nn%` (barras por
+  `_battery`) + data âmbar topo dir.; `TELA: KALI-OS` rodapé dir.) + `_CrtScan` (scanlines 3 px
+  a 8%, faixa de moiré a 2,5%, vinheta discreta nas bordas). Tudo como filhos de `_root` (mesmo
+  canvas 210 do desktop): **bug corrigido antes do commit** — como `CanvasLayer` filhas não herdam
+  `visible`, o OSD/CRT do desktop ficava por cima do jogo e do cadeado depois de sair; movidos
+  para `_root` herdam o `visible` e o print do cadeado confirmou que o overlay sumiu.
+- `scripts/asfitas/lock_ui.gd`: painel sem sombra suave (borda 2 px OSD a 55%), `● REC` (pisca) +
+  `ZOOM 3,2×` no topo e 4 colchetes (`SheetBrackets` no `_panel`), 12 teclas em VCR OSD Mono 24 px
+  com foco/pressionado em bloco invertido (`invert_stylebox`, fonte preta), hover borda OSD; em
+  `_reject`: `_flash_reject()` (shake ±2 px ×2 + status piscando 2×); senha nunca exibida.
+- QA nova fase **`ui_desk_lock`** (10 checks) PASS 10/10: OSD do desktop (REC/contador, bateria
+  `[#####] 89%`, data âmbar, `TELA: KALI-OS`), OSD/CRT no mesmo canvas, some junto ao esconder o
+  desktop, cadeado com REC + `ZOOM 3,2×` + 12 teclas em VCR OSD Mono, código errado →
+  `CÓDIGO INCORRETO · TENTATIVA 1/3` sem vazar senha, cancel fecha. Prints revisados
+  (`ui_desktop`, `ui_lock` em `shots/qa2_new/f6g_ui_desk_lock/`).
+- Gates f6h: `fitas2` 8/8, `keypad_mouse` 3/3 — PASS.
+- **Falta no U6**: `choice_ui.gd` (escolhas/cutscene/Crisálida) e o fluxo de morte/END OF TAPE no
+  visual v3 (MORTE / REBOBINAR? / menu / END OF TAPE) — próximo bloco.

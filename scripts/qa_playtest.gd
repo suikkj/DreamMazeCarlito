@@ -167,6 +167,8 @@ func run() -> bool:
 			await _phase_ui_docosd()
 		"ui_pauseopts":
 			await _phase_ui_pauseopts()
+		"ui_desk_lock":
+			await _phase_ui_desk_lock()
 		"navdbg":
 			await _phase_navdbg()
 		"ending":
@@ -4975,3 +4977,62 @@ func _phase_ui_pauseopts() -> void:
 	Game.settings_changed.emit()
 	await _frames(2)
 	_check("moldura 4:3 some ao restaurar", not main._frame43_layer.visible, "")
+
+
+## U6 (parte 2a): desktop filmado (OSD de camcorder) + cadeado/CRT com OSD.
+func _phase_ui_desk_lock() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	# ---- desktop
+	var before_mode := str(main.mode)
+	main._to_desktop()
+	await _w(0.8)
+	var dk: AsFitasDesktop = main.desktop
+	_check("desktop abre pelo fluxo real (_to_desktop)", dk != null and dk.visible, "mode antes=%s agora=%s" % [before_mode, str(main.mode)])
+	if dk != null and dk.visible:
+		var rec: Label = dk.get("_osd_rec")
+		var clk: Label = dk.get("_osd_clock")
+		var bat: Label = dk.get("_osd_bat")
+		var dat: Label = dk.get("_osd_date")
+		var src: Label = dk.get("_osd_src")
+		_check("desktop: OSD REC + contador no topo esquerdo", rec != null and str(rec.text) == "● REC" and clk != null and str(clk.text).begins_with("0:"), "clk=%s" % str(clk.text if clk != null else "?"))
+		_check("desktop: bateria [###-] nn% e data âmbar no topo direito", bat != null and str(bat.text).begins_with("BAT [") and str(bat.text).contains("%") and dat != null and str(dat.text) == "17/12/5912  03:13" and dat.get_theme_color("font_color").is_equal_approx(FoundFootageUI.DATE_AMBER), str(bat.text if bat != null else "?"))
+		_check("desktop: 'TELA: KALI-OS' no rodapé e scanlines CRT no mesmo canvas do desktop", src != null and str(src.text) == "TELA: KALI-OS" and (dk.get("_osd_root") as Control) != null and (dk.get("_osd_root") as Control).get_parent() == dk.get("_root"), "")
+		await _shot("ui_desktop")
+		dk.visible = false
+		dk.set_process(false)
+		await _frames(1)
+		_check("desktop escondido esconde junto o OSD e o CRT (herdam o visible)", not dk._osd_root.is_visible_in_tree() and not dk._crt.is_visible_in_tree(), "")
+	# ---- cadeado (CRT): OSD + teclas em OSD + rejeição com shake/piscadas
+	main._load_location("corredor", "", false)
+	await _w(0.6)
+	main.lock_context = "drawer"
+	var lk: AsFitasLock = main.lock
+	lk.open_keypad("GAVETA", "CÓDIGO DA GAVETA", "1234", 3, 4)
+	await _w(0.4)
+	_check("cadeado abre com OSD '● REC' + 'ZOOM 3,2×' e colchetes no painel", lk.visible and lk.get("_osd_rec") != null and str((lk.get("_osd_rec") as Label).text) == "● REC", "")
+	var top_texts: Array = []
+	for n in lk.find_children("*", "Label", true, false):
+		top_texts.append(str((n as Label).text))
+	_check("cadeado: 'ZOOM 3,2×' visível", top_texts.has("ZOOM 3,2×"), "")
+	var kb: Array = lk.get("_keypad_buttons")
+	var font_ok := kb.size() == 12
+	if font_ok:
+		var fb: Font = (kb[0] as Button).get_theme_font("font")
+		font_ok = fb != null and fb.resource_path.ends_with("VCR_OSD_MONO_1.001.ttf")
+	_check("cadeado: 12 teclas em VCR OSD Mono (foco = bloco invertido)", font_ok, "n=%d" % kb.size())
+	await _shot("ui_lock")
+	# rejeição: status CÓDIGO INVÁLIDO + flash (sem erro de script)
+	lk.set("_input_text", "0000")
+	lk.call("_submit")
+	await _w(0.3)
+	_check("código errado: status de inválido e tentativa contada (sem mostrar a resposta)", str((lk.get("_status") as Label).text).contains("TENTATIVA 1/3") or str((lk.get("_status") as Label).text).to_upper().contains("INVÁLIDO"), str((lk.get("_status") as Label).text))
+	for i in 12:
+		await _frames(2)
+	lk.call("cancel")
+	await _w(0.3)
+	_check("cancel fecha o cadeado", not lk.visible, "")

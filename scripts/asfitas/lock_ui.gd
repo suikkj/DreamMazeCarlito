@@ -32,12 +32,14 @@ var _panel: PanelContainer
 var _keypad: GridContainer
 var _keypad_buttons: Array[Button] = []
 var _lock_note: Label
+var _osd_rec: Label
 
 
 func _ready() -> void:
 	layer = 150
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
+	_build_osd()
 	visible = false
 
 
@@ -62,10 +64,10 @@ func _build() -> void:
 	_panel.custom_minimum_size = Vector2(660, 600)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.015, 0.028, 0.022, 0.98)
-	style.border_color = Color(0.30, 0.44, 0.32, 0.8)
-	style.set_border_width_all(1)
-	style.shadow_color = Color(0, 0, 0, 0.7)
-	style.shadow_size = 24
+	style.border_color = Color(FoundFootageUI.OSD_WHITE, 0.55)
+	style.set_border_width_all(2)
+	style.shadow_color = Color(0, 0, 0, 0)
+	style.shadow_size = 0
 	_panel.add_theme_stylebox_override("panel", style)
 	center.add_child(_panel)
 
@@ -202,11 +204,14 @@ func _build_keypad() -> void:
 		b.text = labels[i]
 		b.custom_minimum_size = Vector2(102, 42)
 		b.focus_mode = Control.FOCUS_ALL
-		b.add_theme_font_override("font", UiFonts.mono())
-		b.add_theme_font_size_override("font_size", 22)
-		b.add_theme_color_override("font_color", Color(0.64, 0.80, 0.60))
+		b.add_theme_font_override("font", FoundFootageUI.font_osd())
+		b.add_theme_font_size_override("font_size", 24)
+		b.add_theme_color_override("font_color", FoundFootageUI.LCD_OSD)
+		b.add_theme_color_override("font_focus_color", FoundFootageUI.TAPE_BLACK)
+		b.add_theme_color_override("font_pressed_color", FoundFootageUI.TAPE_BLACK)
+		b.add_theme_stylebox_override("focus", FoundFootageUI.invert_stylebox(4, 2))
 		b.add_theme_stylebox_override("normal", _key_style(Color(0.03, 0.06, 0.045, 0.9), Color(0.20, 0.32, 0.23, 0.7)))
-		b.add_theme_stylebox_override("hover", _key_style(Color(0.06, 0.10, 0.07, 1.0), ArchiveTokens.AMBER))
+		b.add_theme_stylebox_override("hover", _key_style(Color(0.06, 0.10, 0.07, 1.0), FoundFootageUI.OSD_WHITE))
 		b.pressed.connect(_key_pressed.bind(labels[i]))
 		_keypad.add_child(b)
 		_keypad_buttons.append(b)
@@ -343,6 +348,7 @@ func _reject(msg: String) -> void:
 	_attempts += 1
 	_status.text = msg + "  ·  TENTATIVA %d/%d" % [_attempts, _max_attempts]
 	Audio.play_sfx("door_locked", -14.0)
+	_flash_reject()
 	rejected.emit(_attempts)
 	if _attempts >= _max_attempts:
 		_attempts = 0
@@ -367,6 +373,67 @@ func cancel() -> void:
 	_active = false
 	visible = false
 	cancelled.emit()
+
+
+## U6: OSD de camcorder sobre o CRT — `● REC` (pisca 1 Hz) + `ZOOM 3,2×` no
+## topo e 4 colchetes de foco ao redor do painel (a senha nunca é mostrada).
+func _build_osd() -> void:
+	var ov := Control.new()
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(ov)
+	var br := FoundFootageUI.SheetBrackets.new()
+	br.target = _panel
+	br.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(br)
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.add_theme_constant_override("margin_left", 26)
+	m.add_theme_constant_override("margin_right", 26)
+	m.add_theme_constant_override("margin_top", 12)
+	m.add_theme_constant_override("margin_bottom", 10)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(m)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top)
+	_osd_rec = FoundFootageUI.osd_label("● REC", 22, FoundFootageUI.REC_RED)
+	top.add_child(_osd_rec)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(sp)
+	var zl := FoundFootageUI.osd_label("ZOOM 3,2×", 22, FoundFootageUI.LCD_OSD)
+	top.add_child(zl)
+	var mid := Control.new()
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(mid)
+
+
+func _flash_reject() -> void:
+	if _panel == null or _status == null:
+		return
+	var base := _panel.position
+	var tw := create_tween()
+	for _k in 2:
+		tw.tween_property(_panel, "position", base + Vector2(2, 0), 0.045)
+		tw.tween_property(_panel, "position", base - Vector2(2, 0), 0.045)
+		tw.tween_property(_status, "modulate:a", 0.2, 0.06)
+		tw.tween_property(_status, "modulate:a", 1.0, 0.08)
+	tw.tween_property(_panel, "position", base, 0.04)
+
+
+func _process(_delta: float) -> void:
+	if _osd_rec != null and visible:
+		_osd_rec.modulate.a = 1.0 if FoundFootageUI.blink() else 0.35
 
 
 func _input(event: InputEvent) -> void:
