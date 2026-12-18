@@ -124,3 +124,83 @@ deles foi redistribuído no repositório:
 Os modelos listados acima estão em `assets_sourced/`; os que não aparecem no
 jogo ficam disponíveis para as próximas salas. Consulte também
 `docs/ASSET-MANIFEST.md` e `docs/GUI-REFERENCES.md`.
+
+---
+
+## Pesquisa de 18/12/2026 — novos candidatos (nada integrado ao jogo ainda)
+
+Detalhes, URLs e tris: `docs/PESQUISA-ASSETS-HORROR-2026-12-18.md` e
+`assets_sourced/README.md`. Manifesto: `assets_sourced/_manifest_research_2026-12-18.json`.
+
+- **Poly Haven** — CC0 1.0: `vintage_video_camera`, `Camera_01`, `WoodenTable_01`,
+  `WoodenTable_02`, `SchoolDesk_01`, `rollershutter_door`, `cassette_player`,
+  `classic_laptop`, `vintage_flashlight`, `wheelchair_01`. Cada um em
+  `assets_sourced/polyhaven/<id>/`, autor conforme a página
+  `https://polyhaven.com/a/<id>` (Poly Haven, contribuidores variados).
+- **Isberg Labs** — PSX Labs Pack (<https://isberg.itch.io/psx-labs-pack>) e PSX
+  Police Station Pack (<https://isberg.itch.io/psx-police-station-pack>):
+  licença “Free” do autor (c) 2026 isberglabs — uso livre em jogos/filmes/renders,
+  sem crédito obrigatório; **proibido** revender, redistribuir ou re-publicar os
+  arquivos. `assets_sourced/isberg_labs/`.
+- **Cordatix** — Liminal PSX Office Props/Kit (free samplers) e PSX Horror/Facility
+  samplers (<https://cordatix.itch.io/>): licença Cordatix (c) 2026 — uso livre
+  em projetos comerciais/pessoais, sem crédito obrigatório; **proibido** revender
+  ou redistribuir os assets como conjunto. `assets_sourced/cordatix/`.
+- **Oxygen3D** — Backrooms Asset Pack Vol. 2 — CC0 1.0 —
+  <https://oxygen3d.itch.io/game-ready-backrooms-asset-pack-vol-2>.
+- **Lowbit Lab** — PSX 90s House Free Sampler — CC0 1.0 —
+  <https://lowbitlab.itch.io/free-psx-90s-house-sampler>.
+- **Vuena** — free-apartment-props-cc0 e free-game-assets-mega-starter-cc0 —
+  CC0 1.0 — <https://github.com/Vuena>.
+- **Sketchfab (não baixados; crédito obrigatório se usados)** — candidatos CC BY:
+  “Panasonic M5 VHS Camcorder” por kennethtzh; “Sony Handycam Scan [4K/8K]” por
+  WaffleGuy; “Old Wooden Desk” por Dmitriy Korotkov; “Antique Desk” por Matthew
+  Collings; “Old White Wooden Door” por meipal; “PSX VHS (DEMO)” por RunBun Studios.
+  Conferir licença na página antes de baixar/atribuir.
+
+
+---
+
+## Lote 2 — 18/12/2026 (Isberg Labs grátis + Cordatix Sampler Box restante)
+
+Detalhes: `docs/PESQUISA-ASSETS-HORROR-LOTE2-2026-12-18.md`. Manifesto:
+`assets_sourced/_manifest_research_2026-12-18.json`. Nada integrado ao jogo ainda.
+
+- **Isberg Labs** — licença "Free" do autor (c) 2026 isberglabs: uso comercial livre, sem crédito
+  obrigatório; **proibido** revender/redistribuir/re-upload dos arquivos. Packs novos em
+  `assets_sourced/isberg_labs/`:
+  - PSX Asylum Pack: Ashgrove County (140 GLBs) — <https://isberg.itch.io/psx-asylum-pack>
+  - PSX Military Base Pack: HALVERN Army Research Station (500 GLBs) —
+    <https://isberg.itch.io/psx-military-base-pack>
+  - Ashveil PS2 Fog Town Pack (50 GLBs) — <https://isberg.itch.io/ashveil-ps2-fog-town-pack>
+  - PS2 Arcade Pack: Nova Zone (100 glTF + 217 texturas PNG) — <https://isberg.itch.io/ps2-arcade-pack>
+  - PSX Weapons Pack (23 GLBs) — <https://isberg.itch.io/psx-weapons-pack>
+- **Cordatix** — licença Cordatix (c) 2026 Cordatix: uso livre em projetos comerciais/pessoais,
+  sem crédito obrigatório ("Credit appreciated"); **proibido** revender/redistribuir os assets como
+  conjunto. Novos zips em `assets_sourced/cordatix/_zips/`: PSX Horror Sound Library Free Sampler
+  v1.0 (WAV+OGG; crédito opcional "Sounds by Cordatix"; proibido redistribuir os sons ou treinar
+  IA), PSX Facility v1.0 Godot, Liminal PSX Anomalies v1.1, Liminal PSX Parking Anomalies v1.1,
+  Liminal PSX Textures v1.1, PSX Bystanders v1.1 Godot e Models —
+  <https://cordatix.itch.io/cordatix-sampler-box>.
+- **Bloqueados (não baixados):** packs pagos da Isberg (23) e 4 packs grátis que exigem conta
+  itch.io para claim (`psx-woods-pack`, `psx-jungle-pack`, `psx-coast-pack`, `psx-orbiton-pack`);
+  Sketchfab (conta grátis; CC BY — crédito obrigatório se usados: Panasonic M5 VHS Camcorder,
+  Sony Handycam Scan, Old Wooden Desk, Antique Desk, Old White Wooden Door, PSX VHS DEMO, VHS-C
+  Camcorder, Old door/Aartee); Fab/Quixel Megascans (conta Epic, Fab Standard License, sem
+  redistribuir arquivos crus).
+
+
+## Fonte OSD da UI found footage (v3) — 18/12/2026
+
+- **VCR OSD Mono 1.001** — Riciery Leal — <https://www.dafont.com/vcr-osd-mono.font>
+  (grátis para uso comercial, confirmado pelo autor na página da fonte). Arquivo:
+  `assets/fonts/VCR_OSD_MONO_1.001.ttf` (fallback: `Oswald.ttf` se o TTF faltar).
+  Usada nos OSDs da UI v3 (`scripts/asfitas/found_footage_theme.gd`).
+
+## Fontes/pacotes de assets só para import (notas de 18/12/2026)
+
+- `assets_sourced/oxygen3d/backrooms_vol2_1k/_originais/` guarda `.blend/.fbx/.obj`.
+- `assets_sourced/cordatix/_extract/` contém os GLBs extraídos dos zips para o jogo.
+- `.gdignore` em `shots/`, `build/`, diretórios `Blender/FBX/OBJ` dos packs: impede o
+  Godot de tentar importar capturas de QA e fontes que exigem Blender/FBX2glTF
+  (o importador de `.blend` sem Blender abortava a fila de import inteira).

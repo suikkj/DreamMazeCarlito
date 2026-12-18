@@ -1258,3 +1258,54 @@ novos ainda não referenciados por nenhum script; sem isso o PCK ia de ~410 MB p
   374.243.176 B.
 - Docs: `docs/INSTALADOR-SEGURO.md` seção "Um arquivo só". `Confiar-DreamMaze.bat` + `.cer`
   ficam como plano B (se o download vier com Mark-of-the-Web e o SmartScreen aparecer uma vez).
+
+
+## S0 do plano de implementação (18/12/2026) — U0 (tokens/OSD) + F0 (AssetLibrary v2)
+
+Plano: `.hermes/plans/2026-12-18_1805-plano-assets-ui-found-footage.md` (S0). Nada de sala foi
+alterado ainda (F1 em diante).
+
+### F0 — `AssetLibrary` v2 (`scripts/asset_library.gd`)
+- `MODELS_V2`: **186 chaves** verificadas no disco (Isberg Asylum/Military Lab/Gameplay/Structure/
+  Military/Anomaly, Ashveil, Cordatix `_extract` + office props, psx_bunker, Poly Haven novo,
+  Lowbit, Vuena, 35 nós `oxygen_*` do Backrooms_Vol2_1k). Chaves antigas de `MODELS` intactas.
+- API nova: `key_info()`, `v2_keys()`, `has_model()` (MODELS+MODELS_V2), `instantiate()` (inclui
+  nós oxygen: duplica o nó com transform relativa à raiz e libera o resto), `apply_nearest()`
+  (clona material e seta `TEXTURE_FILTER_NEAREST` nos packs PSX), `measure(key)` (AABB com cache),
+  `place(parent, key, pos, yaw, opts)` com `fit` (height/width/native), `anchor`
+  (floor/ceiling/wall/center), `collide` (AABB StaticBody3D), `label`, `nearest`, `y`, `pitch`,
+  `roll`. `place_fit`/`place_prop`/`place_raw`/`model_size` continuam e agora delegam/leem a
+  tabela unificada.
+- `world_builder.gd`: helpers novos **sem uso ainda** (entram na F1): `_door_leaf`, `_wall_decal`,
+  `_lean_prop`, `_label_tag`.
+- Cordatix: GLBs usados extraídos dos zips para `assets_sourced/cordatix/_extract/` (23 arquivos).
+- Import destravado: a fila de import do Godot abortava por causa de `.blend/.fbx/.obj` dos packs
+  novos (importador de `.blend` sem Blender derruba o lote) e importava 13 mil PNGs de `shots/`.
+  Posto `.gdignore` em `shots/`, `build/`, `cordatix/_zips`, pastas `Blender/FBX/OBJ` dos packs e
+  em `oxygen3d/backrooms_vol2_1k/_originais/` (originais movidos para lá; só o GLB fica na pasta).
+  Import completo rodou: `reimport=14343`, 0 erro de script.
+- QA: nova fase **`asset_zoo`** (6 checks): todas as 186 chaves carregam, nenhuma sem triângulos,
+  todas com AABB > 0, chaves antigas ok, `place()` monta o zoo (186/186), `collide=true` cria
+  StaticBody3D+BoxShape; print `shots/qa2_new/f0c_asset_zoo/asset_zoo.png`. **PASS 6/6.**
+- Pendência assumida: `export_presets.cfg` continua excluindo `assets_sourced/cordatix/*` e
+  `assets_sourced/isberg_labs/*` do PCK (para não inflar 570 MB antes de usar); **ajustar na F1**
+  para incluir só os arquivos usados e medir o exe.
+
+### U0 — tokens/fonte/helpers found-footage v3
+- `assets/fonts/VCR_OSD_MONO_1.001.ttf` (+.import), crédito no `CREDITS.md` (Riciery Leal; grátis
+  p/ uso comercial).
+- `scripts/asfitas/found_footage_theme.gd` (`class_name FoundFootageUI`): 13 cores do doc v3,
+  fontes (osd/mono/label/doc), `blink()` 1 Hz global, `style_osd()/osd_label()` (sombra dura 1 px,
+  caixa alta), `invert_stylebox()`, `apply_vcr_row()` (foco/pressed = bloco invertido, sem hover
+  animado), `tape_label()` (etiqueta de papel Special Elite), `subtitle_style()` (Plex sobre
+  backplate 70%). Ainda **não** usada pelas telas (entra em U2+); a UI v2 atual (ArchiveTokens/
+  ArchiveTheme) segue intacta.
+- QA: nova fase **`ui_kit`** (3 checks): fontes carregam, OSD é a VCR OSD Mono, foco no 1º item;
+  print `shots/qa2_new/f0b_ui_kit/ui_kit.png` revisado (kit legível, cara de OSD, aprovado).
+- Commit/push: (ver `git log -1`).
+
+### Gates rodados (f0g, todos escondidos): `diag` 100/100, `props` 33/33, `planes` 22/22,
+`views` 11/11, `clues` 5/5, `office_walls` 15/15, `glados_door` 6/6, `docs` 2/2, `docs_fit` 4/4,
+`ending` 14/14, `ending_sozinho` 3/3, `keys` 14/14, `death_ui` 13/13, `mudancas` 19/19,
+`fitas2` 8/8, `facing` 4/4; `static_checks` 0 problemas; `--import` 0 erros. `story`/`autoplay`
+rodando em seguida (mesmo código).

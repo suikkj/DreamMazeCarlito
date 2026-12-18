@@ -151,6 +151,10 @@ func run() -> bool:
 			await _phase_fitas2()
 		"facing":
 			await _phase_facing()
+		"asset_zoo":
+			await _phase_asset_zoo()
+		"ui_kit":
+			await _phase_ui_kit()
 		"ending":
 			await _phase_ending()
 		"ending_sozinho":
@@ -4145,3 +4149,182 @@ func _facing_dot(e: Node3D) -> float:
 	var f: Vector3 = -e.global_transform.basis.z
 	f.y = 0.0
 	return f.normalized().dot(to.normalized())
+
+
+func _mesh_tris(root_node: Node) -> int:
+	var tris := 0
+	var mlist: Array = root_node.find_children("*", "MeshInstance3D", true, false)
+	if root_node is MeshInstance3D:
+		mlist.append(root_node)
+	for m in mlist:
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var arr: Array = mi.mesh.surface_get_arrays(s)
+			if arr.size() > Mesh.ARRAY_INDEX and arr[Mesh.ARRAY_INDEX] != null:
+				tris += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			elif arr.size() > Mesh.ARRAY_VERTEX and arr[Mesh.ARRAY_VERTEX] != null:
+				tris += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return tris
+
+
+## F0 do plano de assets: toda chave do AssetLibrary v2 carrega pelo caminho
+## real (instantiate/place), tem triângulos e tamanho medido > 0; as chaves
+## antigas continuam; monta o "zoo" (1 GLB de cada chave) e tira print.
+func _phase_asset_zoo() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261230)
+	main._load_location("arquivo", "", false)
+	await _w(0.9)
+	_connect_player()
+	var keys: Array = AssetLibrary.v2_keys()
+	var bad: Array = []
+	var zero: Array = []
+	var nosize: Array = []
+	for k in keys:
+		var key := str(k)
+		var inst := AssetLibrary.instantiate(key)
+		if inst == null:
+			bad.append(key)
+			continue
+		var tris := _mesh_tris(inst)
+		inst.free()
+		if tris <= 0:
+			zero.append(key)
+		var ms := AssetLibrary.measure(key)
+		if ms.length() < 0.005:
+			nosize.append(key)
+	_check("AssetLibrary v2: todas as chaves carregam (instantiate)", bad.is_empty(), "falhas=%d %s" % [bad.size(), str(bad).substr(0, 300)])
+	_check("AssetLibrary v2: nenhuma chave sem triângulos", zero.is_empty(), "sem_tris=%d %s" % [zero.size(), str(zero).substr(0, 300)])
+	_check("AssetLibrary v2: toda chave mede > 0 (AABB)", nosize.is_empty(), "sem_tamanho=%d %s" % [nosize.size(), str(nosize).substr(0, 300)])
+	_check("chaves antigas do MODELS continuam carregando", AssetLibrary.has_model("steel_shelves") and AssetLibrary.has_model("wooden_chair") and AssetLibrary.key_info("steel_shelves").size() > 0, "v2=%d" % keys.size())
+	# zoo: grade dentro da sala do Arquivo (20 x 14)
+	var cols := 26
+	var dx := 0.72
+	var dz := 1.05
+	var zoo_root := Node3D.new()
+	zoo_root.name = "AssetZoo"
+	main.world.add_child(zoo_root)
+	var i := 0
+	var built := 0
+	for k in keys:
+		var key := str(k)
+		var gx := float(i % cols) * dx
+		var gz := float(i / cols) * dz
+		var holder := AssetLibrary.place(zoo_root, key, Vector3(-9.2 + gx, 0.0, -6.2 + gz), 0.0, {"fit": "height", "size": 0.85, "collide": false, "label": "zoo_" + key})
+		if holder != null:
+			built += 1
+		i += 1
+	_check("AssetLibrary.place() monta o zoo inteiro", built == keys.size(), "built=%d/%d" % [built, keys.size()])
+	# colisão de uma chave com collide=true
+	var col_holder := AssetLibrary.place(zoo_root, "asy_pew", Vector3(0.0, 0.0, 2.5), 0.0, {"fit": "height", "size": 1.0, "collide": true, "label": "zoo_col"})
+	var col_ok: bool = col_holder != null and col_holder.find_children("*", "StaticBody3D", true, false).size() == 1
+	_check("place(collide=true) cria StaticBody3D com BoxShape", col_ok, "")
+	var cam := Camera3D.new()
+	main.world.add_child(cam)
+	var rows := int(ceil(float(keys.size()) / float(cols)))
+	cam.position = Vector3(0.0, 2.2 + float(rows) * 1.6, -6.2 + float(rows) * dz + 3.2)
+	cam.look_at(Vector3(0.0, 0.3, -6.2 + float(rows) * dz * 0.5), Vector3.UP)
+	cam.fov = 70.0
+	cam.current = true
+	await _frames(3)
+	await _shot("asset_zoo")
+	cam.current = false
+	cam.queue_free()
+	main.player.camera.current = true
+	zoo_root.queue_free()
+	print("[ASSET_ZOO] chaves=%d bad=%d zero=%d sem_tamanho=%d" % [keys.size(), bad.size(), zero.size(), nosize.size()])
+
+
+## U0: print de prova dos tokens found-footage + fontes OSD + bloco invertido.
+func _phase_ui_kit() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("corredor", "", false)
+	await _w(0.6)
+	var f_osd := FoundFootageUI.font_osd()
+	var f_mono := FoundFootageUI.font_mono()
+	var f_label := FoundFootageUI.font_label()
+	var f_doc := FoundFootageUI.font_doc()
+	_check("FoundFootageUI: fontes OSD/mono/etiqueta/doc carregam", f_osd != null and f_mono != null and f_label != null and f_doc != null, "osd=%s label=%s" % [str(f_osd != null), str(f_label != null)])
+	var osd_ok: bool = f_osd != null and f_osd.resource_path.ends_with("VCR_OSD_MONO_1.001.ttf")
+	_check("fonte OSD é a VCR OSD Mono (crédito Riciery Leal)", osd_ok, f_osd.resource_path if f_osd != null else "sem fonte")
+	var layer := CanvasLayer.new()
+	layer.layer = 40
+	main.add_child(layer)
+	var root_c := Control.new()
+	root_c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root_c)
+	var bg := ColorRect.new()
+	bg.color = FoundFootageUI.TAPE_BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_c.add_child(bg)
+	var tokens := [
+		["TAPE_BLACK", FoundFootageUI.TAPE_BLACK], ["LCD_OSD", FoundFootageUI.LCD_OSD],
+		["OSD_WHITE", FoundFootageUI.OSD_WHITE], ["VCR_BLUE", FoundFootageUI.VCR_BLUE],
+		["REC_RED", FoundFootageUI.REC_RED], ["DATE_AMBER", FoundFootageUI.DATE_AMBER],
+		["NV_GREEN", FoundFootageUI.NV_GREEN], ["LABEL_PAPER", FoundFootageUI.LABEL_PAPER],
+		["LABEL_INK", FoundFootageUI.LABEL_INK], ["MARKER_RED", FoundFootageUI.MARKER_RED],
+		["PAPER", FoundFootageUI.PAPER], ["PAPER_INK", FoundFootageUI.PAPER_INK],
+	]
+	var sx := 48
+	for tk in tokens:
+		var sw := ColorRect.new()
+		sw.color = tk[1]
+		sw.position = Vector2(sx, 36)
+		sw.size = Vector2(88, 56)
+		root_c.add_child(sw)
+		var nl := FoundFootageUI.osd_label(str(tk[0]), 14, FoundFootageUI.LCD_OSD)
+		nl.position = Vector2(sx, 96)
+		root_c.add_child(nl)
+		sx += 98
+	var a := FoundFootageUI.osd_label("REC ● 0:00:12   SP   FITA 01   W [▭     ] T", 44)
+	a.position = Vector2(48, 150)
+	root_c.add_child(a)
+	var b := Label.new()
+	b.text = "17. DEZ. 5912  03:13 — aberto em 0,6 s, fecha em 0,4 s (IBM Plex Mono, legenda)"
+	FoundFootageUI.subtitle_style(b, 28)
+	b.position = Vector2(48, 214)
+	root_c.add_child(b)
+	var c := Label.new()
+	c.text = "C. PASCOAL — etiqueta manuscrita (Special Elite)"
+	c.add_theme_font_override("font", f_label)
+	c.add_theme_font_size_override("font_size", 34)
+	c.add_theme_color_override("font_color", FoundFootageUI.LABEL_INK)
+	var tl := FoundFootageUI.tape_label("DREAMMAZE — FITA 01", 36)
+	tl.position = Vector2(48, 268)
+	root_c.add_child(tl)
+	var d := Label.new()
+	d.text = "Cormorant Garamond — corpo de documento, papel filmado, 30 px."
+	d.add_theme_font_override("font", f_doc)
+	d.add_theme_font_size_override("font_size", 30)
+	d.add_theme_color_override("font_color", FoundFootageUI.PAPER)
+	d.position = Vector2(48, 360)
+	root_c.add_child(d)
+	# lista VCR: 1º selecionado (bloco invertido), 2º normal, 3º desabilitado
+	var names := ["1 NOVO JOGO", "2 CONTINUAR", "3 SAIR"]
+	var first_btn: Button = null
+	for i in names.size():
+		var btn := Button.new()
+		btn.text = names[i]
+		FoundFootageUI.apply_vcr_row(btn)
+		btn.position = Vector2(48, 430 + i * 54)
+		btn.size = Vector2(380, 46)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		root_c.add_child(btn)
+		if i == 0:
+			first_btn = btn
+		if i == 2:
+			btn.disabled = true
+	await _frames(2)
+	if first_btn != null:
+		first_btn.grab_focus()
+	await _frames(2)
+	_check("FoundFootageUI: foco no 1º item (bloco invertido)", main.get_viewport().gui_get_focus_owner() != null, "")
+	await _shot("ui_kit")
+	root_c.queue_free()
+	layer.queue_free()

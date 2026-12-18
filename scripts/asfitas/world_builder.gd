@@ -519,6 +519,64 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 	interact("door_" + target + "_" + label, area_pos, Vector3(1.32, 2.1, 0.5), use_prompt, cb)
 
 
+## ---- Helpers de assets v2 (F0) -------------------------------------------
+## Folha de porta em GLB (panel_door/steel_door/vinish_steel_door). A moldura
+## continua sendo box() em _door(); o interato (door_<target>_<label>) fica onde
+## está. Ainda NÃO é chamado por _door(): entra na F1, sala por sala.
+func _door_leaf(kind: String, at: Vector3, yaw: float, height := 2.12) -> Node3D:
+	var key := "panel_door"
+	if kind == "steel":
+		key = "steel_door"
+	elif kind == "steel_vinish":
+		key = "vinish_steel_door"
+	return AssetLibrary.place(self, key, at, yaw, {"fit": "height", "size": height, "label": "door_leaf"})
+
+
+## Decal/quad de imagem na parede (4 mm à frente, alpha scissor opcional).
+func _wall_decal(tex_path: String, pos: Vector3, size: Vector2, yaw := 0.0, alpha_scissor := true) -> MeshInstance3D:
+	var qm := QuadMesh.new()
+	qm.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = qm
+	mi.name = "WallDecal"
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(tex_path):
+		m.albedo_texture = load(tex_path)
+	m.albedo_color = Color(1, 1, 1, 1)
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if alpha_scissor:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mi.material_override = m
+	mi.position = pos + Vector3(0, 0, 0.004).rotated(Vector3.UP, yaw)
+	mi.rotation.y = yaw
+	add_child(mi)
+	return mi
+
+
+## Encosta um prop na parede (inclina `lean` radianos a partir do piso).
+func _lean_prop(key: String, pos: Vector3, yaw: float, height: float, lean := 0.0) -> Node3D:
+	return AssetLibrary.place(self, key, pos, yaw, {"fit": "height", "size": height, "pitch": lean})
+
+
+## Etiqueta de papel (Special Elite) como Label3D (texto vivo, não PNG).
+func _label_tag(text: String, pos: Vector3, yaw: float, pixel := 0.0016, color := Color(0.11, 0.10, 0.08)) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 48
+	l.pixel_size = pixel
+	l.modulate = color
+	l.outline_size = 0
+	l.shaded = false
+	l.double_sided = true
+	if ResourceLoader.exists("res://assets/fonts/SpecialElite-Regular.ttf"):
+		l.font = load("res://assets/fonts/SpecialElite-Regular.ttf")
+	l.position = pos
+	l.rotation.y = yaw
+	add_child(l)
+	return l
+
+
 func _door_use(target: String, label: String, locked: bool, key_item: String) -> void:
 	var gate := Game.room_gate_reason(target)
 	if gate != "":

@@ -1,8 +1,11 @@
 class_name AssetLibrary
 extends RefCounted
-## Carrega os modelos gratuitos de assets_sourced/ e materiais PBR do ambientCG.
-## A cena principal não depende de autoload: RoomBuilder, PrologueCorridor e
-## MazeBuilder chamam estes helpers.
+## Modelos gratuitos de assets_sourced/ e materiais PBR do ambientCG.
+## v2 (F0, 18/12/2026): MODELS (chaves antigas, PBR) + MODELS_V2 (packs novos do
+## Apêndice A do PLANO-INTEGRACAO-ASSETS-SALAS: Isberg/Asylum/Military/Ashveil,
+## Cordatix, psx_bunker, Poly Haven novo, Lowbit, Vuena e nós do
+## Backrooms_Vol2_1k). place() generaliza place_fit/place_prop com fit/anchor/
+## colisão/nearest; as funções antigas continuam funcionando.
 
 const MODELS := {
 	"desk": "res://assets_sourced/polyhaven/metal_office_desk/metal_office_desk_1k.gltf",
@@ -47,6 +50,212 @@ const MODELS := {
 	"cardboard_box_01": "res://assets_sourced/polyhaven/cardboard_box_01/cardboard_box_01_1k.gltf",
 }
 
+const MODELS_V2 := {
+	# -- asy
+	"asy_pew": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_pew.glb", "nearest": true},
+	"asy_altar": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_altar.glb", "nearest": true},
+	"asy_candelabra": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_candelabra.glb", "nearest": true},
+	"asy_harmonium": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_harmonium.glb", "nearest": true},
+	"asy_ledger_stand": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_ledger_stand.glb", "nearest": true},
+	"asy_bed_crib": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_bed_crib.glb", "nearest": true},
+	"asy_bed_iron": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_bed_iron.glb", "nearest": true},
+	"asy_screen_folding": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_screen_folding.glb", "nearest": true},
+	"asy_card_index": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_card_index.glb", "nearest": true},
+	"asy_gown_rail": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_gown_rail.glb", "nearest": true},
+	"asy_trunk_patient": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_trunk_patient.glb", "nearest": true},
+	"asy_music_box": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_music_box.glb", "nearest": true},
+	"asy_rocking_horse": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_rocking_horse.glb", "nearest": true},
+	"asy_pram": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_pram.glb", "nearest": true},
+	"asy_camera_bellows": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_camera_bellows.glb", "nearest": true},
+	"asy_safe_iron": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_safe_iron.glb", "nearest": true},
+	"asy_typewriter": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_typewriter.glb", "nearest": true},
+	"asy_medical_cabinet_glass": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_medical_cabinet_glass.glb", "nearest": true},
+	"asy_mattress_floor": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_mattress_floor.glb", "nearest": true},
+	"asy_gas_sconce": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_gas_sconce.glb", "nearest": true},
+	"asy_gasolier": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_gasolier.glb", "nearest": true},
+	"asy_wall_observation_4m": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_wall_observation_4m.glb", "nearest": true},
+	"asy_apothecary_cabinet": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_apothecary_cabinet.glb", "nearest": true},
+	"asy_bench_ward": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_bench_ward.glb", "nearest": true},
+	"asy_exam_chair": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_exam_chair.glb", "nearest": true},
+	"asy_gurney_wood": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_gurney_wood.glb", "nearest": true},
+	"asy_anatomy_chart": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_anatomy_chart.glb", "nearest": true},
+	"asy_bedside_cabinet": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_bedside_cabinet.glb", "nearest": true},
+	"asy_laundry_basket": {"path": "res://assets_sourced/isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/props/asylum/asy_laundry_basket.glb", "nearest": true},
+	# -- mrf
+	"mrf_lab_containment_tank": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_containment_tank.glb", "nearest": true},
+	"mrf_lab_bench_2m": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_bench_2m.glb", "nearest": true},
+	"mrf_lab_bench_island": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_bench_island.glb", "nearest": true},
+	"mrf_lab_terminal_desk": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_terminal_desk.glb", "nearest": true},
+	"mrf_lab_surgical_lamp": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_surgical_lamp.glb", "nearest": true},
+	"mrf_lab_incubator": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_incubator.glb", "nearest": true},
+	"mrf_lab_restraint_chair": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_restraint_chair.glb", "nearest": true},
+	"mrf_lab_stasis_tubes_row": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_stasis_tubes_row.glb", "nearest": true},
+	"mrf_lab_cryo_pod": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_cryo_pod.glb", "nearest": true},
+	"mrf_lab_autopsy_table": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_autopsy_table.glb", "nearest": true},
+	"mrf_lab_operating_table": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_operating_table.glb", "nearest": true},
+	"mrf_lab_morgue_cabinet": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_morgue_cabinet.glb", "nearest": true},
+	"mrf_lab_first_aid_cabinet": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_first_aid_cabinet.glb", "nearest": true},
+	"mrf_lab_geiger_counter": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_geiger_counter.glb", "nearest": true},
+	"mrf_lab_microscope": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_microscope.glb", "nearest": true},
+	"mrf_lab_lab_chair": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_lab_chair.glb", "nearest": true},
+	"mrf_lab_lab_cart": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_lab_cart.glb", "nearest": true},
+	"mrf_gp_valve_wheel": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_valve_wheel.glb", "nearest": true},
+	"mrf_gp_breaker_panel": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_breaker_panel.glb", "nearest": true},
+	"mrf_gp_fuse_box": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_fuse_box.glb", "nearest": true},
+	"mrf_gp_freight_lift": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_freight_lift.glb", "nearest": true},
+	"mrf_gp_elevator_car": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_elevator_car.glb", "nearest": true},
+	"mrf_gp_elevator_landing_4m": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_elevator_landing_4m.glb", "nearest": true},
+	"mrf_gp_keypad_door_4m": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_keypad_door_4m.glb", "nearest": true},
+	"mrf_gp_door_barricade": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_door_barricade.glb", "nearest": true},
+	"mrf_gp_secret_bookshelf_4m": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_secret_bookshelf_4m.glb", "nearest": true},
+	"mrf_gp_security_monitors": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_security_monitors.glb", "nearest": true},
+	"mrf_gp_fuse": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_fuse.glb", "nearest": true},
+	"mrf_gp_dumbwaiter": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_gameplay/mrf_gp_dumbwaiter.glb", "nearest": true},
+	"mrf_st_catwalk_4m": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_structure/mrf_st_catwalk_4m.glb", "nearest": true},
+	"mrf_st_railing_4m": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_structure/mrf_st_railing_4m.glb", "nearest": true},
+	"mrf_st_ladder_4m": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_structure/mrf_st_ladder_4m.glb", "nearest": true},
+	"mrf_mil_generator": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_military/mrf_mil_generator.glb", "nearest": true},
+	"mrf_mil_locker_row": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_military/mrf_mil_locker_row.glb", "nearest": true},
+	"mrf_mil_locker_single": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_military/mrf_mil_locker_single.glb", "nearest": true},
+	"mrf_mil_filing_cabinet": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_military/mrf_mil_filing_cabinet.glb", "nearest": true},
+	"mrf_mil_footlocker": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_military/mrf_mil_footlocker.glb", "nearest": true},
+	"mrf_mil_ammo_crate": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_military/mrf_mil_ammo_crate.glb", "nearest": true},
+	"mrf_an_swinging_lamp": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_anomaly/mrf_an_swinging_lamp.glb", "nearest": true},
+	# -- ash
+	"ash_bench": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_bench.glb", "nearest": true},
+	"ash_hospital_bed": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_hospital_bed.glb", "nearest": true},
+	"ash_gurney": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_gurney.glb", "nearest": true},
+	"ash_lockers": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_lockers.glb", "nearest": true},
+	"ash_armchair": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_armchair.glb", "nearest": true},
+	"ash_writing_desk": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_writing_desk.glb", "nearest": true},
+	"ash_wheelchair": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_wheelchair.glb", "nearest": true},
+	"ash_grandfather_clock": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_grandfather_clock.glb", "nearest": true},
+	"ash_mod_wall_parlor": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_mod_wall_parlor.glb", "nearest": true},
+	"ash_mod_wall_parlor_door": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_mod_wall_parlor_door.glb", "nearest": true},
+	"ash_trash_can": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_trash_can.glb", "nearest": true},
+	"ash_flashlight": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_flashlight.glb", "nearest": true},
+	"ash_crt_tv": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_crt_tv.glb", "nearest": true},
+	"ash_file_cabinet": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_file_cabinet.glb", "nearest": true},
+	"ash_payphone": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_payphone.glb", "nearest": true},
+	"ash_radiator": {"path": "res://assets_sourced/isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/props/ashveil/ash_radiator.glb", "nearest": true},
+	# -- cor
+	"cor_candle": {"path": "res://assets_sourced/cordatix/_extract/candle.glb", "nearest": true},
+	"cor_candle_lit": {"path": "res://assets_sourced/cordatix/_extract/candle__lit.glb", "nearest": true},
+	"cor_hanging_coat": {"path": "res://assets_sourced/cordatix/_extract/hanging_coat.glb", "nearest": true},
+	"cor_light_bulb": {"path": "res://assets_sourced/cordatix/_extract/light_bulb.glb", "nearest": true},
+	"cor_key": {"path": "res://assets_sourced/cordatix/_extract/key.glb", "nearest": true},
+	"cor_cold_steel_table": {"path": "res://assets_sourced/cordatix/_extract/cold_steel_table.glb", "nearest": true},
+	"cor_fuse_cartridge": {"path": "res://assets_sourced/cordatix/_extract/fuse_cartridge.glb", "nearest": true},
+	"cor_data_cassette": {"path": "res://assets_sourced/cordatix/_extract/data_cassette.glb", "nearest": true},
+	"cor_cryo_dewar": {"path": "res://assets_sourced/cordatix/_extract/cryo_dewar.glb", "nearest": true},
+	"cor_containment_crate": {"path": "res://assets_sourced/cordatix/_extract/containment_crate.glb", "nearest": true},
+	"cor_wall_window_obs": {"path": "res://assets_sourced/cordatix/_extract/wall_window_obs.glb", "nearest": true},
+	"cor_bench_run": {"path": "res://assets_sourced/cordatix/_extract/bench_run.glb", "nearest": true},
+	"cor_fume_hood": {"path": "res://assets_sourced/cordatix/_extract/fume_hood.glb", "nearest": true},
+	"cor_biohazard_bin": {"path": "res://assets_sourced/cordatix/_extract/biohazard_bin.glb", "nearest": true},
+	"cor_chemical_drum": {"path": "res://assets_sourced/cordatix/_extract/chemical_drum.glb", "nearest": true},
+	"cor_door_lab": {"path": "res://assets_sourced/cordatix/_extract/door_lab.glb", "nearest": true},
+	"cor_decal_blood_handprint": {"path": "res://assets_sourced/cordatix/_extract/decal_blood_handprint.glb", "nearest": true},
+	"cor_decal_crack_branch": {"path": "res://assets_sourced/cordatix/_extract/decal_crack_branch.glb", "nearest": true},
+	"cor_decal_damp_rising": {"path": "res://assets_sourced/cordatix/_extract/decal_damp_rising.glb", "nearest": true},
+	"cor_decal_notice_evacuation": {"path": "res://assets_sourced/cordatix/_extract/decal_notice_evacuation.glb", "nearest": true},
+	"cor_decal_scratches_wall": {"path": "res://assets_sourced/cordatix/_extract/decal_scratches_wall.glb", "nearest": true},
+	"cor_decal_water_stain_wall": {"path": "res://assets_sourced/cordatix/_extract/decal_water_stain_wall.glb", "nearest": true},
+	"cor_decal_writing_let_me_out": {"path": "res://assets_sourced/cordatix/_extract/decal_writing_let_me_out.glb", "nearest": true},
+	"cor_desk_phone": {"path": "res://assets_sourced/cordatix/liminal_psx_office_props_free/Cordatix_LiminalPSXOfficeProps_FreeSampler_v1.0/GLB/desk_phone.glb", "nearest": true},
+	"cor_trash_can": {"path": "res://assets_sourced/cordatix/liminal_psx_office_props_free/Cordatix_LiminalPSXOfficeProps_FreeSampler_v1.0/GLB/trash_can.glb", "nearest": true},
+	# -- pb
+	"pb_pipe_run": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_PipeRun_01.glb", "nearest": true},
+	"pb_pipe_run_h": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_PipeRunH_01.glb", "nearest": true},
+	"pb_pipe_valve": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_PipeValve_01.glb", "nearest": true},
+	"pb_cable_run": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_CableRun_01.glb", "nearest": true},
+	"pb_floor_drain": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_FloorDrain_01.glb", "nearest": true},
+	"pb_wall_vent": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_WallVent_01.glb", "nearest": true},
+	"pb_fuse_box": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_FuseBox_01.glb", "nearest": true},
+	"pb_ladder_metal": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_LadderMetal_01.glb", "nearest": true},
+	"pb_door_metal": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_DoorMetal_01.glb", "nearest": true},
+	"pb_door_frame": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_DoorFrame_01.glb", "nearest": true},
+	"pb_map_board": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Env_MapBoard_01.glb", "nearest": true},
+	"pb_fire_extinguisher": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_FireExtinguisher_01.glb", "nearest": true},
+	"pb_lamp_hanging": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_LampHanging_01.glb", "nearest": true},
+	"pb_carton_box": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_CartonBox_01.glb", "nearest": true},
+	"pb_crate_wood": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_CrateWood_01.glb", "nearest": true},
+	"pb_pallet_wood": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_PalletWood_01.glb", "nearest": true},
+	"pb_footlocker": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_Footlocker_01.glb", "nearest": true},
+	"pb_dustbin": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_Dustbin_01.glb", "nearest": true},
+	"pb_toolbox": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_Toolbox_01.glb", "nearest": true},
+	"pb_papers": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_Papers_01.glb", "nearest": true},
+	"pb_shelf_metal": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_ShelfMetal_01.glb", "nearest": true},
+	"pb_file_cabinet": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_FileCabinet_01.glb", "nearest": true},
+	"pb_cot": {"path": "res://assets_sourced/psx_bunker/GLB/SM_Prop_Cot_01.glb", "nearest": true},
+	# -- classic
+	"classic_laptop": {"path": "res://assets_sourced/polyhaven/classic_laptop/classic_laptop.gltf", "nearest": false},
+	# -- camera
+	"camera_01": {"path": "res://assets_sourced/polyhaven/Camera_01/Camera_01.gltf", "nearest": false},
+	# -- vintage
+	"vintage_video_camera": {"path": "res://assets_sourced/polyhaven/vintage_video_camera/vintage_video_camera.gltf", "nearest": false},
+	# -- wooden
+	"wooden_table_01": {"path": "res://assets_sourced/polyhaven/WoodenTable_01/WoodenTable_01.gltf", "nearest": false},
+	"wooden_table_02": {"path": "res://assets_sourced/polyhaven/WoodenTable_02/WoodenTable_02.gltf", "nearest": false},
+	# -- school
+	"school_desk_01": {"path": "res://assets_sourced/polyhaven/SchoolDesk_01/SchoolDesk_01.gltf", "nearest": false},
+	# -- rollershutter
+	"rollershutter_door": {"path": "res://assets_sourced/polyhaven/rollershutter_door/rollershutter_door.gltf", "nearest": false},
+	# -- cassette
+	"cassette_player": {"path": "res://assets_sourced/polyhaven/cassette_player/cassette_player.gltf", "nearest": false},
+	# -- vintage
+	"vintage_flashlight": {"path": "res://assets_sourced/polyhaven/vintage_flashlight/vintage_flashlight.gltf", "nearest": false},
+	# -- wheelchair
+	"wheelchair_01": {"path": "res://assets_sourced/polyhaven/wheelchair_01/wheelchair_01.gltf", "nearest": false},
+	# -- lb
+	"lb_teddy_bear": {"path": "res://assets_sourced/lowbitlab/psx_90s_house_free_sample/PSX_90s_House_FREE_Sample/teddy_bear.glb", "nearest": true},
+	"lb_crt_tv": {"path": "res://assets_sourced/lowbitlab/psx_90s_house_free_sample/PSX_90s_House_FREE_Sample/crt_tv.glb", "nearest": true},
+	"lb_rotary_phone": {"path": "res://assets_sourced/lowbitlab/psx_90s_house_free_sample/PSX_90s_House_FREE_Sample/rotary_phone.glb", "nearest": true},
+	# -- ap
+	"ap_pillow_square": {"path": "res://assets_sourced/vuena/apartment_props_cc0/free-apartment-props-cc0-main/GLB/Clutter/ap_pillow_square.glb", "nearest": true},
+	"ap_side_table": {"path": "res://assets_sourced/vuena/apartment_props_cc0/free-apartment-props-cc0-main/GLB/Living/ap_side_table.glb", "nearest": true},
+	"ap_table_lamp": {"path": "res://assets_sourced/vuena/apartment_props_cc0/free-apartment-props-cc0-main/GLB/Living/ap_table_lamp.glb", "nearest": true},
+	"ap_mug": {"path": "res://assets_sourced/vuena/apartment_props_cc0/free-apartment-props-cc0-main/GLB/Clutter/ap_mug.glb", "nearest": true},
+	"ap_book_stack": {"path": "res://assets_sourced/vuena/apartment_props_cc0/free-apartment-props-cc0-main/GLB/Clutter/ap_book_stack.glb", "nearest": true},
+	"ap_kettle": {"path": "res://assets_sourced/vuena/apartment_props_cc0/free-apartment-props-cc0-main/GLB/Kitchen/ap_kettle.glb", "nearest": true},
+	# -- oxygen
+	"oxygen_Telephone": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Telephone", "nearest": true},
+	"oxygen_VHS_Tape": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "VHS_Tape", "nearest": true},
+	"oxygen_VHS_Mini_Tape": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "VHS_Mini_Tape", "nearest": true},
+	"oxygen_Recorder": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Recorder", "nearest": true},
+	"oxygen_CRT_Monitor": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "CRT_Monitor", "nearest": true},
+	"oxygen_ON_CRT_Monitor": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "ON_CRT_Monitor", "nearest": true},
+	"oxygen_Broken_CRT_Monitor": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Broken_CRT_Monitor", "nearest": true},
+	"oxygen_Office_Table": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Office_Table", "nearest": true},
+	"oxygen_Broken_Office_Table": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Broken_Office_Table", "nearest": true},
+	"oxygen_Filing_Cabinet": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Filing_Cabinet", "nearest": true},
+	"oxygen_Office_Chair": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Office_Chair", "nearest": true},
+	"oxygen_Broken_Office_Chair_1": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Broken_Office_Chair_1", "nearest": true},
+	"oxygen_Broken_Office_Chair_2": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Broken_Office_Chair_2", "nearest": true},
+	"oxygen_Cardboard_1": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Cardboard_1", "nearest": true},
+	"oxygen_Cardboard_2": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Cardboard_2", "nearest": true},
+	"oxygen_Cardboard_3": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Cardboard_3", "nearest": true},
+	"oxygen_Cardboard_4": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Cardboard_4", "nearest": true},
+	"oxygen_Drawer_1": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Drawer_1", "nearest": true},
+	"oxygen_Drawer_2": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Drawer_2", "nearest": true},
+	"oxygen_Drawer_3": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Drawer_3", "nearest": true},
+	"oxygen_Drawer_4": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Drawer_4", "nearest": true},
+	"oxygen_Printer": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Printer", "nearest": true},
+	"oxygen_Computer_Case": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Computer_Case", "nearest": true},
+	"oxygen_Computer_Mouse": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Computer_Mouse", "nearest": true},
+	"oxygen_Keyboard": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Keyboard", "nearest": true},
+	"oxygen_Water_Cooler": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Water_Cooler", "nearest": true},
+	"oxygen_Wall_CCTV_Camera": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Wall_CCTV_Camera", "nearest": true},
+	"oxygen_Quadro_CCTV_Monitor": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Quadro_CCTV_Monitor", "nearest": true},
+	"oxygen_Single_CCTV_Monitor": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Single_CCTV_Monitor", "nearest": true},
+	"oxygen_Crumpled_Paper": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Crumpled_Paper", "nearest": true},
+	"oxygen_Stack_Of_Paper": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Stack_Of_Paper", "nearest": true},
+	"oxygen_Paper": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Paper", "nearest": true},
+	"oxygen_Trash_Can": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Trash_Can", "nearest": true},
+	"oxygen_Emergency_EXIT_Door": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Emergency_EXIT_Door", "nearest": true},
+	"oxygen_Door_Single_Handle": {"path": "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb", "node": "Door_Single_Handle", "nearest": true},
+}
+
 const MATS := {
 	"wall": "res://assets/sourced_materials/ambientcg/PaintedPlaster017/PaintedPlaster017_2K-JPG_",
 	"concrete": "res://assets/sourced_materials/ambientcg/Concrete034/Concrete034_2K-JPG_",
@@ -55,31 +264,179 @@ const MATS := {
 }
 
 static var _scenes: Dictionary = {}
+static var _sizes: Dictionary = {}
+
+const OXYGEN_PATH := "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb"
+
+
+## Entrada unificada: MODELS_V2 tem prioridade, depois MODELS (chaves antigas).
+static func key_info(key: String) -> Dictionary:
+	if MODELS_V2.has(key):
+		return MODELS_V2[key]
+	if MODELS.has(key):
+		return {"path": str(MODELS[key]), "nearest": false}
+	return {}
+
+
+static func v2_keys() -> Array:
+	return MODELS_V2.keys()
 
 
 static func has_model(key: String) -> bool:
-	return ResourceLoader.exists(str(MODELS.get(key, "")))
+	var info := key_info(key)
+	return not info.is_empty() and ResourceLoader.exists(str(info.get("path", "")))
 
 
-static func _scene(key: String) -> PackedScene:
-	if _scenes.has(key):
-		return _scenes[key]
-	var path := str(MODELS.get(key, ""))
+static func _scene_of_path(path: String) -> PackedScene:
+	if _scenes.has(path):
+		return _scenes[path]
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
 	var res: Resource = load(path)
 	if res is PackedScene:
-		_scenes[key] = res
+		_scenes[path] = res
 		return res
 	return null
 
 
+static func _scene(key: String) -> PackedScene:
+	var info := key_info(key)
+	if info.is_empty():
+		return null
+	return _scene_of_path(str(info.get("path", "")))
+
+
+static func _relative_transform(node: Node3D, root: Node3D) -> Transform3D:
+	var t := node.transform
+	var p := node.get_parent()
+	while p != null and p != root:
+		if p is Node3D:
+			t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
+
+
+## Nós de `oxygen_*`: instancia a cena do Backrooms uma vez por chamada, extrai o
+## nó pedido (com a transformação relativa à raiz) e libera o resto.
+static func _instantiate_oxygen(path: String, node_name: String) -> Node3D:
+	var sc := _scene_of_path(path)
+	if sc == null:
+		return null
+	var root := sc.instantiate() as Node3D
+	if root == null:
+		return null
+	var target := find_node(root, node_name)
+	if target == null:
+		push_warning("[ASSET] nó oxygen ausente: " + node_name)
+		root.free()
+		return null
+	var dup := target.duplicate() as Node3D
+	if dup == null:
+		root.free()
+		return null
+	dup.transform = _relative_transform(target, root)
+	dup.name = node_name
+	root.free()
+	return dup
+
+
 static func instantiate(key: String) -> Node3D:
-	var sc := _scene(key)
+	var info := key_info(key)
+	if info.is_empty():
+		return null
+	var node_name := str(info.get("node", ""))
+	if node_name != "":
+		return _instantiate_oxygen(str(info["path"]), node_name)
+	var sc := _scene_of_path(str(info.get("path", "")))
 	if sc == null:
 		return null
 	return sc.instantiate() as Node3D
 
+
+## Filtro Nearest nos materiais (packs PSX/PS1) sem alterar o material original.
+static func apply_nearest(root: Node) -> void:
+	if root is MeshInstance3D:
+		var mi := root as MeshInstance3D
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				if m is BaseMaterial3D:
+					var d := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
+					d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					mi.set_surface_override_material(i, d)
+	for ch in root.get_children():
+		apply_nearest(ch)
+
+
+## AABB local (metros) de uma chave, com cache (a tabela não guarda tamanho).
+static func measure(key: String) -> Vector3:
+	if _sizes.has(key):
+		return _sizes[key]
+	var inst := instantiate(key)
+	if inst == null:
+		_sizes[key] = Vector3.ZERO
+		return Vector3.ZERO
+	var box := _aabb(inst)
+	inst.free()
+	_sizes[key] = box.size
+	return box.size
+
+
+## Coloca uma chave e devolve o holder (Node3D). opts:
+##   fit: "height" (default) | "width" | "native"
+##   size: metros (altura ou largura alvo; ignorado em native)
+##   anchor: "floor" (default) | "ceiling" | "wall" | "center"
+##   collide: bool — AABB automática (StaticBody3D layer 1, como place_prop)
+##   label: String, nearest: bool (sobrepõe a tabela), y: float,
+##   pitch/roll: radianos (aplicados depois do yaw)
+static func place(parent: Node3D, key: String, pos: Vector3, yaw := 0.0, opts := {}) -> Node3D:
+	var info := key_info(key)
+	var inst := instantiate(key)
+	if inst == null:
+		push_warning("[ASSET] chave inexistente: " + key)
+		return null
+	if bool(opts.get("nearest", bool(info.get("nearest", false)))):
+		apply_nearest(inst)
+	var box := _aabb(inst)
+	var size0 := box.size
+	var center0 := box.get_center()
+	var fit := str(opts.get("fit", "height"))
+	var target := float(opts.get("size", 0.0))
+	var s := 1.0
+	if fit == "height" and target > 0.0 and size0.y > 0.001:
+		s = target / size0.y
+	elif fit == "width" and target > 0.0 and size0.x > 0.001:
+		s = target / size0.x
+	inst.scale = Vector3.ONE * s
+	var sz := size0 * s
+	var anchor := str(opts.get("anchor", "floor"))
+	var offset := Vector3.ZERO
+	match anchor:
+		"ceiling":
+			offset = Vector3(-center0.x * s, -(box.position.y + box.size.y) * s, -center0.z * s)
+		"wall", "center":
+			offset = -center0 * s
+		_:
+			offset = Vector3(-center0.x * s, -box.position.y * s, -center0.z * s)
+	inst.position = offset
+	var holder := Node3D.new()
+	var label := str(opts.get("label", ""))
+	holder.name = label if not label.is_empty() else key
+	holder.add_child(inst)
+	if bool(opts.get("collide", false)):
+		var body := StaticBody3D.new()
+		body.collision_layer = 1
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = sz
+		cs.shape = shape
+		cs.position = offset + center0 * s
+		body.add_child(cs)
+		holder.add_child(body)
+	holder.position = pos + Vector3(0.0, float(opts.get("y", 0.0)), 0.0)
+	holder.rotation = Vector3(float(opts.get("pitch", 0.0)), yaw, float(opts.get("roll", 0.0)))
+	parent.add_child(holder)
+	return holder
 
 static func place_prop(parent: Node3D, key: String, pos: Vector3, yaw := 0.0, scale := 1.0, collide := false, label := "") -> Node3D:
 	var inst := instantiate(key)
@@ -148,12 +505,7 @@ static func aabb_of(root: Node3D) -> AABB:
 
 
 static func model_size(key: String) -> Vector3:
-	var inst := instantiate(key)
-	if inst == null:
-		return Vector3.ZERO
-	var box := _aabb(inst)
-	inst.free()
-	return box.size
+	return measure(key)
 
 
 static func place_fit(parent: Node3D, key: String, pos: Vector3, yaw: float, height: float, collide := false, label := "") -> Node3D:
@@ -161,8 +513,7 @@ static func place_fit(parent: Node3D, key: String, pos: Vector3, yaw: float, hei
 	if size.y <= 0.001:
 		push_warning("[ASSET] modelo ausente ou altura zero: " + key)
 		return null
-	return place_prop(parent, key, pos, yaw, height / size.y, collide, label)
-
+	return place(parent, key, pos, yaw, {"fit": "height", "size": height, "collide": collide, "label": label})
 
 static func _aabb(node: Node, xform := Transform3D.IDENTITY) -> AABB:
 	var t := xform
