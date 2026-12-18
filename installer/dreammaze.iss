@@ -3,7 +3,7 @@
 ; Gera build\installer\DreamMaze_Setup.exe (payload = build\DreamMaze.exe)
 
 #define MyAppName "DreamMaze"
-#define MyAppVersion "1.3"
+#define MyAppVersion "1.4"
 #define MyAppExeName "DreamMaze.exe"
 
 [Setup]
