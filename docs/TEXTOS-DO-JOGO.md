@@ -2976,3 +2976,58 @@ No fim do jogo inteiro, depois da Fita 03, o desktop do laptop ganha um quarto a
 - **Morte:** `_on_caught` fecha qualquer modal aberto (teclado, painel do elevador, mapa, inventário, nota, zoom), congela mundo+Drifter (PAUSABLE), faz fade até o preto e mostra a escolha sobre o preto com guarda de 450 ms.
 - **ESC:** a pausa agora congela de verdade o mundo, o jogador e o Drifter (`world`/`player` em PROCESS_MODE_PAUSABLE).
 - **Drifter:** nasce longe do elevador/jogador (caminho 20–32 m E linha reta ≥ 11 m, fora da área de entrada), segue o rastro com predição (`hunt_lead` 0.45 s) e encara o jogador enquanto o vê (`chase_face_range` 10 m), sem ficar parado no ponto antigo.
+
+
+---
+
+## Cutscene do final (18/12/2026) — falas na tela
+
+O final deixou de ser uma folha de papel (`NoteReader`) e virou **cutscene** na
+Crisálida: barras de cinema (letterbox), câmera de cinema com travellings,
+falas com **nome de quem fala** (âmbar, mono) e **texto aparecendo letra a
+letra** (Cormorant, 28 px, contorno preto), e no fim um cartão de título sobre
+preto com "FINAL — ...". E / Espaço / Enter / Esc / clique **adianta a fala
+atual** (completa a digitação; se já terminou, passa para a próxima). O jogo
+fica travado para os outros inputs (pausa, mapa, R, interação) durante a
+cutscene. Câmera cinematográfica em `scripts/asfitas_main.gd`
+(`_play_ending_cutscene`, `_cine_move`); HUD em
+`scripts/asfitas/ending_cutscene.gd` (`AsFitasEndingCutscene`).
+
+A escolha "A CRISÁLIDA" (2 botões) continua igual: **Se tornar uma mácula**
+(ramo MACULADO) e **Negar seu destino** (ramo SOZINHO).
+
+### Comum aos dois finais (planos 1–4)
+
+1. *(plano 1 — plano geral, aproximação lenta no caixão preto no centro do anel)*
+   - **Narrador:** O caixão preto está no centro do anel. Sem marcas. Sem nome.
+   - **Narrador:** Algo é forçado em você, como se pedisse uma escolha. Você entende, como um pensamento intrusivo, o que aquilo significa: este é o fim da jornada de um sacrificante.
+2. *(plano 2 — três quartos, médio)*
+   - **Carlito:** Três placas. Três nomes.
+   - **Carlito:** Carlito. Oribela. Kali.
+   - **Narrador:** A sua mente conecta com eles, involuntariamente. Você possui conhecimento sobre eles. E eles, sobre você.
+3. *(plano 3 — o anel de cápsulas visto do alto/lado)*
+   - **Voz Misteriosa:** O que você gostaria de se tornar agora, Carlito?
+4. *(plano 4 — close frontal no caixão)* → escolha do ramo
+
+### Ramo MACULADO — "Se tornar uma mácula"
+
+   - **Carlito:** Eu entendo o que isso significa. Eu entendo o que eu devo fazer.
+   - *(som de porta; a câmera mergulha na abertura do caixão e a tela fecha em preto)*
+   - **Narrador:** A porta do caixão se abre. Você deixa a sua câmera para trás e entra.
+   - **Voz Misteriosa:** Obrigado por cumprir seu propósito, Carlito.
+   - *(stinger; fade para preto)*
+   - **Cartão:** `FINAL — MACULADO` · `FITA 01 · FIM DO ARQUIVO` · *Mácula para o Sacrifício Final.*
+
+### Ramo SOZINHO — "Negar seu destino"
+
+   - **Carlito:** Não.
+   - **Carlito:** Eu não vou entrar. Que seja o fim, então — mas não do jeito que eles querem.
+   - *(a câmera vira devagar: do caixão para o vão da saída, atrás)*
+   - **Narrador:** Você se afasta do caixão e deixa aquela sala para trás. Você entende que irá morrer — mas prefere não fazer parte daquilo.
+   - **Narrador:** Você deixa um espaço em branco, que futuramente será preenchido por outro sacrificante.
+   - **Voz Misteriosa:** Não será necessário. Eu possuo outros planos sobre isso.
+   - **Voz Misteriosa:** Logo logo, um novo personagem entrará em cena.
+   - *(fade para preto)*
+   - **Cartão:** `FINAL — SOZINHO` · `FITA 01 · FIM DO ARQUIVO` · *O lugar fica vazio.*
+
+Depois do cartão: fade, `_finish_chapter()` → desktop com epílogo (como antes).

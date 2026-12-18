@@ -141,6 +141,10 @@ func run() -> bool:
 			await _phase_diag()
 		"shots_fix":
 			await _phase_shots_fix()
+		"ending":
+			await _phase_ending()
+		"ending_sozinho":
+			await _phase_ending_sozinho()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -307,9 +311,21 @@ func _phase_story() -> void:
 		await _click(buttons[1])
 		await _w(0.6)
 		_check("clique escolhe o final", not main.choice.visible)
-	await _shot("final_text")
-	await _close_modals()
-	await _w(4.0)
+	var cs_e: Variant = main.get("ending_cutscene")
+	var aw2 := 0.0
+	while aw2 < 4.0 and not (cs_e != null and is_instance_valid(cs_e) and bool(cs_e.call("is_active"))):
+		await _w(0.15)
+		aw2 += 0.15
+	_check("final abre a cutscene com falas", cs_e != null and is_instance_valid(cs_e) and bool(cs_e.call("is_active")), "t=%.2f" % aw2)
+	await _w(1.6)
+	await _shot("final_cutscene")
+	if cs_e != null and is_instance_valid(cs_e) and bool(cs_e.call("is_active")):
+		main.skip_ending_cutscene()
+	var cw := 0.0
+	while cw < 40.0 and str(main.mode) != "frame":
+		await _w(0.25)
+		cw += 0.25
+	await _w(1.0)
 	_check("final grava tape01_done", bool(Game.get_flag("tape01_done", false)))
 	_check("volta ao desktop depois do final", str(main.mode) == "frame" and main.desktop.visible, "mode=%s" % main.mode)
 	await _shot("final_desktop")
@@ -726,6 +742,137 @@ func _phase_death_ui() -> void:
 	await _choose_rebobinar()
 	await _w(1.2)
 	_check("Rebobinar volta ao labirinto jogável", str(main.mode) == "game" and bool(main.player.alive) and not get_tree().paused, "mode=%s alive=%s" % [str(main.mode), str(bool(main.player.alive))])
+
+
+## Cutscene do final (ramo MACULADO): escolha → cutscene com falas (barras de
+## cinema, narração, nome do falante, texto aparecendo) → cartão → desktop.
+func _phase_ending() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261291)
+	Game.set_flag("memory_done", true)
+	Game.set_flag("ending_look", true)   # garante que o ramo MACULADO escreva false
+	main._load_location("crisalida", "", false)
+	await _w(1.0)
+	_connect_player()
+	main.start_final()
+	await _w(0.5)
+	_check("escolha final abre na Crisálida", main.choice != null and main.choice.visible, "")
+	var btns: Array = main.choice.get("_buttons")
+	await _click(btns[0])
+	await _w(0.6)
+	_check("escolha MACULADO fecha e grava ending_look=false", not main.choice.visible and not bool(Game.get_flag("ending_look", true)), "")
+	var cs: Variant = main.get("ending_cutscene")
+	var aw := 0.0
+	while aw < 4.0 and not (cs != null and is_instance_valid(cs) and bool(cs.call("is_active"))):
+		await _w(0.15)
+		aw += 0.15
+	_check("cutscene do final começa", cs != null and is_instance_valid(cs) and bool(cs.call("is_active")), "t=%.2f" % aw)
+	if cs == null or not is_instance_valid(cs):
+		return
+	var lw := 0.0
+	var line_l: Label = null
+	while lw < 6.0:
+		await _w(0.2)
+		lw += 0.2
+		var ln: Variant = cs.get("_line")
+		if ln is Label and (ln as Label).visible and (ln as Label).text.length() > 8:
+			line_l = ln as Label
+			break
+	var bar: ColorRect = cs.get("_bar_top")
+	var spk: Label = cs.get("_speaker")
+	var vc0 := line_l.visible_characters if line_l != null else 0
+	await _w(0.30)
+	var vc1 := line_l.visible_characters if line_l != null else 0
+	_check("cutscene: barras de cinema sobem (letterbox)", bar != null and bar.offset_bottom > 40.0, "h=%.0f" % (bar.offset_bottom if bar != null else -1.0))
+	_check("cutscene: fala aparece na tela digitando (narração)", line_l != null and line_l.visible and line_l.text.begins_with("O caixão") and vc1 != 0 and (vc1 == -1 or vc1 > vc0), "chars %d→%d de %d | %s" % [vc0, vc1, line_l.text.length() if line_l != null else 0, (line_l.text.substr(0, 46) if line_l != null else "sem fala")])
+	_check("cutscene: narração não leva nome de personagem", spk != null and not spk.visible, "")
+	_check("cutscene: câmera de cinema no lugar da câmera do jogador", main.get("_cine_camera") != null and is_instance_valid(main.get("_cine_camera")), "")
+	await _shot("ending_maculado_fala")
+	# adianta com E até aparecer uma fala COM nome (Carlito / Voz Misteriosa)
+	var saw_named := false
+	var named_txt := ""
+	var sw := 0.0
+	while sw < 45.0 and bool(cs.call("is_active")):
+		await _w(0.2)
+		sw += 0.2
+		var sl: Variant = cs.get("_speaker")
+		if sl is Label and (sl as Label).visible and (sl as Label).modulate.a > 0.5 and (sl as Label).text.length() >= 4:
+			saw_named = true
+			named_txt = (sl as Label).text
+			break
+		await _tap(KEY_E)
+		await _w(0.15)
+	_check("cutscene: fala de personagem mostra o NOME de quem fala", saw_named, "falante='%s'" % named_txt)
+	await _shot("ending_maculado_fala_nomeada")
+	main.skip_ending_cutscene()
+	var fw := 0.0
+	while fw < 40.0 and (bool(cs.call("is_active")) or str(main.mode) != "frame"):
+		await _w(0.25)
+		fw += 0.25
+	_check("cutscene termina e o jogo volta ao desktop", not bool(cs.call("is_active")) and str(main.mode) == "frame" and main.desktop != null and main.desktop.visible, "t=%.1f mode=%s" % [fw, str(main.mode)])
+	_check("final MACULADO grava tape01_done e ending_look=false", bool(Game.get_flag("tape01_done", false)) and not bool(Game.get_flag("ending_look", true)), "")
+	_check("câmera de cinema encerrada depois da cutscene", main.get("_cine_camera") == null, "")
+	await _w(0.8)
+	await _shot("ending_maculado_desktop")
+	# cartão de título (print): chama o title_card direto no HUD da cutscene
+	if cs != null and is_instance_valid(cs):
+		cs.set("_fast_forward", false)
+		cs.set("_advance", false)
+		cs.set("_active", true)
+		cs.set("visible", true)
+		main.desktop.visible = false   # na cutscene real o desktop ainda não apareceu
+		cs.call("title_card", "FINAL — MACULADO", "FITA 01  ·  FIM DO ARQUIVO", "Mácula para o Sacrifício Final.", 2.4)
+		await _w(1.1)
+		var troot: Variant = cs.get("_title_root")
+		var tok: bool = troot is Control and (troot as Control).visible and (troot as Control).modulate.a > 0.8
+		_check("cartão de título FINAL — MACULADO aparece sobre preto", tok, "")
+		await _shot("ending_title_card")
+		cs.set("_active", false)
+		cs.set("visible", false)
+		main.desktop.visible = true
+
+
+## Cutscene do final (ramo SOZINHO): nega o destino — falas do Carlito e da
+## Voz Misteriosa + cartão "FINAL — SOZINHO" → desktop com ending_look=true.
+func _phase_ending_sozinho() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261292)
+	Game.set_flag("memory_done", true)
+	main._load_location("crisalida", "", false)
+	await _w(1.0)
+	_connect_player()
+	main.chrysalis_choice(true)
+	var cs: Variant = main.get("ending_cutscene")
+	var aw := 0.0
+	while aw < 4.0 and not (cs != null and is_instance_valid(cs) and bool(cs.call("is_active"))):
+		await _w(0.15)
+		aw += 0.15
+	_check("ramo SOZINHO: cutscene ativa", cs != null and is_instance_valid(cs) and bool(cs.call("is_active")), "t=%.2f" % aw)
+	if cs == null or not is_instance_valid(cs):
+		return
+	var saw_carlito := false
+	var sw := 0.0
+	while sw < 45.0 and bool(cs.call("is_active")):
+		await _w(0.2)
+		sw += 0.2
+		var sl: Variant = cs.get("_speaker")
+		if sl is Label and (sl as Label).visible and (sl as Label).modulate.a > 0.5 and (sl as Label).text == "CARLITO":
+			saw_carlito = true
+			break
+		await _tap(KEY_E)
+		await _w(0.15)
+	_check("ramo SOZINHO: fala do CARLITO aparece com o nome", saw_carlito, "")
+	await _shot("ending_sozinho_fala")
+	main.skip_ending_cutscene()
+	var fw := 0.0
+	while fw < 40.0 and (bool(cs.call("is_active")) or str(main.mode) != "frame"):
+		await _w(0.25)
+		fw += 0.25
+	_check("ramo SOZINHO termina no desktop com ending_look=true", not bool(cs.call("is_active")) and str(main.mode) == "frame" and main.desktop != null and main.desktop.visible and bool(Game.get_flag("ending_look", false)), "t=%.1f mode=%s" % [fw, str(main.mode)])
+	await _w(0.8)
+	await _shot("ending_sozinho_desktop")
 
 
 ## Prints das correções visuais do diagnóstico (sino, escada, elevador, mesa,

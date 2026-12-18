@@ -70,6 +70,9 @@ var visited: Array[String] = []
 var lock_context := ""
 var _modal := false
 var _death_choice_open := false
+var ending_cutscene: AsFitasEndingCutscene
+var _ending_cutscene_on := false
+var _cine_tw: Tween
 var _nursery_event_running := false
 var _ev_music: AudioStreamPlayer
 var _ev_cry: AudioStreamPlayer
@@ -2671,7 +2674,14 @@ func _run_map_open_test() -> void:
 		map.is_active(), int(map.get("_layer_floor")), int(map.get("_player_floor"))])
 
 
+func _kill_cine_tween() -> void:
+	if _cine_tw != null and _cine_tw.is_valid():
+		_cine_tw.kill()
+	_cine_tw = null
+
+
 func _end_cinematic_camera() -> void:
+	_kill_cine_tween()
 	if _cine_camera != null and is_instance_valid(_cine_camera):
 		_cine_camera.queue_free()
 	_cine_camera = null
@@ -3339,26 +3349,107 @@ func chrysalis_choice(look: bool) -> void:
 	Game.set_flag("tape01_done", true)
 	if player != null:
 		player.set_cinematic(true)
-	Music.play("tension", 2.0)
-	if look:
-		_show_ending("FINAL - SOZINHO", """Você se afasta do caixão e deixa aquela sala para trás. Você entende que irá morrer, mas você aceita pois não quer fazer parte de qualquer parte sombria que envolva entrar naquele caixão. Você deixa um espaço em branco, que futuramente irá ser encaixado por outro sacrificante.
-
-Voz Misteriosa: Não será necessário. Eu possuo outros planos sobre isso. Logo logo, um novo personagem entrará em cena.""")
-	else:
-		_show_ending("FINAL - MACULADO", """Você entende o que isso significa. Você entende o que deve fazer. A porta do caixão abre. Você deixa para trás sua câmera e entra no caixão, se tornando agora uma Mácula para o Sacrifício Final.
-
-Voz Misteriosa: Obrigado por cumprir seu propósito, Carlito.""")
+	_play_ending_cutscene(look)
 
 
-func _show_ending(title_text: String, body: String) -> void:
-	_set_modal(true)
+## Adianta a cutscene inteira (usado pelo QA; o jogador adianta fala por fala).
+func skip_ending_cutscene() -> void:
+	if ending_cutscene != null and is_instance_valid(ending_cutscene):
+		ending_cutscene.fast_forward()
+
+
+## Câmera de cinema com travelling lento: posição from→to e mira
+## target_from→target_to ao longo de `seconds`.
+func _cine_move(from: Vector3, to: Vector3, target_from: Vector3, target_to: Vector3, fov: float, seconds: float) -> void:
+	# o _start_cinematic_camera já encerra o plano anterior (e mata o tween da
+	# câmera antiga antes de liberá-la, senão o lambda capturava nó liberado)
+	var cam := _start_cinematic_camera(from, target_from, fov)
+	var dur := 0.05 if _cs_ff() else maxf(0.1, seconds)
+	var tw := create_tween()
+	_cine_tw = tw
+	tw.tween_method(
+		func(t: float) -> void:
+			if cam == null or not is_instance_valid(cam):
+				return
+			cam.global_position = from.lerp(to, t)
+			cam.look_at(target_from.lerp(target_to, t), Vector3.UP),
+		0.0, 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _cs_ff() -> bool:
+	return _ending_cutscene_on and ending_cutscene != null and is_instance_valid(ending_cutscene) and ending_cutscene.is_fast_forward()
+
+
+func _cs_fade(alpha: float, seconds: float) -> void:
+	await _fade_to(alpha, 0.05 if _cs_ff() else seconds)
+
+
+## Cutscene do final: planos de câmera na Crisálida, falas na tela (nome de
+## quem fala + texto aparecendo letra a letra) e cartão "FINAL — ...".
+## Termina com fade e a volta ao desktop (epílogo) via _finish_chapter().
+func _play_ending_cutscene(look: bool) -> void:
+	if _ending_cutscene_on:
+		return
+	_ending_cutscene_on = true
 	hud.visible = false
-	var e := NoteReader.new()
-	add_child(e)
-	e.open(title_text, body, "FITA 01  ·  FIM DO ARQUIVO")
-	e.closed.connect(func() -> void:
-		e.queue_free()
-		_finish_chapter(), CONNECT_ONE_SHOT)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if ending_cutscene == null:
+		ending_cutscene = AsFitasEndingCutscene.new()
+		ending_cutscene.name = "EndingCutscene"
+		add_child(ending_cutscene)
+	var cs := ending_cutscene
+	Music.play("tension", 2.0)
+	await _cs_fade(1.0, 0.65)
+	await cs.enter(0.9)
+
+	# ---- plano 1: a crisálida no centro do anel (aproximação lenta)
+	_cine_move(Vector3(0.35, 2.5, 5.3), Vector3(0.0, 2.05, 4.5), Vector3(0.0, 1.45, 0.0), Vector3(0.0, 1.4, 0.0), 52.0, 7.0)
+	await _cs_fade(0.0, 1.0)
+	await cs.narrator("O caixão preto está no centro do anel. Sem marcas. Sem nome.", 3.2)
+	await cs.narrator("Algo é forçado em você, como se pedisse uma escolha. Você entende, como um pensamento intrusivo, o que aquilo significa: este é o fim da jornada de um sacrificante.", 4.2)
+
+	# ---- plano 2: três quartos, médio
+	_cine_move(Vector3(1.62, 1.68, 2.85), Vector3(1.18, 1.52, 2.3), Vector3(0.0, 1.32, 0.2), Vector3(0.0, 1.30, 0.1), 46.0, 6.5)
+	await cs.say("Carlito", "Três placas. Três nomes.", 2.2)
+	await cs.say("Carlito", "Carlito. Oribela. Kali.", 2.6)
+	await cs.narrator("A sua mente conecta com eles, involuntariamente. Você possui conhecimento sobre eles. E eles, sobre você.", 3.8)
+
+	# ---- plano 3: o anel de cápsulas visto do alto/lado
+	_cine_move(Vector3(-3.25, 3.55, 3.1), Vector3(-2.45, 2.65, 2.35), Vector3(0.0, 1.05, 0.0), Vector3(0.0, 1.15, 0.0), 55.0, 6.0)
+	await cs.say("Voz Misteriosa", "O que você gostaria de se tornar agora, Carlito?", 3.4)
+
+	# ---- plano 4: close frontal no caixão
+	_cine_move(Vector3(0.0, 1.55, 2.25), Vector3(0.0, 1.4, 1.62), Vector3(0.0, 1.3, 0.6), Vector3(0.0, 1.26, 0.55), 44.0, 5.5)
+	if look:
+		# ---------------- FINAL — SOZINHO (nega o destino, vira as costas)
+		await cs.say("Carlito", "Não.", 1.5)
+		await cs.say("Carlito", "Eu não vou entrar. Que seja o fim, então — mas não do jeito que eles querem.", 3.2)
+		# a câmera vira devagar: do caixão para o vão da saída, atrás
+		_cine_move(Vector3(0.55, 1.62, 2.5), Vector3(0.55, 1.62, 2.5), Vector3(0.0, 1.32, 0.2), Vector3(0.0, 1.5, 5.6), 48.0, 4.6)
+		await cs.narrator("Você se afasta do caixão e deixa aquela sala para trás. Você entende que irá morrer — mas prefere não fazer parte daquilo.", 4.0)
+		await cs.narrator("Você deixa um espaço em branco, que futuramente será preenchido por outro sacrificante.", 3.6)
+		await cs.say("Voz Misteriosa", "Não será necessário. Eu possuo outros planos sobre isso.", 2.8)
+		await cs.say("Voz Misteriosa", "Logo logo, um novo personagem entrará em cena.", 2.8)
+		await _cs_fade(1.0, 1.5)
+		await cs.title_card("FINAL — SOZINHO", "FITA 01  ·  FIM DO ARQUIVO", "O lugar fica vazio.", 3.4)
+	else:
+		# ---------------- FINAL — MACULADO (aceita: entra no caixão)
+		await cs.say("Carlito", "Eu entendo o que isso significa. Eu entendo o que eu devo fazer.", 3.0)
+		Audio.play_sfx("door_creak", -12.0)
+		await cs.narrator("A porta do caixão se abre. Você deixa a sua câmera para trás e entra.", 3.2)
+		# câmera mergulha na abertura do caixão e a tela fecha em preto
+		_cine_move(Vector3(0.0, 1.4, 1.55), Vector3(0.0, 1.3, 0.62), Vector3(0.0, 1.25, 0.55), Vector3(0.0, 1.25, 0.5), 42.0, 4.2)
+		await cs.say("Voz Misteriosa", "Obrigado por cumprir seu propósito, Carlito.", 3.2)
+		Audio.play_sfx("stinger_low", -6.0)
+		await _cs_fade(1.0, 1.6)
+		await cs.title_card("FINAL — MACULADO", "FITA 01  ·  FIM DO ARQUIVO", "Mácula para o Sacrifício Final.", 3.4)
+
+	await cs.leave()
+	_end_cinematic_camera()
+	_ending_cutscene_on = false
+	if player != null and is_instance_valid(player):
+		player.set_cinematic(false)
+	_finish_chapter()
 
 
 func _finish_chapter() -> void:
@@ -3653,6 +3744,10 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# cutscene do final: quem trata as teclas (E/Espaço/Enter/Esc) é a própria
+	# cutscene; o jogo não pode abrir pausa, mapa, rebobinar nem interagir.
+	if _ending_cutscene_on:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var early_key := (event as InputEventKey).keycode
 		if early_key == KEY_ESCAPE and tablet != null and tablet.visible:

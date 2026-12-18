@@ -252,6 +252,21 @@ func _close_ending() -> void:
 		if child is NoteReader and child.visible:
 			child.close()
 			await _w(0.1)
+	# cutscene do final: espera ela começar (tem o fade de 0,65 s), adianta e
+	# espera o jogo voltar ao desktop
+	var cs: Variant = main.get("ending_cutscene")
+	if cs != null and is_instance_valid(cs):
+		var w0 := 0.0
+		while w0 < 4.0 and not bool(cs.call("is_active")) and str(main.mode) != "frame":
+			await _w(0.15)
+			w0 += 0.15
+		if bool(cs.call("is_active")):
+			main.call("skip_ending_cutscene")
+			var t := 0.0
+			while t < 45.0 and (bool(cs.call("is_active")) or str(main.mode) != "frame"):
+				await _w(0.25)
+				t += 0.25
+			await _w(0.6)
 
 
 func _objective() -> String:
