@@ -24,10 +24,17 @@ TEX = ROOT / "assets" / "textures"
 DATA = ROOT / "data" / "labyrinth_layout.json"
 
 W, H = 2048, 1256
-COLS, ROWS = 16, 12
-ELEV_COL = 8
-CELL = 2.0
-X0, Z0 = 8.0, 6.0
+# Grade derivada do layout (35x26 desde +120%): nada de 16/12 fixo.
+_LAYOUT = json.loads(DATA.read_text(encoding="utf-8"))
+_GRID = _LAYOUT.get("grid", {})
+COLS = int(_GRID.get("cols", 16))
+ROWS = int(_GRID.get("rows", 12))
+_ENTRY = _LAYOUT.get("entry", {})
+_ECELL = _ENTRY.get("cell", [COLS // 2])
+ELEV_COL = int(_ECELL[0]) if isinstance(_ECELL, list) and _ECELL else COLS // 2
+CELL = float(_GRID.get("cell", 2.0))
+_ORIG = _GRID.get("origin", [8.0, 6.0])
+X0, Z0 = float(_ORIG[0]), float(_ORIG[1])
 
 FLOORS = [
     (-2, "B2", "LABIRINTO"),

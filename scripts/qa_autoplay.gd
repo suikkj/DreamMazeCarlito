@@ -186,10 +186,19 @@ func run() -> bool:
 	await _shot("15_crisalida")
 	_check("chegou à crisálida", main.current_location == "crisalida", main.current_location)
 	main.start_final()
+	# novo fluxo: cutscene começa; adianta falas com E até a escolha abrir no meio
+	var apw := 0.0
+	while apw < 45.0 and not (main.choice != null and main.choice.visible):
+		await _w(0.15)
+		apw += 0.15
+		if main.choice != null and main.choice.visible:
+			break
+		await _tap(KEY_E)
 	await _w(0.3)
 	await _shot("16_escolha_final")
-	_check("escolha final abriu", bool(main.choice.visible))
-	main.choice._pick(1)
+	_check("escolha final abriu no meio da cutscene", bool(main.choice.visible))
+	if main.choice != null and main.choice.visible:
+		main.choice._pick(1)
 	await _w(0.3)
 	_check("escolha final fecha", not bool(main.choice.visible))
 	await _shot("17_final")
@@ -208,12 +217,33 @@ func _w(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
+func _tap(code: int) -> void:
+	_key_ev(code, true)
+	await _w(0.05)
+	_key_ev(code, false)
+	await _w(0.05)
+
+
+func _key_ev(code: int, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code
+	ev.keycode = code
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+
 func _world_phase() -> void:
 	Game.story_bypass = false
 	Game.new_run(20261215)
 	main._load_location("labirinto", "", true)
 	await _w(0.5)
 	main.story.notify_location("labirinto", "")
+	await _w(0.3)
+	# Regra: ele só existe depois de concluir o objetivo do Escritório.
+	_check("Drifter ainda não aparece antes do objetivo do Escritório", main.ele == null, "ele=%s" % str(main.ele != null))
+	Game.set_flag("office_note_read", true)
+	main._load_location("labirinto", "escritorio", true)
+	await _w(0.6)
 	# O evento de spawn já ativa o Drifter em chase e catch_mode=kill; para a
 	# captura visual, impede a morte imediata do QA (o kill continua coberto
 	# pelo smoke/lote3). O check abaixo prova que o config chegou como kill.

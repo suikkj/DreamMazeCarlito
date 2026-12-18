@@ -90,6 +90,9 @@ def items() -> None:
     desc_block = inv[inv.find("ITEM_DESC"):]
     names_in_inv = set(re.findall(r'"([a-z0-9_]+)"\s*:', names_block))
     for item in sorted(used):
+        # Papéis recolhidos: "doc_<id>" é dinâmico (add_item("doc_" + id) em _take_paper).
+        if item == "doc_" or item.startswith("doc_"):
+            continue
         if item not in added and not re.search(r'add_item\(\s*"fusivel_%d"', txt) and not item.startswith("fusivel_"):
             add(f"[item] has_item('{item}') em {used[item]} mas NUNCA é add_item (item impossível?)")
     for item in sorted(added):

@@ -14,6 +14,8 @@ const C_SPEAKER := Color(0.95, 0.78, 0.36)
 const C_DIM := Color(0.70, 0.66, 0.56)
 
 var _active := false
+## Durante as opções no meio da cutscene o clique/teclas são da escolha.
+var input_blocked := false
 var _bar_target := 0.0
 var _bar_h := 0.0
 var _advance := false
@@ -323,7 +325,7 @@ func title_card(title_text: String, sub: String, body := "", hold := 3.4) -> voi
 
 
 func _input(event: InputEvent) -> void:
-	if not _active:
+	if not _active or input_blocked:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode

@@ -227,11 +227,24 @@ class MapPaper extends Control:
 	static func maze_seed_for(floor_num: int) -> int:
 		return int(Game.run.get("seed", 1)) * 131 + floor_num * 17
 
+	## Dimensões da grade do labirinto (vêm do layout: 35x26 no B2 e nos gerados).
+	static func maze_grid() -> Dictionary:
+		var layout: Dictionary = Game.layout_data()
+		var grid: Dictionary = layout.get("grid", {}) if layout is Dictionary else {}
+		var cols := int(grid.get("cols", MAZE_COLS))
+		var rows := int(grid.get("rows", MAZE_ROWS))
+		var ecol := int(cols / 2)
+		var entry: Dictionary = layout.get("entry", {}) if layout is Dictionary else {}
+		var ecell: Variant = entry.get("cell", [])
+		if ecell is Array and (ecell as Array).size() >= 1:
+			ecol = int((ecell as Array)[0])
+		return {"cols": cols, "rows": rows, "ecol": ecol}
+
 	## Coluna da porta da sala no labirinto gerado (1º randi da RNG do andar).
 	static func maze_door_col(floor_num: int) -> int:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = maze_seed_for(floor_num)
-		return 2 + int(rng.randi() % maxi(1, MAZE_COLS - 4))
+		return 2 + int(rng.randi() % maxi(1, int(maze_grid()["cols"]) - 4))
 
 	## Mesma conversão de world_builder._maze_cell_for_door (slot → célula/bit).
 	static func cell_for_door(side: String, pos: Vector2, x0: float, z0: float, cell: float, cols: int, rows: int) -> Array:
@@ -289,16 +302,25 @@ class MapPaper extends Control:
 					var seal := cell_for_door(side, slot, x0, z0, cell, cols, rows)
 					if seal.size() == 3:
 						walls[int(seal[1])][int(seal[0])] = int(walls[int(seal[1])][int(seal[0])]) | int(seal[2])
-			return {"cols": cols, "rows": rows, "walls": walls, "ecol": ELEV_COL, "dcol": -1, "has_room": false}
+			var entry_d: Dictionary = layout.get("entry", {})
+			var entry_cell: Variant = entry_d.get("cell", [ELEV_COL, rows - 1])
+			var ecol_b2 := ELEV_COL
+			if entry_cell is Array and (entry_cell as Array).size() >= 1:
+				ecol_b2 = int((entry_cell as Array)[0])
+			return {"cols": cols, "rows": rows, "walls": walls, "ecol": ecol_b2, "dcol": -1, "has_room": false}
 		var seed_v := maze_seed_for(floor_num)
-		var gen: Dictionary = MG.generate(MAZE_COLS, MAZE_ROWS, seed_v)
+		var mg := maze_grid()
+		var gcols := int(mg["cols"])
+		var grows := int(mg["rows"])
+		var gecol := int(mg["ecol"])
+		var gen: Dictionary = MG.generate(gcols, grows, seed_v)
 		var w2: Array = gen.get("walls", [])
 		if w2.is_empty():
 			return {}
 		var dcol := maze_door_col(floor_num)
-		w2[MAZE_ROWS - 1][ELEV_COL] = int(w2[MAZE_ROWS - 1][ELEV_COL]) & ~4
+		w2[grows - 1][gecol] = int(w2[grows - 1][gecol]) & ~4
 		w2[0][dcol] = int(w2[0][dcol]) & ~1
-		return {"cols": MAZE_COLS, "rows": MAZE_ROWS, "walls": w2, "ecol": ELEV_COL, "dcol": dcol, "has_room": true}
+		return {"cols": gcols, "rows": grows, "walls": w2, "ecol": gecol, "dcol": dcol, "has_room": true}
 
 	## Planta do labirinto do andar: paredes, ELEVADOR (sul), PORTÃO da sala
 	## (norte, com o nome da sala) e a posição do jogador se ele está aqui.

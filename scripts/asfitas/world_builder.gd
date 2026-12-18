@@ -33,6 +33,11 @@ var _tick := 0.0
 var _lift_left: Node3D
 var _lift_right: Node3D
 var _lift_blocker_shape: CollisionShape3D
+var _elev_at := Vector3.ZERO
+var _elevator_sealed := false
+var _doc_nodes := {}
+var _chrysalis_lid: Node3D
+var _chrysalis_door_pivot: Node3D
 var _map_board_nodes: Array[Node] = []
 var _elevator_open := false
 
@@ -919,6 +924,7 @@ static func _uf_root(parent: PackedInt32Array, i: int) -> int:
 
 func _elevator(at: Vector3, yaw := 0.0) -> void:
 	_plan_elev = [at.x, at.z, yaw]
+	_elev_at = at
 	# O modelo da Vinish traz a moldura de mármore, as portas de aço e o
 	# painel; a parede atrás tem um vão de 2,50 m, então o elevador tem
 	# profundidade em vez de ser uma chapa colada na parede.
@@ -1187,6 +1193,30 @@ func close_elevator() -> void:
 		_lift_blocker_shape.set_deferred("disabled", false)
 
 
+## A porta do elevador SOME de verdade (regra "A porta atrás de você não está
+## mais lá"): com o jogador já longe e sem olhar para ela, o elevador inteiro
+## (portas, cabine, luzes, painel) é escondido e o vão vira parede de concreto.
+## Sem som, sem efeito — como se nunca tivesse existido.
+func seal_elevator() -> void:
+	if _elevator_sealed:
+		return
+	_elevator_sealed = true
+	var ev := find_child("Elevator", true, false) as Node3D
+	if _lift_blocker_shape != null and is_instance_valid(_lift_blocker_shape):
+		_lift_blocker_shape.set_deferred("disabled", true)
+	if ev != null:
+		ev.visible = false
+		for col in ev.find_children("*", "CollisionObject3D", true, false):
+			(col as CollisionObject3D).collision_layer = 0
+			(col as CollisionObject3D).collision_mask = 0
+		ev.queue_free()
+	if _elev_at != Vector3.ZERO:
+		box(Vector3(3.15, 3.6, 0.22), Vector3(_elev_at.x, 1.8, _elev_at.z), _mat_concrete, true)
+		box(Vector3(3.15, 0.16, 0.28), Vector3(_elev_at.x, 0.08, _elev_at.z), _mat_dark_metal, false)
+	_off_area("elevator")
+	_off_area("elevator_pad")
+
+
 func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
 	# Arquivo de aço alto (1,86 m), não a caixa baixa de quatro tábuas.
 	var root := Node3D.new()
@@ -1303,6 +1333,8 @@ func _doc_paper_mat() -> StandardMaterial3D:
 ## Folha deitada sobre uma superfície + interato que abre o documento `id`
 ## (texto em AsFitasDocs.DOCS; ver docs/TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS.md).
 func doc_flat(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.24, 0.32)) -> MeshInstance3D:
+	if Game.has_item("doc_" + id):
+		return null
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = size
@@ -1311,13 +1343,35 @@ func doc_flat(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size
 	mi.position = pos
 	mi.rotation.y = yaw
 	add_child(mi)
+	_doc_nodes[id] = mi
 	interact("doc_" + id, area_pos, area_size, prompt, func() -> void: main.read_doc(id), enabled)
 	return mi
+
+
+## Papel recolhido: some da mesa/parede e o interato desliga (vai pro inventário).
+func take_doc(id: String) -> void:
+	var n: Variant = _doc_nodes.get(id, null)
+	if n != null and is_instance_valid(n):
+		(n as Node3D).queue_free()
+	_doc_nodes.erase(id)
+	_off_area("doc_" + id)
+
+
+func _off_area(id: String) -> void:
+	var a := find_child("hit_" + id, true, false) as Area3D
+	if a == null or not a.has_meta("interaction"):
+		return
+	var d: Dictionary = a.get_meta("interaction")
+	d["enabled"] = false
+	d["prompt"] = ""
+	a.set_meta("interaction", d)
 
 
 ## Folha em pé numa parede: `pos` é o centro da folha e o yaw põe a normal
 ## virada para dentro da sala (0 = +z, PI = -z, PI/2 = +x, -PI/2 = -x).
 func doc_wall(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.30, 0.40)) -> MeshInstance3D:
+	if Game.has_item("doc_" + id):
+		return null
 	var mi := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = size
@@ -1326,6 +1380,7 @@ func doc_wall(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size
 	mi.position = pos
 	mi.rotation.y = yaw
 	add_child(mi)
+	_doc_nodes[id] = mi
 	interact("doc_" + id, area_pos, area_size, prompt, func() -> void: main.read_doc(id), enabled)
 	return mi
 
@@ -1590,13 +1645,13 @@ func _build_maze() -> void:
 	# procedural daquele andar (MazeGen), com UMA porta para a sala do andar.
 	var maze_floor := int(Game.run.get("maze_floor", -2))
 	var generated := maze_floor != -2
-	var gen_ecol := 8
+	var gen_ecol := int(cols / 2)   # coluna do elevador = centro da borda sul (35x26: 17)
 	var gen_dcol := -1
 	var gen_spawn_yaw := PI / 2.0
 	var gen_seed := int(Game.run.get("seed", 1)) * 131 + maze_floor * 17
 	var gen_rng := RandomNumberGenerator.new()
 	gen_rng.seed = gen_seed
-	# Piso/teto únicos do hub radial. As paredes vêm da grade de 16x12 células.
+	# Piso/teto únicos do hub radial. As paredes vêm da grade do layout (35x26).
 	box(Vector3(w, 0.22, d), Vector3(cx, -0.11, cz), _mat_concrete_floor)
 	if not (main != null and bool(main.get("_topdown"))):
 		box(Vector3(w, 0.20, d), Vector3(cx, h + 0.10, cz), _mat_concrete)
@@ -1728,28 +1783,28 @@ func _build_maze() -> void:
 	# andar não usa props nem lâmpadas do JSON (ficariam dentro das paredes).
 	if not generated:
 		# Iluminação prática: quatro pontos no hub, alternando os lados.
-		for i in range(4):
-			var lx := x0 + (4.0 + i * 3.0) * cell
-			var lz := z0 + (1.5 + i * 3.0) * cell
+		for i in range(6):
+			var lx := x0 + (3.0 + i * float(cols - 7) / 5.0) * cell
+			var lz := z0 + (2.5 + i * float(rows - 6) / 5.0) * cell
 			_fixture(Vector3(lx, h - 0.06, lz), Vector3(1.8, 0.06, 0.22), Color(0.76, 0.86, 0.72), null, 0.80)
 			_lamp(Vector3(lx, h - 0.16, lz), Color(0.62, 0.77, 0.66), 0.80, 7.0, true, i != 2)
 		# Cenário de arquivo, sem loot e sem o mapa antigo.
-		prop("wooden_chair", 23.0, 9.0, 1.2, 0.92, 0.0, true)
-		prop("radio", 37.0, 9.0, -0.4, 0.32, 0.0, true)
-		prop("cardboard_box_01", 31.0, 27.0, 0.2, 0.7, 0.0, true)
-		prop("cardboard_box_01", 29.0, 27.0, -0.5, 0.52, 0.0, true)
-		_papers_on_floor(23.0, 14.0, 3)
-		_papers_on_floor(34.0, 22.0, 2)
-		interact("radio_scene", Vector3(37.0, 0.35, 9.0), Vector3(0.7, 0.6, 0.5), "ESCUTAR O RÁDIO", func() -> void:
+		prop("wooden_chair", 23.0, 15.0, 1.2, 0.92, 0.0, true)
+		prop("radio", 65.0, 15.0, -0.4, 0.32, 0.0, true)
+		prop("cardboard_box_01", 57.0, 47.0, 0.2, 0.7, 0.0, true)
+		prop("cardboard_box_01", 53.0, 47.0, -0.5, 0.52, 0.0, true)
+		_papers_on_floor(45.0, 27.0, 3)
+		_papers_on_floor(69.0, 45.0, 2)
+		interact("radio_scene", Vector3(65.0, 0.35, 15.0), Vector3(0.7, 0.6, 0.5), "ESCUTAR O RÁDIO", func() -> void:
 			main.notify("O rádio chia. Uma voz muito baixa: “...não olhe...”"))
 		var shadow := Node3D.new()
 		shadow.name = "ScriptedShadow"
-		shadow.position = Vector3(37.0, 0.0, 26.0)
+		shadow.position = Vector3(67.0, 0.0, 41.0)
 		add_child(shadow)
 		_figure_silhouette(shadow, _dark_silhouette())
 		# Rim curto: dá contorno de ombros/cabeça ao vulto sem clarear a sala.
-		_lamp(Vector3(37.0, 1.35, 25.15), Color(0.52, 0.62, 0.54), 0.42, 2.4, false)
-		interact("shadow_scene", Vector3(37.0, 1.0, 26.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
+		_lamp(Vector3(67.0, 1.35, 40.15), Color(0.52, 0.62, 0.54), 0.42, 2.4, false)
+		interact("shadow_scene", Vector3(67.0, 1.0, 41.0), Vector3(0.8, 2.0, 0.6), "OLHAR", func() -> void:
 			main.notify("A silhueta não se move enquanto você filma."))
 		# luz baixa nas bocas das salas e no eixo do labirinto, para ler a rota sem devlight
 		for raw_room in layout.get("rooms", []):
@@ -1783,12 +1838,12 @@ func _build_maze() -> void:
 					_lamp(Vector3(x0 + (cc + 0.5) * cell, 2.5, z0 + (cr + 0.5) * cell), Color(0.46, 0.56, 0.50), 0.42, 5.4, false)
 	# Luz fixa de leitura do elevador de entrada, no saguão, não presa ao
 	# jogador; substitui as luzes rasantes por porta que pareciam seguir a câmera.
-	_lamp(Vector3(25.0, 2.45, 28.55), Color(0.84, 0.70, 0.48), 1.05, 6.5, true)
+	_lamp(Vector3(x0 + (gen_ecol + 0.5) * cell, 2.45, z0 + d - 1.45), Color(0.84, 0.70, 0.48), 1.05, 6.5, true)
 	# AVISO DE LACRE — SETOR LESTE e AVISO AOS FUNCIONÁRIOS: nas paredes da
 	# entrada do labirinto (procura paredes desenhadas perto da entrada, então
 	# funciona no B2 e nos labirintos gerados; se não achar parede, não põe).
-	_place_maze_docs(walls, x0, z0, cell, cols, rows, gen_ecol if generated else 8)
-	spawn_position = Vector3(25.0, 0.05, 28.4)
+	_place_maze_docs(walls, x0, z0, cell, cols, rows, gen_ecol)
+	spawn_position = Vector3(x0 + (gen_ecol + 0.5) * cell, 0.05, z0 + d - 1.6)
 	spawn_yaw = gen_spawn_yaw if generated else PI / 2.0
 
 
@@ -1932,7 +1987,7 @@ func _maze_entry_route(layout: Dictionary, x0: float, z0: float, cell: float, co
 	if walls.is_empty():
 		return {"pos": pos, "yaw": fallback}
 	var start := Vector2i(clampi(int(floor((pos.x - x0) / cell)), 0, cols - 1), clampi(int(floor((pos.z - z0) / cell)), 0, rows - 1))
-	var target := Vector2i(8, 11)
+	var target := Vector2i(int(cols / 2), rows - 1)
 	if start == target:
 		return {"pos": pos, "yaw": fallback}
 	var dirs := [[Vector2i(0, -1), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(-1, 0), 8]]
@@ -2092,8 +2147,11 @@ func _build_lost_found() -> void:
 	pack.add_child(tag_sheet)
 	var tag_read := bool(Game.get_flag("mochila_tag_read", false))
 	# 1) ficha de objeto (etiqueta) — some depois de lida; 2) diário (abre a mochila)
-	interact("doc_mochila_tag", Vector3(5.22, 2.44, -0.90), Vector3(0.40, 0.34, 0.36), "LER A FICHA DA MOCHILA", func() -> void: main.read_mochila_tag(), not tag_read)
-	interact("doc_mochila_diario", Vector3(5.22, 2.38, -0.84), Vector3(0.44, 0.46, 0.42), "ABRIR A MOCHILA — LER O DIÁRIO", func() -> void: main.read_doc("mochila_diario"), tag_read)
+	if not Game.has_item("doc_mochila_tag"):
+		_doc_nodes["mochila_tag"] = tag_sheet
+		interact("doc_mochila_tag", Vector3(5.22, 2.44, -0.90), Vector3(0.40, 0.34, 0.36), "LER A FICHA DA MOCHILA", func() -> void: main.read_mochila_tag(), not tag_read)
+	if not Game.has_item("doc_mochila_diario"):
+		interact("doc_mochila_diario", Vector3(5.22, 2.38, -0.84), Vector3(0.44, 0.46, 0.42), "ABRIR A MOCHILA — LER O DIÁRIO", func() -> void: main.read_doc("mochila_diario"), tag_read)
 	_lamp(Vector3(5.05, 2.95, -0.50), Color(0.86, 0.78, 0.58), 0.60, 3.4, false)
 	# balcão de atendimento e sino
 	box(Vector3(4.2, 0.95, 0.72), Vector3(0.0, 0.475, 4.4), _mat_wood, true)
@@ -2549,7 +2607,7 @@ func _build_office() -> void:
 	add_child(bilhete)
 	interact("glados_note", Vector3(0.78, 0.85, -0.55), Vector3(0.26, 0.14, 0.26), "LER O BILHETE", func() -> void: main.read_glados_note())
 	# REQUISIÇÃO DE MATERIAL (mesa do Lynnus) — nova, ao lado do teclado
-	doc_flat("requisicao", Vector3(0.30, 0.7965, 0.02), 0.12, Vector3(0.30, 0.85, 0.02), Vector3(0.28, 0.14, 0.22), "LER A REQUISIÇÃO")
+	doc_flat("requisicao", Vector3(0.30, 0.7990, 0.02), 0.12, Vector3(0.30, 0.85, 0.02), Vector3(0.28, 0.14, 0.22), "LER A REQUISIÇÃO")
 	# armário alto de aço no canto (não é cofre)
 	_metal_cabinet(-3.45, -2.55, 0.0, "ARMÁRIO")
 	# luminária de arquivo acima da frente do armário, para a etiqueta não sumir
@@ -2935,6 +2993,7 @@ func _build_nursery() -> void:
 	med_sheet.rotation.z = 0.04
 	med_sheet.position = Vector3(-6.2, 1.0475, 3.42)
 	add_child(med_sheet)
+	_doc_nodes["medicacao"] = med_sheet
 	# luz prática do posto: sem ela o balcão ficava preto e a prancheta estourava
 	_lamp(Vector3(-6.2, 1.85, 3.15), Color(0.95, 0.82, 0.60), 0.85, 3.4, false)
 	# urso com etiqueta C-09
@@ -3498,6 +3557,30 @@ func _build_chrysalis() -> void:
 	box(Vector3(w, h, 0.22), Vector3(0, h * 0.5, d * 0.5), _mat_stone)
 	# crisálida central
 	box(Vector3(1.2, 2.5, 1.2), Vector3(0, 1.25, 0), _mat_dark_metal, false)
+	# interior escuro + tampa frontal que abre na cutscene (opção 1: ele entra)
+	var cavity_mat := StandardMaterial3D.new()
+	cavity_mat.albedo_color = Color(0.015, 0.012, 0.010)
+	cavity_mat.roughness = 0.92
+	box(Vector3(1.0, 2.16, 0.02), Vector3(0, 1.25, 0.614), cavity_mat, false)
+	_chrysalis_lid = Node3D.new()
+	_chrysalis_lid.name = "ChrysalisLid"
+	_chrysalis_lid.position = Vector3(-0.52, 1.25, 0.665)
+	add_child(_chrysalis_lid)
+	box(Vector3(1.06, 2.22, 0.07), Vector3(0.52, 0.0, 0.0), _mat_dark_metal, false, _chrysalis_lid)
+	box(Vector3(0.05, 0.46, 0.05), Vector3(0.94, 0.0, 0.06), _mat_metal, false, _chrysalis_lid)
+	# PORTA DA SALA (parede sul, atrás de quem entra): trancada durante o jogo.
+	# Existe para a cutscene do final fazer sentido (a saída que ele nega/abandona).
+	box(Vector3(0.14, 2.40, 0.20), Vector3(-0.70, 1.20, 5.88), _mat_wood, true)
+	box(Vector3(0.14, 2.40, 0.20), Vector3(0.70, 1.20, 5.88), _mat_wood, true)
+	box(Vector3(1.54, 0.16, 0.22), Vector3(0.0, 2.48, 5.88), _mat_wood, true)
+	_chrysalis_door_pivot = Node3D.new()
+	_chrysalis_door_pivot.name = "ChrysalisDoor"
+	_chrysalis_door_pivot.position = Vector3(-0.62, 0.0, 5.86)
+	add_child(_chrysalis_door_pivot)
+	box(Vector3(1.24, 2.32, 0.08), Vector3(0.62, 1.18, 0.0), _mat_wood, true, _chrysalis_door_pivot)
+	box(Vector3(0.05, 0.22, 0.08), Vector3(1.08, 1.10, 0.07), _mat_metal, false, _chrysalis_door_pivot)
+	box(Vector3(0.10, 0.16, 0.03), Vector3(0.62, 2.02, 0.06), _mat_dark_metal, false, _chrysalis_door_pivot)
+	interact("chrysalis_door", Vector3(0.0, 1.2, 5.62), Vector3(1.5, 2.2, 0.5), "ABRIR A PORTA", func() -> void: main.chrysalis_door_use())
 	var pods := Node3D.new()
 	pods.position = Vector3(0, 0, 0)
 	add_child(pods)
@@ -3530,6 +3613,28 @@ func _build_chrysalis() -> void:
 	doc_wall("aviso_crisalida", Vector3(1.6, 1.55, 5.866), PI, Vector3(1.6, 1.55, 5.70), Vector3(0.56, 0.50, 0.30), "LER O AVISO NA ENTRADA", true, Vector2(0.44, 0.32))
 	spawn_position = Vector3(0, 0.05, 5.0)
 	spawn_yaw = 0.0
+
+
+## Cutscene (opção 1 — MACULADO): a tampa da crisálida abre e o interior escuro
+## fica à mostra para a câmera mergulhar.
+func open_chrysalis() -> void:
+	if _chrysalis_lid == null or not is_instance_valid(_chrysalis_lid):
+		return
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_chrysalis_lid, "rotation:y", deg_to_rad(108.0), 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_chrysalis_lid, "position:z", 0.78, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	Audio.play_sfx("door_creak", -12.0)
+
+
+## Cutscene (opção 2 — SOZINHO): a porta trancada atrás dele abre devagar.
+func open_chrysalis_door() -> void:
+	if _chrysalis_door_pivot == null or not is_instance_valid(_chrysalis_door_pivot):
+		return
+	_off_area("chrysalis_door")
+	var tw := create_tween()
+	tw.tween_property(_chrysalis_door_pivot, "rotation:y", deg_to_rad(-102.0), 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	Audio.play_sfx("door_creak", -10.0)
 
 
 func _skin_material() -> StandardMaterial3D:

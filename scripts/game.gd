@@ -8,6 +8,9 @@ extends Node
 signal state_changed
 signal progress_changed
 signal died
+## Disparado quando um objetivo é concluído e o jogo grava o save + o ponto
+## de rebobinar da run (a HUD mostra "SALVO").
+signal objective_saved(label: String, objective: String, save_index: int)
 
 const SAVE_PATH := "user://dreammaze_save.json"
 const SETTINGS_PATH := "user://dreammaze_settings.json"
@@ -104,9 +107,23 @@ var save_disabled := false
 var _last_save_msec := 0
 var _ducked := false
 
+## QA em segundo plano (--qa-offscreen): nunca captura o mouse do usuário.
+var qa_no_capture := false
+
+## Saves da run atual: um snapshot por objetivo concluído, usado pelo menu de
+## rebobinar das fitas (desktop) para o jogador voltar a um objetivo anterior.
+## Cada entrada: {index, step, label, objective, saved_at, playtime, snapshot}
+var run_saves: Array = []
+var _last_objective_key := ""
+
 
 func _init() -> void:
 	_setup_input()
+
+
+## Modo de captura do mouse: normal = CAPTURED (jogo); QA offscreen = VISIBLE.
+func capture_mode() -> int:
+	return Input.MOUSE_MODE_VISIBLE if qa_no_capture else Input.MOUSE_MODE_CAPTURED
 
 
 func _ready() -> void:
@@ -558,6 +575,7 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"story_step": 0,
 		"room_plans": {},      # plantas baixas vistas (mapa multilayer)
 		"maze_floor": -2,      # andar do labirinto atual (-2 = B2 fixo; N = gerado)
+		"run_saves": [],       # pontos de rebobinar da run (um por objetivo)
 	}
 
 
@@ -567,11 +585,13 @@ func new_run(seed_value: int = -1) -> void:
 		s = int(Time.get_unix_time_from_system()) & 0x7fffffff
 	run = _fresh_run(s)
 	room_plans = {}
+	run_saves = []
 	in_game = true
 	current_room = ""
 	current_door = ""
 	has_save = false
-	save_game(true)
+	_last_objective_key = _objective_key()
+	# O jogo só grava save quando o jogador conclui um objetivo.
 	state_changed.emit()
 	progress_changed.emit()
 
@@ -610,8 +630,111 @@ func load_run(path: String = SAVE_PATH) -> bool:
 	if typeof(run.get("room_plans")) == TYPE_DICTIONARY:
 		for pk in (run["room_plans"] as Dictionary).keys():
 			room_plans[str(pk)] = run["room_plans"][pk]
+	run_saves = []
+	var saved_list: Variant = run.get("run_saves", [])
+	if saved_list is Array:
+		for e in saved_list:
+			if e is Dictionary:
+				run_saves.append(e)
+	_last_objective_key = _objective_key()
 	in_game = true
 	has_save = true
+	state_changed.emit()
+	progress_changed.emit()
+	return true
+
+
+## Chave do progresso de objetivos: muda quando um objetivo é concluído
+## (o passo da história avança ou o texto do objetivo muda).
+func _objective_key() -> String:
+	return "%d|%s" % [story_step(), current_objective()]
+
+
+## Verifica se o jogador acabou de concluir um objetivo. Se sim, grava o save
+## e cria um ponto de rebobinar desta run. Retorna true quando salvou.
+func check_objective_save() -> bool:
+	if not in_game or save_disabled or story_bypass:
+		return false
+	var key := _objective_key()
+	if _last_objective_key == "":
+		_last_objective_key = key
+		return false
+	if key == _last_objective_key:
+		return false
+	_last_objective_key = key
+	record_objective_save()
+	return true
+
+
+## Grava o save com um snapshot do estado atual e registra o ponto de rebobinar.
+func record_objective_save(label := "OBJETIVO CONCLUÍDO") -> int:
+	if save_disabled or not in_game:
+		return -1
+	var snap: Dictionary = run.duplicate(true)
+	snap.erase("run_saves")
+	snap["saved_at"] = Time.get_unix_time_from_system()
+	var entry := {
+		"index": run_saves.size(),
+		"step": story_step(),
+		"label": label,
+		"objective": current_objective(),
+		"saved_at": float(snap.get("saved_at", Time.get_unix_time_from_system())),
+		"playtime": float(run.get("playtime", 0.0)),
+		"snapshot": snap,
+	}
+	run_saves.append(entry)
+	run["run_saves"] = run_saves
+	save_game(true)
+	objective_saved.emit(label, str(entry["objective"]), int(entry["index"]))
+	return int(entry["index"])
+
+
+## Lista leve (sem os snapshots) dos saves desta run para o menu de rebobinar.
+func get_run_saves() -> Array:
+	var out: Array = []
+	for i in range(run_saves.size()):
+		var e: Variant = run_saves[i]
+		if not (e is Dictionary):
+			continue
+		var d: Dictionary = e
+		out.append({
+			"index": i,
+			"step": int(d.get("step", 0)),
+			"label": str(d.get("label", "OBJETIVO CONCLUÍDO")),
+			"objective": str(d.get("objective", "")),
+			"saved_at": float(d.get("saved_at", 0.0)),
+			"playtime": float(d.get("playtime", 0.0)),
+		})
+	return out
+
+
+## Rebobinar a run para o save de um objetivo anterior (índice de get_run_saves).
+func rewind_to_run_save(index: int) -> bool:
+	if index < 0 or index >= run_saves.size():
+		return false
+	var e: Variant = run_saves[index]
+	if not (e is Dictionary):
+		return false
+	var snap_v: Variant = (e as Dictionary).get("snapshot", null)
+	if not (snap_v is Dictionary):
+		return false
+	var snap: Dictionary = snap_v
+	var keep: Array = run_saves.slice(0, index)
+	var restored: Dictionary = _fresh_run(int(snap.get("seed", START_SEED)))
+	for k: String in restored.keys():
+		if snap.has(k):
+			restored[k] = snap[k]
+	restored["version"] = SAVE_VERSION
+	run = restored
+	run_saves = keep
+	run["run_saves"] = run_saves
+	room_plans = {}
+	if run.get("room_plans") is Dictionary:
+		for pk in (run["room_plans"] as Dictionary).keys():
+			room_plans[str(pk)] = run["room_plans"][pk]
+	_last_objective_key = _objective_key()
+	if in_game and not save_disabled:
+		save_game(true)
 	state_changed.emit()
 	progress_changed.emit()
 	return true

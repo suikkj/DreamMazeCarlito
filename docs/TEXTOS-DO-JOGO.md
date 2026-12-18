@@ -3070,3 +3070,103 @@ Continuam no leitor de notas (não são papel / não têm design): DESKTOP DO DR
 LYNNUS (tela com os 5 arquivos), MÓBILE, TOCADOR DE FITAS, ARMÁRIO, CAIXA 13,
 BANCADA DE REVELAÇÃO, GAVETA DO ARQUIVISTA, PAINEL/PORTA DO ARQUIVO,
 CONFESSIONÁRIO, ALTAR DE AGALEON, CAIXA DE MÚSICA, FITA REVERSA, MAQUETE.
+
+
+---
+
+## Mudanças de 18/12/2026 (2ª leva) — gameplay, saves, inventário e GUI
+
+### Data da câmera
+- A HUD mostra **`17/12/5912  03:13`** (data da câmera da Fita do Carlito), no lugar de 03/12/2026.
+
+### Save só quando conclui objetivo + rebobinar
+- `Game.new_run()` **não grava mais** ao começar; a gravação acontece **apenas quando o
+  jogador conclui um objetivo** (`Game.check_objective_save()` chamado no `_process` e após
+  interações; `record_objective_save()`). A HUD pisca **`● SALVO · OBJETIVO CONCLUÍDO`**
+  (`hud.flash_saved()`).
+- Cada objetivo concluído gera um **ponto de rebobinar** da run: `Game.run_saves[]` com
+  snapshot do estado (`index, step, label, objective, saved_at, playtime, snapshot`).
+  APIs: `Game.get_run_saves()`, `Game.rewind_to_run_save(index)`.
+- No desktop, janela **FITAS** ganhou a seção **REBOBINAR** (símbolo `◀◀` desenhado):
+  lista os saves desta run (`◀◀ 01 — OBJETIVO CONCLUÍDO · <objetivo> (mm:ss)`); escolher
+  um chama `Game.rewind_to_run_save(i)`, emite `run_rewound(i)` e o Main recarrega o jogo
+  naquele ponto (`_on_run_rewound` → `_start_immediate(loc, false)`).
+- **FITA_02 — ORIBELA NARCISO** no menu de fitas está **bloqueada por senha de texto**:
+  modal `FITA PROTEGIDA` com campo de senha; a senha é **`Aurora Narciso`** (ignora
+  maiúsculas/minúsculas e espaços nas pontas). Acerto grava `tape_oribela_unlocked = true`
+  e a linha vira `[DESBLOQUEADA]`; erro mostra `SENHA INCORRETA`.
+- Fechar a janela do jogo não grava mais save (regra: só objetivo salva).
+
+### Inventário
+- Redesenhado (`inventory_ui.gd`): fundo escuro com scanlines/vinheta, grade de slots
+  à esquerda (acento ciano na seleção), ficha do item à direita (nome em serif + descrição
+  mono), botão `ABRIR / USAR` e rodapé de teclas (`[↑↓←→] SELECIONAR · [E] ABRIR/USAR ·
+  [I]/[ESC] FECHAR`). Navegação por setas/WASD; clique seleciona e (duplo) usa.
+- **Sempre acessível**: `I` abre o inventário a qualquer momento do jogo — mesmo com
+  outro modal aberto (fecha o modal e abre). Bloqueado só na cutscene do final, na morte
+  e na escolha da Crisálida.
+- **Itens interagíveis**: `item_used(id)` → `main._on_inventory_item_used(id)`:
+  papéis (`doc_<id>`) abrem o design no zoom; `mapa` abre a planta; `tablet` o vídeo;
+  cartão de hino, missal, diagrama, cifra, recibo, caderno, polaroid abrem o respectivo
+  texto/design; demais itens avisam "Não há onde usar isso agora."
+- **Papéis recolhidos**: ler um dos 21 documentos novos pega o papel —
+  `Game.add_item("doc_<id>")`, o mesh some da mesa/parede (`world.take_doc(id)`) e o
+  interato é desligado. Ao voltar à sala, o papel não está mais lá (build pula pelo item).
+
+### Drifter (Ele)
+- **Spawn mais longe possível do jogador** (`ele_presence._relocate_far`): BFS de distância
+  de caminho no grid de navegação; escolhe a célula alcançável de maior distância do
+  jogador (piso de 12 m em linha reta; fora de `spawn_exclude`). No B2 35×26 o canto NW
+  fica a ~130 m de caminho do elevador.
+- **Sempre virado para o jogador**: `_face_player()` no `_process` gira o corpo (lerp do
+  ângulo mais curto, frente em −Z) mesmo parado/patrulhando/perdido; a locomoção só translada.
+- **Primeira aparição**: os eventos `enemy_spawn`/`enemy_activate` só valem depois de o
+  jogador **entrar no Escritório e concluir o objetivo de lá** (`office_note_read`).
+  Antes disso o Drifter não existe; em `story_bypass` (QA) fica liberado.
+- Config do labirinto atualizada em `data/story_events.json` (grade 35×26: centro
+  `[43, 0, 32]`, meias extensões 36.8/27.8, exclusão do elevador `[36, 53.5, 50, 65]`).
+
+### Labirintos +120%
+- `data/labyrinth_layout.json` regenerado por `tools/gen_labyrinth_layout.py`: grade
+  **35×26** células (2,2× nas duas dimensões; 70×52 m, origem 8,6; 910 células, braided
+  sem becos sem saída, 0 ilhas). Elevador na coluna 17; portas das salas nas novas bordas
+  (`escritorio [8,21]`, `achados [8,47]`, `capela [23,58]`, `arquivo [78,39]`,
+  `enfermaria [78,17]`, `maquinas [31,6]`). `MazeGen` e `map_ui` derivam a grade do layout
+  (andares 1..10 também 35×26). Painel do corredor (`map_board.png`) regerado.
+- `world_builder` usa `gen_ecol = cols/2`, spawn do labirinto e lâmpada do saguão
+  calculados pela entrada; cenário do B2 (cadeira, rádio, caixas, papéis, vulto) reancorado.
+
+### Elevador que some ("A porta atrás de você não está mais lá")
+- Agora **acontece de verdade**: quando o jogador anda para longe (> 3,6 m) do elevador do
+  labirinto e a câmera não está virada para ele, `world.seal_elevator()` esconde o
+  `Elevator` inteiro (portas, cabine, luzes, colisão), desliga os interatos e sobe uma
+  parede de concreto no vão — sem som, sem efeito. Só então o subtítulo
+  "A porta atrás de você não está mais lá." aparece e `elevator_disappeared` é gravado.
+
+### Crisálida: nova cutscene + porta trancada
+- Interagir com a Crisálida (`start_final()`) **começa a cutscene na hora**; os planos
+  mostram primeiro o **texto do documento da Crisálida** (AVISO NA ENTRADA:
+  "Antes de entrar, deixe a câmera." / "O que fica não precisa dela."), depois o caixão,
+  os três nomes e a pergunta.
+- As **opções aparecem no meio da cutscene** (`choice.open`, mundo sem pausar):
+  1) *Se tornar uma mácula — abrir a Crisálida e entrar*: a tampa da Crisálida abre
+     (`world.open_chrysalis()`), Carlito entra e a câmera mergulha → FINAL — MACULADO;
+  2) *Negar seu destino — dar meia volta*: Carlito recusa, a câmera gira até a porta, ela
+     abre (`world.open_chrysalis_door()`) e ele sai → FINAL — SOZINHO.
+- A sala da Crisálida ganhou uma **porta na parede sul** (atrás do spawn), **trancada
+  durante o jogo** (`interact "chrysalis_door"` → "A porta está trancada. Ela fechou atrás
+  de você."). Ela só abre na cutscene do final.
+
+### GUI redesenhada (skill analog-found-footage-horror + referências "Game GUI")
+- **Menu principal** (`title_ui.gd`): backdrop 3D + gradiente escuro, camada procedural
+  `TapeFx` (grão animado, scanlines, vinheta), marca `DreamMaze` em Cinzel 128, ações em
+  linhas (barra + caret `>` + acento ciano-gelo), keycaps `[ENTER]`/`[ESC]`, foco inicial e
+  navegação por setas; modais (aviso/opções/créditos/sair) editoriais à esquerda; ESC no
+  título abre "ENCERRAR A GRAVAÇÃO?".
+- **Tela de morte / escolha** (`choice_ui.gd`): `black=true` (morte) = preto opaco com
+  tracking à deriva, dropouts, chroma e `SINAL PERDIDO` em Cinzel com fantasmas RGB;
+  opções como linhas `[1]`/`[2]` com caret; escolhas normais mantêm a cena congelada
+  visível; teclado 1/2, setas, Enter.
+- **Pausa** (`pause_ui.gd`): deck ancorado à esquerda com `|| PAUSA` em Cinzel, timecode
+  `SP mm:ss`, meta da fita, ações em linhas, configurações inline (sliders) com foco
+  restaurado ao voltar.

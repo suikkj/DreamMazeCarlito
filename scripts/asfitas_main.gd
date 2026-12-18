@@ -105,6 +105,8 @@ var _box_test := false
 var _travel_test := false
 var _eo_test := false
 var _elevator_test := false
+var _save_check_clock := 0.0
+var _elevator_vanish_armed := false
 var _pause_test := false
 var _pad_test := false
 var _map_test := false
@@ -123,6 +125,7 @@ var _noise_test := false
 var _mission_test := false
 var _qa_autoplay := false
 var _qa_playtest := false
+var _qa_offscreen := false
 var _qa_phase := "story"
 var _qa_started := false
 var _qa_out := ""
@@ -134,6 +137,19 @@ var _entry_from := ""
 var _maze_respawn_from := ""
 
 
+## QA em segundo plano: a janela vai para FORA da tela, sem foco e sem bordas,
+## e o jogo nunca captura/esconde o mouse (Game.qa_no_capture → VISIBLE). Os
+## testes rodam e tiram prints normalmente pelo viewport sem atrapalhar o PC.
+func _apply_offscreen_qa() -> void:
+	Game.qa_no_capture = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var scr := DisplayServer.window_get_current_screen()
+	var sz := DisplayServer.screen_get_size(scr)
+	DisplayServer.window_set_position(Vector2i(sz.x + 3200, sz.y + 2000))
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_environment()
@@ -143,7 +159,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.visible = false
 	hud.set_tape("FITA 01")
-	hud.set_date("03/12/2026  03:13")
+	hud.set_date("17/12/5912  03:13")
 	hud.set_archive("FITA 01  ·  ARQUIVO  ·  TAB MAPA")
 	note = NoteReader.new()
 	add_child(note)
@@ -165,6 +181,8 @@ func _ready() -> void:
 	inventory = INVENTORY_SCRIPT.new()
 	add_child(inventory)
 	inventory.closed.connect(_on_map_closed)
+	if inventory.has_signal("item_used"):
+		inventory.connect("item_used", _on_inventory_item_used)
 	tablet = TABLET_SCRIPT.new()
 	add_child(tablet)
 	tablet.closed.connect(_on_map_closed)
@@ -185,6 +203,8 @@ func _ready() -> void:
 	desktop.tape_selected.connect(_on_tape_selected)
 	desktop.quit_requested.connect(func() -> void: get_tree().quit())
 	desktop.close_requested.connect(_to_desktop)
+	if desktop.has_signal("run_rewound"):
+		desktop.connect("run_rewound", _on_run_rewound)
 	backdrop = MenuBackdrop.new()
 	add_child(backdrop)
 	backdrop.visible = false
@@ -262,6 +282,8 @@ func _ready() -> void:
 			_qa_autoplay = true
 		if arg == "--qa-playtest":
 			_qa_playtest = true
+		if arg == "--qa-offscreen":
+			_qa_offscreen = true
 		if arg.begins_with("--qa-phase="):
 			_qa_phase = arg.split("=", true, 1)[1]
 		if arg.begins_with("--qa-out="):
@@ -300,6 +322,8 @@ func _ready() -> void:
 			_debug_open_lift = true
 	# QA de fluxo visita salas fora da ordem narrativa; só esses modos ligam o
 	# bypass. O jogo normal mantém os gates de história.
+	if _qa_offscreen:
+		_apply_offscreen_qa()
 	if _smoke or _chain or _travel_test or _doors_test or _doors_rot_test or _map_test or _floor_test or _floor_open_test or _call_test or _map_open_test or _eo_test or _pad_test:
 		Game.story_bypass = true
 	# Os modos de inicialização são resolvidos só depois de ler TODOS os
@@ -548,7 +572,7 @@ func _stop_rewind() -> void:
 		hud.set_battery(player.battery_ratio())
 	if mode == "game":
 		hud.visible = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Game.capture_mode()
 	notify("REBOBINADO...")
 
 
@@ -659,6 +683,17 @@ func _on_tape_selected(index: int) -> void:
 		return
 	desktop.visible = false
 	_start_chapter()
+
+
+## Rebobinar para um save do objetivo (menu FITAS): Game já restaurou a run.
+func _on_run_rewound(_index: int) -> void:
+	if mode != "frame":
+		return
+	var loc := str(Game.get_flag("location", ""))
+	if loc == "":
+		loc = "corredor"
+	_has_started = true
+	_start_immediate(loc, false)
 
 
 func _start_chapter() -> void:
@@ -1697,7 +1732,7 @@ func _on_focus_changed(on: bool) -> void:
 func _hud_on() -> void:
 	hud.visible = true
 	hud.set_tape("FITA 01")
-	hud.set_date("03/12/2026  03:13")
+	hud.set_date("17/12/5912  03:13")
 	hud.set_archive("FITA 01  ·  TAB MAPA  ·  MIC  ·  R REBOBINAR")
 	hud.set_mic(false)
 	hud.set_floor(Game.current_floor())
@@ -1732,26 +1767,30 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 		dl.light_energy = 5.0
 		dl.omni_range = 30.0
 		dl.omni_attenuation = 1.0
-		dl.position = Vector3(24.0, 3.0, 18.0) if loc == "labirinto" else Vector3(0, 2.8, 0)
+		dl.position = Vector3(43.0, 3.0, 32.0) if loc == "labirinto" else Vector3(0, 2.8, 0)
 		world.add_child(dl)
 	if _topdown:
 		var cam := Camera3D.new()
-		cam.position = Vector3(24.0, 24.0, 18.0)
+		cam.position = Vector3(43.0, 24.0, 32.0)
 		cam.rotation_degrees = Vector3(-90, 0, 0)
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = 34.0
+		cam.size = 56.0
 		cam.near = 0.05
 		cam.far = 80.0
 		cam.current = true
 		world.add_child(cam)
 	current_location = loc
+	# A porta atrás de você some só na chegada pelo elevador (vindo do corredor
+	# ou por load direto no labirinto). Ao sair da sala para o labirinto, o
+	# elevador fica (é por ele que se troca de andar).
+	_elevator_vanish_armed = loc == "labirinto" and (entry_from == "" or entry_from == "corredor")
 	if not visited.has(loc):
 		visited.append(loc)
 	var mapped_floor: int = Game.set_location(loc)
 	if mapped_floor == -99:
 		mapped_floor = Game.sync_floor(loc)
 	hud.set_floor(mapped_floor)
-	Game.save_game(true)
+	_save_if_objective_done()
 	var pos: Vector3 = world.spawn_position
 	var yaw: float = world.spawn_yaw
 	if loc == "labirinto":
@@ -1779,7 +1818,7 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	if objective_text == "" or Game.story_bypass:
 		objective_text = world.objective
 	hud.set_objective("OBJETIVO · " + objective_text)
-	Game.save_game(true)
+	_save_if_objective_done()
 	if discord != null:
 		discord.set_activity("DreamMaze — Fita 01", "Explorando: " + world.title)
 	Music.play("safe" if loc in ["escritorio", "capela"] else ("office" if loc == "arquivo" else "explore"), 1.8)
@@ -1890,7 +1929,7 @@ func _apply_debug_look() -> void:
 					player.teleport(stand, atan2(-dir.x, -dir.z))
 					player.set_pitch(atan2(dir.y, Vector2(dir.x, dir.z).length()))
 		"shadow":
-			player.teleport(Vector3(37.0, 0.05, 23.2), PI)
+			player.teleport(Vector3(67.0, 0.05, 38.2), PI)
 			player.set_pitch(-0.02)
 		"machines_door":
 			if current_location == "enfermaria":
@@ -1974,20 +2013,20 @@ func _apply_debug_look() -> void:
 			player.teleport(Vector3(-0.25, 0.05, -7.0), PI / 2.0)
 			player.set_pitch(0.0)
 		"office_door":
-			player.teleport(Vector3(10.5, 0.05, 13.0), PI / 2.0)
+			player.teleport(Vector3(10.5, 0.05, 21.0), PI / 2.0)
 			player.set_pitch(0.02)
 		"arquivo_door":
-			player.teleport(Vector3(37.5, 0.05, 21.0), -PI / 2.0)
+			player.teleport(Vector3(75.5, 0.05, 39.0), -PI / 2.0)
 			player.set_pitch(0.02)
 		"enfermaria_door":
-			player.teleport(Vector3(37.5, 0.05, 11.0), -PI / 2.0)
+			player.teleport(Vector3(75.5, 0.05, 17.0), -PI / 2.0)
 			player.set_pitch(0.02)
 		"maquinas_door":
-			player.teleport(Vector3(19.0, 0.05, 8.5), 0.0)
+			player.teleport(Vector3(31.0, 0.05, 8.5), 0.0)
 			player.set_pitch(0.02)
 		"lab_elevator":
 			if current_location == "labirinto":
-				player.teleport(Vector3(25.0, 0.05, 28.3), PI)
+				player.teleport(Vector3(43.0, 0.05, 56.3), PI)
 				player.set_pitch(0.02)
 		"maint":
 			player.teleport(Vector3(-0.8, 0.05, -5.8), -PI / 2.0)
@@ -2063,8 +2102,6 @@ func goto_location(target: String) -> void:
 	await get_tree().create_timer(0.27).timeout
 	_load_location(target, from)
 	if target == "labirinto":
-		hud.subtitle("A porta atrás de você não está mais lá.", 4.2)
-		Game.set_flag("elevator_disappeared", true)
 		Music.play("explore", 1.5)
 
 
@@ -2121,13 +2158,28 @@ func _on_progress_changed() -> void:
 	hud.set_objective("OBJETIVO · " + text if text != "" else "")
 
 
+func _drifter_unlocked() -> bool:
+	return Game.story_bypass or bool(Game.get_flag("office_note_read", false))
+
+
+func chrysalis_door_use() -> void:
+	Audio.play_sfx("door_locked", -12.0)
+	notify("A porta está trancada. Ela fechou atrás de você.")
+
+
 func _on_story_event(event: Dictionary) -> void:
 	var action := str(event.get("action", ""))
 	var payload: Dictionary = event.get("payload", {})
 	match action:
 		"enemy_spawn":
+			# Primeira aparição: só depois de o jogador entrar no Escritório e
+			# concluir o objetivo de lá (office_note_read). Antes disso, não existe.
+			if not _drifter_unlocked():
+				return
 			_spawn_ele(payload)
 		"enemy_activate":
+			if not _drifter_unlocked():
+				return
 			if ele != null and is_instance_valid(ele):
 				ele.activate(str(payload.get("mode", "patrol")))
 		"enemy_dormant":
@@ -2210,7 +2262,7 @@ func _on_modal_closed() -> void:
 		return
 	_set_modal(false)
 	hud.visible = mode == "game"
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mode == "game" else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Game.capture_mode() if mode == "game" else Input.MOUSE_MODE_VISIBLE
 	_esc_block_until = Time.get_ticks_msec() + 160
 
 
@@ -2240,7 +2292,7 @@ func _on_pause_resumed() -> void:
 	_set_modal(false)
 	if mode == "game":
 		hud.visible = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Game.capture_mode()
 	_esc_block_until = Time.get_ticks_msec() + 160
 
 
@@ -2248,7 +2300,7 @@ func _on_map_closed() -> void:
 	_set_modal(false)
 	if mode == "game":
 		hud.visible = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Game.capture_mode()
 	_esc_block_until = Time.get_ticks_msec() + 160
 
 
@@ -2272,12 +2324,78 @@ func toggle_map() -> void:
 	map.open(current_location, visited, Game.current_objective())
 
 
+## O jogador pode abrir o inventário SEMPRE (durante o jogo, mesmo com um
+## modal aberto: ele fecha o modal e abre o inventário). Bloqueado só na
+## cutscene do final, na morte e na escolha da Crisálida.
 func toggle_inventory() -> void:
-	if mode != "game" or _modal:
+	if mode != "game" or _ending_cutscene_on or _death_choice_open:
 		return
+	if choice != null and choice.visible:
+		return
+	if inventory != null and inventory.visible:
+		inventory.close()
+		return
+	if _modal:
+		_close_gameplay_modals()
 	_set_modal(true)
 	hud.visible = false
 	inventory.open(Game.run.get("inventory", []))
+
+
+## Item usado dentro do inventário ([E]/botão): cada item interagível resolve
+## aqui. Papéis recolhidos abrem o design via zoom; planta/tabete/etc. abrem a
+## própria tela.
+func _on_inventory_item_used(item_id: String) -> void:
+	var id := str(item_id)
+	if id == "":
+		return
+	if not Game.has_item(id):
+		return
+	if id.begins_with("doc_"):
+		var doc_id := id.trim_prefix("doc_")
+		inventory.close()
+		read_doc(doc_id)
+		return
+	match id:
+		"mapa":
+			inventory.close()
+			toggle_map()
+		"tablet":
+			inventory.close()
+			open_tablet()
+		"cartao_hino":
+			inventory.close()
+			_show_note("CARTÃO DE HINO — FRENTE E VERSO", "AGALEON → PIEDADE → PERDIÇÃO.\n\nAcender nesta ordem. A terceira palavra abre a boca do Arquivo.\n\nNo verso, o selo de Agaleon com quatro símbolos:\n\nTriângulo = Agaleon.\nOlho fechado = Piedade.\nBoca aberta = Perdição.\nMão virada = o que fica.", "ARQUIVO MORTO  ·  ARMÁRIO")
+		"missal":
+			inventory.close()
+			read_missal()
+		"diagrama_valvulas":
+			inventory.close()
+			_show_note("DIAGRAMA DAS VÁLVULAS", "Um desenho técnico do painel das máquinas.\n\nAs três válvulas estão numeradas, mas a ordem escrita a lápis por cima é: FECHE A VÁLVULA: C → A → B.", "MÁQUINAS  ·  PAINEL")
+		"cifra_arquivista":
+			inventory.close()
+			_show_note("CIFRA — MINERVA", "A cifra decifrada na gaveta do arquivo: PERDICAO.\n\nA terceira palavra da oração.", "ARQUIVO MORTO  ·  GAVETA")
+		"recibo_jerico":
+			inventory.close()
+			read_doc("recibo_jerico")
+		"caderno_achados":
+			inventory.close()
+			_show_note("CADERNO DE TRANSFERÊNCIAS", "Chave do armário do Dr. Linus — recebida em 12/07; transferida para o Arquivo Morto, caixa 13.\n\nA porta do Arquivo abre com a terceira palavra da oração de Agaleon.", "ARQUIVO MORTO  ·  GAVETA")
+		"foto_polaroid":
+			inventory.close()
+			_show_note("POLAROID — A ÚLTIMA", "Cinco pessoas diante da estação. Oribela no canto, sorrindo. No verso, a caneta: “A ÚLTIMA — ANTES”.", "ESCRITÓRIO  ·  ARMÁRIO")
+		_:
+			notify("Não há onde usar isso agora.")
+
+
+## Papel recolhido: soma ao inventário e some do mundo (mesa/parede).
+func _take_paper(doc_id: String) -> void:
+	var item := "doc_" + doc_id
+	if Game.has_item(item):
+		return
+	Game.add_item(item)
+	if world != null and world.has_method("take_doc"):
+		world.call("take_doc", doc_id)
 
 
 func open_tablet() -> void:
@@ -2469,7 +2587,7 @@ func take_map() -> void:
 		return
 	Game.add_item("mapa")
 	Game.run["elevator_unlocked"] = true
-	Game.save_game(true)
+	_save_if_objective_done()
 	Game.set_flag("map_taken", true)
 	if world != null:
 		world.hide_map_board()
@@ -2491,7 +2609,7 @@ func take_map() -> void:
 	_end_cinematic_camera()
 	player.set_cinematic(false)
 	hud.visible = true
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Game.capture_mode()
 	notify("As portas abriram.")
 
 
@@ -2594,7 +2712,7 @@ func _run_doors_rot_test() -> void:
 		var new_idx := Game.rotate_room_door(rid)
 		if new_idx != old_idx:
 			rotated += 1
-	Game.save_game(true)
+	_save_if_objective_done()
 	var saved := {}
 	for rid in rooms:
 		saved[rid] = Game.door_slot_index(rid)
@@ -2744,7 +2862,7 @@ func elevator_use() -> void:
 	notify("O elevador está vindo. Aguarde as portas.")
 	await get_tree().create_timer(1.65).timeout
 	Game.run["elevator_floor"] = here
-	Game.save_game(true)
+	_save_if_objective_done()
 	if world != null:
 		world.open_elevator()
 		world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", false)
@@ -2754,7 +2872,7 @@ func elevator_use() -> void:
 		player.set_cinematic(false)
 	if mode == "game":
 		hud.visible = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Game.capture_mode()
 	notify("As portas abriram.")
 	_elevator_calling = false
 
@@ -2790,7 +2908,7 @@ func _cancel_pad() -> void:
 	get_tree().paused = false
 	if mode == "game":
 		hud.visible = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Game.capture_mode()
 
 
 func _on_pad_closed() -> void:
@@ -2802,7 +2920,7 @@ func _on_pad_closed() -> void:
 		player.set_cinematic(false)
 	if mode == "game":
 		hud.visible = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Game.capture_mode()
 
 
 func open_elevator_panel() -> void:
@@ -2898,12 +3016,12 @@ func _travel_to_floor(floor_num: int) -> void:
 	# (procedural; o B2 é o layout fixo) e a porta dentro dele é a da sala.
 	var dest_loc := loc if floor_num == 0 else "labirinto"
 	Game.run["maze_floor"] = -2 if floor_num == 0 else floor_num
-	Game.save_game(true)
+	_save_if_objective_done()
 	Game.set_flag("elevator_used", true)
 	_load_location(dest_loc, "", true)
 	if floor_num == 7:
 		Game.run["floor7_visited"] = true
-		Game.save_game(true)
+		_save_if_objective_done()
 	if player != null:
 		player.set_cinematic(true)
 	if world != null and player != null:
@@ -2924,7 +3042,7 @@ func _travel_to_floor(floor_num: int) -> void:
 	if player != null:
 		player.set_cinematic(false)
 	hud.visible = true
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Game.capture_mode()
 	_traveling = false
 
 
@@ -3078,11 +3196,13 @@ func read_doc(id: String) -> void:
 		push_warning("[ASFITAS] documento desconhecido: " + id)
 		return
 	_show_note(str(d["title"]), str(d["body"]), str(d["meta"]))
+	_take_paper(id)
 
 
 ## Ficha da mochila (Achados e Perdidos): depois de ler a etiqueta, o E passa a
 ## abrir o diário da Oribela que está dentro da mochila.
 func read_mochila_tag() -> void:
+	_take_paper("mochila_tag")
 	read_doc("mochila_tag")
 	Game.set_flag("mochila_tag_read", true)
 	if world != null:
@@ -3091,6 +3211,7 @@ func read_mochila_tag() -> void:
 
 
 func read_med_chart() -> void:
+	_take_paper("medicacao")
 	read_doc("medicacao")
 
 
@@ -3340,39 +3461,53 @@ func enter_chrysalis() -> void:
 
 
 func start_final() -> void:
-	if mode != "game" or _modal:
+	if mode != "game" or _modal or _ending_cutscene_on:
 		return
-	_set_modal(true)
 	hud.visible = false
-	player.set_cinematic(true)
-	choice.open("A CRISÁLIDA", """Você se depara com algo que não consegue explicar. Um caixão preto, sem marcas, sem nomes. Algo é forçado em você, como se pedisse para você fazer uma escolha. Você entende, como um pensamento intrusivo, o que aquilo significa. Esse é o fim da Jornada de um sacrificante. Todos eles, eventualmente, passam pela crisálida. No momento em que você entende isso, palavras surgem do caixão. 3 Placas. Uma com um nome.
-
-Carlito
-
-Oribela
-
-Kali
-
-3 Sacrificantes. A sua mente conecta com eles, involuntariamente. Você possui conhecimento sobre eles. E eles, sobre você.
-
-O que você gostaria de se tornar agora, Carlito?""", [
-		"Se tornar uma mácula",
-		"Negar seu destino",
-	])
-	choice.chosen.connect(_on_ending_choice, CONNECT_ONE_SHOT)
+	if player != null:
+		player.set_cinematic(true)
+	_play_ending_cutscene_auto()
 
 
-func _on_ending_choice(index: int) -> void:
-	_set_modal(false)
-	chrysalis_choice(index == 1)
+## Cutscene do final (fluxo novo): interagir com a Crisálida começa a cutscene,
+## que MOSTRA primeiro o texto do documento da Crisálida (o AVISO NA ENTRADA),
+## segue com as falas e só então as opções aparecem, no meio da cutscene:
+##   1) Se tornar uma mácula — abre a Crisálida e entra dentro dela;
+##   2) Negar seu destino — dá meia volta e sai pela porta.
+func _play_ending_cutscene_auto() -> void:
+	if _ending_cutscene_on:
+		return
+	var cs: AsFitasEndingCutscene = await _ending_setup()
+	await _ending_common_scene(cs)
+	# opções dentro da cutscene (mundo não pausa: o jogador está em cinemática)
+	# A cutscene para de capturar teclas/cliques: quem responde é a escolha.
+	cs.input_blocked = true
+	choice.open("A CRISÁLIDA", "O que você gostaria de se tornar agora, Carlito?", [
+		"Se tornar uma mácula — abrir a Crisálida e entrar",
+		"Negar seu destino — dar meia volta",
+	], false, 300)
+	var picked: Variant = await choice.chosen
+	cs.input_blocked = false
+	await _ending_branch(cs, int(picked) == 1)
 
 
+## Entrada direta (QA/atalho): grava o ramo pedido e roda a cutscene inteira.
 func chrysalis_choice(look: bool) -> void:
 	Game.set_flag("ending_look", look)
 	Game.set_flag("tape01_done", true)
 	if player != null:
 		player.set_cinematic(true)
-	_play_ending_cutscene(look)
+	if _ending_cutscene_on:
+		return
+	_play_ending_cutscene_direct(look)
+
+
+func _play_ending_cutscene_direct(look: bool) -> void:
+	if _ending_cutscene_on:
+		return
+	var cs: AsFitasEndingCutscene = await _ending_setup()
+	await _ending_common_scene(cs)
+	await _ending_branch(cs, look)
 
 
 ## Adianta a cutscene inteira (usado pelo QA; o jogador adianta fala por fala).
@@ -3407,12 +3542,12 @@ func _cs_fade(alpha: float, seconds: float) -> void:
 	await _fade_to(alpha, 0.05 if _cs_ff() else seconds)
 
 
-## Cutscene do final: planos de câmera na Crisálida, falas na tela (nome de
-## quem fala + texto aparecendo letra a letra) e cartão "FINAL — ...".
-## Termina com fade e a volta ao desktop (epílogo) via _finish_chapter().
+## Nome antigo da entrada direta (mantido para testes/atalhos).
 func _play_ending_cutscene(look: bool) -> void:
-	if _ending_cutscene_on:
-		return
+	_play_ending_cutscene_direct(look)
+
+
+func _ending_setup() -> AsFitasEndingCutscene:
 	_ending_cutscene_on = true
 	hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -3420,35 +3555,47 @@ func _play_ending_cutscene(look: bool) -> void:
 		ending_cutscene = AsFitasEndingCutscene.new()
 		ending_cutscene.name = "EndingCutscene"
 		add_child(ending_cutscene)
-	var cs := ending_cutscene
+	var cs_node: AsFitasEndingCutscene = ending_cutscene
 	Music.play("tension", 2.0)
 	await _cs_fade(1.0, 0.65)
-	await cs.enter(0.9)
+	await cs_node.enter(0.9)
+	return cs_node
 
+
+## Parte comum: documento da Crisálida → caixão → três nomes → a pergunta.
+func _ending_common_scene(cs: AsFitasEndingCutscene) -> void:
+	# ---- o TEXTO DO DOCUMENTO da Crisálida (AVISO NA ENTRADA) na parede
+	_cine_move(Vector3(0.30, 1.78, 4.55), Vector3(0.45, 1.72, 4.7), Vector3(1.6, 1.55, 5.86), Vector3(1.6, 1.55, 5.86), 46.0, 6.0)
+	await _cs_fade(0.0, 1.0)
+	await cs.narrator("Antes de entrar, deixe a câmera.", 2.4)
+	await cs.narrator("O que fica não precisa dela.", 2.4)
 	# ---- plano 1: a crisálida no centro do anel (aproximação lenta)
 	_cine_move(Vector3(0.35, 2.5, 5.3), Vector3(0.0, 2.05, 4.5), Vector3(0.0, 1.45, 0.0), Vector3(0.0, 1.4, 0.0), 52.0, 7.0)
-	await _cs_fade(0.0, 1.0)
 	await cs.narrator("O caixão preto está no centro do anel. Sem marcas. Sem nome.", 3.2)
 	await cs.narrator("Algo é forçado em você, como se pedisse uma escolha. Você entende, como um pensamento intrusivo, o que aquilo significa: este é o fim da jornada de um sacrificante.", 4.2)
-
 	# ---- plano 2: três quartos, médio
 	_cine_move(Vector3(1.62, 1.68, 2.85), Vector3(1.18, 1.52, 2.3), Vector3(0.0, 1.32, 0.2), Vector3(0.0, 1.30, 0.1), 46.0, 6.5)
 	await cs.say("Carlito", "Três placas. Três nomes.", 2.2)
 	await cs.say("Carlito", "Carlito. Oribela. Kali.", 2.6)
 	await cs.narrator("A sua mente conecta com eles, involuntariamente. Você possui conhecimento sobre eles. E eles, sobre você.", 3.8)
-
 	# ---- plano 3: o anel de cápsulas visto do alto/lado
 	_cine_move(Vector3(-3.25, 3.55, 3.1), Vector3(-2.45, 2.65, 2.35), Vector3(0.0, 1.05, 0.0), Vector3(0.0, 1.15, 0.0), 55.0, 6.0)
 	await cs.say("Voz Misteriosa", "O que você gostaria de se tornar agora, Carlito?", 3.4)
 
+
+## Ramo final: close no caixão + desfecho escolhido + volta ao desktop.
+func _ending_branch(cs: AsFitasEndingCutscene, look: bool) -> void:
 	# ---- plano 4: close frontal no caixão
 	_cine_move(Vector3(0.0, 1.55, 2.25), Vector3(0.0, 1.4, 1.62), Vector3(0.0, 1.3, 0.6), Vector3(0.0, 1.26, 0.55), 44.0, 5.5)
 	if look:
-		# ---------------- FINAL — SOZINHO (nega o destino, vira as costas)
+		# ---------------- FINAL — SOZINHO (opção 2: dá meia volta)
+		Game.set_flag("ending_look", true)
 		await cs.say("Carlito", "Não.", 1.5)
 		await cs.say("Carlito", "Eu não vou entrar. Que seja o fim, então — mas não do jeito que eles querem.", 3.2)
-		# a câmera vira devagar: do caixão para o vão da saída, atrás
-		_cine_move(Vector3(0.55, 1.62, 2.5), Vector3(0.55, 1.62, 2.5), Vector3(0.0, 1.32, 0.2), Vector3(0.0, 1.5, 5.6), 48.0, 4.6)
+		# meia volta: a câmera gira do caixão para a porta atrás dele, que abre
+		_cine_move(Vector3(0.55, 1.62, 2.5), Vector3(0.35, 1.6, 3.6), Vector3(0.0, 1.32, 0.2), Vector3(0.0, 1.25, 5.86), 48.0, 4.6)
+		if world != null and world.has_method("open_chrysalis_door"):
+			world.call("open_chrysalis_door")
 		await cs.narrator("Você se afasta do caixão e deixa aquela sala para trás. Você entende que irá morrer — mas prefere não fazer parte daquilo.", 4.0)
 		await cs.narrator("Você deixa um espaço em branco, que futuramente será preenchido por outro sacrificante.", 3.6)
 		await cs.say("Voz Misteriosa", "Não será necessário. Eu possuo outros planos sobre isso.", 2.8)
@@ -3456,12 +3603,14 @@ func _play_ending_cutscene(look: bool) -> void:
 		await _cs_fade(1.0, 1.5)
 		await cs.title_card("FINAL — SOZINHO", "FITA 01  ·  FIM DO ARQUIVO", "O lugar fica vazio.", 3.4)
 	else:
-		# ---------------- FINAL — MACULADO (aceita: entra no caixão)
+		# ---------------- FINAL — MACULADO (opção 1: abre a Crisálida e entra)
+		Game.set_flag("ending_look", false)
 		await cs.say("Carlito", "Eu entendo o que isso significa. Eu entendo o que eu devo fazer.", 3.0)
-		Audio.play_sfx("door_creak", -12.0)
-		await cs.narrator("A porta do caixão se abre. Você deixa a sua câmera para trás e entra.", 3.2)
-		# câmera mergulha na abertura do caixão e a tela fecha em preto
-		_cine_move(Vector3(0.0, 1.4, 1.55), Vector3(0.0, 1.3, 0.62), Vector3(0.0, 1.25, 0.55), Vector3(0.0, 1.25, 0.5), 42.0, 4.2)
+		if world != null and world.has_method("open_chrysalis"):
+			world.call("open_chrysalis")
+		await cs.narrator("A tampa da Crisálida se abre. Você deixa a sua câmera para trás e entra.", 3.2)
+		# câmera mergulha na abertura da crisálida e a tela fecha em preto
+		_cine_move(Vector3(0.0, 1.42, 1.75), Vector3(0.0, 1.32, 0.66), Vector3(0.0, 1.25, 0.55), Vector3(0.0, 1.25, 0.3), 42.0, 4.2)
 		await cs.say("Voz Misteriosa", "Obrigado por cumprir seu propósito, Carlito.", 3.2)
 		Audio.play_sfx("stinger_low", -6.0)
 		await _cs_fade(1.0, 1.6)
@@ -3582,7 +3731,7 @@ func _on_lock_cancelled() -> void:
 	lock_context = ""
 	_set_modal(false)
 	hud.visible = mode == "game"
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Game.capture_mode()
 
 
 # ---------------------------------------------------------------- loop
@@ -3679,6 +3828,50 @@ func _update_threat_music() -> void:
 	Music.play("tension" if lvl == 1 else "explore", 2.0)
 
 
+## O jogo só salva quando o jogador conclui um objetivo (Game.check_objective_save
+## compara o passo/objetivo atual com o último salvo e grava um ponto de rebobinar).
+func _save_if_objective_done() -> void:
+	if mode != "game" or Game.story_bypass:
+		return
+	if Game.check_objective_save():
+		_on_objective_saved()
+
+
+func _on_objective_saved() -> void:
+	if hud != null:
+		hud.flash_saved()
+	Audio.play_sfx("switch", -14.0)
+	print("[SAVE] objetivo concluído — jogo salvo (%d pontos de rebobinar)" % Game.run_saves.size())
+
+
+## A porta atrás de você não está mais lá (de verdade): quando o jogador já
+## andou para longe do elevador do labirinto e a câmera não está virada para
+## ele, o elevador inteiro é escondido e o vão vira parede — sem som, sem efeito.
+func _update_elevator_vanish() -> void:
+	if world == null or player == null:
+		_elevator_vanish_armed = false
+		return
+	var ev := world.find_child("Elevator", true, false) as Node3D
+	if ev == null:
+		_elevator_vanish_armed = false
+		return
+	var door_pos := ev.global_position + Vector3(0.0, 1.2, 0.0)
+	var eye := player.global_position + Vector3(0.0, 1.6, 0.0)
+	var dist := Vector2(eye.x - door_pos.x, eye.z - door_pos.z).length()
+	if dist < 3.6:
+		return
+	var look := -player.global_transform.basis.z
+	var to_door := Vector3(door_pos.x - eye.x, 0.0, door_pos.z - eye.z).normalized()
+	if look.dot(to_door) > 0.35:
+		return
+	_elevator_vanish_armed = false
+	if world.has_method("seal_elevator"):
+		world.call("seal_elevator")
+	Game.set_flag("elevator_disappeared", true)
+	if hud != null:
+		hud.subtitle("A porta atrás de você não está mais lá.", 4.2)
+
+
 func _fade_to(alpha: float, seconds: float) -> void:
 	if fade == null:
 		return
@@ -3689,9 +3882,8 @@ func _fade_to(alpha: float, seconds: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		# fechar a janela salva o progresso (atualizar o jogo não perde o save)
-		if Game != null and Game.in_game:
-			Game.save_game(true)
+		# O jogo só grava save quando o jogador conclui um objetivo.
+		pass
 
 
 func _process(delta: float) -> void:
@@ -3709,6 +3901,11 @@ func _process(delta: float) -> void:
 	_rewind_cooldown = maxf(0.0, _rewind_cooldown - delta)
 	if mode == "game":
 		Game.add_playtime(delta)
+		_save_check_clock -= delta
+		if _save_check_clock <= 0.0:
+			_save_check_clock = 0.4
+			if not _ending_cutscene_on:
+				_save_if_objective_done()
 	if mode == "game" and current_location == "labirinto" and ele != null and is_instance_valid(ele) and not _modal:
 		_threat_music_clock -= delta
 		if _threat_music_clock <= 0.0:
@@ -3716,6 +3913,8 @@ func _process(delta: float) -> void:
 			_update_threat_music()
 	if mode == "game" and not _modal and not _rewind_active and rewind != null:
 		rewind.capture(delta)
+	if mode == "game" and not _modal and not _ending_cutscene_on and _elevator_vanish_armed:
+		_update_elevator_vanish()
 	if _rewind_active:
 		_rewind_clock += delta
 		if _rewind_clock >= 0.1:
@@ -3788,6 +3987,6 @@ func _input(event: InputEvent) -> void:
 					toggle_map()
 			get_viewport().set_input_as_handled()
 		elif k == KEY_I:
-			if mode == "game" and not _modal:
+			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (inventory != null and inventory.visible) and not (choice != null and choice.visible):
 				toggle_inventory()
 				get_viewport().set_input_as_handled()

@@ -1232,7 +1232,7 @@ func _open_terminal() -> void:
 func _close_terminal() -> void:
 	_open = false
 	_ui.visible = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Game.capture_mode()
 
 
 func _submit() -> void:

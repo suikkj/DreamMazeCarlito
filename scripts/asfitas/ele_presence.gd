@@ -65,11 +65,15 @@ var config := {
 	"grid_half_extent_z": -1.0,
 	"nav_radius": -1.0,
 	"nav_require_floor": false,
-	# nascer longe: faixa de distância de CAMINHO até o jogador, fora da vista
-	# e fora dos retângulos [x0, z0, x1, z1] de spawn_exclude
+	# nascer longe: escolhe o ponto caminhável MAIS DISTANTE do jogador (BFS
+	# na grade), com no mínimo spawn_min_euclid em linha reta quando o mapa
+	# permite, e fora dos retângulos [x0, z0, x1, z1] de spawn_exclude
 	"spawn_min_path": 0.0,
-	"spawn_max_path": 0.0,
+	"spawn_max_path": 0.0,     # compatibilidade: não limita mais o mais distante
+	"spawn_min_euclid": 12.0,
 	"spawn_exclude": [],
+	# giro/s (lerp pelo ângulo mais curto) para ficar de frente p/ o jogador
+	"face_turn_speed": 8.0,
 	# caçada: sem linha de visão, segue o rastro do jogador a cada hunt_refresh s
 	"hunt": false,
 	"hunt_refresh": 1.5,
@@ -831,29 +835,46 @@ func _finish_placing() -> void:
 	visible = state != State.DORMANT
 
 
-## Nasce a spawn_min_path..spawn_max_path metros de CAMINHO do jogador, numa
-## célula que ele não enxerga e fora das salas/elevador (spawn_exclude).
-## Sem isso o evento do labirinto o punha 2,5 m atrás do jogador — dentro do
-## elevador — e cada respawn virava outra morte em 2 s.
+## Nasce no ponto caminhável VÁLIDO MAIS DISTANTE do jogador: busca exaustiva
+## nos centros de célula livres da grade, só entre os alcançáveis pela BFS
+## (path_distances garante que existe rota no walk grid até o jogador), fora
+## de spawn_exclude (salas/elevador) e, quando o mapa permite, a pelo menos
+## spawn_min_euclid em linha reta. Sem isso o evento do labirinto o punha
+## 2,5 m atrás do jogador — dentro do elevador — e cada respawn virava outra
+## morte em 2 s. Antes havia uma janela spawn_min_path..spawn_max_path e um
+## sorteio; se nenhuma célula caía na janela, ele ficava no ponto original
+## (colado no elevador) em vez de ir para o ponto mais distante.
 func _relocate_far() -> void:
 	if _nav == null or not _nav.built or player == null or not is_instance_valid(player):
 		return
-	var dmin := float(config.get("spawn_min_path", 0.0))
-	var dmax := float(config.get("spawn_max_path", 0.0))
-	if dmax <= dmin:
-		dmax = dmin + 8.0
-	# Distância em LINHA RETA também: num labirinto sinuoso 18–28 m de caminho
-	# podem ser 6 m de parede, colado no elevador onde o jogador chega.
-	var emin := float(config.get("spawn_min_euclid", 9.5))
-	var dist := _nav.path_distances(player.global_position)
+	var ppos := player.global_position
+	var pcell := _nav.world_to_cell(ppos)
+	var dist := _nav.path_distances(ppos)
+	var has_path := not dist.is_empty()
+	var ids: Array[Vector2i] = []
+	if has_path:
+		for id: Vector2i in dist:
+			ids.append(id)
+	else:
+		# Jogador fora da grade (ou sem célula livre por perto): vale qualquer
+		# célula livre, medida em linha reta, a mais distante possível.
+		ids = _nav.walkable_cells()
+	if ids.is_empty():
+		return
+	var dmin := maxf(float(config.get("spawn_min_path", 0.0)), 0.0)
+	var emin := maxf(float(config.get("spawn_min_euclid", 12.0)), 12.0)
 	var excl: Array = config.get("spawn_exclude", [])
-	var good: Array[Vector3] = []
-	var far_pos := global_position
-	var far_d := -1.0
-	for id: Vector2i in dist:
-		var d: float = dist[id]
+	var cand_pos: Array[Vector3] = []
+	var cand_path: Array[float] = []
+	var cand_euclid: Array[float] = []
+	for id: Vector2i in ids:
+		# nunca na célula do jogador
+		if id == pcell:
+			continue
 		var p := _nav.cell_to_world(id, global_position.y)
-		if Vector2(p.x - player.global_position.x, p.z - player.global_position.z).length() < emin:
+		var euc := Vector2(p.x - ppos.x, p.z - ppos.z).length()
+		# nem colado nele (célula igual/adjacente)
+		if euc < maxf(_nav.cell_size * 0.75, 0.4):
 			continue
 		var skip := false
 		for r: Variant in excl:
@@ -862,23 +883,37 @@ func _relocate_far() -> void:
 				break
 		if skip:
 			continue
-		if d > far_d and d <= dmax:
-			far_d = d
-			far_pos = p
-		if d >= dmin and d <= dmax:
-			good.append(p)
-	var chosen := far_pos
-	if not good.is_empty():
-		# metade mais distante em linha reta e, se possível, fora da vista
-		good.sort_custom(func(a: Vector3, b: Vector3) -> bool:
-			return a.distance_squared_to(player.global_position) > b.distance_squared_to(player.global_position))
-		var pool := good.slice(0, maxi(1, int(ceil(float(good.size()) * 0.5))))
-		pool.shuffle()
-		chosen = pool[0]
-		for p in pool:
-			if not _visible_from_player(p):
-				chosen = p
-				break
+		cand_pos.append(p)
+		cand_path.append(float(dist[id]) if has_path else 0.0)
+		cand_euclid.append(euc)
+	if cand_pos.is_empty():
+		return
+	# 1º passe: entre os válidos que respeitam os mínimos (caminho e linha
+	# reta), o mais distante em CAMINHO (BFS) e, no empate, em linha reta
+	# (e, se ainda empatar, fora da vista do jogador). 2º passe: se o labirinto
+	# for curto demais para os mínimos, o mais distante disponível.
+	var best := -1
+	for strict in [true, false]:
+		for i in cand_pos.size():
+			if strict and (float(cand_path[i]) < dmin or float(cand_euclid[i]) < emin):
+				continue
+			var better := false
+			if best < 0:
+				better = true
+			elif float(cand_path[i]) > float(cand_path[best]) + 0.001:
+				better = true
+			elif absf(float(cand_path[i]) - float(cand_path[best])) <= 0.001:
+				if float(cand_euclid[i]) > float(cand_euclid[best]) + 0.001:
+					better = true
+				elif absf(float(cand_euclid[i]) - float(cand_euclid[best])) <= 0.001:
+					better = _visible_from_player(cand_pos[best]) and not _visible_from_player(cand_pos[i])
+			if better:
+				best = i
+		if best >= 0:
+			break
+	if best < 0:
+		return
+	var chosen := cand_pos[best]
 	global_position = chosen
 	home_position = chosen
 	last_noise = chosen
@@ -938,6 +973,22 @@ func rebuild_navigation() -> void:
 
 
 # ------------------------------------------------------------------ loop
+
+## Sempre de frente para o jogador: parado, patrulhando, investigando ou
+## "perdido" (sem linha de visão), o corpo gira pelo ângulo mais curto até
+## encarar a posição dele. Só não gira DORMANT, durante _placing (escolhendo
+## o ponto de nascimento) ou com a IA desligada. O giro é separado da
+## locomoção: _move_to translada por direção própria, então a rotação não
+## altera o caminho nem o "não anda enquanto observado" (pausa/modal).
+func _process(delta: float) -> void:
+	if not bool(config.get("enabled", true)):
+		return
+	if _placing or state == State.DORMANT:
+		return
+	if player == null or not is_instance_valid(player):
+		return
+	_face_player(delta)
+
 
 func _physics_process(delta: float) -> void:
 	if not bool(config.get("enabled", true)):
@@ -1091,8 +1142,9 @@ func _do_retreat(delta: float) -> void:
 		_set_state(State.PATROL if activated else State.DORMANT)
 
 
-func _look_around(delta: float) -> void:
-	rotation.y += sin(state_time * 0.9) * delta * 0.9
+## Olhar em volta (investigação/busca) não gira mais o corpo: o giro é o do
+## _process, sempre de frente para o jogador; aqui só varre a visão.
+func _look_around(_delta: float) -> void:
 	_scan()
 
 
@@ -1228,8 +1280,9 @@ func _move_to(target: Vector3, speed: float, delta: float) -> bool:
 			step_target = _path[_path_index]
 	var dir := Vector3(step_target.x - global_position.x, 0.0, step_target.z - global_position.z)
 	if dir.length() > 0.001:
+		# A translação segue o caminho; o giro do corpo é só o do _process
+		# (sempre de frente para o jogador), para um não brigar com o outro.
 		global_position += dir.normalized() * speed * delta
-		_face(dir, delta)
 	return false
 
 
@@ -1238,7 +1291,8 @@ func _face(dir: Vector3, delta: float) -> void:
 	if look.length() < 0.001:
 		return
 	var target_yaw := atan2(-look.x, -look.z)
-	rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-8.0 * delta))
+	var rate := float(config.get("face_turn_speed", 8.0))
+	rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-rate * delta))
 
 
 func _face_player(delta: float) -> void:

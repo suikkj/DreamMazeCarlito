@@ -15,6 +15,8 @@ var _mic: Label
 var _focus: Label
 var _breath: Label
 var _date: Label
+var _saved_label: Label
+var _saved_timer := 0.0
 var _floor: Label
 var _archive: Label
 var _room_box: VBoxContainer
@@ -213,9 +215,14 @@ func _build() -> void:
 	var bottom := HBoxContainer.new()
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(bottom)
-	var date := _label("03/12/2026  02:14", &"HudDim")
+	var date := _label("17/12/5912  03:13", &"HudDim")
 	_date = date
 	bottom.add_child(date)
+	# Indicador de save: aparece quando o jogador conclui um objetivo.
+	_saved_label = _label("", &"HudLabel")
+	_saved_label.add_theme_color_override("font_color", Color(0.62, 0.86, 0.90))
+	_saved_label.visible = false
+	bottom.add_child(_saved_label)
 	var bottom_spacer := Control.new()
 	bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(bottom_spacer)
@@ -333,6 +340,16 @@ func set_tape(t: String) -> void:
 func set_date(t: String) -> void:
 	if _date != null:
 		_date.text = t
+
+
+## Pisca "● SALVO" no rodapé quando um objetivo é concluído e o jogo grava.
+func flash_saved(text: String = "● SALVO  ·  OBJETIVO CONCLUÍDO") -> void:
+	if _saved_label == null:
+		return
+	_saved_label.text = text
+	_saved_label.visible = true
+	_saved_label.modulate.a = 1.0
+	_saved_timer = 3.2
 
 
 func set_floor(n: int) -> void:
@@ -464,6 +481,13 @@ func toast(text: String) -> void:
 
 func _process(delta: float) -> void:
 	_blink += delta
+	if _saved_timer > 0.0:
+		_saved_timer -= delta
+		if _saved_label != null:
+			if _saved_timer <= 0.0:
+				_saved_label.visible = false
+			elif _saved_timer < 0.7:
+				_saved_label.modulate.a = clampf(_saved_timer / 0.7, 0.0, 1.0)
 	if _rec_dot != null:
 		_rec_dot.modulate.a = 1.0 if fmod(_blink, 1.2) < 0.78 else 0.06
 	if _sub_timer > 0.0:

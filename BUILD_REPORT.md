@@ -1147,3 +1147,70 @@ QA: `diag` 86/86; `static_checks.py` 0 problemas (20 INFO); `story` 84/84; `auto
 - `tools/gen_doc_designs.py` (Pillow) gera 34 designs em `assets/docs/` (aviso datilografado, ficha de sujeito com foto/carimbo, carta manuscrita, diário, cartão de hino com símbolos, missal ornamentado, mural pintado, quadro de medicação com flor e borrões, etiqueta de berço, recibo, tíquete com verso espelhado, manual de Vigenère, quadro de cortiça montado, planta + legenda, cadernos, etc.); calendário e foto do peixe reutilizam as artes de `assets/props/`.
 - `AsFitasDocs.DESIGNS` + `design_for_title()` (36 títulos) e `main._show_note()`: se o título tem design e o PNG existe → `zoom.open(png, título, local)` (mostra o papel); senão `note.open(...)` (leitor). `_chain_close_note()` fecha zoom também.
 - QA: `docs_fit` reescrito — cada documento do acervo tem de abrir o ZOOM com a imagem certa e o título certo (e não o leitor de notas); só os 5 arquivos do desktop continuam no leitor (e cabem); `office_walls`/`glados_door` leem o título do bilhete do zoom; o loop da Capela aceita design (missal e cartão de hino) e confere a imagem; `docs` abre o design do bilhete + uma folha de teste no leitor. `static_checks.designs()`: imagem do design existe e o título é usado no jogo. Docs em `docs/TEXTOS-DO-JOGO.md` (seção "Designs dos papéis").
+
+
+## 2ª leva de 18/12/2026 (pedido grande — IA, labirinto +120%, inventário, GUI, saves, cutscene, desbloqueio)
+
+Feito (arquivos): `game.gd` (run_saves/snapshot/rewind/check_objective_save, new_run não grava),
+`hud.gd` (data 17/12/5912, `flash_saved`), `asfitas_main.gd` (save só em objetivo, data,
+inventário sempre acessível + `_on_inventory_item_used`, `_take_paper`, `_drifter_unlocked`,
+`chrysalis_door_use`, `_update_elevator_vanish`, cutscene nova `_play_ending_cutscene_auto`/
+`_ending_common_scene`/`_ending_branch`, `_on_run_rewound`), `world_builder.gd` (`take_doc`,
+`seal_elevator`, tampa/interior da Crisálida + porta trancada + `open_chrysalis`/
+`open_chrysalis_door`, coords do labirinto 35×26, docs somem da mesa), `inventory_ui.gd`
+(redesign + `item_used`), `data/labyrinth_layout.json` + `tools/gen_labyrinth_layout.py`
+(35×26), `map_ui.gd` (grade derivada do layout), `tools/gen_map_board.py` +
+`map_board.png`, `data/story_events.json` (config do Drifter na grade nova),
+`ele_presence.gd` (spawn mais longe + sempre encarar o jogador), `title_ui.gd`/`choice_ui.gd`/
+`pause_ui.gd` (GUI nova), `desktop_ui.gd` (rebobinar + senha Fita da Oribela), QA
+(`mudancas` nova fase 19 checks, `ending` reescrita, `story`/`autoplay` esperam a escolha no
+meio da cutscene, coords do mapa/B2/MAZE_BOUNDS/docs).
+
+QA em segundo plano (`--qa-offscreen`): a janela vai para fora da tela, sem foco/bordas, e o
+jogo nunca captura o mouse (`Game.capture_mode()` devolve VISIBLE quando `Game.qa_no_capture`);
+o runner `run_qa_phases.sh` usa `--position=9000,5000 -- --qa-offscreen` em toda fase — dá para
+rodar os testes sem travar o PC (verificado: `facing` e as 13 fases seguintes passaram
+escondidas, com prints normais pelo viewport).
+
+Resultados das fases (todas escondidas): `mudancas` 19/19 (data 17/12/5912, inventário sempre
+acessível, item de papel abre design, papel some da mesa, save só em objetivo + 2 pontos de
+rebobinar + `rewind_to_run_save`, Drifter só depois do Escritório, elevador some de verdade,
+porta trancada da Crisálida), `fitas2` 8/8 (lista REBOBINAR + senha `Aurora Narciso`),
+`facing` 4/4 (Drifter sempre virado para o jogador: dot=1.00 em 3 situações — também no exe),
+`diag` 100/100, `keys` 14/14, `death_ui` 13/13, `death` 7/7, `nav` 7/7, `floors` 29/29,
+`elevator_lab` 14/14 (1 morte: Drifter longe alcança), `continue` 9/9, `escape` 13/13,
+`office_walls` 15/15, `glados_door` 6/6, `clues` 5/5, `docs` 2/2, `docs_fit` 4/4,
+`keypad_mouse` 3/3, `tape_save` 13/13, `tablet` 1/1, `mobile`, `nursery_event` 11/11,
+`shots_docs` 1/1, `shots_fix` 1/1, `ending` 14/14 (cutscene: documento da Crisálida primeiro →
+falas → opções no meio → opção 1 abre/entra → MACULADO; input da cutscene bloqueado durante a
+escolha), `ending_sozinho` 3/3.
+- `story` com timeout maior (760 s): o labirinto 35x26 faz o autoplay andar mais. Primeira
+  rodada: 3 falhas no final (clique na escolha antes da guarda de 300 ms → `await _w(0.5)` + espera
+  fechar como na fase `ending`) e 1 bug de navegação do QA (`_walk_to` encalhava em canto do
+  labirinto maior e caía em bypass no 1º acesso ao `maquinas` → `_walk_to` agora tenta
+  desencalhar com strafe + ré antes de declarar `stuck`). **`story` 85/85 PASS.**
+- `autoplay` roda com `--qa-autoplay` (não é fase `--qa-phase`), timeout 640 s. As 4 falhas eram a
+  expectativa antiga de Drifter antes do Escritório: agora checa "Drifter ainda não aparece antes
+  do objetivo do Escritório" e depois (flag `office_note_read`) carrega o labirinto de novo e
+  confere kill/GLB/nasce/permanece. **`autoplay` 67/67 PASS.**
+
+Build final (18/12): `build/DreamMaze.exe` 409.857.160 B, `build/linux/DreamMaze.x86_64`
+374.243.256 B, `build/installer/DreamMaze_Setup.exe` 299.303.304 B (ISCC "Successful compile").
+Testes no exe (offscreen): `facing` 4/4 (dot=1.00) e `mudancas` 19/19.
+
+Varredura final (34 fases, escondida, `k16`): todas verdes, menos 3 fases antigas:
+- `planes`: 1 papel coplanar no escritório — `doc_flat("requisicao", y=0.7965)` ficava 0,5 mm
+  acima do tampo (gap < 0,8 mm = coplanar/cintila) → y=0.7990 (2,5 mm acima). `planes` 22/22.
+- `walk`: carregava o labirinto sem `office_note_read` → "Drifter existe para a captura" falhava
+  pela regra nova; fase agora marca a flag (Escritório concluído). `walk` 6/6.
+- `gaps`: media pares de portas de salas diferentes no MESMO labirinto (arquitetura antiga) —
+  hoje cada andar tem o seu labirinto com UMA porta. Reescrita: por andar
+  (escritorio/achados/arquivo/enfermaria/capela/maquinas/quarto/floor_7), entra pela porta da
+  sala e anda o labirinto inteiro até o elevador com o raio 0,26 (vãos/batentes). **`gaps` 8/8
+  PASS** (8 andares, porta → elevador andando).
+- Varredura final completa: **34/34 fases PASS** (+ `story` 85/85 e `autoplay` 67/67).
+  Build final depois das 3 correções: `build/DreamMaze.exe` 409.857.080 B,
+  `build/linux/DreamMaze.x86_64` 374.243.176 B, `build/installer/DreamMaze_Setup.exe`
+  300.504.126 B; teste no exe: `planes` 22/22 offscreen.
+`export_presets.cfg`: `assets_sourced/cordatix/*,assets_sourced/isberg_labs/*` fora do PCK (packs
+novos ainda não referenciados por nenhum script; sem isso o PCK ia de ~410 MB para ~950 MB).

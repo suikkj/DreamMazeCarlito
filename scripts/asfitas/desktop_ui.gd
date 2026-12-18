@@ -7,9 +7,13 @@ extends CanvasLayer
 ## gravando. A tela é cercada pela moldura física do laptop.
 
 signal tape_selected(index: int)
+signal run_rewound(index: int)
 signal close_requested
 signal quit_requested
 signal settings_changed
+
+## Senha da FITA_02 (comparada sem caixa e sem espaços nas pontas).
+const ORIBELA_PASSWORD := "aurora narciso"
 
 const LEIA_ME := """Eris,
 
@@ -28,6 +32,8 @@ var _battery := 89.0
 var _file_size := 184.0
 var _tick := 0.0
 var _tape01_done := false
+var _tape02_unlocked := false
+var _pw_open := false
 var _toast_timer := 0.0
 var _toast_text := ""
 
@@ -36,7 +42,16 @@ var _screen: Control
 var _leia_window: PanelContainer
 var _fitas_window: PanelContainer
 var _settings_window: PanelContainer
+var _fitas_intro: Label
 var _tape_rows: Array[Button] = []
+var _rewind_scroll: ScrollContainer
+var _rewind_list: VBoxContainer
+var _rewind_buttons: Array[Button] = []
+var _rewind_focus := -1
+var _pw_overlay: Control
+var _pw_window: PanelContainer
+var _pw_field: LineEdit
+var _pw_error: Label
 var _status: Label
 var _battery_label: Label
 var _file_size_label: Label
@@ -48,6 +63,7 @@ func _ready() -> void:
 	layer = 210
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_tape01_done = bool(Game.get_flag("tape01_done", false))
+	_tape02_unlocked = bool(Game.get_flag("tape_oribela_unlocked", false))
 	_build()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_process(true)
@@ -95,6 +111,7 @@ func _build() -> void:
 	_build_settings()
 	_build_status()
 	_build_off_overlay()
+	_build_password_prompt()
 
 
 func _build_topbar() -> void:
@@ -354,20 +371,20 @@ func _build_leia() -> void:
 
 
 func _build_fitas() -> void:
-	_fitas_window = _window("FITAS", Vector2(720, 390), func() -> void:
+	_fitas_window = _window("FITAS", Vector2(720, 580), func() -> void:
 		_fitas_open = false
 		_fitas_window.visible = false)
 	_screen.add_child(_fitas_window)
-	_place_window(_fitas_window, Vector2(720, 390))
+	_place_window(_fitas_window, Vector2(720, 580))
 	_fitas_window.visible = false
 
 	var body_vbox := _body(_fitas_window)
-	var intro := Label.new()
-	intro.text = "3 ARQUIVOS  ·  1 BLOQUEADO  ·  1 EM GRAVAÇÃO"
-	intro.add_theme_font_override("font", UiFonts.mono())
-	intro.add_theme_font_size_override("font_size", 14)
-	intro.add_theme_color_override("font_color", Color(0.56, 0.63, 0.52))
-	body_vbox.add_child(intro)
+	_fitas_intro = Label.new()
+	_fitas_intro.text = "3 ARQUIVOS  ·  1 BLOQUEADO  ·  1 EM GRAVAÇÃO"
+	_fitas_intro.add_theme_font_override("font", UiFonts.mono())
+	_fitas_intro.add_theme_font_size_override("font_size", 14)
+	_fitas_intro.add_theme_color_override("font_color", Color(0.56, 0.63, 0.52))
+	body_vbox.add_child(_fitas_intro)
 
 	for i in range(3):
 		var b := Button.new()
@@ -382,7 +399,66 @@ func _build_fitas() -> void:
 		b.pressed.connect(_on_tape_pressed.bind(i))
 		body_vbox.add_child(b)
 		_tape_rows.append(b)
+	_build_rewind_section(body_vbox)
 	_update_tape_rows()
+
+
+func _build_rewind_section(parent: VBoxContainer) -> void:
+	var sep := ColorRect.new()
+	sep.custom_minimum_size.y = 1
+	sep.color = Color(0.22, 0.22, 0.17, 0.35)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(sep)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	parent.add_child(head)
+
+	var glyph := RewindGlyph.new()
+	glyph.custom_minimum_size = Vector2(26, 15)
+	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(glyph)
+
+	var title := Label.new()
+	title.text = "REBOBINAR"
+	title.add_theme_font_override("font", UiFonts.mono())
+	title.add_theme_font_size_override("font_size", 14)
+	title.add_theme_color_override("font_color", Color(0.20, 0.18, 0.13))
+	head.add_child(title)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(spacer)
+
+	var hint := Label.new()
+	hint.text = "[↑↓] SELECIONA  ·  [ENTER] REBOBINAR"
+	hint.add_theme_font_override("font", UiFonts.mono())
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.34, 0.30, 0.22))
+	head.add_child(hint)
+
+	_rewind_scroll = ScrollContainer.new()
+	_rewind_scroll.custom_minimum_size = Vector2(0, 176)
+	_rewind_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rewind_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_rewind_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(_rewind_scroll)
+
+	var vsb := _rewind_scroll.get_v_scroll_bar()
+	if vsb != null:
+		vsb.custom_minimum_size.x = 10
+		_style_scrollbar_part(vsb, "scroll", Color(0.10, 0.10, 0.08, 0.22))
+		_style_scrollbar_part(vsb, "grabber", Color(0.30, 0.32, 0.26, 0.85))
+		_style_scrollbar_part(vsb, "grabber_highlight", ArchiveTokens.AMBER)
+		_style_scrollbar_part(vsb, "grabber_pressed", ArchiveTokens.RECORD)
+
+	_rewind_list = VBoxContainer.new()
+	_rewind_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rewind_list.add_theme_constant_override("separation", 4)
+	_rewind_scroll.add_child(_rewind_list)
+
+	_refresh_rewind_rows()
 
 
 func _build_settings() -> void:
@@ -596,7 +672,11 @@ func _open_leia() -> void:
 func _open_fitas() -> void:
 	_fitas_open = true
 	_fitas_window.visible = true
+	if not _tape01_done and bool(Game.get_flag("tape01_done", false)):
+		_tape01_done = true
+	_tape02_unlocked = bool(Game.get_flag("tape_oribela_unlocked", false))
 	_update_tape_rows()
+	_refresh_rewind_rows()
 	_status.text = "FITAS  ·  SELECIONE UM ARQUIVO"
 
 
@@ -609,8 +689,8 @@ func show_epilogue() -> void:
 	_battery = 9.0
 	_update_tape_rows()
 	_open_fitas()
-	_status.text = "FITA_01 — VISTO  ·  FITA_02 — DISPONÍVEL  ·  A BATERIA CAIU"
-	_toast("O arquivo terminou. A FITA_02 está disponível.")
+	_status.text = "FITA_01 — VISTO  ·  FITA_02 — PROTEGIDA POR SENHA  ·  A BATERIA CAIU"
+	_toast("O arquivo terminou. A FITA_02 está protegida por senha.")
 
 
 func _open_settings() -> void:
@@ -629,7 +709,11 @@ func _on_tape_pressed(index: int) -> void:
 		if not _tape01_done:
 			_toast("O arquivo está bloqueado até a FITA_01 terminar.")
 			return
+		if not _tape02_unlocked:
+			_open_password_prompt()
+			return
 		_toast("FITA_02 — ORIBELA NARCISO  ·  CAPÍTULO 2 AINDA NÃO GRAVADO.")
+		tape_selected.emit(2)
 		return
 	_toast("O arquivo está em uso. Não é possível reproduzir\nenquanto a gravação não terminar.")
 
@@ -637,16 +721,276 @@ func _on_tape_pressed(index: int) -> void:
 func _update_tape_rows() -> void:
 	if _tape_rows.size() < 3:
 		return
+	if not _tape01_done and bool(Game.get_flag("tape01_done", false)):
+		_tape01_done = true
+	_tape02_unlocked = bool(Game.get_flag("tape_oribela_unlocked", false))
 	_tape_rows[0].text = "  ▶  FITA_01 — CARLITO PASCOAL             " + ("[VISTO]" if _tape01_done else "[ABRIR]")
 	_tape_rows[0].add_theme_color_override("font_color", ArchiveTokens.BONE)
-	if _tape01_done:
-		_tape_rows[1].text = "  ▶  FITA_02 — ORIBELA NARCISO            [DISPONÍVEL]"
+	if _tape02_unlocked:
+		_tape_rows[1].text = "  ▶  FITA_02 — ORIBELA NARCISO            [DESBLOQUEADA]"
 		_tape_rows[1].add_theme_color_override("font_color", ArchiveTokens.BONE)
+	elif _tape01_done:
+		_tape_rows[1].text = "  ▣  FITA_02 — ORIBELA NARCISO            [SENHA]"
+		_tape_rows[1].add_theme_color_override("font_color", ArchiveTokens.AMBER)
 	else:
 		_tape_rows[1].text = "  ▣  FITA_02 — ORIBELA NARCISO            [BLOQUEADA]"
 		_tape_rows[1].add_theme_color_override("font_color", Color(0.35, 0.34, 0.28))
 	_tape_rows[2].text = "  ●  FITA_03 — DR. MINERVA             [GRAVANDO]  " + "%.1f MB" % _file_size
 	_tape_rows[2].add_theme_color_override("font_color", ArchiveTokens.RECORD)
+	if _fitas_intro != null:
+		var intro := "3 ARQUIVOS  ·  2 DISPONÍVEIS  ·  1 EM GRAVAÇÃO" if _tape02_unlocked else "3 ARQUIVOS  ·  1 BLOQUEADO  ·  1 EM GRAVAÇÃO"
+		if _fitas_intro.text != intro:
+			_fitas_intro.text = intro
+
+
+func _open_password_prompt() -> void:
+	if _pw_overlay == null or _pw_field == null:
+		return
+	_pw_open = true
+	_pw_field.text = ""
+	_pw_error.visible = false
+	_pw_overlay.visible = true
+	_status.text = "FITA PROTEGIDA  ·  DIGITE A SENHA PARA ABRIR A FITA_02"
+	_pw_field.call_deferred("grab_focus")
+
+
+func _close_password_prompt() -> void:
+	if not _pw_open:
+		return
+	_pw_open = false
+	_pw_overlay.visible = false
+	if _pw_field != null:
+		_pw_field.text = ""
+		_pw_field.release_focus()
+	if _pw_error != null:
+		_pw_error.visible = false
+	if _fitas_open:
+		_status.text = "FITAS  ·  SELECIONE UM ARQUIVO"
+
+
+func _on_password_submitted(text: String) -> void:
+	_apply_password(text)
+
+
+func _submit_password() -> void:
+	_apply_password(_pw_field.text if _pw_field != null else "")
+
+
+func _apply_password(raw: String) -> void:
+	if not _pw_open or _pw_field == null:
+		return
+	var attempt := raw.strip_edges().to_lower()
+	if attempt == ORIBELA_PASSWORD:
+		_unlock_tape02()
+		return
+	_pw_error.text = "SENHA INCORRETA"
+	_pw_error.visible = true
+	_pw_field.text = ""
+	_pw_field.grab_focus()
+
+
+func _unlock_tape02() -> void:
+	_pw_open = false
+	_pw_overlay.visible = false
+	_pw_field.text = ""
+	_pw_field.release_focus()
+	_pw_error.visible = false
+	_tape02_unlocked = true
+	Game.set_flag("tape_oribela_unlocked", true)
+	_update_tape_rows()
+	_toast("FITA_02 — ORIBELA NARCISO  ·  DESBLOQUEADA")
+
+
+func _refresh_rewind_rows() -> void:
+	if _rewind_list == null:
+		return
+	for child in _rewind_list.get_children():
+		_rewind_list.remove_child(child)
+		child.queue_free()
+	_rewind_buttons.clear()
+	_rewind_focus = -1
+	var saves: Array = Game.get_run_saves()
+	if saves.is_empty():
+		var empty := Label.new()
+		empty.text = "NENHUM PONTO DE REBOBINAR AINDA — O JOGO SALVA AO CONCLUIR OBJETIVOS"
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty.custom_minimum_size = Vector2(0, 64)
+		empty.add_theme_font_override("font", UiFonts.mono())
+		empty.add_theme_font_size_override("font_size", 13)
+		empty.add_theme_color_override("font_color", Color(0.34, 0.30, 0.22))
+		_rewind_list.add_child(empty)
+		return
+	for i in range(saves.size()):
+		var entry: Variant = saves[i]
+		if not (entry is Dictionary):
+			continue
+		var d: Dictionary = entry
+		var save_index := int(d.get("index", i))
+		var label := str(d.get("label", "OBJETIVO CONCLUÍDO")).strip_edges()
+		if label == "":
+			label = "OBJETIVO CONCLUÍDO"
+		var objective := str(d.get("objective", "")).strip_edges()
+		var playtime := float(d.get("playtime", 0.0))
+		var line := "  ◀◀ %02d — %s" % [i + 1, label]
+		if objective != "":
+			line += "  ·  " + objective
+		line += "  (%s)" % _format_playtime(playtime)
+
+		var b := Button.new()
+		b.text = line
+		b.tooltip_text = "%s\nREBOBINAR PARA ESTE PONTO  (%s)" % [line.strip_edges(), _format_playtime(playtime)]
+		b.custom_minimum_size = Vector2(0, 34)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.add_theme_font_override("font", UiFonts.mono())
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_color_override("font_color", ArchiveTokens.BONE)
+		b.add_theme_color_override("font_hover_color", ArchiveTokens.AMBER)
+		b.add_theme_color_override("font_pressed_color", ArchiveTokens.BONE)
+		b.add_theme_color_override("font_focus_color", ArchiveTokens.BONE)
+		b.add_theme_stylebox_override("normal", _flat(Color(0.02, 0.035, 0.030, 0.55), Color(0.23, 0.30, 0.25, 0.5), 0))
+		b.add_theme_stylebox_override("hover", _flat(Color(0.05, 0.09, 0.07, 0.9), ArchiveTokens.AMBER, 1))
+		b.add_theme_stylebox_override("pressed", _flat(Color(0.16, 0.05, 0.03, 0.9), ArchiveTokens.RECORD, 1))
+		b.add_theme_stylebox_override("focus", _flat(Color(0.05, 0.09, 0.07, 0.9), ArchiveTokens.RECORD, 2))
+		var pos := _rewind_buttons.size()
+		b.pressed.connect(_on_rewind_pressed.bind(save_index))
+		b.focus_entered.connect(_on_rewind_focus.bind(pos))
+		_rewind_list.add_child(b)
+		_rewind_buttons.append(b)
+
+
+func _on_rewind_focus(pos: int) -> void:
+	_rewind_focus = pos
+
+
+func _move_rewind_focus(step: int) -> void:
+	if _rewind_buttons.is_empty():
+		return
+	var pos := _rewind_focus
+	if pos < 0 or pos >= _rewind_buttons.size():
+		pos = 0 if step > 0 else _rewind_buttons.size() - 1
+	else:
+		pos = clampi(pos + step, 0, _rewind_buttons.size() - 1)
+	var b := _rewind_buttons[pos]
+	if is_instance_valid(b):
+		b.grab_focus()
+		if _rewind_scroll != null:
+			_rewind_scroll.ensure_control_visible(b)
+
+
+func _on_rewind_pressed(save_index: int) -> void:
+	if _pw_open:
+		return
+	if not Game.rewind_to_run_save(save_index):
+		_toast("NÃO FOI POSSÍVEL REBOBINAR ESTE PONTO.")
+		_refresh_rewind_rows()
+		return
+	_tape01_done = bool(Game.get_flag("tape01_done", false))
+	_tape02_unlocked = bool(Game.get_flag("tape_oribela_unlocked", false))
+	_update_tape_rows()
+	_refresh_rewind_rows()
+	_toast("RUN REBOBINADA — PONTO %02d RESTAURADO." % (save_index + 1))
+	run_rewound.emit(save_index)
+
+
+func _format_playtime(seconds: float) -> String:
+	var total := int(maxf(0.0, seconds))
+	return "%02d:%02d" % [floori(float(total) / 60.0), total % 60]
+
+
+func _build_password_prompt() -> void:
+	_pw_overlay = Control.new()
+	_pw_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pw_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pw_overlay.z_index = 30
+	_pw_overlay.visible = false
+	_root.add_child(_pw_overlay)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.0, 0.0, 0.0, 0.72)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pw_overlay.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pw_overlay.add_child(center)
+
+	_pw_window = _window("FITA PROTEGIDA", Vector2(560, 300), _close_password_prompt)
+	center.add_child(_pw_window)
+
+	var body := _body(_pw_window)
+	var prompt := Label.new()
+	prompt.text = "A FITA_02 — ORIBELA NARCISO está protegida por senha.\nDigite a senha para abrir o arquivo:"
+	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	prompt.add_theme_font_override("font", UiFonts.mono())
+	prompt.add_theme_font_size_override("font_size", 14)
+	prompt.add_theme_color_override("font_color", Color(0.18, 0.18, 0.14))
+	body.add_child(prompt)
+
+	_pw_field = LineEdit.new()
+	_pw_field.custom_minimum_size.y = 42
+	_pw_field.placeholder_text = "DIGITE A SENHA"
+	_pw_field.max_length = 64
+	_pw_field.add_theme_font_override("font", UiFonts.mono())
+	_pw_field.add_theme_font_size_override("font_size", 18)
+	_pw_field.text_submitted.connect(_on_password_submitted)
+	body.add_child(_pw_field)
+
+	_pw_error = Label.new()
+	_pw_error.text = "SENHA INCORRETA"
+	_pw_error.custom_minimum_size.y = 20
+	_pw_error.add_theme_font_override("font", UiFonts.mono())
+	_pw_error.add_theme_font_size_override("font_size", 14)
+	_pw_error.add_theme_color_override("font_color", ArchiveTokens.RECORD)
+	_pw_error.visible = false
+	body.add_child(_pw_error)
+
+	var hint := Label.new()
+	hint.text = "[ENTER] CONFIRMAR  ·  [ESC] CANCELAR"
+	hint.add_theme_font_override("font", UiFonts.mono())
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.34, 0.30, 0.22))
+	body.add_child(hint)
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	body.add_child(actions)
+	actions.add_child(_dialog_button("CONFIRMAR", _submit_password))
+	actions.add_child(_dialog_button("CANCELAR", _close_password_prompt))
+
+	_pw_overlay.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			if _pw_field != null:
+				_pw_field.grab_focus())
+
+
+func _dialog_button(label: String, action: Callable) -> Button:
+	var btn := Button.new()
+	btn.text = label
+	btn.custom_minimum_size = Vector2(150, 34)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", UiFonts.mono())
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_color_override("font_color", Color(0.20, 0.18, 0.13))
+	btn.add_theme_color_override("font_hover_color", Color(0.10, 0.08, 0.04))
+	btn.add_theme_stylebox_override("normal", _flat(Color(0.86, 0.82, 0.70, 1.0), Color(0.30, 0.34, 0.26, 1.0), 1))
+	btn.add_theme_stylebox_override("hover", _flat(Color(0.93, 0.88, 0.74, 1.0), ArchiveTokens.AMBER, 1))
+	btn.add_theme_stylebox_override("pressed", _flat(Color(0.93, 0.88, 0.74, 1.0), ArchiveTokens.RECORD, 1))
+	btn.pressed.connect(action)
+	return btn
+
+
+func _style_scrollbar_part(bar: VScrollBar, part: String, color: Color) -> void:
+	var sb := _flat(color, Color(0, 0, 0, 0), 0)
+	sb.content_margin_left = 2
+	sb.content_margin_right = 2
+	bar.add_theme_stylebox_override(part, sb)
 
 
 func _power_off() -> void:
@@ -743,30 +1087,68 @@ func _process(delta: float) -> void:
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
-			_status.text = "FITAS  ·  SELECIONE UM ARQUIVO" if _fitas_open else "LEIA-ME ABERTO  ·  [ESC] FECHA"
+			if _pw_open:
+				_status.text = "FITA PROTEGIDA  ·  DIGITE A SENHA PARA ABRIR A FITA_02"
+			else:
+				_status.text = "FITAS  ·  SELECIONE UM ARQUIVO" if _fitas_open else "LEIA-ME ABERTO  ·  [ESC] FECHA"
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		var k := (event as InputEventKey).keycode
+	var ek := event as InputEventKey
+	if ek == null or not ek.pressed or ek.echo:
+		return
+	var k := ek.keycode
+	if _pw_open:
+		# Com o modal de senha aberto, só o ESC é tratado aqui; o resto vai
+		# para o LineEdit (texto, Enter, setas do cursor).
 		if k == KEY_ESCAPE:
-			if _settings_open:
-				_settings_open = false
-				_settings_window.visible = false
-			elif _fitas_open:
-				_fitas_open = false
-				_fitas_window.visible = false
-			elif _leia_open:
-				_leia_open = false
-				_leia_window.visible = false
+			_close_password_prompt()
 			get_viewport().set_input_as_handled()
-		if k == KEY_1:
-			_on_tape_pressed(0)
+		return
+	if k == KEY_ESCAPE:
+		if _settings_open:
+			_settings_open = false
+			_settings_window.visible = false
+		elif _fitas_open:
+			_fitas_open = false
+			_fitas_window.visible = false
+		elif _leia_open:
+			_leia_open = false
+			_leia_window.visible = false
+		get_viewport().set_input_as_handled()
+		return
+	if _fitas_open and not _settings_open and (k == KEY_UP or k == KEY_DOWN):
+		_move_rewind_focus(1 if k == KEY_DOWN else -1)
+		get_viewport().set_input_as_handled()
+		return
+	if k == KEY_1:
+		_on_tape_pressed(0)
 
 
 # ------------------------------------------------------------------ desenho
+
+class RewindGlyph extends Control:
+	## Símbolo de rebobinar desenhado (dois triângulos para a esquerda) para
+	## não depender de glifo na fonte.
+	var color := Color(0.20, 0.18, 0.13)
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := get_rect()
+		var gap := 3.0
+		var tri_w := maxf(1.0, (r.size.x - gap) * 0.5)
+		for i in range(2):
+			var x := i * (tri_w + gap)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(x + tri_w, 0.0),
+				Vector2(x + tri_w, r.size.y),
+				Vector2(x, r.size.y * 0.5),
+			]), color)
+
 
 class DesktopWallpaper extends Control:
 	func _ready() -> void:

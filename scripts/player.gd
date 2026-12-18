@@ -254,7 +254,7 @@ func _ready() -> void:
 	randomize()
 	_target_yaw = rotation.y
 	_target_pitch = _pitch
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Game.capture_mode()
 
 
 func _style_camcorder(root: Node) -> void:
@@ -694,7 +694,7 @@ func set_cinematic(on: bool) -> void:
 	else:
 		_target_yaw = rotation.y
 		_target_pitch = _pitch
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = Game.capture_mode()
 
 
 func set_wake_pose(eye_height: float, pitch: float) -> void:

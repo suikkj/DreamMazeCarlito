@@ -19,7 +19,7 @@ extends Node
 
 const CELL := 0.25
 const VIEW_ROOMS := ["corredor", "escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "quarto", "crisalida", "labirinto", "floor_7"]
-const MAZE_BOUNDS := Rect2(7.6, 5.6, 32.8, 30.8)
+const MAZE_BOUNDS := Rect2(7.0, 5.0, 72.0, 55.0)   # layout 35x26 + vão do elevador (x 8..78, z 6..58.9)
 
 var main: Variant
 var out_dir := "user://qa_playtest"
@@ -145,6 +145,12 @@ func run() -> bool:
 			await _phase_docs_fit()
 		"shots_docs":
 			await _phase_shots_docs()
+		"mudancas":
+			await _phase_mudancas()
+		"fitas2":
+			await _phase_fitas2()
+		"facing":
+			await _phase_facing()
 		"ending":
 			await _phase_ending()
 		"ending_sozinho":
@@ -308,19 +314,31 @@ func _phase_story() -> void:
 
 	# --- Final: escolha por clique, leitura do final e volta ao desktop.
 	await _use_id("chrysalis", "CRISÁLIDA")
-	await _w(0.6)
-	if _check("escolha final abriu", main.choice != null and main.choice.visible):
-		await _shot("final_choice")
-		var buttons: Array = main.choice.get("_buttons")
-		await _click(buttons[1])
-		await _w(0.6)
-		_check("clique escolhe o final", not main.choice.visible)
+	await _w(0.4)
 	var cs_e: Variant = main.get("ending_cutscene")
 	var aw2 := 0.0
 	while aw2 < 4.0 and not (cs_e != null and is_instance_valid(cs_e) and bool(cs_e.call("is_active"))):
 		await _w(0.15)
 		aw2 += 0.15
 	_check("final abre a cutscene com falas", cs_e != null and is_instance_valid(cs_e) and bool(cs_e.call("is_active")), "t=%.2f" % aw2)
+	# novo fluxo: o texto do documento aparece e as opções abrem NO MEIO da cutscene
+	var cw0 := 0.0
+	while cw0 < 40.0 and not (main.choice != null and main.choice.visible):
+		await _w(0.15)
+		cw0 += 0.15
+		if main.choice != null and main.choice.visible:
+			break
+		await _tap(KEY_E)
+	if _check("escolha final abriu no meio da cutscene", main.choice != null and main.choice.visible):
+		await _w(0.5)   # guarda de 300 ms + fade-in da escolha
+		await _shot("final_choice")
+		var buttons: Array = main.choice.get("_buttons")
+		await _click(buttons[1])
+		var fcw := 0.0
+		while fcw < 2.5 and main.choice.visible:
+			await _w(0.1)
+			fcw += 0.1
+		_check("clique escolhe o final", not main.choice.visible, "t=%.1f" % fcw)
 	await _w(1.6)
 	await _shot("final_cutscene")
 	if cs_e != null and is_instance_valid(cs_e) and bool(cs_e.call("is_active")):
@@ -481,15 +499,21 @@ func _phase_map2() -> void:
 	if real_door.size() >= 1:
 		real_dcol = int(round((float(real_door[0]) - 8.0) / 2.0 - 0.5))
 	_check("mapa do andar 1: porta da planta = porta do labirinto 3D", dcol1 >= 0 and dcol1 == real_dcol, "planta=%d 3d=%d" % [dcol1, real_dcol])
-	_check("mapa do andar 1: elevador ao sul na coluna 8", int(plan1.get("ecol", -1)) == 8, str(plan1.get("ecol", -1)))
+	var lay_d: Dictionary = Game.layout_data()
+	var lay_grid: Dictionary = lay_d.get("grid", {})
+	var lay_cols := int(lay_grid.get("cols", 16))
+	var lay_rows := int(lay_grid.get("rows", 12))
+	var lay_ecell: Array = (lay_d.get("entry", {}) as Dictionary).get("cell", [8, 11])
+	var lay_ecol := int(lay_ecell[0])
+	_check("mapa do andar 1: elevador ao sul na coluna do layout (%d)" % lay_ecol, int(plan1.get("ecol", -1)) == lay_ecol, str(plan1.get("ecol", -1)))
 	var plan_b2: Dictionary = paper.call("_maze_plan", -2)
 	var b2_walls: Array = plan_b2.get("walls", [])
 	var b2_s_open := 0
-	if b2_walls.size() == 12:
-		for c in 16:
-			if (int(b2_walls[11][c]) & 4) == 0:
+	if b2_walls.size() == lay_rows:
+		for c in lay_cols:
+			if (int(b2_walls[lay_rows - 1][c]) & 4) == 0:
 				b2_s_open += 1
-	_check("mapa do B2: vem do layout fixo, só o elevador (col 8) aberto no sul", b2_walls.size() == 12 and b2_s_open == 1 and int(plan_b2.get("dcol", -1)) == -1 and not bool(plan_b2.get("has_room", true)), "abertos_s=%d" % b2_s_open)
+	_check("mapa do B2: vem do layout fixo (%dx%d), só o elevador (col %d) aberto no sul" % [lay_cols, lay_rows, lay_ecol], b2_walls.size() == lay_rows and b2_s_open == 1 and int(plan_b2.get("dcol", -1)) == -1 and not bool(plan_b2.get("has_room", true)), "abertos_s=%d" % b2_s_open)
 	var missing: Array = []
 	for ff in main.map.floors_list():
 		var fl2 := int(ff)
@@ -771,8 +795,8 @@ func _phase_shots_docs() -> void:
 		["capela", Vector3(-3.1, 0.05, -2.9), Vector3(-3.1, 1.72, -4.88), "doc_quarta_palavra"],
 		["quarto", Vector3(1.42, 0.05, -1.35), Vector3(1.42, 0.95, -2.35), "doc_recibo"],
 		["crisalida", Vector3(1.6, 0.05, 4.15), Vector3(1.6, 1.55, 5.86), "doc_aviso_crisalida"],
-		["labirinto", Vector3(25.0, 0.05, 28.85), Vector3(25.0, 1.55, 28.09), "doc_lacre"],
-		["labirinto", Vector3(23.0, 0.05, 29.0), Vector3(22.09, 1.55, 29.0), "doc_aviso_func"],
+		["labirinto", Vector3(43.0, 0.05, 56.85), Vector3(43.0, 1.55, 56.09), "doc_lacre"],
+		["labirinto", Vector3(45.0, 0.05, 56.85), Vector3(45.0, 1.55, 56.09), "doc_aviso_func"],
 	]
 	var n_ok := 0
 	for it in items:
@@ -875,44 +899,67 @@ func _phase_ending() -> void:
 	await _w(1.0)
 	_connect_player()
 	main.start_final()
-	await _w(0.5)
-	_check("escolha final abre na Crisálida", main.choice != null and main.choice.visible, "")
-	var btns: Array = main.choice.get("_buttons")
-	await _click(btns[0])
-	await _w(0.6)
-	_check("escolha MACULADO fecha e grava ending_look=false", not main.choice.visible and not bool(Game.get_flag("ending_look", true)), "")
 	var cs: Variant = main.get("ending_cutscene")
 	var aw := 0.0
 	while aw < 4.0 and not (cs != null and is_instance_valid(cs) and bool(cs.call("is_active"))):
 		await _w(0.15)
 		aw += 0.15
-	_check("cutscene do final começa", cs != null and is_instance_valid(cs) and bool(cs.call("is_active")), "t=%.2f" % aw)
+	_check("interagir com a Crisálida começa a cutscene", cs != null and is_instance_valid(cs) and bool(cs.call("is_active")), "t=%.2f" % aw)
 	if cs == null or not is_instance_valid(cs):
 		return
-	var lw := 0.0
-	var line_l: Label = null
-	while lw < 6.0:
+	# ---- 1) o TEXTO DO DOCUMENTO da Crisálida aparece primeiro na tela
+	var doc_ok := false
+	var dl: Label = null
+	var dw := 0.0
+	while dw < 10.0:
 		await _w(0.2)
-		lw += 0.2
+		dw += 0.2
 		var ln: Variant = cs.get("_line")
-		if ln is Label and (ln as Label).visible and (ln as Label).text.length() > 8:
-			line_l = ln as Label
+		if ln is Label and (ln as Label).visible and ((ln as Label).text.begins_with("Antes de entrar") or (ln as Label).text.begins_with("O que fica não precisa")):
+			doc_ok = true
+			dl = ln as Label
 			break
+		await _tap(KEY_E)
 	var bar: ColorRect = cs.get("_bar_top")
 	var spk: Label = cs.get("_speaker")
-	var vc0 := line_l.visible_characters if line_l != null else 0
+	var vc0 := dl.visible_characters if dl != null else 0
 	await _w(0.30)
-	var vc1 := line_l.visible_characters if line_l != null else 0
+	var vc1 := dl.visible_characters if dl != null else 0
+	_check("cutscene: documento da Crisálida aparece primeiro ('Antes de entrar, deixe a câmera.')", doc_ok, "")
 	_check("cutscene: barras de cinema sobem (letterbox)", bar != null and bar.offset_bottom > 40.0, "h=%.0f" % (bar.offset_bottom if bar != null else -1.0))
-	_check("cutscene: fala aparece na tela digitando (narração)", line_l != null and line_l.visible and line_l.text.begins_with("O caixão") and vc1 != 0 and (vc1 == -1 or vc1 > vc0), "chars %d→%d de %d | %s" % [vc0, vc1, line_l.text.length() if line_l != null else 0, (line_l.text.substr(0, 46) if line_l != null else "sem fala")])
+	_check("cutscene: fala aparece na tela digitando (texto do documento)", dl != null and vc1 != vc0, "chars %d→%d" % [vc0, vc1])
 	_check("cutscene: narração não leva nome de personagem", spk != null and not spk.visible, "")
 	_check("cutscene: câmera de cinema no lugar da câmera do jogador", main.get("_cine_camera") != null and is_instance_valid(main.get("_cine_camera")), "")
-	await _shot("ending_maculado_fala")
+	await _shot("ending_doc_crisalida")
+	# ---- 2) adianta falas (E) até as OPÇÕES aparecerem no meio da cutscene
+	var chw := 0.0
+	while chw < 45.0 and not (main.choice != null and main.choice.visible):
+		await _w(0.15)
+		chw += 0.15
+		if main.choice != null and main.choice.visible:
+			break
+		await _tap(KEY_E)
+	_check("opções aparecem no meio da cutscene (cutscene ainda ativa)", main.choice != null and main.choice.visible and bool(cs.call("is_active")), "t=%.2f" % chw)
+	await _w(0.5)   # guarda de 300 ms + fade-in da escolha
+	await _shot("ending_choice_meio")
+	var btns: Array = main.choice.get("_buttons")
+	await _click(btns[0])
+	var ccw := 0.0
+	while ccw < 2.5 and main.choice.visible:
+		await _w(0.1)
+		ccw += 0.1
+	_check("opção 1 fecha a escolha", not main.choice.visible, "t=%.1f" % ccw)
+	# ---- 3) ramo MACULADO: abre a Crisálida, entra
+	var flw := 0.0
+	while flw < 10.0 and bool(Game.get_flag("ending_look", true)):
+		await _w(0.2)
+		flw += 0.2
+	_check("opção 1 grava ending_look=false (MACULADO)", not bool(Game.get_flag("ending_look", true)), "")
 	# adianta com E até aparecer uma fala COM nome (Carlito / Voz Misteriosa)
 	var saw_named := false
 	var named_txt := ""
 	var sw := 0.0
-	while sw < 45.0 and bool(cs.call("is_active")):
+	while sw < 60.0 and bool(cs.call("is_active")) and str(main.mode) == "game":
 		await _w(0.2)
 		sw += 0.2
 		var sl: Variant = cs.get("_speaker")
@@ -929,7 +976,7 @@ func _phase_ending() -> void:
 	while fw < 40.0 and (bool(cs.call("is_active")) or str(main.mode) != "frame"):
 		await _w(0.25)
 		fw += 0.25
-	_check("cutscene termina e o jogo volta ao desktop", not bool(cs.call("is_active")) and str(main.mode) == "frame" and main.desktop != null and main.desktop.visible, "t=%.1f mode=%s" % [fw, str(main.mode)])
+	_check("cutscene termina e o jogo volta ao desktop", not bool(cs.call("is_active")) and str(main.mode) == "frame" and main.desktop != null and main.desktop.visible, "mode=%s" % str(main.mode))
 	_check("final MACULADO grava tape01_done e ending_look=false", bool(Game.get_flag("tape01_done", false)) and not bool(Game.get_flag("ending_look", true)), "")
 	_check("câmera de cinema encerrada depois da cutscene", main.get("_cine_camera") == null, "")
 	await _w(0.8)
@@ -1734,6 +1781,12 @@ func _phase_floors() -> void:
 			voice_ok = true
 	await _shot("gen_hunt_30")
 	_check("voz dele caçando toca quando a caçada começa", voice_ok, "voice_ok=%s" % str(voice_ok))
+	# o Drifter nasce no ponto mais longe: espera a caçada atravessar o labirinto
+	var gw := 0.0
+	while gw < 65.0 and deaths.is_empty():
+		await _w(0.5)
+		gw += 0.5
+	await _shot("gen_hunt_fim")
 	await _judge_deaths(arrived, "labirinto gerado")
 	_music_verdict()
 	_overlap_verdict()
@@ -1743,6 +1796,7 @@ func _phase_floors() -> void:
 func _phase_nav() -> void:
 	Game.story_bypass = false
 	Game.new_run(20261219)
+	Game.set_flag("office_note_read", true)   # Drifter só existe depois do Escritório
 	main._load_location("corredor", "", false)
 	await _w(1.2)
 	_connect_player()
@@ -1799,6 +1853,7 @@ func _phase_nav() -> void:
 func _phase_walk() -> void:
 	Game.story_bypass = false
 	Game.new_run(20261218)
+	Game.set_flag("office_note_read", true)   # Drifter só existe depois do Escritório
 	main._load_location("corredor", "", false)
 	await _w(1.2)
 	_connect_player()
@@ -1895,6 +1950,7 @@ func _phase_walk() -> void:
 func _phase_elevator_lab() -> void:
 	Game.story_bypass = false
 	Game.new_run(20261218)
+	Game.set_flag("office_note_read", true)   # Drifter só existe depois do Escritório
 	main._load_location("corredor", "", false)
 	await _w(1.2)
 	_connect_player()
@@ -1912,7 +1968,11 @@ func _phase_elevator_lab() -> void:
 			has_b2 = true
 	_check("visor da cabine mostra B2 no labirinto", has_b2)
 	await _shot("lab_cabin_screen")
-	await _w(25.0)
+	# O Drifter agora nasce no ponto mais longe possível: esperar a caçada chegar.
+	var lab_wait := 0.0
+	while lab_wait < 95.0 and deaths.is_empty():
+		await _w(0.5)
+		lab_wait += 0.5
 	_segment["t1"] = _now()
 	_segment["deaths"] = deaths.size() - int(_segment["deaths0"])
 	_segment.merge(_segment_drifter_summary(0), true)
@@ -1939,8 +1999,18 @@ func _phase_continue() -> void:
 	_connect_player()
 	_check("continuar abre o labirinto", _loc() == "labirinto", _loc())
 	_check("save antigo preservado em backup antes de migrar (.v2.bak)", FileAccess.file_exists("user://dreammaze_save.json.v2.bak"), "user://dreammaze_save.json.v2.bak")
+	_check("save antigo (antes do Escritório): Drifter ainda não aparece", main.ele == null, "ele=%s" % str(main.ele != null))
+	# conclui o objetivo do Escritório e volta ao labirinto: agora ele existe e caça
+	Game.set_flag("office_note_read", true)
+	main._load_location("labirinto", "", false)
+	await _w(1.2)
+	_connect_player()
+	await _w(1.5)
 	await _shot("continue_arrival")
-	await _w(25.0)
+	var cont_wait := 0.0
+	while cont_wait < 95.0 and deaths.is_empty():
+		await _w(0.5)
+		cont_wait += 0.5
 	await _judge_deaths(arrived, "continuar")
 	_music_verdict()
 	_overlap_verdict()
@@ -2718,11 +2788,15 @@ func _evidence_cam(target: Vector3, name: String) -> void:
 ## (0,26 < 0,32) e anda de verdade. Se a física do CharacterBody3D travar,
 ## o corredor está bloqueado para o jogador real.
 func _phase_gaps() -> void:
+	# Cada andar tem o SEU labirinto procedural com UMA porta (a sala do andar):
+	# entra pela porta da sala e caminha até o elevador pelo labirinto inteiro —
+	# vãos estreitos (entre paredes, batentes e degraus) travariam o jogador.
 	Game.story_bypass = true
 	main.debug_noai = true
 	Game.new_run(20261222)
 	_cap.radius = 0.26
-	for pair in [["achados", "arquivo"], ["escritorio", "enfermaria"], ["capela", "maquinas"], ["arquivo", "achados"]]:
+	for pair in [["escritorio", "escritorio"], ["achados", "achados"], ["arquivo", "arquivo"], ["enfermaria", "enfermaria"], ["capela", "capela"], ["maquinas", "maquinas"], ["quarto", "quarto"], ["floor_7", "floor_7"]]:
+		Game.run["maze_floor"] = Game.floor_for_location(pair[0])
 		main._load_location("labirinto", pair[0], false)
 		await _w(0.9)
 		_connect_player()
@@ -2730,22 +2804,22 @@ func _phase_gaps() -> void:
 		var area := _area_prefix("door_%s_" % pair[1])
 		var cands := _stand_points(area)
 		if cands.is_empty():
-			_check("%s → %s: há ponto junto à porta" % [pair[0], pair[1]], false)
+			_check("%s: há ponto junto à porta" % pair[0], false)
 			continue
-		var res := await _walk_to(cands[0], false, 60.0)
+		var res := await _walk_to(main.world.spawn_position, false, 90.0)
 		var p: Vector3 = main.player.global_position
 		var ok := res == "ok"
-		_check("%s → %s andando (raio do plano 0,26)" % [pair[0], pair[1]], ok, "%s em (%.2f, %.2f)" % [res, p.x, p.z])
+		_check("%s: porta → elevador andando (raio do plano 0,26)" % pair[0], ok, "%s em (%.2f, %.2f)" % [res, p.x, p.z])
 		if not ok:
 			# olha para frente no ponto onde travou
-			await _shot("gap_stuck_%s_%s" % [pair[0], pair[1]])
+			await _shot("gap_stuck_%s" % pair[0])
 			var cam := Camera3D.new()
 			main.world.add_child(cam)
 			cam.global_position = p + Vector3(0.0, 2.9, 1.8)
 			cam.look_at(p + Vector3(0, 0.4, -0.6), Vector3.UP)
 			cam.current = true
 			await _frames(3)
-			await _shot("gap_top_%s_%s" % [pair[0], pair[1]])
+			await _shot("gap_top_%s" % pair[0])
 			cam.current = false
 			cam.queue_free()
 			main.player.camera.current = true
@@ -3152,6 +3226,7 @@ func _walk_to(target: Vector3, run := false, max_time := 40.0, arrive := 0.32) -
 	var wp_seen := -1
 	var wp_best := INF
 	var since := 0.0
+	var unstucks := 0
 	var last_pos: Vector3 = main.player.global_position
 	var result := "ok"
 	Input.action_press("move_forward")
@@ -3197,8 +3272,23 @@ func _walk_to(target: Vector3, run := false, max_time := 40.0, arrive := 0.32) -
 		if since > 1.8:
 			replans += 1
 			if replans > 3:
-				result = "stuck"
-				break
+				if unstucks < 2:
+					# encalhado num canto: desencosta (de lado + ré) e re-planeja
+					unstucks += 1
+					replans = 0
+					var side := "move_left" if unstucks % 2 == 1 else "move_right"
+					Input.action_press(side)
+					await _w(0.35)
+					Input.action_release(side)
+					Input.action_press("move_back")
+					await _w(0.25)
+					Input.action_release("move_back")
+					if not bool(main.player.alive):
+						result = "died"
+						break
+				else:
+					result = "stuck"
+					break
 			_grid_key = ""
 			_ensure_grid()
 			path = _plan(p, target)
@@ -3727,7 +3817,7 @@ func _judge_deaths(arrived: int, label: String) -> void:
 	for i in gaps.size():
 		min_gap = minf(min_gap, float(gaps[i]) - (0.0 if i == 0 else 1.5))
 	print("[QA2] %s: mortes=%d gaps=%s" % [label, deaths.size(), str(gaps)])
-	_check("%s: Drifter alcança e mata quem fica parado (25 s)" % label, deaths.size() >= 1, "mortes=%d" % deaths.size())
+	_check("%s: Drifter alcança e mata quem fica parado (até 95 s)" % label, deaths.size() >= 1, "mortes=%d" % deaths.size())
 	var fair := deaths.is_empty() or min_gap >= 5.0
 	_check("%s: nenhuma morte a menos de 5 s da chegada/renascimento" % label, fair, "gaps=%s" % str(gaps))
 	if not fair:
@@ -3833,3 +3923,225 @@ func _slug(s: String) -> String:
 		elif ch == " " or ch == "-" or ch == "→":
 			out += "_"
 	return out
+
+
+## Mudanças de 18/12 (2ª leva): data da câmera, save só em objetivo, rebobinar
+## por save da run, inventário sempre acessível + itens interagíveis, papel
+## recolhido some da mesa, Drifter só depois do Escritório, porta do elevador
+## do labirinto some de verdade e porta trancada da Crisálida.
+func _phase_mudancas() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261301)
+	Game.set_flag("memory_done", true)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	# 1) data da câmera da Fita do Carlito
+	var dlab: Variant = main.hud.get("_date")
+	_check("data da câmera = 17/12/5912", dlab is Label and (dlab as Label).text == "17/12/5912  03:13", str((dlab as Label).text if dlab is Label else "?"))
+	# 2) inventário abre sempre, mesmo com um modal aberto (zoom de papel)
+	main.read_doc("ramais")
+	await _w(0.5)
+	_check("papel com design abre o zoom", main.zoom != null and main.zoom.visible, "")
+	await _tap(KEY_I)
+	await _w(0.4)
+	_check("I abre o inventário mesmo com o zoom aberto", main.inventory != null and main.inventory.visible, "")
+	# 3) item de papel é interagível: USAR abre o design de novo
+	var inv_items: Variant = main.inventory.get("_items")
+	if inv_items is Array:
+		main.inventory.set("_selected", (inv_items as Array).find("doc_ramais"))
+	main.inventory.call("_use_selected")
+	await _w(0.5)
+	var zi: Variant = main.zoom.get("_image") if main.zoom != null else null
+	_check("item de papel no inventário abre o design (imagem)", main.zoom != null and main.zoom.visible and zi is TextureRect and (zi as TextureRect).texture != null and (zi as TextureRect).texture.resource_path.ends_with("ramais.png"), "")
+	await _close_modals()
+	await _w(0.3)
+	# 4) papel recolhido foi pro inventário e sumiu do mundo (interato desligado)
+	_check("papel lido vai para o inventário (doc_ramais)", Game.has_item("doc_ramais"), str(Game.run.get("inventory", [])))
+	var area_ramais := _area("doc_ramais")
+	var ramais_off := true
+	if area_ramais != null and area_ramais.has_meta("interaction"):
+		ramais_off = not bool((area_ramais.get_meta("interaction") as Dictionary).get("enabled", true))
+	_check("papel recolhido some da mesa (interato desligado)", ramais_off, "")
+	await _shot("mud_ramais_sem_papel")
+	# 5) save só ao concluir objetivo + pontos de rebobinar
+	main.set_process(false)
+	Game.story_bypass = false
+	Game.save_disabled = false
+	Game.new_run(20261302)
+	_check("run nova não grava save (só salva ao concluir objetivo)", Game.run_saves.is_empty() and not bool(Game.has_save), "has_save=%s" % str(Game.has_save))
+	Game.set_flag("map_taken", true)
+	Game.set_flag("elevator_used", true)
+	Game.set_flag("location", "escritorio")
+	Game.check_objective_save()
+	_check("concluir objetivo grava save + ponto de rebobinar", Game.run_saves.size() == 1 and Game.get_run_saves().size() == 1 and bool(Game.has_save), "n=%d" % Game.run_saves.size())
+	var rs0: Dictionary = Game.get_run_saves()[0] if Game.get_run_saves().size() > 0 else {}
+	_check("ponto de rebobinar tem índice, objetivo e tempo", int(rs0.get("index", -1)) == 0 and str(rs0.get("objective", "")) != "", str(rs0))
+	Game.set_flag("office_note_read", true)
+	Game.set_flag("location", "achados")
+	Game.check_objective_save()
+	_check("segundo objetivo cria 2º ponto de rebobinar", Game.run_saves.size() == 2, "n=%d" % Game.run_saves.size())
+	var ok_rw: bool = Game.rewind_to_run_save(0)
+	_check("rebobinar restaura o save do objetivo escolhido", ok_rw and not bool(Game.get_flag("office_note_read", false)) and bool(Game.get_flag("map_taken", false)) and str(Game.get_flag("location", "")) == "escritorio", "step=%d loc=%s" % [Game.story_step(), str(Game.get_flag("location", ""))])
+	main.set_process(true)
+	# 6) Drifter só depois do objetivo do Escritório
+	Game.story_bypass = false
+	Game.save_disabled = true
+	Game.new_run(20261303)
+	main.debug_noai = false
+	main._load_location("labirinto", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("Drifter NÃO aparece antes de concluir o Escritório", main.ele == null, "ele=%s" % str(main.ele != null))
+	Game.set_flag("office_note_read", true)
+	main._load_location("labirinto", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("Drifter aparece depois do objetivo do Escritório", main.ele != null, "")
+	main.debug_noai = true
+	# 7) porta do elevador do labirinto some de verdade (longe e de costas)
+	Game.story_bypass = true
+	Game.save_disabled = true
+	Game.new_run(20261304)
+	main.debug_noai = true
+	main._load_location("labirinto", "", false)
+	await _w(1.0)
+	_connect_player()
+	var ev0 := main.world.find_child("Elevator", true, false) as Node3D
+	_check("labirinto tem elevador antes de sumir", ev0 != null and not bool(Game.get_flag("elevator_disappeared", false)), "")
+	if ev0 != null:
+		main.player.teleport(ev0.global_position + Vector3(0.0, 0.05, -7.0), 0.0)
+		await _w(0.8)
+		_check("porta do elevador SOME de verdade atrás do jogador", bool(Game.get_flag("elevator_disappeared", false)) and main.world.find_child("Elevator", true, false) == null, "flag=%s" % str(Game.get_flag("elevator_disappeared", false)))
+		await _shot("mud_elevador_sumiu")
+	# 8) Crisálida: porta trancada no jogo + tampa da crisálida
+	Game.new_run(20261305)
+	Game.set_flag("memory_done", true)
+	main._load_location("crisalida", "", false)
+	await _w(1.0)
+	_connect_player()
+	var darea := _area("chrysalis_door")
+	_check("Crisálida tem porta (trancada durante o jogo)", darea != null, "")
+	main.chrysalis_door_use()
+	await _w(0.2)
+	var dpiv: Variant = main.world.get("_chrysalis_door_pivot")
+	_check("porta da Crisálida não abre no jogo (trancada)", dpiv is Node3D and absf((dpiv as Node3D).rotation.y) < 0.01, "")
+	var lid: Variant = main.world.get("_chrysalis_lid")
+	_check("Crisálida tem tampa que abre na cutscene", lid is Node3D, "")
+	if dpiv is Node3D:
+		main.world.call("open_chrysalis_door")
+		await _w(1.6)
+		_check("porta da Crisálida abre na cutscene (open_chrysalis_door)", absf((dpiv as Node3D).rotation.y) > 0.5, "ry=%.2f" % (dpiv as Node3D).rotation.y)
+
+
+## Menu FITAS do desktop: lista REBOBINAR com os saves da run (escolher um
+## volta o jogo àquele objetivo) e FITA_02 — ORIBELA NARCISO protegida pela
+## senha de texto "Aurora Narciso".
+func _phase_fitas2() -> void:
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.save_disabled = false
+	Game.new_run(20261310)
+	Game.in_game = true
+	Game.set_flag("map_taken", true)
+	Game.set_flag("elevator_used", true)
+	Game.set_flag("location", "escritorio")
+	Game.check_objective_save()
+	Game.set_flag("office_note_read", true)
+	Game.set_flag("location", "achados")
+	Game.check_objective_save()
+	_check("run com 2 objetivos gera 2 pontos de rebobinar", Game.get_run_saves().size() == 2, "n=%d" % Game.get_run_saves().size())
+	main.mode = "frame"
+	main.desktop.visible = true
+	main.desktop.set_process(true)
+	await _w(0.4)
+	var dk: Variant = main.desktop
+	dk.call("_open_fitas")
+	await _w(0.5)
+	var rl: Variant = dk.get("_rewind_list")
+	var rows_ok: bool = rl is VBoxContainer and (rl as VBoxContainer).get_child_count() == 2
+	_check("janela FITAS mostra a seção REBOBINAR com os 2 saves da run", rows_ok, "filhos=%d" % ((rl as VBoxContainer).get_child_count() if rl is VBoxContainer else -1))
+	await _shot("fitas_rebobinar")
+	if rows_ok:
+		var first_btn := (rl as VBoxContainer).get_child(0) as Button
+		await _click(first_btn)
+		await _w(1.2)
+		_check("rebobinar pelo menu FITAS volta ao objetivo escolhido", str(main.mode) == "game" and str(Game.get_flag("location", "")) == "escritorio" and not bool(Game.get_flag("office_note_read", false)), "mode=%s loc=%s" % [str(main.mode), str(Game.get_flag("location", ""))])
+	await _w(0.6)
+	main._to_desktop()
+	await _w(0.8)
+	dk = main.desktop
+	dk.call("_open_fitas")
+	await _w(0.4)
+	# FITA_02 bloqueada por senha de texto
+	Game.set_flag("tape01_done", true)
+	Game.set_flag("tape_oribela_unlocked", false)
+	dk.call("_update_tape_rows")
+	var tape_rows: Variant = dk.get("_tape_rows")
+	var row1_ok: bool = tape_rows is Array and (tape_rows as Array).size() >= 2 and ((tape_rows as Array)[1] as Button).text.contains("SENHA")
+	_check("FITA_02 — ORIBELA NARCISO aparece bloqueada por [SENHA]", row1_ok, str(((tape_rows as Array)[1] as Button).text) if tape_rows is Array and (tape_rows as Array).size() >= 2 else "?")
+	dk.call("_on_tape_pressed", 1)
+	await _w(0.5)
+	_check("clicar na FITA_02 abre o pedido de senha (FITA PROTEGIDA)", bool(dk.get("_pw_open")) and dk.get("_pw_window") != null and (dk.get("_pw_window") as Control).visible, "")
+	await _shot("fitas_senha")
+	dk.call("_apply_password", "senha errada")
+	await _w(0.25)
+	_check("senha errada não desbloqueia a Fita da Oribela", not bool(Game.get_flag("tape_oribela_unlocked", false)), "")
+	dk.call("_apply_password", "  Aurora Narciso  ")
+	await _w(0.35)
+	_check("senha 'Aurora Narciso' desbloqueia a Fita da Oribela", bool(Game.get_flag("tape_oribela_unlocked", true)), "")
+	dk.call("_update_tape_rows")
+	var row1_now: bool = tape_rows is Array and (tape_rows as Array).size() >= 2 and ((tape_rows as Array)[1] as Button).text.contains("DESBLOQUEADA")
+	_check("linha da FITA_02 vira [DESBLOQUEADA] depois da senha", row1_now, str(((tape_rows as Array)[1] as Button).text) if tape_rows is Array and (tape_rows as Array).size() >= 2 else "?")
+	await _shot("fitas_oribela_ok")
+
+
+## Drifter sempre virado para o jogador (sem forçar _face): nasce longe no
+## labirinto e, quando o jogador aparece atrás/de frente, gira sozinho no
+## _process até encarar. Congela a locomoção (physics) para ele não matar.
+func _phase_facing() -> void:
+	Game.story_bypass = false
+	main.debug_noai = false
+	Game.new_run(20261320)
+	Game.set_flag("office_note_read", true)
+	main._load_location("labirinto", "", false)
+	await _w(1.2)
+	_connect_player()
+	var tw := 0.0
+	while tw < 10.0 and (main.ele == null or not is_instance_valid(main.ele) or bool(main.ele.get("_placing"))):
+		await _w(0.25)
+		tw += 0.25
+	_check("Drifter nasceu no labirinto (depois do Escritório)", main.ele != null and is_instance_valid(main.ele), "t=%.2f" % tw)
+	if main.ele == null or not is_instance_valid(main.ele):
+		return
+	var e: Node3D = main.ele
+	await _w(1.6)
+	var fd0 := _facing_dot(e)
+	_check("Drifter parado olha para o jogador (sem forçar giro)", fd0 > 0.9, "dot=%.2f" % fd0)
+	# congela a locomoção (e o bote); o _process continua girando o corpo
+	e.set_physics_process(false)
+	main.player.teleport(e.global_position + e.global_transform.basis.z * 2.4 + Vector3(0.0, 0.05, 0.0), 0.0)
+	await _w(1.4)
+	var fd1 := _facing_dot(e)
+	_check("Drifter gira para encarar o jogador quando ele aparece atrás", fd1 > 0.9, "dot=%.2f" % fd1)
+	# põe o jogador de frente e mira a câmera nele para o print
+	var pp := e.global_position + e.global_transform.basis.z * 2.6 + Vector3(0.0, 0.05, 0.0)
+	main.player.teleport(pp, 0.0)
+	var to_e: Vector3 = e.global_position - main.player.global_position
+	main.player.teleport(pp, atan2(-to_e.x, -to_e.z))
+	await _w(0.7)
+	var fd2 := _facing_dot(e)
+	_check("Drifter encara a câmera no close (virado para o jogador)", fd2 > 0.9, "dot=%.2f" % fd2)
+	await _shot("facing_drifter")
+	e.set_physics_process(true)
+
+
+func _facing_dot(e: Node3D) -> float:
+	var to: Vector3 = main.player.global_position - e.global_position
+	to.y = 0.0
+	if to.length() < 0.01:
+		return 0.0
+	var f: Vector3 = -e.global_transform.basis.z
+	f.y = 0.0
+	return f.normalized().dot(to.normalized())
