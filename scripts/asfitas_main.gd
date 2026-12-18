@@ -3058,16 +3058,34 @@ func examine_mobile() -> void:
 As duas últimas.""", "ENFERMARIA  ·  BERÇÁRIO")
 
 
+## Lê um documento do acervo (textos em AsFitasDocs.DOCS; fonte:
+## docs/TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS.md). Chave = id do interato "doc_<id>".
+func read_doc(id: String) -> void:
+	var d: Dictionary = AsFitasDocs.get_doc(id)
+	if d.is_empty():
+		push_warning("[ASFITAS] documento desconhecido: " + id)
+		return
+	_show_note(str(d["title"]), str(d["body"]), str(d["meta"]))
+
+
+## Ficha da mochila (Achados e Perdidos): depois de ler a etiqueta, o E passa a
+## abrir o diário da Oribela que está dentro da mochila.
+func read_mochila_tag() -> void:
+	read_doc("mochila_tag")
+	Game.set_flag("mochila_tag_read", true)
+	if world != null:
+		world.set_prompt("doc_mochila_tag", "FICHA DA MOCHILA (LIDA)", false)
+		world.set_prompt("doc_mochila_diario", "ABRIR A MOCHILA — LER O DIÁRIO", true)
+
+
+func read_med_chart() -> void:
+	read_doc("medicacao")
+
+
 func read_glados_note() -> void:
 	Game.add_note("glados_note")
 	Game.set_flag("office_note_read", true)
-	_show_note("BILHETE — G. VOLTORN", """Sr. Linus,
-
-Encontrei a chave do seu armário nos corredores. Creio que tenha caído de seu jaleco. Irei levá-la a sala de achados e perdidos, pois não é seguro deixar ela apenas em sua sala.
-
-Encarecidamente,
-Glados Voltorn""", "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO")
-
+	_show_note("BILHETE — G. VOLTORN", str(AsFitasDocs.get_doc("desk_carta_glados")["body"]), "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO")
 
 func read_corkboard() -> void:
 	_show_note("QUADRO DE CORTIÇA", """Fotos da equipe. Um mapa da estação com o nível -3 riscado. Um recorte de jornal: “DESAPARECIMENTOS NO SUBTERRÂNEO”.
@@ -3108,19 +3126,12 @@ func use_phone() -> void:
 
 func open_laptop() -> void:
 	if bool(Game.get_flag("laptop_open", false)):
-		_show_note("DESKTOP DO LINUS", """CHRYSALIS_PROTOCOL.txt
-SUBJECTS.csv
-FITA_01.log
-CARTA_GLADOS.txt
-FE-009.txt
-
-O diagrama das válvulas está aberto no canto da tela.""", "L. LYNNUS  ·  SESSÃO ATIVA")
+		_show_note("DESKTOP DO DR. LYNNUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.", "L. LYNNUS  ·  SESSÃO ATIVA")
 		return
 	lock_context = "laptop"
 	_set_modal(true)
 	hud.visible = false
 	lock.open_login()
-
 
 func open_cabinet() -> void:
 	if not Game.has_item("armario_key"):
@@ -3493,16 +3504,7 @@ func _on_lock_accepted(value: String) -> void:
 	if ctx == "laptop":
 		Game.set_flag("laptop_open", true)
 		Game.add_item("diagrama_valvulas")
-		_show_note("DESKTOP DO LINUS", """CHRYSALIS_PROTOCOL.txt
-SUBJECTS.csv
-FITA_01.log
-CARTA_GLADOS.txt
-FE-009.txt
-
-O diagrama das válvulas está aberto no canto da tela.
-
-C-13 — PASCOAL, CARLITO.
-C-12 — NARCISO, ORIBELA. Entrada: 5874.""", "L. LYNNUS  ·  SESSÃO ATIVA")
+		_show_note("DESKTOP DO DR. LYNNUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.\n\nC-13 — PASCOAL, CARLITO.\nC-12 — NARCISO, ORIBELA. Entrada: 5874.", "L. LYNNUS  ·  SESSÃO ATIVA")
 	elif ctx == "box034":
 		Game.set_flag("box034_open", true)
 		notify("O que? O meu video? Por que ele ta aqui?")

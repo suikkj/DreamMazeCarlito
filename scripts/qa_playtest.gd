@@ -141,6 +141,10 @@ func run() -> bool:
 			await _phase_diag()
 		"shots_fix":
 			await _phase_shots_fix()
+		"docs_fit":
+			await _phase_docs_fit()
+		"shots_docs":
+			await _phase_shots_docs()
 		"ending":
 			await _phase_ending()
 		"ending_sozinho":
@@ -744,6 +748,108 @@ func _phase_death_ui() -> void:
 	_check("Rebobinar volta ao labirinto jogável", str(main.mode) == "game" and bool(main.player.alive) and not get_tree().paused, "mode=%s alive=%s" % [str(main.mode), str(bool(main.player.alive))])
 
 
+## Prints dos documentos novos no lugar (para conferência visual).
+func _phase_shots_docs() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261278)
+	Game.run["maze_floor"] = -2
+	var items: Array = [
+		["escritorio", Vector3(0.9, 0.05, 0.95), Vector3(0.30, 0.80, 0.02), "doc_requisicao"],
+		["escritorio", Vector3(1.25, 0.05, 1.95), Vector3(1.38, 0.79, 1.30), "doc_ramais"],
+		["escritorio", Vector3(-1.15, 0.05, -2.55), Vector3(-1.15, 1.26, -3.55), "doc_corkboard"],
+		["achados", Vector3(-1.5, 0.05, 3.25), Vector3(-1.55, 1.05, 4.4), "doc_prateleiras"],
+		["achados", Vector3(5.25, 0.05, 0.35), Vector3(5.22, 1.94, -1.05), "doc_mochila"],
+		["arquivo", Vector3(1.35, 0.05, -3.85), Vector3(1.35, 1.46, -4.80), "doc_ficha_c11"],
+		["arquivo", Vector3(6.35, 0.05, -1.25), Vector3(6.35, 0.89, -0.20), "doc_mesa_leitura"],
+		["arquivo", Vector3(-5.15, 0.05, -4.45), Vector3(-5.15, 0.34, -5.30), "doc_caixa_efeitos"],
+		["enfermaria", Vector3(-6.2, 0.05, 2.45), Vector3(-6.2, 1.05, 3.42), "doc_medicacao"],
+		["enfermaria", Vector3(4.72, 0.05, 2.70), Vector3(4.72, 0.76, 1.60), "doc_etiqueta"],
+		["maquinas", Vector3(6.28, 0.05, -1.05), Vector3(6.28, 1.50, -2.19), "doc_ordem"],
+		["maquinas", Vector3(6.9, 0.05, 2.15), Vector3(6.9, 0.89, 0.90), "doc_caderno"],
+		["capela", Vector3(-1.35, 0.05, -2.15), Vector3(-1.35, 1.02, -3.88), "doc_piedade"],
+		["capela", Vector3(-3.1, 0.05, -2.9), Vector3(-3.1, 1.72, -4.88), "doc_quarta_palavra"],
+		["quarto", Vector3(1.42, 0.05, -1.35), Vector3(1.42, 0.95, -2.35), "doc_recibo"],
+		["crisalida", Vector3(1.6, 0.05, 4.15), Vector3(1.6, 1.55, 5.86), "doc_aviso_crisalida"],
+		["labirinto", Vector3(25.0, 0.05, 28.85), Vector3(25.0, 1.55, 28.09), "doc_lacre"],
+		["labirinto", Vector3(23.0, 0.05, 29.0), Vector3(22.09, 1.55, 29.0), "doc_aviso_func"],
+	]
+	var n_ok := 0
+	for it in items:
+		main._load_location(it[0], "", false)
+		await _w(1.0)
+		_connect_player()
+		main.player.teleport(it[1], 0.0)
+		await _w(0.3)
+		await _aim_at(it[2])
+		await _w(0.3)
+		await _shot(it[3])
+		n_ok += 1
+	_check("prints dos documentos novos capturados", n_ok == items.size(), "n=%d" % n_ok)
+
+
+## Documentos novos (TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS): todos abrem pelas
+## funções reais (read_doc/read_med_chart/read_mochila_tag), com o título certo,
+## e TODOS cabem na carta (inclui o desktop com os 5 arquivos juntos).
+func _phase_docs_fit() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261277)
+	Game.set_flag("memory_done", true)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	_check("acervo tem os 26 documentos da proposta", AsFitasDocs.DOCS.size() >= 26, "total=%d" % AsFitasDocs.DOCS.size())
+	var bad: Array[String] = []
+	var wrong: Array[String] = []
+	for k in AsFitasDocs.DOCS.keys():
+		var d: Dictionary = AsFitasDocs.DOCS[k]
+		var id := str(k)
+		if id == "medicacao":
+			main.read_med_chart()
+		elif id == "mochila_tag":
+			main.read_mochila_tag()
+		elif id == "mochila_diario":
+			main.read_doc("mochila_diario")
+		else:
+			main.read_doc(id)
+		var fw := 0.0
+		while fw < 5.0:
+			await _w(0.15)
+			fw += 0.15
+			if main.note != null and main.note.visible and not bool(main.note.call("fit_pending")):
+				var bf: Variant = main.note.get("_body")
+				if bf is Label and (bf as Label).visible_ratio >= 0.999:
+					break
+		var fit_ok: bool = main.note != null and main.note.visible and bool(main.note.call("body_fits"))
+		if not fit_ok:
+			var dbg := ""
+			if main.note != null:
+				var b2: Variant = main.note.get("_body")
+				if b2 is Label:
+					dbg = "linhas=%d fonte=%d" % [(b2 as Label).get_line_count(), (b2 as Label).get_theme_font_size("font_size")]
+			bad.append("%s [%s]" % [id, dbg])
+		var tl: Variant = main.note.get("_title") if main.note != null else null
+		if not (tl is Label and (tl as Label).text.to_upper() == str(d["title"]).to_upper()):
+			wrong.append("%s title='%s' esperado='%s'" % [id, ((tl as Label).text if tl is Label else "?"), str(d["title"])])
+		await _close_modals()
+		await _w(0.2)
+	_check("todo documento abre com o título do texto", wrong.is_empty(), " | ".join(wrong).substr(0, 400))
+	_check("todo documento cabe na carta", bad.is_empty(), " | ".join(bad).substr(0, 400))
+	# desktop do Lynnus: os 5 arquivos juntos + diagrama
+	main._show_note("DESKTOP DO DR. LYNNUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.", "L. LYNNUS  ·  SESSÃO ATIVA")
+	var dw := 0.0
+	while dw < 6.0:
+		await _w(0.15)
+		dw += 0.15
+		if main.note != null and main.note.visible and not bool(main.note.call("fit_pending")):
+			break
+	var dfit: bool = main.note != null and main.note.visible and bool(main.note.call("body_fits"))
+	_check("desktop do Dr. Lynnus (5 arquivos) cabe na carta", dfit, "chars=%d" % AsFitasDocs.desktop_text().length())
+	await _close_modals()
+	await _w(0.3)
+
+
 ## Cutscene do final (ramo MACULADO): escolha → cutscene com falas (barras de
 ## cinema, narração, nome do falante, texto aparecendo) → cartão → desktop.
 func _phase_ending() -> void:
@@ -1002,6 +1108,15 @@ func _diag_location(tag: String) -> void:
 			if ai.intersects(aj):
 				overlap.append("%s(%.2f,%.2f,%.2f | %.2fx%.2fx%.2f) <> %s(%.2f,%.2f,%.2f | %.2fx%.2fx%.2f)" % [areas[i].name, areas[i].position.x, areas[i].position.y, areas[i].position.z, ai.size.x, ai.size.y, ai.size.z, areas[j].name, areas[j].position.x, areas[j].position.y, areas[j].position.z, aj.size.x, aj.size.y, aj.size.z])
 	_check("[%s] interatos ativos não se sobrepõem" % tag, overlap.is_empty(), " | ".join(overlap).substr(0, 500))
+	# C2) interato quebrado: prompt vazio ou callback inválido (o E não faz nada)
+	var broken: Array[String] = []
+	for a in areas:
+		var meta_i: Dictionary = a.get_meta("interaction")
+		var pr := str(meta_i.get("prompt", ""))
+		var cb: Variant = meta_i.get("on_use")
+		if pr.strip_edges() == "" or not (cb is Callable) or not (cb as Callable).is_valid():
+			broken.append("%s prompt='%s' cb_ok=%s" % [a.name, pr, str((cb is Callable) and (cb as Callable).is_valid())])
+	_check("[%s] todo interato tem prompt e ação (callback válido)" % tag, broken.is_empty(), " | ".join(broken).substr(0, 400))
 	# D) mesh fora da caixa da sala (margem 2,4 m: cabine/portas do elevador
 	# ficam atrás da parede de propósito)
 	var outside: Array[String] = []

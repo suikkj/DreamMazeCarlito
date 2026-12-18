@@ -1289,6 +1289,53 @@ func _wall_paper(tex_path: String, pos: Vector3, size: Vector2, yaw := 0.0, roll
 	return mi
 
 
+## Material dos documentos novos: papel de documento (ou cor de papel).
+func _doc_paper_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/paper_document.png"):
+		m.albedo_texture = load("res://assets/textures/paper_document.png")
+	m.albedo_color = Color(0.64, 0.60, 0.50)
+	m.roughness = 0.96
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+## Folha deitada sobre uma superfície + interato que abre o documento `id`
+## (texto em AsFitasDocs.DOCS; ver docs/TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS.md).
+func doc_flat(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.24, 0.32)) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = size
+	mi.mesh = pm
+	mi.material_override = _doc_paper_mat()
+	mi.position = pos
+	mi.rotation.y = yaw
+	add_child(mi)
+	interact("doc_" + id, area_pos, area_size, prompt, func() -> void: main.read_doc(id), enabled)
+	return mi
+
+
+## Folha em pé numa parede: `pos` é o centro da folha e o yaw põe a normal
+## virada para dentro da sala (0 = +z, PI = -z, PI/2 = +x, -PI/2 = -x).
+func doc_wall(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.30, 0.40)) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = size
+	mi.mesh = qm
+	mi.material_override = _doc_paper_mat()
+	mi.position = pos
+	mi.rotation.y = yaw
+	add_child(mi)
+	interact("doc_" + id, area_pos, area_size, prompt, func() -> void: main.read_doc(id), enabled)
+	return mi
+
+
+## Suporte/placa escura atrás de uma folha de parede (para ler como quadro).
+func doc_board(pos: Vector3, yaw: float, size: Vector2) -> void:
+	var b := box(Vector3(size.x, size.y, 0.016), pos, _mat_dark_metal, false)
+	b.rotation.y = yaw
+
+
 func _build_corridor() -> void:
 	title = "CORREDOR DE PEDRA"
 	objective = "PROCURAR UMA SAÍDA"
@@ -1737,8 +1784,80 @@ func _build_maze() -> void:
 	# Luz fixa de leitura do elevador de entrada, no saguão, não presa ao
 	# jogador; substitui as luzes rasantes por porta que pareciam seguir a câmera.
 	_lamp(Vector3(25.0, 2.45, 28.55), Color(0.84, 0.70, 0.48), 1.05, 6.5, true)
+	# AVISO DE LACRE — SETOR LESTE e AVISO AOS FUNCIONÁRIOS: nas paredes da
+	# entrada do labirinto (procura paredes desenhadas perto da entrada, então
+	# funciona no B2 e nos labirintos gerados; se não achar parede, não põe).
+	_place_maze_docs(walls, x0, z0, cell, cols, rows, gen_ecol if generated else 8)
 	spawn_position = Vector3(25.0, 0.05, 28.4)
 	spawn_yaw = gen_spawn_yaw if generated else PI / 2.0
+
+
+## Paredes desenhadas perto da entrada do labirinto, com face livre para uma
+## célula alcançável a pé a partir da entrada. Devolve até `count` dicts com
+## pos (centro da folha), normal, yaw, area (centro da caixa do E) e size.
+func _maze_doc_spots(walls: Array, x0: float, z0: float, cell: float, cols: int, rows: int, ecol: int, count: int) -> Array:
+	var erow := rows - 1
+	var start := Vector2i(ecol, erow)
+	var dist := {start: 0}
+	var queue: Array[Vector2i] = [start]
+	var order: Array[Vector2i] = []
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		order.append(cur)
+		var c := cur.x
+		var r := cur.y
+		if c > 0 and (int(walls[r][c]) & 8) == 0 and not dist.has(Vector2i(c - 1, r)):
+			dist[Vector2i(c - 1, r)] = int(dist[cur]) + 1
+			queue.append(Vector2i(c - 1, r))
+		if c + 1 < cols and (int(walls[r][c + 1]) & 8) == 0 and not dist.has(Vector2i(c + 1, r)):
+			dist[Vector2i(c + 1, r)] = int(dist[cur]) + 1
+			queue.append(Vector2i(c + 1, r))
+		if r > 0 and (int(walls[r][c]) & 1) == 0 and not dist.has(Vector2i(c, r - 1)):
+			dist[Vector2i(c, r - 1)] = int(dist[cur]) + 1
+			queue.append(Vector2i(c, r - 1))
+		if r + 1 < rows and (int(walls[r + 1][c]) & 1) == 0 and not dist.has(Vector2i(c, r + 1)):
+			dist[Vector2i(c, r + 1)] = int(dist[cur]) + 1
+			queue.append(Vector2i(c, r + 1))
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return int(dist[a]) < int(dist[b]))
+	var spots: Array = []
+	var lift_c := Vector3(x0 + (ecol + 0.5) * cell, 0.0, z0 + rows * cell - 0.68)
+	for cp in order:
+		if spots.size() >= count:
+			break
+		var c2: int = cp.x
+		var r2: int = cp.y
+		var bits := int(walls[r2][c2])
+		var xw := x0 + c2 * cell
+		var zw := z0 + r2 * cell
+		var cand: Array = []
+		if (bits & 1) != 0:   # parede N olha para +z (para dentro da célula)
+			cand.append([Vector3(xw + cell * 0.5, 1.55, zw + 0.085), Vector3(0, 0, 1), 0.0, Vector3(xw + cell * 0.5, 1.55, zw + 0.30), Vector3(0.72, 0.56, 0.36)])
+		if (bits & 8) != 0:   # parede W olha para +x
+			cand.append([Vector3(xw + 0.085, 1.55, zw + cell * 0.5), Vector3(1, 0, 0), PI / 2.0, Vector3(xw + 0.30, 1.55, zw + cell * 0.5), Vector3(0.36, 0.56, 0.72)])
+		if c2 == cols - 1 and (bits & 2) != 0:   # borda E olha para -x
+			cand.append([Vector3(xw + cell - 0.085, 1.55, zw + cell * 0.5), Vector3(-1, 0, 0), -PI / 2.0, Vector3(xw + cell - 0.30, 1.55, zw + cell * 0.5), Vector3(0.36, 0.56, 0.72)])
+		for it in cand:
+			if spots.size() >= count:
+				break
+			var ap: Vector3 = it[3]
+			# não encostar na caixa do elevador da entrada (portas/painel)
+			if absf(ap.x - lift_c.x) < 1.35 and absf(ap.z - lift_c.z) < 0.85:
+				continue
+			spots.append({"pos": it[0], "normal": it[1], "yaw": it[2], "area": ap, "size": it[4]})
+	return spots
+
+
+## Coloca os dois avisos do labirinto (AVISO DE LACRE — SETOR LESTE e AVISO AOS
+## FUNCIONÁRIOS) nas paredes mais próximas da entrada. Se a parede não existir
+## naquele andar, simplesmente não põe (sem interato no vazio).
+func _place_maze_docs(walls: Array, x0: float, z0: float, cell: float, cols: int, rows: int, ecol: int) -> void:
+	var spots := _maze_doc_spots(walls, x0, z0, cell, cols, rows, ecol, 2)
+	if spots.size() >= 1:
+		var sp0: Dictionary = spots[0]
+		doc_wall("lacre", sp0["pos"], float(sp0["yaw"]), sp0["area"], sp0["size"], "LER O AVISO DE LACRE", true, Vector2(0.32, 0.42))
+	if spots.size() >= 2:
+		var sp1: Dictionary = spots[1]
+		doc_wall("aviso_func", sp1["pos"], float(sp1["yaw"]), sp1["area"], sp1["size"], "LER O AVISO AOS FUNCIONÁRIOS", true, Vector2(0.32, 0.42))
 
 
 func _load_maze_layout() -> Dictionary:
@@ -1946,6 +2065,36 @@ func _build_lost_found() -> void:
 	prop("cardboard_box_01", 6.6, 2.2, -0.30, 0.58, 0.0, false)
 	prop("binder_notebook", -6.55, 3.55, 0.55, 0.014, 0.0, false)
 	prop("wooden_chair", 2.9, 4.2, PI, 0.88, 0.0, true)
+	# --- mochila da Oribela (etiqueta 5874) no topo da estante da prateleira 4
+	var pack_mat := StandardMaterial3D.new()
+	pack_mat.albedo_color = Color(0.19, 0.21, 0.15)
+	pack_mat.roughness = 0.94
+	var pack := Node3D.new()
+	pack.position = Vector3(5.22, 2.205, -1.15)
+	pack.rotation.y = -0.12
+	add_child(pack)
+	box(Vector3(0.36, 0.36, 0.26), Vector3(0, 0.18, 0), pack_mat, false, pack)
+	box(Vector3(0.38, 0.08, 0.28), Vector3(0, 0.38, 0), pack_mat, false, pack)
+	box(Vector3(0.26, 0.16, 0.08), Vector3(0, 0.14, 0.16), pack_mat, false, pack)
+	# alça de mão no topo, tiras dos ombros penduradas e zíper dourado
+	box(Vector3(0.12, 0.045, 0.035), Vector3(0, 0.445, -0.02), pack_mat, false, pack)
+	for sx: float in [-0.11, 0.11]:
+		box(Vector3(0.045, 0.34, 0.022), Vector3(sx, 0.21, 0.135), _mat_dark_metal, false, pack)
+	box(Vector3(0.30, 0.014, 0.012), Vector3(0, 0.345, 0.135), _gold_material(), false, pack)
+	# etiqueta de papel pendurada por um barbante na frente da mochila
+	box(Vector3(0.010, 0.09, 0.010), Vector3(-0.13, 0.32, 0.14), _mat_fabric, false, pack)
+	var tag_sheet := MeshInstance3D.new()
+	var tag_qm := QuadMesh.new()
+	tag_qm.size = Vector2(0.14, 0.18)
+	tag_sheet.mesh = tag_qm
+	tag_sheet.material_override = _doc_paper_mat()
+	tag_sheet.position = Vector3(-0.13, 0.235, 0.142)
+	pack.add_child(tag_sheet)
+	var tag_read := bool(Game.get_flag("mochila_tag_read", false))
+	# 1) ficha de objeto (etiqueta) — some depois de lida; 2) diário (abre a mochila)
+	interact("doc_mochila_tag", Vector3(5.22, 2.44, -0.90), Vector3(0.40, 0.34, 0.36), "LER A FICHA DA MOCHILA", func() -> void: main.read_mochila_tag(), not tag_read)
+	interact("doc_mochila_diario", Vector3(5.22, 2.38, -0.84), Vector3(0.44, 0.46, 0.42), "ABRIR A MOCHILA — LER O DIÁRIO", func() -> void: main.read_doc("mochila_diario"), tag_read)
+	_lamp(Vector3(5.05, 2.95, -0.50), Color(0.86, 0.78, 0.58), 0.60, 3.4, false)
 	# balcão de atendimento e sino
 	box(Vector3(4.2, 0.95, 0.72), Vector3(0.0, 0.475, 4.4), _mat_wood, true)
 	box(Vector3(4.3, 0.08, 0.86), Vector3(0.0, 0.99, 4.4), _mat_dark_metal, false)
@@ -1964,6 +2113,8 @@ func _build_lost_found() -> void:
 	# caderno de registro no balcão
 	_desk_paper(-0.6, 1.032, 4.3, 0.2)
 	interact("ledger", Vector3(-0.6, 1.05, 4.3), Vector3(0.45, 0.18, 0.4), "LER O CADERNO", func() -> void: main.read_ledger())
+	# AVISO DAS PRATELEIRAS no balcão, à esquerda do caderno
+	doc_flat("prateleiras", Vector3(-1.55, 1.0325, 4.4), 0.2, Vector3(-1.55, 1.07, 4.4), Vector3(0.34, 0.16, 0.34), "LER O AVISO DAS PRATELEIRAS", true, Vector2(0.26, 0.34))
 	# lanterna de mesa: o verso do tíquete só aparece contra a luz
 	box(Vector3(0.24, 0.05, 0.24), Vector3(0.55, 1.12, 4.3), _mat_dark_metal, false)
 	box(Vector3(0.035, 0.38, 0.035), Vector3(0.55, 1.33, 4.3), _mat_metal, false)
@@ -2067,6 +2218,11 @@ func _build_chapel() -> void:
 	# cartão de hino com a legenda dos símbolos no verso
 	box(Vector3(0.48, 0.025, 0.30), Vector3(1.25, 1.08, -3.55), _mat_paper, false)
 	interact("hymn_card", Vector3(1.25, 1.15, -3.55), Vector3(0.55, 0.25, 0.4), "LER O CARTÃO DE HINO", func() -> void: main.read_hymn_card())
+	# O PEDIDO DE PIEDADE, folha no altar (sarcófago), atrás da vela esquerda
+	doc_flat("pedido_piedade", Vector3(-1.35, 1.0225, -3.88), 0.15, Vector3(-1.35, 1.10, -3.88), Vector3(0.44, 0.16, 0.34), "LER O PEDIDO DE PIEDADE", true, Vector2(0.24, 0.32))
+	# A QUARTA PALAVRA: mural na parede norte, à esquerda da estátua
+	box(Vector3(0.50, 0.62, 0.02), Vector3(-3.1, 1.72, -4.88), _mat_dark_metal, false)
+	doc_wall("quarta_palavra", Vector3(-3.1, 1.72, -4.866), 0.0, Vector3(-3.1, 1.72, -4.70), Vector3(0.50, 0.62, 0.32), "LER A QUARTA PALAVRA", true, Vector2(0.42, 0.54))
 	# confessionário e cabo de válvula
 	box(Vector3(1.5, 2.25, 0.9), Vector3(-4.6, 1.12, -1.8), _mat_wood, true)
 	box(Vector3(0.62, 1.5, 0.05), Vector3(-4.6, 1.15, -2.28), _mat_dark_metal, false)
@@ -2392,6 +2548,8 @@ func _build_office() -> void:
 	bilhete.rotation = Vector3(0.0, 0.35, deg_to_rad(-12.0))
 	add_child(bilhete)
 	interact("glados_note", Vector3(0.78, 0.85, -0.55), Vector3(0.26, 0.14, 0.26), "LER O BILHETE", func() -> void: main.read_glados_note())
+	# REQUISIÇÃO DE MATERIAL (mesa do Lynnus) — nova, ao lado do teclado
+	doc_flat("requisicao", Vector3(0.30, 0.7965, 0.02), 0.12, Vector3(0.30, 0.85, 0.02), Vector3(0.28, 0.14, 0.22), "LER A REQUISIÇÃO")
 	# armário alto de aço no canto (não é cofre)
 	_metal_cabinet(-3.45, -2.55, 0.0, "ARMÁRIO")
 	# luminária de arquivo acima da frente do armário, para a etiqueta não sumir
@@ -2464,7 +2622,9 @@ func _build_office() -> void:
 	pin_mat.roughness = 0.5
 	for pn in [Vector3(-1.62, 2.15, -3.535), Vector3(-0.82, 2.18, -3.535), Vector3(-1.72, 1.665, -3.535), Vector3(-0.55, 1.65, -3.535)]:
 		box(Vector3(0.022, 0.022, 0.014), pn, pin_mat, false)
-	interact("corkboard", Vector3(-1.1, 1.65, -3.4), Vector3(2.0, 1.2, 0.4), "EXAMINAR O QUADRO", func() -> void: main.read_corkboard())
+	interact("corkboard", Vector3(-1.25, 1.86, -3.4), Vector3(1.6, 0.84, 0.4), "EXAMINAR O QUADRO", func() -> void: main.read_corkboard())
+	# ANOTAÇÃO DO CARLITO: bilhete preso na parte de baixo do quadro
+	doc_wall("anotacao_carlito", Vector3(-1.15, 1.28, -3.548), 0.0, Vector3(-1.15, 1.30, -3.34), Vector3(0.34, 0.24, 0.40), "LER A ANOTAÇÃO", true, Vector2(0.30, 0.20))
 	# calendário e foto do peixe
 	interact("calendar", Vector3(2.5, 1.55, 3.58), Vector3(0.5, 0.55, 0.35), "EXAMINAR O CALENDÁRIO", func() -> void: main.read_calendar())
 	interact("fish_photo", Vector3(1.85, 1.55, 3.58), Vector3(0.45, 0.45, 0.35), "EXAMINAR A FOTO", func() -> void: main.read_fish_photo())
@@ -2501,7 +2661,9 @@ func _build_office() -> void:
 	dial.material_override = _mat_metal
 	dial.position = Vector3(1.75, 0.856, 1.345)
 	add_child(dial)
-	interact("phone", Vector3(1.75, 0.96, 1.30), Vector3(0.55, 0.5, 0.55), "ATENDER / DISCAR", func() -> void: main.use_phone())
+	interact("phone", Vector3(1.75, 0.96, 1.30), Vector3(0.45, 0.4, 0.42), "ATENDER / DISCAR", func() -> void: main.use_phone())
+	# LISTA DE RAMAIS na mesa do telefone, à esquerda do aparelho
+	doc_flat("ramais", Vector3(1.375, 0.7725, 1.30), PI / 2.0, Vector3(1.39, 0.82, 1.30), Vector3(0.20, 0.14, 0.32), "LER A LISTA DE RAMAIS", true, Vector2(0.20, 0.28))
 	# luz de mesa quente e teto frio
 	_lamp(Vector3(1.25, 1.52, -0.55), Color(1.0, 0.68, 0.36), 0.95, 4.2, true)
 	_fixture(Vector3(0.0, h - 0.10, 0.0), Vector3(2.2, 0.06, 0.28), Color(0.90, 0.82, 0.64))
@@ -2590,6 +2752,20 @@ func _build_archive() -> void:
 	for i in range(5):
 		box(Vector3(0.36, 0.52, 0.012), Vector3(1.2 + i * 0.38, 1.62, -d * 0.5 + 0.16), _mat_paper, false)
 	interact("archive_docs", Vector3(2.0, 1.55, -6.64), Vector3(2.2, 1.4, 0.44), "LER OS DOCUMENTOS", func() -> void: main.read_archive_docs())
+	# fichas C-11 (Jericó) e C-01 (o primeiro guia) em suportes próprios
+	box(Vector3(0.8, 0.05, 0.55), Vector3(1.35, 1.45, -4.8), _mat_dark_metal, false)
+	doc_flat("ficha_c11", Vector3(1.35, 1.4765, -4.8), 0.06, Vector3(1.35, 1.5, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-11")
+	box(Vector3(0.8, 0.05, 0.55), Vector3(-3.6, 1.45, -4.8), _mat_dark_metal, false)
+	doc_flat("ficha_c01", Vector3(-3.6, 1.4765, -4.8), -0.05, Vector3(-3.6, 1.5, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-01")
+	# LOG DO LYNNUS e ANÁLISE DO EXTERIOR — JERICÓ na mesa de leitura
+	doc_flat("log_lynnus", Vector3(6.35, 0.8925, -0.30), 0.10, Vector3(6.35, 0.95, -0.28), Vector3(0.42, 0.16, 0.40), "LER O LOG DO LYNNUS")
+	doc_flat("analise_jerico", Vector3(6.35, 0.8925, 0.30), -0.08, Vector3(6.35, 0.95, 0.30), Vector3(0.42, 0.16, 0.40), "LER A ANÁLISE DO EXTERIOR")
+	# caixa de efeitos pessoais (DIÁRIO DO CARLITO — ÚLTIMA PÁGINA) no chão, entre as estantes
+	box(Vector3(0.45, 0.32, 0.35), Vector3(-5.15, 0.16, -5.3), _mat_metal, true)
+	box(Vector3(0.47, 0.03, 0.37), Vector3(-5.15, 0.335, -5.3), _mat_dark_metal, false)
+	box(Vector3(0.06, 0.10, 0.02), Vector3(-5.15, 0.26, -5.115), _gold_material(), false)
+	doc_flat("diario_carlito", Vector3(-5.15, 0.353, -5.3), 0.12, Vector3(-5.15, 0.40, -5.22), Vector3(0.52, 0.40, 0.46), "LER A CAIXA DE EFEITOS PESSOAIS", true, Vector2(0.22, 0.30))
+	_lamp(Vector3(-5.15, 1.25, -4.85), Color(0.74, 0.86, 0.74), 0.65, 2.8, false)
 	# ficha C-13 e C-12 em suportes separados
 	box(Vector3(0.8, 0.05, 0.55), Vector3(5.8, 1.45, -4.8), _mat_dark_metal, false)
 	interact("ficha_c13", Vector3(5.78, 1.5, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-13", func() -> void: main.read_subject_file("C-13"))
@@ -2736,6 +2912,9 @@ func _build_nursery() -> void:
 	for i in range(5):
 		var kb := box(Vector3(0.055, 0.025, 0.09), Vector3(6.58 + i * 0.11, 0.96, 1.4), _mat_metal, false)
 	interact("music_box", Vector3(6.8, 0.95, 1.4), Vector3(0.7, 0.5, 0.5), "TOCAR A CAIXA DE MÚSICA", func() -> void: main.nursery_music_box())
+	# ETIQUETA DE BERÇO amarrada na grade do último berço (x 4,8 · z 1,6)
+	doc_wall("etiqueta_berco", Vector3(4.72, 0.74, 1.912), 0.0, Vector3(4.72, 0.74, 2.04), Vector3(0.34, 0.36, 0.26), "LER A ETIQUETA DE BERÇO", true, Vector2(0.17, 0.13))
+	_lamp(Vector3(4.72, 1.35, 2.30), Color(0.92, 0.86, 0.68), 0.55, 2.6, false)
 	# móbile de berço preso ao berço do canto (x 4,8 · z -0,2): haste de metal
 	# na grade, braço até o centro, cruzeta de madeira, fios e cartões de papel
 	# pequenos com notas — os cartões "2" e "5" são as duas últimas notas.
@@ -2744,8 +2923,20 @@ func _build_nursery() -> void:
 	# posto de enfermagem
 	box(Vector3(3.0, 0.95, 0.7), Vector3(-6.2, 0.47, 3.4), _mat_wood, true)
 	box(Vector3(3.1, 0.08, 0.8), Vector3(-6.2, 0.99, 3.4), _mat_dark_metal, false)
-	interact("med_chart", Vector3(-6.2, 1.05, 3.4), Vector3(3.0, 0.4, 0.6), "LER O QUADRO DE MEDICAÇÃO", func() -> void:
-		main.notify("C-13 está riscado. C-12 tem uma flor desenhada ao lado. Os outros nomes foram apagados."))
+	interact("med_chart", Vector3(-6.2, 1.05, 3.4), Vector3(3.0, 0.4, 0.6), "LER O QUADRO DE MEDICAÇÃO", func() -> void: main.read_med_chart())
+	# quadro de medicação físico no balcão do posto (prancheta + folha)
+	box(Vector3(0.38, 0.015, 0.50), Vector3(-6.2, 1.038, 3.42), _mat_dark_metal, false)
+	var med_sheet := MeshInstance3D.new()
+	var med_qm := QuadMesh.new()
+	med_qm.size = Vector2(0.24, 0.33)
+	med_sheet.mesh = med_qm
+	med_sheet.material_override = _doc_paper_mat()
+	med_sheet.rotation.x = -PI / 2.0
+	med_sheet.rotation.z = 0.04
+	med_sheet.position = Vector3(-6.2, 1.0475, 3.42)
+	add_child(med_sheet)
+	# luz prática do posto: sem ela o balcão ficava preto e a prancheta estourava
+	_lamp(Vector3(-6.2, 1.85, 3.15), Color(0.95, 0.82, 0.60), 0.85, 3.4, false)
 	# urso com etiqueta C-09
 	interact("nursery_bear", Vector3(-1.6, 0.35, -3.2), Vector3(0.55, 0.6, 0.45), "EXAMINAR O URSO", func() -> void:
 		main.notify("Urso de pelúcia com etiqueta C-09. O pelo está úmido."))
@@ -2789,7 +2980,16 @@ func _build_machine_room() -> void:
 		box(Vector3(0.12, 2.45, 0.12), Vector3(x, 1.22, 1.6), _mat_dark_metal, true)
 	# painel de fusíveis: armário com porta, bornes, cabos e indicadores
 	_machine_fuse_panel()
-	interact("fuse_panel", Vector3(7.5, 1.5, -2.3), Vector3(2.2, 1.7, 0.6), "INSERIR OS FUSÍVEIS", func() -> void: main.machine_panel())
+	interact("fuse_panel", Vector3(7.58, 1.5, -2.28), Vector3(1.70, 1.7, 0.50), "INSERIR OS FUSÍVEIS", func() -> void: main.machine_panel())
+	# ORDEM DE SERVIÇO — TURNO DA NOITE: placa ao lado do painel de fusíveis
+	box(Vector3(0.40, 0.52, 0.025), Vector3(6.28, 1.50, -2.185), _mat_dark_metal, false)
+	doc_wall("ordem_servico", Vector3(6.28, 1.50, -2.168), 0.0, Vector3(6.28, 1.50, -2.02), Vector3(0.38, 0.56, 0.34), "LER A ORDEM DE SERVIÇO", true, Vector2(0.32, 0.44))
+	# bancada do maquinista + CADERNO DO MAQUINISTA
+	box(Vector3(1.5, 0.80, 0.70), Vector3(6.9, 0.40, 0.9), _mat_dark_metal, true)
+	box(Vector3(1.56, 0.06, 0.76), Vector3(6.9, 0.83, 0.9), _mat_wood, true)
+	box(Vector3(0.32, 0.03, 0.44), Vector3(6.90, 0.875, 0.9), _mat_dark_metal, false)
+	doc_flat("caderno_maquinista", Vector3(6.90, 0.8925, 0.9), 0.15, Vector3(6.90, 0.98, 0.9), Vector3(0.42, 0.22, 0.50), "LER O CADERNO DO MAQUINISTA", true, Vector2(0.24, 0.32))
+	_lamp(Vector3(6.90, 1.95, 0.9), Color(0.95, 0.82, 0.60), 0.60, 2.8, false)
 	# três válvulas: C vermelha, A azul, B amarela; a ordem do enigma é C-A-B
 	for spec in [[-6.5, -1.5, "C", Color(0.62, 0.12, 0.08)], [-3.8, -1.5, "A", Color(0.10, 0.26, 0.48)], [-1.1, -1.5, "B", Color(0.58, 0.45, 0.10)]]:
 		var x: float = spec[0]
@@ -3150,16 +3350,18 @@ func _build_quarto() -> void:
 	_door("labirinto", "QUARTO?", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# casa sem escadas: degraus que terminam no teto
 	for i in range(8):
-		box(Vector3(1.1 - i * 0.08, 0.18, 0.72), Vector3(-3.0 + i * 0.36, 0.09 + i * 0.30, -2.1), _mat_wood, true)
-	# longarinas de madeira ligando os degraus (antes os de cima flutuavam no ar)
+		# deslocada 0,3 m p/ a esquerda: não morde mais o canto da bancada
+		box(Vector3(1.1 - i * 0.08, 0.18, 0.72), Vector3(-3.3 + i * 0.36, 0.09 + i * 0.30, -2.1), _mat_wood, true)
+	# longarinas de madeira VISÍVEIS nas duas faces laterais da escada (antes as
+	# vigas ficavam escondidas dentro dos degraus e a escada parecia flutuar)
 	var stair_ang := atan2(2.10, 2.52)
-	for zz: float in [-2.42, -1.78]:
+	for zz: float in [-1.725, -2.475]:
 		var stringer := MeshInstance3D.new()
 		var sb := BoxMesh.new()
-		sb.size = Vector3(3.55, 0.10, 0.07)
+		sb.size = Vector3(3.70, 0.11, 0.06)
 		stringer.mesh = sb
 		stringer.material_override = _mat_wood
-		stringer.position = Vector3(-1.74, 1.07, zz)
+		stringer.position = Vector3(-2.04, 1.06, zz)
 		stringer.rotation.z = stair_ang
 		add_child(stringer)
 	# bancada de revelação
@@ -3167,7 +3369,10 @@ func _build_quarto() -> void:
 	box(Vector3(3.5, 0.06, 0.85), Vector3(0.0, 0.93, -2.5), _mat_dark_metal, false)
 	for i in range(3):
 		box(Vector3(0.6, 0.15, 0.45), Vector3(-0.8 + i * 0.8, 1.00, -2.5), _mat_dark_metal, false)
-	interact("memory_bench", Vector3(0.0, 1.0, -2.0), Vector3(3.4, 0.6, 0.9), "EXAMINAR A BANCADA", func() -> void: main.open_quarto_memory())
+	interact("memory_bench", Vector3(-0.25, 1.0, -2.0), Vector3(2.8, 0.6, 0.9), "EXAMINAR A BANCADA", func() -> void: main.open_quarto_memory())
+	# RECIBO DE CONSERTO — JERICÓ na ponta direita da bancada
+	doc_flat("recibo_jerico", Vector3(1.42, 0.9625, -2.35), -0.12, Vector3(1.42, 1.00, -2.30), Vector3(0.38, 0.18, 0.38), "LER O RECIBO DE CONSERTO", true, Vector2(0.20, 0.28))
+	_lamp(Vector3(1.25, 1.70, -2.20), Color(0.94, 0.40, 0.18), 0.55, 2.4, false)
 	# mesa de apoio da maquete: planta, modelo e fita reversa
 	box(Vector3(2.2, 0.78, 0.95), Vector3(2.4, 0.39, 1.0), _mat_wood, true)
 	box(Vector3(2.25, 0.05, 1.0), Vector3(2.4, 0.81, 1.0), _mat_dark_metal, false)
@@ -3320,6 +3525,9 @@ func _build_chrysalis() -> void:
 	_lamp(Vector3(-4.2, 2.4, 0), Color(0.62, 0.48, 0.24), 0.8, 5.0, false)
 	_lamp(Vector3(4.2, 2.4, 0), Color(0.62, 0.48, 0.24), 0.8, 5.0, false)
 	interact("chrysalis", Vector3(0, 1.3, 1.1), Vector3(1.6, 2.4, 1.2), "ENCARAR A CRISÁLIDA", func() -> void: main.start_final())
+	# AVISO NA ENTRADA (antessala): placa na parede sul, à direita de quem entra
+	box(Vector3(0.52, 0.44, 0.02), Vector3(1.6, 1.55, 5.88), _mat_dark_metal, false)
+	doc_wall("aviso_crisalida", Vector3(1.6, 1.55, 5.866), PI, Vector3(1.6, 1.55, 5.70), Vector3(0.56, 0.50, 0.30), "LER O AVISO NA ENTRADA", true, Vector2(0.44, 0.32))
 	spawn_position = Vector3(0, 0.05, 5.0)
 	spawn_yaw = 0.0
 

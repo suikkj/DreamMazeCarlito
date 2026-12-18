@@ -158,10 +158,39 @@ def forbidden() -> None:
 # ------------------------------------------------------------------ prompts duplicados no mesmo lugar
 def prompts() -> None:
     wb = read(SCRIPTS / "asfitas" / "world_builder.gd")
-    ids = re.findall(r'interact\(\s*"([a-z0-9_]+)"', wb)
+    # só ids literais (ignora chamadas dinâmicas tipo interact("doc_" + id, ...))
+    ids = [m.group(1) for m in re.finditer(r'interact\(\s*"([a-z0-9_]+)"(?!\s*\+)', wb)]
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:
         add(f"[interact] id de interato repetido no world_builder: {sorted(dup)}")
+
+
+def documents() -> None:
+    """Textos dos documentos (documents.gd) x uso no jogo."""
+    docfile = SCRIPTS / "asfitas" / "documents.gd"
+    if not docfile.exists():
+        add("[docs] scripts/asfitas/documents.gd não existe")
+        return
+    dg = read(docfile)
+    keys = re.findall(r'^\t"([a-z0-9_]+)": \{$', dg, re.M)
+    if len(keys) < 26:
+        add(f"[docs] acervo com menos de 26 documentos: {len(keys)}")
+    wb = read(SCRIPTS / "asfitas" / "world_builder.gd")
+    mn = read(SCRIPTS / "asfitas_main.gd")
+    used = set(re.findall(r'doc_(?:flat|wall)\(\s*"([a-z0-9_]+)"', wb))
+    used |= set(re.findall(r'read_doc\(\s*"([a-z0-9_]+)"', mn + wb))
+    for k in keys:
+        if k.startswith("desk_"):
+            continue  # vão para o desktop (AsFitasDocs.desktop_text)
+        if k not in used:
+            add(f"[docs] documento '{k}' tem texto mas nunca é lido no jogo (doc_flat/doc_wall/read_doc)")
+    for u in sorted(used):
+        if u not in keys:
+            add(f"[docs] id de documento usado sem texto em documents.gd: '{u}'")
+    for m in re.finditer(r'"title": "([^"]+)",\n\t\t"meta": "([^"]*)",\n\t\t"body": "((?:[^"\\]|\\.)*)"', dg):
+        body = m.group(3).encode("utf-8").decode("unicode_escape") if "\\n" in m.group(3) else m.group(3)
+        if len(m.group(3)) > 1300:
+            infos.append(f"[docs] texto longo: {m.group(1)} ({len(m.group(3))} chars escapados)")
 
 
 def main() -> int:
@@ -171,6 +200,7 @@ def main() -> int:
     notes()
     forbidden()
     prompts()
+    documents()
     print(f"INFO (não bloqueia): {len(infos)}")
     for i in infos:
         print("  .", i)

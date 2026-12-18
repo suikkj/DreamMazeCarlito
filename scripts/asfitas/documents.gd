@@ -1,0 +1,151 @@
+class_name AsFitasDocs
+extends RefCounted
+## Textos dos documentos (papeis, fichas, avisos e arquivos do desktop).
+## Fonte: docs/TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS.md. Chave = id do interato "doc_<id>".
+## Cada item: title (titulo no leitor), meta (rodape) e body (texto da carta).
+
+const DOCS := {
+	"lacre": {
+		"title": "AVISO DE LACRE — SETOR LESTE",
+		"meta": "LABIRINTO  ·  CORREDOR",
+		"body": "T.U.R. — AVISO\n\nOs corredores do setor leste foram lacrados por ordem do Dr. Lynnus. Nenhum funcionário deve permanecer no labirinto depois do sinal.\n\nA direção agradece a compreensão.\n\nNa base do papel, a grafite: “o sinal não tocou.”",
+	},
+	"aviso_func": {
+		"title": "AVISO AOS FUNCIONÁRIOS",
+		"meta": "LABIRINTO  ·  MURAL",
+		"body": "Se o alto-falante chamar por um nome que não é o seu, não responda.\n\nSe chamar pelo seu, confira o ramal antes de sair da sala.\n\nO setor de pessoal não faz visitas depois das 22h.",
+	},
+	"ramais": {
+		"title": "LISTA DE RAMAIS",
+		"meta": "ESCRITÓRIO  ·  MESA DO LYNNUS",
+		"body": "RAMAIS\nDiretoria — 0 (não há externo)\nArquivo Morto — 13 (se não atender, 13 de novo)\nAchados e Perdidos — 09\nEnfermaria — 04\nCapela — 05\nSala de Máquinas — 08\n\nAo lado do 13, a lápis: “é o único que ainda atende.”",
+	},
+	"requisicao": {
+		"title": "REQUISIÇÃO DE MATERIAL",
+		"meta": "ESCRITÓRIO  ·  MESA DO LYNNUS",
+		"body": "T.U.R. — REQUISIÇÃO Nº 117/5913\nSolicitante: C. Pascoal, guia de expedição\n4 caixas de fita VHS · 2 latas de revelador · 1 lente 50 mm · 1 pacote de café\nJustificativa: “A expedição não pediu. Eu pedi.”\nDespacho: deferido em parte.\n\nSó o café veio.",
+	},
+	"anotacao_carlito": {
+		"title": "ANOTAÇÃO DO CARLITO",
+		"meta": "ESCRITÓRIO  ·  QUADRO DE CORTIÇA",
+		"body": "Já que o pessoal do Refúgio vai ler essas anotações, queria enfatizar A MISÉRIA DE SUPRIMENTO. VTNC T.U.R. EMPRESA DE MERDA.",
+	},
+	"prateleiras": {
+		"title": "AVISO DAS PRATELEIRAS",
+		"meta": "ACHADOS E PERDIDOS  ·  BALCÃO",
+		"body": "Depois de trinta dias sem dono, o objeto deixa de estar perdido; passa a estar arquivado.\n\nA etiqueta leva o número da ficha, não o nome de quem perdeu.\n\nQuem chegar depois não vai encontrar aqui.",
+	},
+	"mochila_tag": {
+		"title": "FICHA DE OBJETO — MOCHILA",
+		"meta": "ACHADOS E PERDIDOS  ·  PRATELEIRA 4",
+		"body": "MOCHILA — O. NARCISO. Etiqueta 5874.\n\nUm diário com adesivos e a letra grande de sempre; uma máquina compacta, sem filme; um frasco de perfume, quase vazio; meio pacote de balas; um folheto do Refúgio Camaleão.\n\nO zíper ficou aberto. O nome está no saco plástico, com os outros.",
+	},
+	"mochila_diario": {
+		"title": "DIÁRIO DA BELA — O. NARCISO",
+		"meta": "ACHADOS E PERDIDOS  ·  MOCHILA",
+		"body": "ALÔ! Eu tô saindo hoje em expedição! Parece emocionante!!!! Viajar, ver coisas novas, tirar foto de novas coisas... TÃO LEGAL!\n\nO Jericó é bem legal. E BONITO TAMBÉM! Espero que nos demos bem.\n\nNos vemos jaja diarinho :3",
+	},
+	"ficha_c11": {
+		"title": "FICHA C-11",
+		"meta": "ARQUIVO MORTO  ·  FICHA",
+		"body": "Nome: Jericó. C-11.\nIdade: 31. Função: vaso. Estado: arquivado.\nObservação: consertou a câmera do guia. O guia escolheu ele.\nManter o recibo na sala de memória.",
+	},
+	"ficha_c01": {
+		"title": "FICHA C-01",
+		"meta": "ARQUIVO MORTO  ·  FICHA",
+		"body": "C-01.\nNome: riscado até furar o papel.\nFunção: guia. Estado: fora do arquivo.\nObservação: é o primeiro. Todos os outros passam por ele.\nSem data de entrada.",
+	},
+	"log_lynnus": {
+		"title": "LOG DO LYNNUS — TRECHO",
+		"meta": "ARQUIVO MORTO  ·  LOG",
+		"body": "A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.\n\nEu escrevi isso no relatório e ninguém leu. O comitê queria resultados. Eu dei resultados.",
+	},
+	"diario_carlito": {
+		"title": "DIÁRIO DO CARLITO — ÚLTIMA PÁGINA",
+		"meta": "ARQUIVO MORTO  ·  CAIXA DE EFEITOS PESSOAIS",
+		"body": "Eu não queria ter feito isso. Eu não queria ter feito isso. Eu não queria ter feito isso.\n[...]\nEle era tão gentil comigo. Por que eu escolhi ele? Ele só queria meu bem. Por que eu escolhi ele? Ele consertou minha câmera. Por que eu escolhi ele?\n[...]\nQueria que alguém cuidasse bem das minhas câmeras.",
+	},
+	"analise_jerico": {
+		"title": "ANÁLISE DO EXTERIOR — JERICÓ",
+		"meta": "ARQUIVO MORTO  ·  MESA DE LEITURA",
+		"body": "Ele é agressivo, impulsivo e pelo jeito um pouco ritualístico. Todas as conversas que tivemos, Ele dizia poucas palavras, como se não tivesse muito vocabulário.\n\nNão tentem dialogar com Ele. Ele não parece alguém capaz de compreender o que dizemos.\n\nTenham coragem cósmica. Não sejam o Pietro da história.",
+	},
+	"desk_chrysalis": {
+		"title": "CHRYSALIS_PROTOCOL.txt",
+		"meta": "L. LYNNUS  ·  DESKTOP",
+		"body": "Protocolo Crisálida — resumo interno.\nA crisálida não preserva. Ela substitui.\nO corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.\nA memória recente é apagada por protocolo. O corpo lembra.\nO guia não é paciente. O guia traz os outros.\nRevisão 11 — 12/07/5913 — L. Lynnus",
+	},
+	"desk_subjects": {
+		"title": "SUBJECTS.csv",
+		"meta": "L. LYNNUS  ·  DESKTOP",
+		"body": "C-01 — guia — fora do arquivo\nC-02 a C-10 — vaso — arquivados\nC-11 — vaso — arquivado\nC-12 — vaso — estável — entrada 5874\nC-13 — guia — cooperativo — memória 87%\n\nNenhuma linha diz o que é um vaso.",
+	},
+	"desk_fita01": {
+		"title": "FITA_01.log",
+		"meta": "L. LYNNUS  ·  DESKTOP",
+		"body": "PASCOAL, CARLITO — C-13\nGuia de expedição. Cooperativo.\nMemória recente: 87% intacta.\nRemorso: sim.\nObservação: não se lembra de Oribela nem de Jericó. Manter assim.\nA forma alegre ainda tenta. Sedar se necessário.",
+	},
+	"desk_carta_glados": {
+		"title": "CARTA_GLADOS.txt",
+		"meta": "L. LYNNUS  ·  DESKTOP",
+		"body": "Sr. Lynnus,\n\nEncontrei a chave do seu armário nos corredores. Levei-a aos achados e perdidos, como manda o protocolo; não é seguro deixá-la na sua sala.\n\nSe o senhor está lendo isto, é porque uma coisa não saiu como combinado. Não confie no que o guia lembra.\n\nEncarecidamente,\nGlados Voltorn",
+	},
+	"desk_fe009": {
+		"title": "FE-009.txt",
+		"meta": "L. LYNNUS  ·  DESKTOP",
+		"body": "FE-009.\nFicha de efeito elaborada.\nNome: —\nSobrevivente.\n\nO resto da página está em branco. A margem direita foi cortada com tesoura.",
+	},
+	"medicacao": {
+		"title": "QUADRO DE MEDICAÇÃO",
+		"meta": "ENFERMARIA  ·  POSTO",
+		"body": "C-01 a C-10 — em observação\nC-11 — suspenso\nC-12 — uma flor desenhada a lápis, ao lado do número\nC-13 — riscado\n\nOs horários estão borrados.",
+	},
+	"etiqueta_berco": {
+		"title": "ETIQUETA DE BERÇO",
+		"meta": "ENFERMARIA  ·  BERÇÁRIO",
+		"body": "Etiqueta amarrada na grade do último berço:\n\nNÃO É CRIANÇA. NÃO CHORA. NÃO RECEBER VISITA.\n\nA tinta está fresca. O número do berço ficou em branco.",
+	},
+	"ordem_servico": {
+		"title": "ORDEM DE SERVIÇO — TURNO DA NOITE",
+		"meta": "SALA DE MÁQUINAS  ·  PAINEL",
+		"body": "T.U.R. — ORDEM DE SERVIÇO\n\nNível -3 sem energia entre 02h10 e 02h45.\nVálvulas 2 e 4: vazamento.\nO elevador de serviço voltou a parar no andar 7 sem chamado.\nPedido de reposição: fusíveis de porcelana (3), fita VHS (12).",
+	},
+	"caderno_maquinista": {
+		"title": "CADERNO DO MAQUINISTA",
+		"meta": "SALA DE MÁQUINAS  ·  BANCADA",
+		"body": "2 — o vapor subiu antes da hora. Fechei a principal.\n4 — a caldeira bateu a noite inteira. Não era a caldeira.\n7 — o gerador não é para a luz do corredor. É para o poço.\n11 — quem anda no corredor não sou eu.\n\nNa margem, a mesma letra: “não desligue o painel; ele ouve.”",
+	},
+	"pedido_piedade": {
+		"title": "O PEDIDO DE PIEDADE",
+		"meta": "CAPELA  ·  SARCÓFAGO",
+		"body": "É tudo que eu peço a quem estiver lendo isso. Piedade.\n\nMinha alma... ela foi corrompida pelo vazio capaz de preencher até o maior vão. O vazio está em mim. E se você está aqui, o vazio está em você.\n\nA chave para se manter é se perder de si mesmo. Uma mente incapaz de pensar. Uma alma incapaz de sentir.\n\nO que você escolhe? Não ser você, ou se perder de si mesmo? Se deseja a salvação, perante os riscos da perdição, abra os portões.",
+	},
+	"quarta_palavra": {
+		"title": "A QUARTA PALAVRA",
+		"meta": "CAPELA  ·  MURAL",
+		"body": "O selo tem quatro nomes.\n\nO triângulo é Agaleon. O olho fechado é Piedade. A boca aberta é Perdição.\n\nA mão virada é o que fica.\n\nOs três primeiros se dizem em voz alta. O quarto não se diz.",
+	},
+	"recibo_jerico": {
+		"title": "RECIBO DE CONSERTO — JERICÓ",
+		"meta": "QUARTO?  ·  BANCADA",
+		"body": "RECIBO — JERICÓ\nData: 12/07/5913.\n\nRecebi de C. Pascoal uma câmera de ombro: engrenagem da fita comida, lente riscada. Troquei a engrenagem, limpei a lente. Ficou boa.\n\nPagamento: obrigado.\nJericó",
+	},
+	"aviso_crisalida": {
+		"title": "AVISO NA ENTRADA",
+		"meta": "CRISÁLIDA  ·  ANTESSALA",
+		"body": "Antes de entrar, deixe a câmera.\n\nO que fica não precisa dela.",
+	},
+}
+
+
+static func get_doc(id: String) -> Dictionary:
+	return DOCS.get(id, {})
+
+
+## Texto do desktop do Dr. Lynnus: os 5 arquivos, um embaixo do outro.
+static func desktop_text() -> String:
+	var parts: Array[String] = []
+	for k in ["desk_chrysalis", "desk_subjects", "desk_fita01", "desk_carta_glados", "desk_fe009"]:
+		var d: Dictionary = DOCS[k]
+		parts.append(str(d["title"]) + "\n" + str(d["body"]))
+	return "\n\n".join(parts)
