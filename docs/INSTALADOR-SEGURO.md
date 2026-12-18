@@ -4,6 +4,29 @@ O Windows mostra **"Editor desconhecido"** no UAC e **"O Windows protegeu o comp
 (SmartScreen) quando o `.exe` não tem assinatura Authenticode — ou quando tem uma assinatura
 de um certificado sem reputação. A única forma de mudar isso é **assinar** o executável.
 
+## Um arquivo só: o próprio instalador (18/12/2026)
+
+Agora **os amigos só precisam do `DreamMaze_Setup.exe`** — nada de `.bat` nem `.cer`:
+- instalação **por usuário** (`PrivilegesRequired=lowest` → `%LOCALAPPDATA%\Programs\DreamMaze`):
+  **não pede administrador**, então o diálogo do UAC com "Editor desconhecido" simplesmente
+  **não existe**;
+- o certificado público vai **embutido** no instalador (`{tmp}`, apagado no fim) e o próprio
+  instalador roda `certutil -user -addstore -f Root` + `TrustedPublisher` em silêncio →
+  depois de instalar, o jogo (e futuras atualizações assinadas) ficam com
+  **"Editor verificado: DreamMaze"** no perfil daquele usuário;
+- `UsePreviousAppDir=no`: pasta padrão fixa (não puxa instalação antiga de administrador).
+
+Testado de verdade: instalei em silêncio (`/VERYSILENT /DIR=...`), com Root/TrustedPublisher
+zerados antes → depois da instalação contagem 2/2 nos dois stores, entrada em
+`HKCU\...\Uninstall\{6C0B1E7A-...}_is1`, arquivos certos; desinstalei em silêncio → pasta e
+chave removidas.
+
+Único caso em que o Windows ainda mostra a tela azul do SmartScreen: se o arquivo chegar
+marcado como "baixado da internet" (Mark-of-the-Web, típico de download pelo navegador). Aí é
+"Mais informações → Executar assim mesmo" (uma vez). Enviar por WhatsApp/Telegram/Discord/e-mail
+ou "Desbloquear" nas Propriedades do arquivo evita isso. `Confiar-DreamMaze.bat` + `.cer`
+continuam no repositório só como plano B manual.
+
 ## O que foi feito (assinatura privada, 18/12/2026)
 
 Criamos um certificado de **assinatura de código próprio** (autoassinado):

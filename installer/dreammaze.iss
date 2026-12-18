@@ -21,7 +21,7 @@ VersionInfoDescription=Instalador do DreamMaze (jogo found-footage, Godot 4.7)
 VersionInfoProductName=DreamMaze
 VersionInfoProductVersion=1.5.0.0
 VersionInfoCopyright=© 2026 DreamMaze
-DefaultDirName={autopf}\{#MyAppName}
+DefaultDirName={userpf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\build\installer
@@ -31,13 +31,20 @@ UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=admin
+PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableWelcomePage=no
-; Atualização: mesmo AppId + UsePreviousAppDir instala por cima (mesma pasta),
-; sem tocar no save do jogador (%APPDATA%\Godot\app_userdata\DreamMaze).
-UsePreviousAppDir=yes
+; Instalação POR USUÁRIO (sem administrador/UAC): os arquivos vão para
+; %LOCALAPPDATA%\Programs\DreamMaze. Assim não existe o diálogo "Editor
+; desconhecido" do UAC — o único arquivo que o amigo precisa é este instalador.
+; O certificado público do publicador vai embutido e é registrado no perfil do
+; usuário durante a instalação (Root + TrustedPublisher), então o jogo fica com
+; "Editor verificado: DreamMaze".
+; Upgrades: mesmo AppId; pasta padrão fixa (não reaproveita instalação antiga
+; de administrador em Program Files). Save do jogador não é tocado
+; (%APPDATA%\Godot\app_userdata\DreamMaze).
+UsePreviousAppDir=no
 DisableDirPage=auto
 CloseApplications=yes
 RestartApplications=no
@@ -50,6 +57,9 @@ Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; GroupDesc
 
 [Files]
 Source: "..\build\DreamMaze.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Certificado público (só a parte pública) para o instalador confiar no
+; publicador nesta conta de usuário — sai da máquina no fim (deleteafterinstall).
+Source: "DreamMaze-CodeSign.cer"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -57,4 +67,7 @@ Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
+; Confia no certificado do publicador no perfil do usuário (silencioso, sem admin).
+Filename: "certutil.exe"; Parameters: "-user -addstore -f Root ""{tmp}\DreamMaze-CodeSign.cer"""; Flags: runhidden; StatusMsg: "Registrando o certificado do publicador (raiz)..."
+Filename: "certutil.exe"; Parameters: "-user -addstore -f TrustedPublisher ""{tmp}\DreamMaze-CodeSign.cer"""; Flags: runhidden; StatusMsg: "Registrando o certificado do publicador..."
 Filename: "{app}\{#MyAppExeName}"; Description: "Executar {#MyAppName}"; Flags: nowait postinstall skipifsilent

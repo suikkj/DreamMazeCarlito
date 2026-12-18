@@ -1238,3 +1238,23 @@ novos ainda não referenciados por nenhum script; sem isso o PCK ia de ~410 MB p
 - Limite: para aparecer seguro em qualquer PC sem passo nenhum é preciso certificado OV/EV de AC
   pública (o script já usa `DM_SIGN_PFX`/`DM_SIGN_THUMBPRINT` quando existir); desinstalador
   do Inno não é assinado.
+
+
+## Instalador único (18/12/2026) — os amigos só recebem o DreamMaze_Setup.exe
+
+- `installer/dreammaze.iss`: `PrivilegesRequired=lowest` (instalação por usuário em
+  `{userpf}\DreamMaze` = `%LOCALAPPDATA%\Programs\DreamMaze`, sem UAC/administrador →
+  sem "Editor desconhecido"), `UsePreviousAppDir=no`.
+- `DreamMaze-CodeSign.cer` embutido no setup (`Source: DreamMaze-CodeSign.cer; DestDir: {tmp};
+  Flags: deleteafterinstall`) e `[Run]` roda `certutil.exe -user -addstore -f Root` e
+  `TrustedPublisher` (runhidden) durante a instalação → o perfil do usuário confia no
+  publicador sem `.bat`/`.cer` externos.
+- Teste real: removi o cert do Root/TrustedPublisher (0/0), rodei
+  `DreamMaze_Setup.exe /VERYSILENT /DIR=C:\dm-work\test_single_install /TASKS=` → rc=0,
+  arquivos `DreamMaze.exe/unins000.*`, registro HKCU criado, stores 2/2 depois; desinstalação
+  silenciosa → pasta e chave HKCU removidas.
+- Setup recompilado e assinado (`build/installer/DreamMaze_Setup.exe` 299.036.768 B, Valid,
+  carimbo DigiCert); `build/DreamMaze.exe` 409.864.960 B; `build/linux/DreamMaze.x86_64`
+  374.243.176 B.
+- Docs: `docs/INSTALADOR-SEGURO.md` seção "Um arquivo só". `Confiar-DreamMaze.bat` + `.cer`
+  ficam como plano B (se o download vier com Mark-of-the-Web e o SmartScreen aparecer uma vez).
