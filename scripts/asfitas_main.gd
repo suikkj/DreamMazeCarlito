@@ -32,6 +32,7 @@ var hud: Hud
 var desktop: AsFitasDesktop
 var intro: ChapterIntro
 var note: NoteReader
+var zoom: AsFitasZoom
 var lock: AsFitasLock
 var pause: AsFitasPause
 var map: AsFitasMap
@@ -143,6 +144,8 @@ func _ready() -> void:
 	hud.set_archive("FITA 01  ·  ARQUIVO  ·  TAB MAPA")
 	note = NoteReader.new()
 	add_child(note)
+	zoom = AsFitasZoom.new()
+	add_child(zoom)
 	lock = AsFitasLock.new()
 	add_child(lock)
 	lock.accepted.connect(_on_lock_accepted)
@@ -1647,6 +1650,7 @@ func _ensure_player() -> void:
 	if player != null:
 		return
 	player = PLAYER.new()
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(player)
 	player.night_vision_changed.connect(_on_nv_changed)
 	if OS.get_cmdline_user_args().has("--nv"):
@@ -1706,6 +1710,9 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 		world = null
 	world = WORLD.new()
 	world.name = "World"
+	# main é PROCESS_MODE_ALWAYS (UI/input); o mundo tem de ser PAUSABLE para
+	# ESC/pausa e modais congelarem o Drifter e a física de verdade.
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
 	world.build(loc, self)
 	_apply_location_lighting(loc)
@@ -2338,9 +2345,9 @@ func read_crypto_table() -> void:
 Chave: AGALEON.
 Texto: POEOERR.
 
-A gaveta do arquivista tem uma fechadura de palavra. O texto cifrado e a chave estão no site; aqui só está o método.
+A nota amarela do Escritório está cifrada assim: as sete letras POEOERR, letra por letra, contra a chave AGALEON.
 
-A tabela não resolve a nota por você. A primeira palavra da oração é a chave. A foto do peixe dá o ano.""", "ARQUIVO MORTO  ·  MESA DE LEITURA")
+A tabela não resolve a nota por você: a primeira palavra da oração é a chave e a foto do peixe dá o ano.""", "ARQUIVO MORTO  ·  MESA DE LEITURA")
 
 
 func open_crypto_drawer() -> void:
@@ -2907,13 +2914,13 @@ func elevator_dead() -> void:
 
 
 func read_partitura() -> void:
+	# A partitura é só imagem: dá um zoom na folha (sem caixa de texto por cima).
 	Game.set_flag("partitura_read", true)
 	Game.add_note("partitura")
-	_show_note("PARTITURA", """Uma folha de música presa na estante. Três notas, numeradas à mão:
-
-3 — 1 — 4
-
-No canto, a lápis: “para a caixa”.""", "ESCRITÓRIO  ·  ESTANTE")
+	_set_modal(true)
+	hud.visible = false
+	zoom.closed.connect(_on_modal_closed, CONNECT_ONE_SHOT)
+	zoom.open("res://assets/props/partitura.png", "PARTITURA", "ESCRITÓRIO  ·  ESTANTE")
 
 
 ## Evento de terror da Enfermaria (móbile). Linha do tempo:
@@ -3055,9 +3062,9 @@ No canto, a foto de Linus com um peixe dourado. No verso, a caneta: “Piedade �
 func read_poeoerr() -> void:
 	_show_note("NOTA AMARELA", """POEOERR
 
-(tabela do Arquivo)
+Sete letras que não são palavra nenhuma. A letra é miúda e apressada: a única coisa na mesa que não parece burocracia.
 
-A letra é miúda e apressada. É a única coisa na mesa que não parece burocracia.""", "ESCRITÓRIO  ·  MESA DO LINUS")
+No canto, a lápis, alguém anotou: “chave — a primeira palavra da oração”.""", "ESCRITÓRIO  ·  MESA DO LINUS")
 
 
 func read_calendar() -> void:
@@ -3121,7 +3128,7 @@ func open_drawer() -> void:
 	lock_context = "drawer"
 	_set_modal(true)
 	hud.visible = false
-	lock.open_keypad("GAVETA — VOLTORN, G.", "A etiqueta pede MMDD. O calendário do Escritório está em 12/07.", "0712", 3)
+	lock.open_keypad("GAVETA — VOLTORN, G.", "A etiqueta pede MMDD: mês e dia. O calendário da parede do Escritório marca a data.", "0712", 3)
 
 
 func open_archive_lock() -> void:
@@ -3473,21 +3480,45 @@ func _on_nv_changed(on: bool) -> void:
 	hud.set_night_vision(on)
 
 
+## Fecha o que estiver por cima do jogo (teclado, painel do elevador, mapa,
+## inventário, nota, zoom, tablet) — a morte não pode esperar o jogador sair.
+func _close_gameplay_modals() -> void:
+	if lock != null and is_instance_valid(lock) and lock.visible:
+		lock.cancel()
+	for ui in [floor_panel, map, inventory, tablet, note, zoom]:
+		if ui == null or not is_instance_valid(ui) or not ui.visible:
+			continue
+		if ui.has_method("close"):
+			ui.call("close")
+		elif ui.has_method("cancel"):
+			ui.call("cancel")
+	lock_context = ""
+
+
 func _on_caught() -> void:
 	if mode != "game" or _death_choice_open:
 		return
-	hud.death_flash()
-	player.set_cinematic(true)
-	await get_tree().create_timer(1.5).timeout
-	if mode != "game" or _death_choice_open:
-		return
-	# "SINAL PERDIDO" + tela de escolha: Rebobinar a fita ou Sair da gravação.
 	_death_choice_open = true
+	# Morrer com um modal aberto (painel do elevador, teclado, mapa): fecha
+	# tudo e mostra a morte NA HORA — antes ela só aparecia ao sair do modal.
+	_close_gameplay_modals()
+	# Congela mundo, Drifter e jogador: nada acontece depois da morte.
 	_set_modal(true)
-	hud.visible = false
+	if hud != null:
+		hud.visible = true
+		hud.death_flash()
+	player.set_cinematic(true)
+	# Fade out: a tela fica preta e só então as opções aparecem sobre o preto.
+	await get_tree().create_timer(0.45).timeout
+	await _fade_to(1.0, 0.55)
+	if mode != "game" or not _death_choice_open:
+		return
+	if hud != null:
+		hud.visible = false
+	# Guarda de 450 ms: o susto do botão apertado não pula a escolha.
 	choice.open("SINAL PERDIDO", """A fita corrompeu. Ele chegou perto demais.
 
-O que você faz com a gravação?""", ["Rebobinar a fita", "Sair da gravação"])
+O que você faz com a gravação?""", ["Rebobinar a fita", "Sair da gravação"], true, 450)
 	choice.chosen.connect(_on_death_choice, CONNECT_ONE_SHOT)
 
 

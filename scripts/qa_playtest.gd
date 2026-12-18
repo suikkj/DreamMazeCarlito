@@ -129,6 +129,14 @@ func run() -> bool:
 			await _phase_tape_save()
 		"docs":
 			await _phase_docs()
+		"keypad_mouse":
+			await _phase_keypad_mouse()
+		"death_ui":
+			await _phase_death_ui()
+		"office_walls":
+			await _phase_office_walls()
+		"glados_door":
+			await _phase_glados_door()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -624,6 +632,201 @@ func _phase_mobile() -> void:
 		await _frames(2)
 
 
+## Teclado numérico da gaveta pelo MOUSE (clique nos botões 0 7 1 2 e CONFIRMAR).
+func _phase_keypad_mouse() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261270)
+	main._load_location("achados", "", false)
+	await _w(1.0)
+	_connect_player()
+	main.open_drawer()
+	await _w(0.5)
+	_check("gaveta abre o teclado", _lock_open())
+	var btns: Array = main.lock.get("_keypad_buttons")
+	for ch in ["0", "7", "1", "2"]:
+		for b in btns:
+			if str((b as Button).text) == ch:
+				await _click(b)
+				await _w(0.15)
+				break
+	var typed := str(main.lock.get("_input_text"))
+	_check("clique do mouse digita 0712", typed == "0712", "digitado='%s'" % typed)
+	main.lock.call("_submit")
+	await _w(0.5)
+	_check("0712 aceito → gaveta aberta", bool(Game.get_flag("drawer_open", false)))
+	await _close_modals()
+	await _w(0.3)
+
+
+## Pausa (ESC) congela o Drifter; morte com modal aberto fecha o modal e
+## mostra a tela preta de morte na hora, com tudo congelado.
+func _phase_death_ui() -> void:
+	Game.story_bypass = true
+	main.debug_noai = false
+	Game.new_run(20261280)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	Game.run["maze_floor"] = 1
+	main._load_location("labirinto", "escritorio", false)
+	await _w(1.0)
+	_connect_player()
+	var gw := 0.0
+	while (main.ele == null or not is_instance_valid(main.ele)) and gw < 6.0:
+		await _w(0.2)
+		gw += 0.2
+	_check("Drifter presente no labirinto gerado", main.ele != null and is_instance_valid(main.ele), "t=%.1f" % gw)
+	if main.ele == null or not is_instance_valid(main.ele):
+		return
+	await _w(1.2)
+	await _tap(KEY_ESCAPE)
+	await _w(0.4)
+	_check("ESC abre a pausa e pausa a árvore", get_tree().paused and main.pause != null and main.pause.visible, "paused=%s pause=%s" % [str(get_tree().paused), str(main.pause != null and main.pause.visible)])
+	var e1: Vector3 = main.ele.global_position
+	var p1: Vector3 = main.player.global_position
+	await _w(0.9)
+	var e2: Vector3 = main.ele.global_position
+	var p2: Vector3 = main.player.global_position
+	_check("ESC pausa o Drifter (ele também para)", e1.distance_to(e2) < 0.02, "moveu=%.3f" % e1.distance_to(e2))
+	_check("ESC pausa o jogador", p1.distance_to(p2) < 0.02, "moveu=%.3f" % p1.distance_to(p2))
+	await _shot("pause_freeze")
+	await _tap(KEY_ESCAPE)
+	await _w(0.8)
+	_check("ESC de novo volta ao jogo", not get_tree().paused and main.pause != null and not main.pause.visible, "paused=%s" % str(get_tree().paused))
+	# morrer com o teclado da gaveta aberto: fecha o modal e morre na hora
+	await _w(0.4)
+	main.open_drawer()
+	await _w(0.5)
+	_check("teclado da gaveta aberto (modal) antes da morte", main.lock != null and main.lock.visible, "")
+	main.call("_on_caught")
+	await _w(1.7)
+	_check("morte fecha o teclado na hora", main.lock == null or not main.lock.visible, "lock=%s" % str(main.lock != null and main.lock.visible))
+	_check("morte aparece mesmo com modal aberto (não espera sair)", main.choice != null and main.choice.visible, "")
+	var dim_ok := false
+	if main.choice != null:
+		var d: Variant = main.choice.get("_dim")
+		if d is ColorRect:
+			dim_ok = (d as ColorRect).color.a >= 0.99
+	_check("tela de morte: fade out até o preto", dim_ok, "")
+	_check("jogo pausado depois da morte (nada acontece)", get_tree().paused, "")
+	var ep1: Vector3 = main.ele.global_position
+	var pp1: Vector3 = main.player.global_position
+	await _w(0.8)
+	var ep2: Vector3 = main.ele.global_position
+	var pp2: Vector3 = main.player.global_position
+	_check("depois da morte o Drifter não se mexe", ep1.distance_to(ep2) < 0.02, "moveu=%.3f" % ep1.distance_to(ep2))
+	_check("depois da morte o jogador não se mexe", pp1.distance_to(pp2) < 0.02, "moveu=%.3f" % pp1.distance_to(pp2))
+	await _shot("death_black")
+	await _w(0.5)
+	await _choose_rebobinar()
+	await _w(1.2)
+	_check("Rebobinar volta ao labirinto jogável", str(main.mode) == "game" and bool(main.player.alive) and not get_tree().paused, "mode=%s alive=%s" % [str(main.mode), str(bool(main.player.alive))])
+
+
+## Bilhete da mesa lido pelo caminho real (elevador → labirinto 1 → porta →
+## escritório → E no bilhete).
+func _phase_glados_door() -> void:
+	Game.story_bypass = false
+	Game.new_run(20261218)
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	await _use_id("map_board", "MAPA")
+	await _close_modals()
+	await _ride_elevator(1, "labirinto")
+	await _w(1.0)
+	await _maze_to_room("escritorio")
+	var used := await _use_id("glados_note", "BILHETE")
+	await _w(0.4)
+	var ttl := ""
+	if main.note != null:
+		var tl: Variant = main.note.get("_title")
+		if tl is Label:
+			ttl = (tl as Label).text
+	_check("bilhete lido após entrar pela porta do labirinto", used == "used" and bool(Game.get_flag("office_note_read", false)) and ttl.contains("BILHETE"), "used=%s flag=%s title='%s' prompt='%s'" % [used, str(bool(Game.get_flag("office_note_read", false))), ttl, str(main.player.current_prompt)])
+	await _close_modals()
+	await _w(0.3)
+
+
+## Escritório: fotos no quadro, calendário e foto na parede, bilhete visível;
+## textos da capela cabem na carta.
+func _phase_office_walls() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261290)
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	var texs := ["calendar", "fish_photo", "cork_team", "cork_map", "cork_news"]
+	for tn in texs:
+		_check("textura assets/props/%s.png existe" % tn, ResourceLoader.exists("res://assets/props/%s.png" % tn), "")
+	var found := {}
+	var glados_mesh := false
+	for c in main.world.get_children():
+		if c is MeshInstance3D:
+			var mi := c as MeshInstance3D
+			var m: Variant = mi.material_override
+			if m is StandardMaterial3D and (m as StandardMaterial3D).albedo_texture != null:
+				var rp := (m as StandardMaterial3D).albedo_texture.resource_path
+				for tn in texs:
+					if rp.ends_with(tn + ".png"):
+						found[tn] = int(found.get(tn, 0)) + 1
+				if rp.ends_with("paper_document.png") and mi.position.y > 0.78 and mi.position.y < 0.81 and Vector2(mi.position.x - 0.64, mi.position.z + 0.16).length() < 0.03:
+					glados_mesh = true
+	for tn in texs:
+		_check("Escritório exibe %s" % tn, int(found.get(tn, 0)) >= (2 if tn == "fish_photo" else 1), "n=%d" % int(found.get(tn, 0)))
+	_check("bilhete da mesa (LER O BILHETE) tem papel visível", glados_mesh, "")
+	await _shot("office_walls")
+	# E no bilhete da mesa pelo caminho real do jogador
+	var used := await _use_id("glados_note", "BILHETE")
+	await _w(0.5)
+	var title_now := ""
+	if main.note != null:
+		var tl: Variant = main.note.get("_title")
+		if tl is Label:
+			title_now = (tl as Label).text
+	_check("E no bilhete da mesa lê o bilhete (office_note_read)", used == "used" and bool(Game.get_flag("office_note_read", false)) and title_now.contains("BILHETE"), "used=%s flag=%s title='%s'" % [used, str(bool(Game.get_flag("office_note_read", false))), title_now])
+	await _shot("use_glados_note")
+	await _close_modals()
+	await _w(0.3)
+	# print extra: parede sul do Escritório (calendário e foto do peixe)
+	var yaw_sul := atan2(-(2.5 - 1.2), -(3.55 - 0.9))
+	main.player.teleport(Vector3(1.2, 0.05, 0.9), yaw_sul)
+	main.player.set("_target_yaw", yaw_sul)
+	await _w(1.0)
+	await _shot("office_wall_south")
+	# capela: textos longos cabem na folha
+	main._load_location("capela", "", false)
+	await _w(1.0)
+	_connect_player()
+	Game.set_flag("candles_done", true)
+	for pair in [["MISSAL", func() -> void: main.read_missal()], ["CARTAO DE HINO", func() -> void: main.read_hymn_card()], ["CONFESSIONARIO", func() -> void: main.take_valve_handle()]]:
+		(pair[1] as Callable).call()
+		var fw := 0.0
+		while fw < 5.0:
+			await _w(0.15)
+			fw += 0.15
+			if main.note != null and main.note.visible and not bool(main.note.call("fit_pending")):
+				var bf: Variant = main.note.get("_body")
+				if bf is Label and (bf as Label).visible_ratio >= 0.999:
+					break
+		var fits: bool = main.note != null and main.note.visible and bool(main.note.call("body_fits"))
+		var lines := 0
+		var fs := 0
+		var dbg := ""
+		if main.note != null:
+			var b: Variant = main.note.get("_body")
+			if b is Label:
+				lines = (b as Label).get_line_count()
+				fs = (b as Label).get_theme_font_size("font_size")
+			dbg = "linhas=%d fonte=%d room=%.0f needed=%.0f minY=%.0f bodyH=%.0f lh=%.1f" % [lines, fs, float(main.note.call("_body_room")), float(lines) * float((b as Label).get_line_height()), (b as Label).get_minimum_size().y, (b as Label).size.y, (b as Label).get_line_height()]
+		_check("texto %s cabe na carta" % str(pair[0]), fits, dbg)
+		await _shot("fit_" + str(pair[0]).to_lower())
+		await _close_modals()
+		await _w(0.3)
+
+
 ## Texturas dos documentos: leitor de notas, papéis do mundo, planta, mapa.
 func _phase_docs() -> void:
 	Game.story_bypass = true
@@ -794,15 +997,16 @@ func _phase_clues() -> void:
 		await _bug("CRÍTICA", "Conteúdo", "Partitura ausente no Escritório", "")
 	main.read_partitura()
 	await _w(0.6)
-	var body := ""
-	if main.note != null:
-		var lab: Variant = main.note.get("_body")
-		if lab is Label:
-			body = (lab as Label).text
-	_check("partitura mostra as três primeiras notas (3 — 1 — 4)", main.note != null and main.note.visible and body.contains("3 — 1 — 4"), body.substr(0, 60))
+	var z_tex := ""
+	if main.zoom != null:
+		var zi: Variant = main.zoom.get("_image")
+		if zi is TextureRect and (zi as TextureRect).texture != null:
+			z_tex = (zi as TextureRect).texture.resource_path
+	_check("partitura abre só o ZOOM na imagem (sem caixa de texto)", main.zoom != null and main.zoom.visible and z_tex.ends_with("partitura.png") and not (main.note != null and main.note.visible), z_tex)
 	await _shot("clue_partitura")
 	await _close_modals()
 	await _w(0.3)
+	_check("zoom da partitura fecha com E", main.zoom == null or not main.zoom.visible, "")
 	main._load_location("enfermaria", "", false)
 	await _w(1.0)
 	_connect_player()
@@ -862,7 +1066,15 @@ func _phase_death() -> void:
 	var t0 := str(bt[0].text).strip_edges() if bt.size() > 0 else ""
 	var t1 := str(bt[1].text).strip_edges() if bt.size() > 1 else ""
 	_check("opções da tela de morte: 'Rebobinar a fita' e 'Sair da gravação'", t0 == "Rebobinar a fita" and t1 == "Sair da gravação", "%s | %s" % [t0, t1])
+	var dd: Variant = main.choice.get("_dim")
+	var black_ok := dd is ColorRect and (dd as ColorRect).color.a >= 0.99
+	_check("tela de morte: fade out até o preto + jogo pausado", black_ok and get_tree().paused, "a=%.2f paused=%s" % [(dd as ColorRect).color.a if dd is ColorRect else -1.0, str(get_tree().paused)])
+	var froze0: Vector3 = main.ele.global_position if main.ele != null and is_instance_valid(main.ele) else Vector3.ZERO
+	await _w(0.5)
+	var froze1: Vector3 = main.ele.global_position if main.ele != null and is_instance_valid(main.ele) else Vector3.ZERO
+	_check("nada acontece depois da morte: Drifter congelado", froze0.distance_to(froze1) < 0.02, "moveu=%.3f" % froze0.distance_to(froze1))
 	await _shot("death_choice")
+	await _w(0.5)
 	await _click(bt[0])
 	await _w(0.8)
 	await _wait_control(4.0)
@@ -881,6 +1093,7 @@ func _phase_death() -> void:
 		await _w(0.2)
 		guard += 0.2
 	if main.choice != null and main.choice.visible:
+		await _w(0.55)
 		var bt2: Array = main.choice.get("_buttons")
 		if bt2.size() > 1:
 			await _click(bt2[1])
@@ -2158,8 +2371,18 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 	await _use_id("elevator_pad", "PAINEL")
 	var t2 := 0.0
 	while t2 < 2.0 and not main.floor_panel.is_active():
+		if main.choice != null and main.choice.visible:
+			break
 		await _w(0.1)
 		t2 += 0.1
+	if (main.choice != null and main.choice.visible) or not bool(main.player.alive):
+		# morto dentro da cabine antes de abrir o painel: renasce no elevador e repete
+		_ride_deaths = int(_ride_deaths) + 1
+		if int(_ride_deaths) <= 3:
+			await _wait_respawn()
+			await _w(1.6)
+			await _ride_elevator(floor_num, expect_loc)
+			return
 	if not _check("painel interno abre o seletor de andares", main.floor_panel.is_active()):
 		await _bug("CRÍTICA", "Progressão", "Painel interno do elevador não abre o seletor", "")
 		await _bypass("seletor", func() -> void: main.elevator_pad_use())
@@ -2171,7 +2394,11 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 	if idx >= 0 and idx < buttons.size():
 		_ride_click = _now()
 		await _click(buttons[idx])
-	await _w(0.5)
+	await _w(0.8)
+	if _loc() != expect_loc and not bool(main.get("_traveling")) and main.choice != null and not main.choice.visible:
+		print("[RIDE] clique não viajou: loc=%s modal=%s paused=%s panel_vis=%s panel_active=%s lock=%s ctx=%s" % [_loc(), str(main.get("_modal")), str(get_tree().paused), str(main.floor_panel.visible), str(main.floor_panel.is_active()), str(main.lock != null and main.lock.visible), str(main.get("lock_context"))])
+		await _click(buttons[idx])
+		await _w(0.5)
 	if main.lock != null and main.lock.visible:
 		# o painel pediu palavra (andar 3): digita PERDICAO e seleciona de novo
 		_ride_lock_seen = true
@@ -2304,6 +2531,12 @@ func _use_area(area: Area3D, expect: String, run: bool, label: String) -> String
 		walked = await _walk_to(s, run)
 		if walked in ["ok", "died", "moved"]:
 			break
+	if walked == "moved" and is_instance_valid(area):
+		# teleporte/transição durante o caminho (porta recém-atravessada, respawn):
+		# recalcula o ponto e tenta de novo em vez de abandonar em silêncio
+		var pts_again := _stand_points(area)
+		if not pts_again.is_empty():
+			walked = await _walk_to(pts_again[0], run)
 	if walked == "died" or walked == "moved":
 		return walked
 	if walked != "ok":
@@ -2574,6 +2807,10 @@ func _close_modals() -> void:
 			await _tap(KEY_E)
 			await _w(0.35)
 			continue
+		if main.zoom != null and main.zoom.visible:
+			await _tap(KEY_E)
+			await _w(0.35)
+			continue
 		if main.lock != null and main.lock.visible:
 			break
 		break
@@ -2713,6 +2950,11 @@ func _wait_respawn() -> void:
 func _choose_rebobinar() -> void:
 	if main.choice == null or not main.choice.visible:
 		return
+	# a tela de morte ignora cliques nos primeiros 450 ms (mashing do susto)
+	var guard := 0.0
+	while Time.get_ticks_msec() < int(main.choice.get("_guard_until")) + 80 and guard < 1.2:
+		await _w(0.1)
+		guard += 0.1
 	var btns: Array = main.choice.get("_buttons")
 	if not btns.is_empty() and btns[0] is Button:
 		await _click(btns[0])

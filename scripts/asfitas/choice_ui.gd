@@ -10,6 +10,8 @@ var _root: Control
 var _title: Label
 var _body: Label
 var _buttons: Array[Button] = []
+var _dim: ColorRect
+var _guard_until := 0
 
 
 func _ready() -> void:
@@ -31,6 +33,7 @@ func _build() -> void:
 	dim.color = Color(0, 0, 0, 0.78)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
+	_dim = dim
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -99,9 +102,13 @@ func _build() -> void:
 		_buttons.append(b)
 
 
-func open(title_text: String, body_text: String, options: Array[String]) -> void:
+## black = fundo totalmente preto (tela de morte); guard_ms = ignora cliques/
+## teclas por esse tempo (mashing do susto não pode pular a escolha).
+func open(title_text: String, body_text: String, options: Array[String], black := false, guard_ms := 0) -> void:
 	_title.text = title_text
 	_body.text = body_text
+	_dim.color = Color(0, 0, 0, 1.0) if black else Color(0, 0, 0, 0.78)
+	_guard_until = Time.get_ticks_msec() + guard_ms
 	for i in range(_buttons.size()):
 		var b := _buttons[i]
 		b.visible = i < options.size()
@@ -114,6 +121,8 @@ func open(title_text: String, body_text: String, options: Array[String]) -> void
 
 func _pick(index: int) -> void:
 	if not _active:
+		return
+	if Time.get_ticks_msec() < _guard_until:
 		return
 	_active = false
 	visible = false

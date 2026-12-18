@@ -13,6 +13,9 @@ var _paper: TextureRect
 var _hint: Label
 var _root: Control
 var _reveal_tween: Tween
+var _holder: Control
+var _fit_seq := 0
+var _fit_pending := false
 
 
 func _ready() -> void:
@@ -44,6 +47,7 @@ func _build() -> void:
 	holder.custom_minimum_size = Vector2(980, 820)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(holder)
+	_holder = holder
 
 	_paper = TextureRect.new()
 	_paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -131,19 +135,73 @@ func _build() -> void:
 func open(title: String, body: String, meta := "ARQUIVO CONFIDENCIAL  ·  T.U.R.") -> void:
 	_title.text = title.to_upper()
 	_meta.text = meta
+	# A folha cabe na tela (em 1280x720 a de 820 px passava da altura) e o
+	# corpo diminui a fonte até o texto inteiro caber — textos longos (capela,
+	# arquivo) não passam mais do tamanho da carta.
+	var vs := get_viewport().get_visible_rect().size
+	_holder.custom_minimum_size = Vector2(minf(980.0, vs.x - 80.0), minf(820.0, vs.y - 48.0))
+	_body.add_theme_font_size_override("font_size", 26)
 	_body.text = body
-	_body.visible_ratio = 0.0
+	# mede com o texto INTEIRO visível: get_line_count() só conta as linhas já
+	# reveladas (visible_ratio), e durante o reveal o texto parecia caber no 26.
+	_body.visible_ratio = 1.0
 	_hint.modulate.a = 0.4
 	visible = true
 	_active = true
+	_fit_seq += 1
+	_fit_pending = true
+	_fit_and_reveal(body, _fit_seq)
 	if _reveal_tween != null and _reveal_tween.is_valid():
 		_reveal_tween.kill()
-	_reveal_tween = create_tween()
-	_reveal_tween.tween_property(_body, "visible_ratio", 1.0, clampf(body.length() / 95.0, 0.4, 3.4))
 	var tw := create_tween()
 	tw.tween_property(_hint, "modulate:a", 1.0, 0.6)
 	Audio.play_sfx("paper", -10.0)
 
+
+## Diminui a fonte do corpo (26 → 14) até o texto datilografado caber inteiro
+## na área da carta; só então começa a revelar (máquina de escrever).
+func _fit_and_reveal(body: String, seq: int) -> void:
+	await _fit_step(26, seq)
+	if not _active or seq != _fit_seq:
+		return
+	_fit_pending = false
+	_body.visible_ratio = 0.0
+	if _reveal_tween != null and _reveal_tween.is_valid():
+		_reveal_tween.kill()
+	_reveal_tween = create_tween()
+	_reveal_tween.tween_property(_body, "visible_ratio", 1.0, clampf(body.length() / 95.0, 0.4, 3.4))
+
+
+func fit_pending() -> bool:
+	return _fit_pending
+
+
+func _fit_step(sz: int, seq: int) -> void:
+	if not _active or seq != _fit_seq:
+		return
+	_body.add_theme_font_size_override("font_size", sz)
+	# espera o layout aplicar a fonte antes de medir
+	await get_tree().process_frame
+	if not _active or seq != _fit_seq:
+		return
+	var needed := float(_body.get_line_count()) * float(_body.get_line_height()) + 2.0
+	if needed <= _body_room() or sz <= 14:
+		return
+	await _fit_step(sz - 1, seq)
+
+
+## Altura disponível para o corpo dentro da carta (o Label dentro de um
+## Container cresce além da folha em vez de ser limitado, então size.y não
+## serve de medida).
+func _body_room() -> float:
+	var h := _holder.custom_minimum_size.y
+	return h - 44.0 - 36.0 - _title.get_combined_minimum_size().y - _meta.get_combined_minimum_size().y - 1.0 - _hint.get_combined_minimum_size().y - 8.0 * 4.0 - 4.0
+
+
+## True se o corpo inteiro cabe na carta (usado pelo QA).
+func body_fits() -> bool:
+	var needed := float(_body.get_line_count()) * float(_body.get_line_height()) + 2.0
+	return needed <= _body_room() + 2.0
 
 func close() -> void:
 	if not _active:

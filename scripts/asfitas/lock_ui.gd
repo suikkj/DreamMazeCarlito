@@ -262,7 +262,7 @@ func open_text(title: String, hint: String, expected: String, max_attempts := 3,
 func open_login() -> void:
 	_mode = "login"
 	_title.text = "L. LYNNUS // ACESSO"
-	_hint.text = "Usuário e senha. A senha não está escrita; a nota amarela e a tabela do Arquivo explicam."
+	_hint.text = "Usuário: o nome neste monitor (L. LYNNUS). Senha: a palavra da nota amarela decifrada com o manual de criptografia, seguida do ano da foto do peixe."
 	_expected = "PIEDADE2004"
 	_attempts = 0
 	_max_attempts = 3
@@ -379,10 +379,17 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _mode == "keypad":
+			# dígitos também pelo teclado numérico (KEY_KP_0..9): antes só a
+			# fileira de cima funcionava e o numpad parecia "gaveta bugada"
+			var digit := -1
 			if k >= KEY_0 and k <= KEY_9:
-				_key_pressed(str(k - KEY_0))
+				digit = k - KEY_0
+			elif k >= KEY_KP_0 and k <= KEY_KP_9:
+				digit = k - KEY_KP_0
+			if digit >= 0:
+				_key_pressed(str(digit))
 				get_viewport().set_input_as_handled()
-			elif k == KEY_ENTER:
+			elif k == KEY_ENTER or k == KEY_KP_ENTER:
 				_submit()
 				get_viewport().set_input_as_handled()
 			elif k == KEY_BACKSPACE:
@@ -395,9 +402,10 @@ func _input(event: InputEvent) -> void:
 					_input_text += char(k)
 					_display.text = _input_text.rpad(_expected.length(), "_")
 				get_viewport().set_input_as_handled()
-			elif k >= KEY_0 and k <= KEY_9:
+			elif (k >= KEY_0 and k <= KEY_9) or (k >= KEY_KP_0 and k <= KEY_KP_9):
 				if _input_text.length() < 12:
-					_input_text += str(k - KEY_0)
+					var dg := (k - KEY_0) if k <= KEY_9 else (k - KEY_KP_0)
+					_input_text += str(dg)
 					_display.text = _input_text.rpad(_expected.length(), "_")
 				get_viewport().set_input_as_handled()
 			elif k == KEY_BACKSPACE:

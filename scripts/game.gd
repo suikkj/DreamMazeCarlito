@@ -37,7 +37,7 @@ const STORY_DONE_FLAGS := {
 const STORY_OBJECTIVES := {
 	"corredor": "RETIRE O MAPA DA PAREDE E ENTRE NO ELEVADOR",
 	"escritorio": "ESCRITÓRIO: LEIA O BILHETE DE GLADOS",
-	"achados": "ACHADOS E PERDIDOS: ABRA A GAVETA 0712",
+	"achados": "ACHADOS E PERDIDOS: ABRA A GAVETA",
 	"arquivo": "ARQUIVO MORTO: ABRA A CAIXA 13",
 	"enfermaria": "ENFERMARIA: ABRA A CAIXA DE MÚSICA",
 	"capela": "CAPELA: ACENDA AS VELAS E PEGUE O CABO DA VÁLVULA",
@@ -360,7 +360,7 @@ func current_objective() -> String:
 		"escritorio":
 			return "ESCRITÓRIO: LEIA O BILHETE DE GLADOS"
 		"achados":
-			return "ACHADOS E PERDIDOS: ABRA A GAVETA 0712"
+			return "ACHADOS E PERDIDOS: ABRA A GAVETA"
 		"arquivo":
 			if not bool(get_flag("archive_box_open", false)):
 				return "ARQUIVO MORTO: ABRA A CAIXA 13"

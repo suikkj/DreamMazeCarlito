@@ -1260,6 +1260,25 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- locais
 
+## Quadro de papel/foto pregado na parede (textura própria, dois lados).
+func _wall_paper(tex_path: String, pos: Vector3, size: Vector2, yaw := 0.0, roll := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = size
+	mi.mesh = qm
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(tex_path):
+		m.albedo_texture = load(tex_path)
+		m.albedo_color = Color(0.96, 0.94, 0.88)
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation = Vector3(0.0, yaw, roll)
+	add_child(mi)
+	return mi
+
+
 func _build_corridor() -> void:
 	title = "CORREDOR DE PEDRA"
 	objective = "PROCURAR UMA SAÍDA"
@@ -2275,7 +2294,8 @@ func _build_office() -> void:
 	prop("clipboard", 0.60, 0.01, -0.5, 0.021, 0.792)
 	prop("stationery", 0.40, -0.02, 0.4, 0.042, 0.792)
 	prop("notepads", -0.62, 0.00, -0.2, 0.0055, 0.792)
-	_desk_paper(-0.70, 0.789, -0.56, -0.4)
+	_desk_paper(-0.70, 0.790, -0.56, -0.4)
+	_desk_paper(-0.58, 0.7905, -0.50, -0.1)
 	# nota amarela da senha: POEOERR + “tabela do Arquivo”
 	var yellow := MeshInstance3D.new()
 	var ym := PlaneMesh.new()
@@ -2289,8 +2309,23 @@ func _build_office() -> void:
 	yellow.material_override = ymat
 	add_child(yellow)
 	interact("note_poeoerr", Vector3(0.52, 0.86, -0.22), Vector3(0.35, 0.18, 0.3), "LER A NOTA AMARELA", func() -> void: main.read_poeoerr())
-	# nota da Glados em cima da mesa
-	interact("glados_note", Vector3(0.65, 0.85, -0.2), Vector3(0.35, 0.15, 0.4), "LER O BILHETE", func() -> void: main.read_glados_note())
+	# nota da Glados em cima da mesa: papel amassado VISÍVEL (antes só existia a
+	# área de interação — dava para "ler o bilhete" sem ver papel nenhum)
+	var bilhete := MeshInstance3D.new()
+	var bmq := QuadMesh.new()
+	bmq.size = Vector2(0.17, 0.13)
+	bilhete.mesh = bmq
+	var bmat := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/paper_document.png"):
+		bmat.albedo_texture = load("res://assets/textures/paper_document.png")
+	bmat.albedo_color = Color(0.93, 0.90, 0.80)
+	bmat.roughness = 0.95
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bilhete.material_override = bmat
+	bilhete.position = Vector3(0.64, 0.7895, -0.16)
+	bilhete.rotation = Vector3(0.0, 0.5, deg_to_rad(-14.0))
+	add_child(bilhete)
+	interact("glados_note", Vector3(0.65, 0.85, -0.20), Vector3(0.33, 0.15, 0.34), "LER O BILHETE", func() -> void: main.read_glados_note())
 	# armário alto de aço no canto (não é cofre)
 	_metal_cabinet(-3.45, -2.55, 0.0, "ARMÁRIO")
 	# luminária de arquivo acima da frente do armário, para a etiqueta não sumir
@@ -2336,7 +2371,7 @@ func _build_office() -> void:
 		var fb := part_basis if face == 0 else part_basis * Basis(Vector3.UP, PI)
 		part_sheet.transform = Transform3D(fb, part_center + part_basis.z * (0.0008 if face == 0 else -0.0008))
 		add_child(part_sheet)
-	interact("partitura", part_center, Vector3(0.45, 0.45, 0.45), "LER A PARTITURA", func() -> void: main.read_partitura())
+	interact("partitura", part_center, Vector3(0.45, 0.45, 0.45), "INSPECIONAR A PARTITURA", func() -> void: main.read_partitura())
 	prop("vintage_cabinet", 3.55, 1.55, -PI / 2, 1.02, 0.0, true)
 	prop("plant", -3.85, 2.55, 0.0, 1.34, 0.0, true)
 	prop("security_camera", 4.02, 3.25, -PI / 2, 0.30, 2.25, false)
@@ -2346,11 +2381,23 @@ func _build_office() -> void:
 	doc_mat.roughness = 0.96
 	box(Vector3(0.46, 0.58, 0.020), Vector3(2.5, 1.55, 3.565), _mat_dark_metal, false)
 	box(Vector3(0.38, 0.50, 0.022), Vector3(2.5, 1.55, 3.55), doc_mat, false)
+	_wall_paper("res://assets/props/calendar.png", Vector3(2.5, 1.55, 3.5385), Vector2(0.366, 0.466), PI, 0.02)
 	box(Vector3(0.40, 0.46, 0.020), Vector3(1.85, 1.55, 3.565), _mat_dark_metal, false)
 	box(Vector3(0.32, 0.38, 0.022), Vector3(1.85, 1.55, 3.55), doc_mat, false)
+	_wall_paper("res://assets/props/fish_photo.png", Vector3(1.85, 1.55, 3.5385), Vector2(0.305, 0.372), PI, -0.02)
 	box(Vector3(2.4, 1.65, 0.06), Vector3(-1.1, 1.68, -3.62), _mat_dark_metal, false)
-	# quadro de cortiça: um painel só, sem miniaturas soltas
+	# quadro de cortiça: painel + fotos pregadas (equipe, mapa riscado, jornal
+	# e a foto do peixe no canto)
 	box(Vector3(1.9, 1.15, 0.025), Vector3(-1.1, 1.72, -3.56), _mat_wood, false)
+	_wall_paper("res://assets/props/cork_team.png", Vector3(-1.62, 2.00, -3.545), Vector2(0.44, 0.33), 0.0, 0.05)
+	_wall_paper("res://assets/props/cork_map.png", Vector3(-0.82, 2.03, -3.545), Vector2(0.44, 0.34), 0.0, -0.04)
+	_wall_paper("res://assets/props/cork_news.png", Vector3(-1.72, 1.50, -3.545), Vector2(0.30, 0.36), 0.0, -0.03)
+	_wall_paper("res://assets/props/fish_photo.png", Vector3(-0.55, 1.47, -3.545), Vector2(0.32, 0.39), 0.0, 0.06)
+	var pin_mat := StandardMaterial3D.new()
+	pin_mat.albedo_color = Color(0.55, 0.12, 0.09)
+	pin_mat.roughness = 0.5
+	for pn in [Vector3(-1.62, 2.15, -3.535), Vector3(-0.82, 2.18, -3.535), Vector3(-1.72, 1.665, -3.535), Vector3(-0.55, 1.65, -3.535)]:
+		box(Vector3(0.022, 0.022, 0.014), pn, pin_mat, false)
 	interact("corkboard", Vector3(-1.1, 1.65, -3.4), Vector3(2.0, 1.2, 0.4), "EXAMINAR O QUADRO", func() -> void: main.read_corkboard())
 	# calendário e foto do peixe
 	interact("calendar", Vector3(2.5, 1.55, 3.58), Vector3(0.5, 0.55, 0.35), "EXAMINAR O CALENDÁRIO", func() -> void: main.read_calendar())

@@ -27,6 +27,8 @@ const CAM_HEIGHT := 1.58
 const CAM_CROUCH_HEIGHT := 1.05
 
 var current_prompt := ""
+var _focus_area: Area3D
+var _focus_cb: Callable
 var battery := 100.0
 var night_vision := false
 var nv_blend := 0.0
@@ -491,6 +493,8 @@ func _physics_process(delta: float) -> void:
 
 func _update_interaction() -> void:
 	current_prompt = ""
+	_focus_area = null
+	_focus_cb = Callable()
 	if ray.is_colliding():
 		var col := ray.get_collider()
 		if col is Area3D and col.has_meta("interaction"):
@@ -498,19 +502,22 @@ func _update_interaction() -> void:
 			if not bool(data.get("enabled", true)):
 				return
 			current_prompt = str(data.get("prompt", "USAR"))
+			_focus_area = col as Area3D
+			var cbv: Variant = data.get("on_use", null)
+			if cbv is Callable:
+				_focus_cb = cbv
 
 
 func _try_interact() -> void:
-	if not ray.is_colliding():
+	# Usa EXATAMENTE o interato que produziu o prompt na tela. Antes o raio era
+	# relido no evento de E: com dois interatos perto (bilhete x nota amarela na
+	# mesa), o HUD dizia "LER O BILHETE" e o E lia o outro objeto.
+	if _focus_area == null or not is_instance_valid(_focus_area) or not _focus_cb.is_valid():
 		return
-	var col := ray.get_collider()
-	if col is Area3D and col.has_meta("interaction"):
-		var data: Dictionary = col.get_meta("interaction")
-		if not bool(data.get("enabled", true)):
-			return
-		var cb: Variant = data.get("on_use", null)
-		if cb is Callable and (cb as Callable).is_valid():
-			(cb as Callable).call()
+	var data: Dictionary = _focus_area.get_meta("interaction", {})
+	if data.is_empty() or not bool(data.get("enabled", true)):
+		return
+	_focus_cb.call()
 
 
 func _play_step(speed: float, crouched := false) -> void:

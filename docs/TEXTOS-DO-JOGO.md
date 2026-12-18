@@ -169,9 +169,9 @@ Tabela de Vigenère — exemplo de campo.
 Chave: AGALEON.
 Texto: POEOERR.
 
-A gaveta do arquivista tem uma fechadura de palavra. O texto cifrado e a chave estão no site; aqui só está o método.
+A nota amarela do Escritório está cifrada assim: as sete letras POEOERR, letra por letra, contra a chave AGALEON.
 
-A tabela não resolve a nota por você. A primeira palavra da oração é a chave. A foto do peixe dá o ano.
+A tabela não resolve a nota por você: a primeira palavra da oração é a chave e a foto do peixe dá o ano.
 ````
 
 #### PLANTA DA CASA
@@ -300,9 +300,9 @@ No canto, a foto de Linus com um peixe dourado. No verso, a caneta: “Piedade �
 ````text
 POEOERR
 
-(tabela do Arquivo)
+Sete letras que não são palavra nenhuma. A letra é miúda e apressada: a única coisa na mesa que não parece burocracia.
 
-A letra é miúda e apressada. É a única coisa na mesa que não parece burocracia.
+No canto, a lápis, alguém anotou: “chave — a primeira palavra da oração”.
 ````
 
 #### CALENDÁRIO
@@ -1228,7 +1228,7 @@ Se o jogador olhar para trás com os próprios olhos, o “Ele” está lá, a 8
 
 - **Usuário:** `linus` (placa na mesa: `L. LYNNUS`; adesivo no monitor; cartão de identificação ao lado do teclado).
 - **Senha:** `PIEDADE2004` — **não está escrita em lugar nenhum**. O jogador precisa decifrar a nota amarela.
-- **A nota amarela:** sobre a mesa, uma nota com `POEOERR` e, embaixo, “tabela do Arquivo”. É a cifra.
+- **A nota amarela:** sobre a mesa, uma nota com `POEOERR` e, a lápis, “chave — a primeira palavra da oração”. É a cifra.
 - **A chave:** `AGALEON` — a primeira palavra da oração, no missal da Capela.
 - **O método:** a tabela de Vigenère no livro de criptografia do Arquivo.
 - **O ano:** `2004` na foto do peixe (“Piedade — 1998–2004”).
@@ -2231,7 +2231,7 @@ No fim do jogo inteiro, depois da Fita 03, o desktop do laptop ganha um quarto a
 - **asfitas_main.gd:2457** — ARMÁRIO  ·  ESCRITÓRIO
 - **asfitas_main.gd:2462** — A gaveta está vazia. Só o cheiro de metal.
 - **asfitas_main.gd:2467** — GAVETA — VOLTORN, G.
-- **asfitas_main.gd:2467** — A etiqueta pede MMDD. O calendário do Escritório está em 12/07.
+- **asfitas_main.gd:2467** — A etiqueta pede MMDD: mês e dia. O calendário da parede do Escritório marca a data.
 - **asfitas_main.gd:2475** — Oito discos. A palavra não está aqui. A capela é o único lugar onde ele não entra.
 - **asfitas_main.gd:2480** — PORTA DO ARQUIVO
 - **asfitas_main.gd:2480** — Oito discos. A terceira palavra da oração abre a boca.
@@ -2960,3 +2960,19 @@ No fim do jogo inteiro, depois da Fita 03, o desktop do laptop ganha um quarto a
 - Textos de sistema que são apenas caminhos de arquivo, IDs internos, formatos (`res://`, `.png`, `%s`) foram omitidos do inventário; eles não aparecem ao jogador.
 
 - O `LEIA-ME` e o roteiro são reproduzidos como estão no repositório; qualquer revisão de canon deve ser feita na fonte e o arquivo deve ser gerado novamente.
+
+
+---
+
+## Atualizações 17/12/2026 (pós-feedback)
+
+- **Partitura:** o interato virou **zoom na imagem** (sem caixa de texto); fecha com E/ESC/clique. Prompt: “INSPECIONAR A PARTITURA”.
+- **Quadro do escritório:** fotos pregadas — equipe (`cork_team.png`), mapa da estação com o nível -3 riscado (`cork_map.png`), recorte de jornal “DESAPARECIMENTOS NO SUBTERRÂNEO” (`cork_news.png`) e a foto do peixe (`fish_photo.png`).
+- **Paredes do escritório:** calendário de verdade (`calendar.png` — JULHO 5913, dia 12 circulado + “ENTREGA”) e foto do peixe (`fish_photo.png`, legenda “Piedade — 1998–2004”).
+- **Bilhete da mesa (LER O BILHETE):** ganhou papel visível (antes só existia a área de interação).
+- **Gaveta:** o objetivo não entrega mais o código (“ABRA A GAVETA”, sem 0712) e a dica do teclado não diz mais 12/07 (“A etiqueta pede MMDD: mês e dia. O calendário da parede do Escritório marca a data.”).
+- **Nota amarela / manual / dica de login:** texto reescrito sem “tabela do Arquivo” e sem “no site”.
+- **Textos longos (capela):** o leitor de notas mede com o texto inteiro e diminui a fonte (26→14) até caber; a folha também se ajusta à altura da tela (1280×720).
+- **Morte:** `_on_caught` fecha qualquer modal aberto (teclado, painel do elevador, mapa, inventário, nota, zoom), congela mundo+Drifter (PAUSABLE), faz fade até o preto e mostra a escolha sobre o preto com guarda de 450 ms.
+- **ESC:** a pausa agora congela de verdade o mundo, o jogador e o Drifter (`world`/`player` em PROCESS_MODE_PAUSABLE).
+- **Drifter:** nasce longe do elevador/jogador (caminho 20–32 m E linha reta ≥ 11 m, fora da área de entrada), segue o rastro com predição (`hunt_lead` 0.45 s) e encara o jogador enquanto o vê (`chase_face_range` 10 m), sem ficar parado no ponto antigo.

@@ -842,14 +842,19 @@ func _relocate_far() -> void:
 	var dmax := float(config.get("spawn_max_path", 0.0))
 	if dmax <= dmin:
 		dmax = dmin + 8.0
+	# Distância em LINHA RETA também: num labirinto sinuoso 18–28 m de caminho
+	# podem ser 6 m de parede, colado no elevador onde o jogador chega.
+	var emin := float(config.get("spawn_min_euclid", 9.5))
 	var dist := _nav.path_distances(player.global_position)
 	var excl: Array = config.get("spawn_exclude", [])
-	var in_range: Array[Vector3] = []
+	var good: Array[Vector3] = []
 	var far_pos := global_position
 	var far_d := -1.0
 	for id: Vector2i in dist:
 		var d: float = dist[id]
 		var p := _nav.cell_to_world(id, global_position.y)
+		if Vector2(p.x - player.global_position.x, p.z - player.global_position.z).length() < emin:
+			continue
 		var skip := false
 		for r: Variant in excl:
 			if r is Array and (r as Array).size() == 4 and p.x >= float(r[0]) and p.x <= float(r[2]) and p.z >= float(r[1]) and p.z <= float(r[3]):
@@ -857,17 +862,23 @@ func _relocate_far() -> void:
 				break
 		if skip:
 			continue
-		if d >= dmin and d <= dmax:
-			in_range.append(p)
-		if d > far_d:
+		if d > far_d and d <= dmax:
 			far_d = d
 			far_pos = p
-	in_range.shuffle()
+		if d >= dmin and d <= dmax:
+			good.append(p)
 	var chosen := far_pos
-	for p in in_range:
-		if not _visible_from_player(p):
-			chosen = p
-			break
+	if not good.is_empty():
+		# metade mais distante em linha reta e, se possível, fora da vista
+		good.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+			return a.distance_squared_to(player.global_position) > b.distance_squared_to(player.global_position))
+		var pool := good.slice(0, maxi(1, int(ceil(float(good.size()) * 0.5))))
+		pool.shuffle()
+		chosen = pool[0]
+		for p in pool:
+			if not _visible_from_player(p):
+				chosen = p
+				break
 	global_position = chosen
 	home_position = chosen
 	last_noise = chosen
@@ -1007,11 +1018,12 @@ func _do_chase(delta: float) -> void:
 				_lost_time = 0.0
 			elif bool(config.get("hunt", false)):
 				# Caçada: sem linha de visão ele segue o rastro (alvo renovado a
-				# cada hunt_refresh s). Só o esconderijo quebra a perseguição.
+				# cada hunt_refresh s, já com a direção do jogador). Só o
+				# esconderijo quebra a perseguição.
 				_hunt_clock -= 0.1
 				if _hunt_clock <= 0.0:
 					_hunt_clock = float(config.get("hunt_refresh", 1.5))
-					last_seen = player.global_position
+					last_seen = _tracked_pos()
 				_lost_time = 0.0
 			else:
 				_lost_time += delta
@@ -1027,6 +1039,16 @@ func _do_chase(delta: float) -> void:
 		_set_state(State.RETREAT)
 		return
 	_move_to(last_seen, float(config.get("chase_speed", 3.85)), delta)
+	# Chegou no ponto antigo e não vê ninguém: renova o alvo na hora (antes
+	# ficava parado/virava as costas ali até o próximo hunt_refresh).
+	if bool(config.get("hunt", false)) and not player.hidden and _flat_distance(last_seen) < 0.5 and not _can_see_player():
+		last_seen = _tracked_pos()
+	# Corpo encarando quem ele vê enquanto corre atrás (steering/aim separado
+	# do caminho: de perto ele não "dá as costas" ao contornar uma esquina).
+	if not player.hidden:
+		var pd := _flat_distance(player.global_position)
+		if pd <= 2.4 or (_can_see_player() and pd <= float(config.get("chase_face_range", 10.0))):
+			_face_player(delta)
 	if not player.hidden and _catch_cooldown <= 0.0 and _can_see_player() and _flat_distance(player.global_position) <= reach:
 		_catch()
 
@@ -1227,6 +1249,21 @@ func _face_player(delta: float) -> void:
 
 func _flat_distance(point: Vector3) -> float:
 	return Vector2(point.x - global_position.x, point.z - global_position.z).length()
+
+
+## Alvo previsto: onde o jogador está indo (posição + velocidade × hunt_lead),
+## em vez de onde ele estava quando o rastro foi renovado.
+func _tracked_pos() -> Vector3:
+	if player == null or not is_instance_valid(player):
+		return last_seen
+	var pv: Variant = player.get("velocity")
+	if not pv is Vector3:
+		return player.global_position
+	var v := (pv as Vector3)
+	v.y = 0.0
+	if v.length() > 4.6:
+		v = v.normalized() * 4.6
+	return player.global_position + v * float(config.get("hunt_lead", 0.45))
 
 
 func _set_state(next: State) -> void:
