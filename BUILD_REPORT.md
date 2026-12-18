@@ -1214,3 +1214,27 @@ Varredura final (34 fases, escondida, `k16`): todas verdes, menos 3 fases antiga
   300.504.126 B; teste no exe: `planes` 22/22 offscreen.
 `export_presets.cfg`: `assets_sourced/cordatix/*,assets_sourced/isberg_labs/*` fora do PCK (packs
 novos ainda não referenciados por nenhum script; sem isso o PCK ia de ~410 MB para ~950 MB).
+
+
+## Instalador assinado (18/12/2026) — sem "Editor desconhecido"
+
+- Certificado de assinatura de código **autoassinado** `CN=DreamMaze, O=DreamMaze, C=BR`
+  (RSA 3072/SHA-256, EKU Code Signing, até 18/12/2031), em `Cert:\CurrentUser\My`
+  (thumbprint `55ACA4DBAA90C5340F2D5C4674E9EAAE1E81CE97`); PFX com senha fora do repositório
+  (`C:\dm-work\signing\`). `.gitignore` ganhou `*.pfx`, `*.p12`, `*.pvk`, `signing/`.
+- Certificado público importado neste PC em Root + TrustedPublisher do usuário → UAC mostra
+  **Editor verificado: DreamMaze**.
+- Assinados com carimbo RFC 3161 (DigiCert) e validados (`Get-AuthenticodeSignature` = Valid):
+  `build\DreamMaze.exe` (409.864.960 B) e `build\installer\DreamMaze_Setup.exe` (299.034.208 B);
+  `build\linux\DreamMaze.x86_64` 374.243.176 B. Exe assinado testado: `facing` 4/4 offscreen.
+- `installer/dreammaze.iss`: `AppPublisher=DreamMaze`, URLs, `VersionInfo*` (1.4.0.0).
+- Novos: `tools/sign_windows.ps1` (acha o signtool do Windows SDK, `/fd sha256`, carimbo
+  `/tr`, valida; aceita `DM_SIGN_THUMBPRINT` ou `DM_SIGN_PFX`+`DM_SIGN_PFX_PASS`),
+  `tools/build_instalador.sh` (export win/linux → assina payload → ISCC → assina setup → copia
+  cer+bat; `DM_EXPORT_APPDATA` para os templates), `installer/DreamMaze-CodeSign.cer` (só
+  público), `installer/Confiar-DreamMaze.bat` (importa o certificado no usuário + `Unblock-File`),
+  `docs/INSTALADOR-SEGURO.md`. Pipeline testado: `bash tools/build_instalador.sh` rc=0 com
+  `DM_SIGN_THUMBPRINT`.
+- Limite: para aparecer seguro em qualquer PC sem passo nenhum é preciso certificado OV/EV de AC
+  pública (o script já usa `DM_SIGN_PFX`/`DM_SIGN_THUMBPRINT` quando existir); desinstalador
+  do Inno não é assinado.

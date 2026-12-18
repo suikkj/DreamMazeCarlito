@@ -41,3 +41,9 @@ __pycache__/
 *.vpk
 *.vmdl_c
 *.vtex_c
+
+# Chaves privadas de assinatura — NUNCA commitar
+*.pfx
+*.p12
+*.pvk
+signing/
