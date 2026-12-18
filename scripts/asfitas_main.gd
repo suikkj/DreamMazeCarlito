@@ -2374,6 +2374,12 @@ func examine_maquette() -> void:
 		notify("A maquete tem uma parede a menos que a planta.")
 		return
 	Game.set_flag("eo04_solved", true)
+	# a parede falsa se abre: a fita reversa (que estava escondida dentro da
+	# maquete) passa a aceitar "OUVIR A FITA REVERSA" e a maquete sai da frente
+	# (as duas áreas ficam uma sobre a outra; só uma pode responder ao E)
+	if world != null and is_instance_valid(world):
+		world.set_prompt("maquete", "MEDIR A MAQUETE", false)
+		world.set_prompt("reverse_tape", "OUVIR A FITA REVERSA", true)
 	_show_note("MAQUETE — ESCALA 1:50", """Você mede a maquete com a régua de papel.
 
 18,4 cm × 11,2 cm. Em 1:50, isso dá 9,2 m × 5,6 m — a mesma casa da planta.

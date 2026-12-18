@@ -137,6 +137,10 @@ func run() -> bool:
 			await _phase_office_walls()
 		"glados_door":
 			await _phase_glados_door()
+		"diag":
+			await _phase_diag()
+		"shots_fix":
+			await _phase_shots_fix()
 		_:
 			_check("fase conhecida", false, phase)
 	_release_all()
@@ -724,6 +728,208 @@ func _phase_death_ui() -> void:
 	_check("Rebobinar volta ao labirinto jogável", str(main.mode) == "game" and bool(main.player.alive) and not get_tree().paused, "mode=%s alive=%s" % [str(main.mode), str(bool(main.player.alive))])
 
 
+## Prints das correções visuais do diagnóstico (sino, escada, elevador, mesa,
+## passarela).
+func _phase_shots_fix() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261277)
+	var items: Array = [
+		["capela", Vector3(3.5, 0.05, 2.0), Vector3(4.72, 2.0, 3.7), "fix_bell"],
+		["quarto", Vector3(-1.1, 0.05, 0.5), Vector3(-2.15, 1.2, -2.1), "fix_stairs"],
+		["corredor", Vector3(0.0, 0.05, -7.0), Vector3(0.0, 1.4, -12.0), "fix_elevator"],
+		["corredor", Vector3(1.15, 0.05, -10.5), Vector3(0.87, 1.15, -11.75), "fix_panel"],
+		["escritorio", Vector3(0.3, 0.05, 1.25), Vector3(0.6, 0.84, -0.4), "fix_desk"],
+		["maquinas", Vector3(3.4, 0.05, 1.6), Vector3(4.9, 2.75, 1.6), "fix_catwalk"],
+	]
+	var n_ok := 0
+	for it in items:
+		main._load_location(it[0], "", false)
+		await _w(1.0)
+		_connect_player()
+		main.player.teleport(it[1], 0.0)
+		await _w(0.3)
+		await _aim_at(it[2])
+		await _w(0.3)
+		await _shot(it[3])
+		n_ok += 1
+	_check("prints das correções do diagnóstico capturados", n_ok == items.size(), "n=%d" % n_ok)
+
+
+## Diagnóstico geral do jogo: interatos sem objeto visível, inalcançáveis ou
+## sobrepostos; meshes fora da sala ou enterrados no piso; texturas ausentes.
+func _phase_diag() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261299)
+	var locs := ["corredor", "escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "quarto", "crisalida", "floor_7", "floor_8"]
+	for loc in locs:
+		Game.run["maze_floor"] = -2
+		main._load_location(loc, "", false)
+		await _w(1.0)
+		_connect_player()
+		await _diag_location(loc)
+	for mf in [-2, 1, 7]:
+		Game.run["maze_floor"] = mf
+		main._load_location("labirinto", "", false)
+		await _w(1.2)
+		_connect_player()
+		await _diag_location("labirinto_f%d" % int(mf))
+	# quarto: a fita reversa só habilita depois de resolver a maquete
+	Game.run["maze_floor"] = -2
+	main._load_location("quarto", "", false)
+	await _w(1.0)
+	_connect_player()
+	var rt := _area("reverse_tape")
+	var rt_en := bool(((rt.get_meta("interaction") as Dictionary).get("enabled", true)) if rt != null else true)
+	_check("fita reversa começa desabilitada (presa atrás da parede falsa)", rt != null and not rt_en, "enabled=%s" % str(rt_en))
+	Game.set_flag("eo04_plan", true)
+	main.examine_maquette()
+	await _w(0.4)
+	await _close_modals()
+	await _w(0.3)
+	var rt2 := _area("reverse_tape")
+	var rt_en2 := bool(((rt2.get_meta("interaction") as Dictionary).get("enabled", true)) if rt2 != null else false)
+	var mq := _area("maquete")
+	var mq_en := bool(((mq.get_meta("interaction") as Dictionary).get("enabled", true)) if mq != null else true)
+	_check("resolver a maquete habilita a fita reversa (e tira a maquete da frente)", rt_en2 and not mq_en, "tape=%s maq=%s" % [str(rt_en2), str(mq_en)])
+
+
+func _diag_location(tag: String) -> void:
+	var world: Node3D = main.world
+	var rs: Vector3 = world.get("room_size")
+	var rc: Vector3 = world.get("room_center")
+	if rs.x <= 0.0:
+		_check("[%s] sala tem bounds (room_size)" % tag, false, str(rs))
+		return
+	var half := Vector3(rs.x * 0.5, 0.0, rs.z * 0.5)
+	var areas: Array[Area3D] = []
+	var meshes: Array[MeshInstance3D] = []
+	for n in world.find_children("*", "Area3D", true, false):
+		var a := n as Area3D
+		if a.has_meta("interaction"):
+			areas.append(a)
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.mesh != null:
+			meshes.append(m)
+	# A) interato sem objeto visível: nenhum mesh toca a caixa do interato (folga
+	# 8 cm) nem chega a 18 cm do centro. Pega interato "no ar" (como o bilhete
+	# da Glados, que não tinha mesh nenhum).
+	var invisible: Array[String] = []
+	for a in areas:
+		var c := _area_center(a)
+		var aa := _area_aabb_real(a)
+		var near := false
+		var best := 1e9
+		var best_name := ""
+		for m in meshes:
+			var ab := _mesh_aabb(m)
+			var dm := _aabb_point_dist(ab, c)
+			if dm < best:
+				best = dm
+				best_name = "%s/%s" % [m.get_parent().name, m.name]
+			if ab.grow(0.08).intersects(aa) or dm < 0.18:
+				near = true
+		if not near:
+			invisible.append("%s [%s] d=%.2f (%s) pos=%.2f,%.2f,%.2f" % [a.name, str(a.get_meta("interaction").get("prompt", "")), best, best_name, c.x, c.y, c.z])
+	_check("[%s] todo interato tem objeto visível (mesh na caixa)" % tag, invisible.is_empty(), " | ".join(invisible).substr(0, 500))
+	# B) interato alcançável a pé (ponto com linha de visão a ≤2,45 m)
+	var unreach: Array[String] = []
+	for a in areas:
+		var pts := _stand_points(a)
+		if pts.is_empty():
+			var c2 := _area_center(a)
+			unreach.append("%s [%s] pos=%.2f,%.2f,%.2f" % [a.name, str(a.get_meta("interaction").get("prompt", "")), c2.x, c2.y, c2.z])
+	_check("[%s] todo interato é alcançável a pé" % tag, unreach.is_empty(), " | ".join(unreach).substr(0, 500))
+	# C) dois interatos ATIVOS no mesmo lugar (o prompt pode trocar entre eles)
+	var overlap: Array[String] = []
+	for i in areas.size():
+		if not bool(areas[i].get_meta("interaction").get("enabled", true)):
+			continue
+		for j in range(i + 1, areas.size()):
+			if not bool(areas[j].get_meta("interaction").get("enabled", true)):
+				continue
+			var ai := _area_aabb_real(areas[i])
+			var aj := _area_aabb_real(areas[j])
+			if ai.intersects(aj):
+				overlap.append("%s(%.2f,%.2f,%.2f | %.2fx%.2fx%.2f) <> %s(%.2f,%.2f,%.2f | %.2fx%.2fx%.2f)" % [areas[i].name, areas[i].position.x, areas[i].position.y, areas[i].position.z, ai.size.x, ai.size.y, ai.size.z, areas[j].name, areas[j].position.x, areas[j].position.y, areas[j].position.z, aj.size.x, aj.size.y, aj.size.z])
+	_check("[%s] interatos ativos não se sobrepõem" % tag, overlap.is_empty(), " | ".join(overlap).substr(0, 500))
+	# D) mesh fora da caixa da sala (margem 2,4 m: cabine/portas do elevador
+	# ficam atrás da parede de propósito)
+	var outside: Array[String] = []
+	for m in meshes:
+		var ab := _mesh_aabb(m)
+		var ctr := ab.get_center()
+		if ctr.x < rc.x - half.x - 2.4 or ctr.x > rc.x + half.x + 2.4 or ctr.z < rc.z - half.z - 2.4 or ctr.z > rc.z + half.z + 2.4 or ctr.y < -0.9 or ctr.y > rs.y + 0.7:
+			outside.append("%s/%s @ %.2f,%.2f,%.2f sz=%.2fx%.2fx%.2f" % [m.get_parent().name, m.name, ctr.x, ctr.y, ctr.z, ab.size.x, ab.size.y, ab.size.z])
+	_check("[%s] nenhum mesh fora da sala" % tag, outside.is_empty(), " | ".join(outside).substr(0, 500))
+	# E) mesh 100% abaixo do piso (ignora lajes de piso/teto)
+	var under: Array[String] = []
+	for m in meshes:
+		var ab2 := _mesh_aabb(m)
+		if ab2.end.y < 0.02 and ab2.size.x * ab2.size.y * ab2.size.z > 0.0005:
+			if ab2.size.x * ab2.size.z >= 4.0 and ab2.end.y >= -0.02:
+				continue
+			if ab2.size.y <= 0.08 and ab2.size.x * ab2.size.z >= 1.0 and ab2.end.y >= -0.06:
+				continue
+			under.append("%s @ %.2f,%.2f,%.2f sz=%.2fx%.2fx%.2f" % [m.name, ab2.get_center().x, ab2.get_center().y, ab2.get_center().z, ab2.size.x, ab2.size.y, ab2.size.z])
+	_check("[%s] nada enterrado sob o piso" % tag, under.is_empty(), " | ".join(under).substr(0, 500))
+	# F) objeto flutuando: mesh pequeno no ar que não encosta em nada (nem no
+	# chão/teto/paredes, nem em outro mesh). Pega coisa esquecida na posição errada.
+	var floating: Array[String] = []
+	for i in meshes.size():
+		var m := meshes[i]
+		var ab3 := _mesh_aabb(m)
+		var vol := ab3.size.x * ab3.size.y * ab3.size.z
+		if ab3.position.y <= 0.30 or vol > 1.2 or vol < 0.00015:
+			continue
+		# encostado no chão/teto ou parede?
+		var near_surface := ab3.position.y <= 0.34 or ab3.end.y >= rs.y - 0.45
+		if not near_surface:
+			var wx := rc.x - half.x
+			var ex := rc.x + half.x
+			var wz := rc.z - half.z
+			var ez := rc.z + half.z
+			if ab3.position.x <= wx + 0.30 or ab3.end.x >= ex - 0.30 or ab3.position.z <= wz + 0.30 or ab3.end.z >= ez - 0.30:
+				near_surface = true
+		if near_surface:
+			continue
+		var touching := false
+		var grow := ab3.grow(0.05)
+		for j in meshes.size():
+			if j == i:
+				continue
+			if grow.intersects(_mesh_aabb(meshes[j])):
+				touching = true
+				break
+		if not touching:
+			floating.append("%s @ %.2f,%.2f,%.2f sz=%.2fx%.2fx%.2f" % [str(world.get_path_to(m)), ab3.get_center().x, ab3.get_center().y, ab3.get_center().z, ab3.size.x, ab3.size.y, ab3.size.z])
+	_check("[%s] nada flutuando solto no ar" % tag, floating.is_empty(), " | ".join(floating).substr(0, 500))
+	print("[QA2] diag %s: interatos=%d meshes=%d size=%s center=%s" % [tag, areas.size(), meshes.size(), str(rs), str(rc)])
+
+
+## Caixa de um interato em coords de mundo respeitando a rotação (a _area_aabb
+## acima usa um quadrado conservador que gera falso positivo em área retangular).
+func _area_aabb_real(area: Area3D) -> AABB:
+	for c in area.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+			var size: Vector3 = ((c as CollisionShape3D).shape as BoxShape3D).size
+			return (c as CollisionShape3D).global_transform * AABB(-size * 0.5, size)
+	return _area_aabb(area)
+
+
+func _mesh_aabb(m: MeshInstance3D) -> AABB:
+	if m.mesh == null:
+		return AABB()
+	return m.global_transform * m.mesh.get_aabb()
+
+
+func _aabb_point_dist(ab: AABB, p: Vector3) -> float:
+	var q := Vector3(clampf(p.x, ab.position.x, ab.end.x), clampf(p.y, ab.position.y, ab.end.y), clampf(p.z, ab.position.z, ab.end.z))
+	return q.distance_to(p)
+
+
 ## Bilhete da mesa lido pelo caminho real (elevador → labirinto 1 → porta →
 ## escritório → E no bilhete).
 func _phase_glados_door() -> void:
@@ -772,7 +978,7 @@ func _phase_office_walls() -> void:
 				for tn in texs:
 					if rp.ends_with(tn + ".png"):
 						found[tn] = int(found.get(tn, 0)) + 1
-				if rp.ends_with("paper_document.png") and mi.position.y > 0.78 and mi.position.y < 0.81 and Vector2(mi.position.x - 0.64, mi.position.z + 0.16).length() < 0.03:
+				if rp.ends_with("paper_document.png") and mi.position.y > 0.78 and mi.position.y < 0.81 and Vector2(mi.position.x - 0.78, mi.position.z + 0.55).length() < 0.03:
 					glados_mesh = true
 	for tn in texs:
 		_check("Escritório exibe %s" % tn, int(found.get(tn, 0)) >= (2 if tn == "fish_photo" else 1), "n=%d" % int(found.get(tn, 0)))

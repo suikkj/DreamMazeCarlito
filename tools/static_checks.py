@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Checagens estáticas de lógica do DreamMaze (roda fora do Godot).
+
+Procura:
+  * flags lidas (Game.get_flag) que nunca são setadas (typo / beco sem saída);
+  * itens usados (has_item/remove_item) que nunca são dados (add_item);
+  * itens dados que não estão em ITEM_NAMES/ITEM_DESC (sem nome/descrição no inventário);
+  * itens dados que nunca são usados nem aparecem no inventário (item órfão);
+  * chamadas main.xxx(...) feitas pelo world_builder que não existem em asfitas_main.gd;
+  * _show_note com corpo vazio / título vazio;
+  * textos de HUD/código com strings proibidas ("FITA 04", "MORTES", "SEED %", "— Kali").
+
+Uso: python tools/static_checks.py  (sai 1 se achar problema)
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+# maze.gd / room.gd são do protótipo antigo (não são carregados por asfitas_main.gd)
+LEGACY = {"maze.gd", "room.gd"}
+RUNTIME = [p for p in sorted(SCRIPTS.rglob("*.gd")) if not p.name.startswith("qa_") and p.name not in LEGACY]
+FORBIDDEN = ["FITA 04", "MORTES", "SEED %", "— Kali"]
+
+problems: list[str] = []
+infos: list[str] = []
+
+
+def add(msg: str) -> None:
+    problems.append(msg)
+
+
+def info(msg: str) -> None:
+    infos.append(msg)
+
+
+def read(p: Path) -> str:
+    return p.read_text(encoding="utf-8", errors="replace")
+
+
+def all_text() -> str:
+    return "\n".join(read(p) for p in RUNTIME)
+
+
+# ------------------------------------------------------------------ flags
+def flags() -> None:
+    txt = all_text()
+    reads: dict[str, list[str]] = {}
+    writes: set[str] = set()
+    for p in RUNTIME:
+        rel = p.relative_to(ROOT).as_posix()
+        for m in re.finditer(r'get_flag\(\s*"([^"]+)"', read(p)):
+            reads.setdefault(m.group(1), []).append(rel)
+        for m in re.finditer(r'set_flag\(\s*"([^"]+)"', txt if p == RUNTIME[0] else read(p)):
+            writes.add(m.group(1))
+        # set_flag pode ser chamado via helper com variável (ex.: "eo05_clue")
+    for name, where in sorted(reads.items()):
+        if name in writes:
+            continue
+        # flags setadas dinamicamente: set_flag("eo0%d...") / nome em variável
+        if re.search(r'set_flag\(\s*[a-z_]', txt) and re.search(r'"%s"|%s' % (name, name), txt):
+            continue
+        add(f"[flag] get_flag('{name}') lido em {where[0]} mas NUNCA setado (typo ou beco sem saída?)")
+
+    for name in sorted(writes):
+        if name not in reads:
+            info(f"[flag] set_flag('{name}') só é escrito, nunca lido (estado morto, sem consequência)")
+
+
+# ------------------------------------------------------------------ itens
+def items() -> None:
+    txt = all_text()
+    added: dict[str, str] = {}
+    used: dict[str, str] = {}
+    removed: dict[str, str] = {}
+    for p in RUNTIME:
+        rel = p.relative_to(ROOT).as_posix()
+        for m in re.finditer(r'add_item\(\s*"([^"]+)"', read(p)):
+            added.setdefault(m.group(1), rel)
+        for m in re.finditer(r'has_item\(\s*"([^"]+)"', read(p)):
+            used.setdefault(m.group(1), rel)
+        for m in re.finditer(r'remove_item\(\s*"([^"]+)"', read(p)):
+            removed.setdefault(m.group(1), rel)
+        # add items com formato dinâmico: add_item("fusivel_%d" % i)
+    inv = read(SCRIPTS / "asfitas" / "inventory_ui.gd")
+    names_block = inv[inv.find("ITEM_NAMES"): inv.find("ITEM_DESC")]
+    desc_block = inv[inv.find("ITEM_DESC"):]
+    names_in_inv = set(re.findall(r'"([a-z0-9_]+)"\s*:', names_block))
+    for item in sorted(used):
+        if item not in added and not re.search(r'add_item\(\s*"fusivel_%d"', txt) and not item.startswith("fusivel_"):
+            add(f"[item] has_item('{item}') em {used[item]} mas NUNCA é add_item (item impossível?)")
+    for item in sorted(added):
+        if "%" in item:
+            continue
+        if item not in names_in_inv:
+            add(f"[item] add_item('{item}') sem entrada em ITEM_NAMES (inventário mostra id cru)")
+        if item not in used and item not in removed:
+            info(f"[item] add_item('{item}') é só colecionável (nunca usado em lógica)")
+    for item in sorted(names_in_inv):
+        if item not in added and not item.startswith("fusivel_") and item not in ("mapa",):
+            info(f"[item] ITEM_NAMES tem '{item}' que nenhum add_item dá")
+    # remove_item de algo que nunca é dado
+    for item in sorted(removed):
+        if item not in added:
+            add(f"[item] remove_item('{item}') mas nunca é add_item")
+
+
+# ------------------------------------------------------------------ main.*
+def main_calls() -> None:
+    main_src = read(SCRIPTS / "asfitas_main.gd")
+    funcs = set(re.findall(r'^func\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(', main_src, re.M))
+    vars_ = set(re.findall(r'^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\b', main_src, re.M))
+    for p in RUNTIME:
+        if p.name == "asfitas_main.gd":
+            continue
+        src = read(p)
+        rel = p.relative_to(ROOT).as_posix()
+        for m in re.finditer(r'\bmain\.([a-zA-Z_][a-zA-Z0-9_]*)\s*\(', src):
+            name = m.group(1)
+            if name in ("get", "set", "call", "call_deferred", "has_method", "add_child", "queue_free"):
+                continue
+            if name not in funcs and name not in vars_:
+                add(f"[call] {rel}: main.{name}() não existe em asfitas_main.gd")
+        for m in re.finditer(r'\bmain\.([a-zA-Z_][a-zA-Z0-9_]*)\b(?!\s*\()', src):
+            name = m.group(1)
+            if name in ("get", "set", "call", "call_deferred", "has_method", "is_instance_valid", "name", "visible"):
+                continue
+            if name not in vars_ and name not in funcs:
+                add(f"[call] {rel}: main.{name} não existe em asfitas_main.gd (var/func)")
+
+
+# ------------------------------------------------------------------ notas
+def notes() -> None:
+    main_src = read(SCRIPTS / "asfitas_main.gd")
+    for m in re.finditer(r'_show_note\(\s*"([^"]*)"\s*,\s*(""".*?"""|"[^"]*")', main_src, re.S):
+        title, body = m.group(1).strip(), m.group(2)
+        if not title:
+            add("[nota] _show_note com título vazio")
+        inner = body.strip('"').strip()
+        if len(inner) < 5:
+            add(f"[nota] _show_note('{title}') com corpo vazio/curto: {inner!r}")
+
+
+# ------------------------------------------------------------------ strings proibidas
+def forbidden() -> None:
+    for p in RUNTIME:
+        rel = p.relative_to(ROOT).as_posix()
+        src = read(p)
+        for bad in FORBIDDEN:
+            for i, line in enumerate(src.splitlines(), 1):
+                if bad in line:
+                    add(f"[texto] {rel}:{i}: string proibida {bad!r}: {line.strip()[:90]}")
+
+
+# ------------------------------------------------------------------ prompts duplicados no mesmo lugar
+def prompts() -> None:
+    wb = read(SCRIPTS / "asfitas" / "world_builder.gd")
+    ids = re.findall(r'interact\(\s*"([a-z0-9_]+)"', wb)
+    dup = {i for i in ids if ids.count(i) > 1}
+    if dup:
+        add(f"[interact] id de interato repetido no world_builder: {sorted(dup)}")
+
+
+def main() -> int:
+    flags()
+    items()
+    main_calls()
+    notes()
+    forbidden()
+    prompts()
+    print(f"INFO (não bloqueia): {len(infos)}")
+    for i in infos:
+        print("  .", i)
+    if problems:
+        print(f"PROBLEMAS: {len(problems)}")
+        for p in problems:
+            print(" -", p)
+        return 1
+    print("OK: nenhuma inconsistência estática encontrada")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
