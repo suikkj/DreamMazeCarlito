@@ -4891,6 +4891,28 @@ func _phase_ui_docosd() -> void:
 	_check("leitura direta: visible_ratio 1.0, corpo cabe e transcrição cabe na coluna", is_equal_approx(n._body.visible_ratio, 1.0) and bool(n.call("body_fits")) and tr_fit, "vr=%.2f tr=%.0f/%.0f" % [n._body.visible_ratio, float(n._transcript.get_line_count()) * float(n._transcript.get_line_height()) + 4.0, n._transcript.size.y])
 	await _frames(2)
 	await _shot("ui_doc_note")
+	# v5 (decisão 5-A): texto longo divide em páginas fixas com A/D (←/→)
+	var many := ""
+	for pi in 10:
+		many += "Página de teste número %d. " % (pi + 1) + "Texto longo para dividir em páginas fixas. ".repeat(4) + "\n\n"
+	n.open("LONGO", many, "meta longa")
+	await _w(0.3)
+	var gp := 0
+	while n.fit_pending() and gp < 60:
+		await _frames(2)
+		gp += 1
+	_check("leitor v5: texto longo divide em páginas fixas com indicador '1 / N'", n._pages.size() > 1 and n._page_lbl.visible and str(n._page_lbl.text) == "1 / %d" % n._pages.size(), "páginas=%d" % n._pages.size())
+	var p0 := str(n._body.text)
+	await _tap(KEY_D)
+	await _w(0.3)
+	var gp2 := 0
+	while n.fit_pending() and gp2 < 60:
+		await _frames(2)
+		gp2 += 1
+	_check("leitor v5: D vira a página, o texto muda e o indicador vai a '2 / N'", n._page == 1 and str(n._body.text) != p0 and str(n._page_lbl.text) == "2 / %d" % n._pages.size(), "p=%d páginas=%d lbl='%s'" % [n._page, n._pages.size(), str(n._page_lbl.text)])
+	await _tap(KEY_A)
+	await _w(0.3)
+	_check("leitor v5: A volta para a página 1", n._page == 0 and str(n._body.text) == p0, "p=%d" % n._page)
 	await _tap(KEY_ESCAPE)
 	await _w(0.4)
 	_check("leitor fecha com ESC", not n.visible, "")

@@ -24,6 +24,11 @@ var _meta_line: Label
 var _rec: Label
 var _hints: HBoxContainer
 var _t := 0.0
+var _page_lbl: Label
+var _pages: Array[String] = []
+var _page := 0
+var _title_base := ""
+var _meta_base := ""
 
 
 func _ready() -> void:
@@ -184,6 +189,10 @@ func _build() -> void:
 	rcol.add_child(_transcript)
 	var rg2 := Control.new()
 	rg2.custom_minimum_size.y = 18
+	_page_lbl = HorrorUI.mono("1 / 2", 15, HorrorUI.FAINT)
+	_page_lbl.visible = false
+	_page_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
+	rcol.add_child(_page_lbl)
 	rg2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rcol.add_child(rg2)
 	_hints = HorrorUI.key_hints(["ESC", "soltar", "A / D", "página"])
@@ -213,45 +222,128 @@ func _build() -> void:
 
 
 func open(title: String, body: String, meta := "ARQUIVO CONFIDENCIAL  ·  T.U.R.") -> void:
-	_title.text = title.to_upper()
-	_meta.text = meta
-	# A folha cabe na tela (em 1280x720 a de 820 px passava da altura) e o
-	# corpo diminui a fonte até o texto inteiro caber — textos longos (capela,
-	# arquivo) não passam mais do tamanho da carta.
+	# Decisão 5-A (19/12): páginas fixas com A/D (e ←/→) quando o texto não
+	# cabe na carta/coluna; papel curto continua em página única.
+	_title_base = title.to_upper()
+	_meta_base = meta
 	var vs := get_viewport().get_visible_rect().size
-	# 900 (não 820): com leitura direta o texto do desktop do Lynnus (1220 chars, 45
-	# linhas no mínimo 14) precisa de ~677 px de área — a 820 só caberia com a
-	# máquina de escrever escondendo linhas (visible_ratio), o que era um falso
-	# positivo do body_fits(). Em 1920×1124 de canvas cabem 900 sem tocar o OSD.
 	_holder.custom_minimum_size = Vector2(minf(760.0, vs.x * 0.42), minf(900.0, vs.y - 96.0))
-	_meta_line.text = meta.to_lower()
+	_pages = [body]
+	_page = 0
+	visible = true
+	_active = true
+	_show_page(0)
+	Audio.play_sfx("paper", -10.0)
+
+
+func _show_page(idx: int) -> void:
+	_page = clampi(idx, 0, maxi(0, _pages.size() - 1))
+	var page_text: String = str(_pages[_page]) if not _pages.is_empty() else ""
+	_title.text = _title_base
+	_meta.text = _meta_base
+	_meta_line.text = _meta_base.to_lower()
 	_transcript.add_theme_font_size_override("font_size", 34)
-	_transcript.text = "“" + body + "”"
+	_transcript.text = "“" + page_text + "”"
 	_body.add_theme_font_size_override("font_size", 26)
-	_body.text = body
+	_body.text = page_text
 	# mede com o texto INTEIRO visível: get_line_count() só conta as linhas já
 	# reveladas (visible_ratio), e durante o reveal o texto parecia caber no 26.
 	_body.visible_ratio = 1.0
 	_hint.modulate.a = 1.0
-	visible = true
-	_active = true
+	if _rec != null:
+		_rec.visible = true
+	_refresh_pager()
 	_fit_seq += 1
 	_fit_pending = true
-	_fit_and_reveal(body, _fit_seq)
-	Audio.play_sfx("paper", -10.0)
+	_fit_and_reveal(page_text, _fit_seq)
+
+
+func _refresh_pager() -> void:
+	if _page_lbl == null:
+		return
+	_page_lbl.visible = _pages.size() > 1
+	_page_lbl.text = "%d / %d" % [_page + 1, maxi(1, _pages.size())]
+
+
+func _turn_page(d: int) -> void:
+	if not _active or _pages.size() <= 1:
+		return
+	var np := clampi(_page + d, 0, _pages.size() - 1)
+	if np == _page:
+		return
+	Audio.play_sfx("paper", -24.0)
+	_show_page(np)
 
 
 ## Diminui a fonte do corpo (26 → 14) até o texto inteiro caber na carta;
 ## leitura é direta (sem typewriter / visible_ratio em 1.0 o tempo todo).
 func _fit_and_reveal(_body_text: String, seq: int) -> void:
-	await _fit_step(26, seq)
+	# Decisão 5-A: fonte-base (corpo 26 / transcrição 34, como o mockup). Se o
+	# texto não cabe, vira PÁGINAS FIXAS em vez de encolher a letra; só uma
+	# página já dividida que ainda estoure cai no encolhimento de segurança.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if not _active or seq != _fit_seq:
 		return
 	_body.visible_ratio = 1.0
-	await _fit_transcript_stack(seq)
-	if not _active or seq != _fit_seq:
+	if _page_overflow():
+		if _pages.size() == 1:
+			_paginate_current()
+			return
+		await _fit_step(26, seq)
+		if not _active or seq != _fit_seq:
+			return
+		await _fit_transcript_stack(seq)
+		if not _active or seq != _fit_seq:
+			return
+		_fit_pending = false
 		return
 	_fit_pending = false
+
+
+## True se o texto da página ainda passa da carta ou da coluna na fonte-base
+## (aí a página é dividida em páginas fixas — decisão 5-A).
+func _page_overflow() -> bool:
+	var need_b := float(_body.get_line_count()) * float(_body.get_line_height()) + 2.0
+	var need_t := float(_transcript.get_line_count()) * float(_transcript.get_line_height()) + 4.0
+	return need_b > _body_room() + 2.0 or need_t > _transcript.size.y + 3.0
+
+
+func _paginate_current() -> void:
+	var page_text: String = str(_pages[0]) if not _pages.is_empty() else ""
+	if page_text.strip_edges() == "":
+		_fit_pending = false
+		return
+	var ratio_b := _body_room() / maxf(1.0, float(_body.get_line_count()) * float(_body.get_line_height()))
+	var ratio_t := _transcript.size.y / maxf(1.0, float(_transcript.get_line_count()) * float(_transcript.get_line_height()) + 4.0)
+	var ratio := clampf(minf(ratio_b, ratio_t) * 0.84, 0.06, 0.9)
+	var budget := maxi(60, int(float(page_text.length()) * ratio))
+	_pages = _split_pages(page_text, budget)
+	_show_page(0)
+
+
+## Divide o texto em páginas por parágrafo/linha/palavra respeitando o
+## orçamento de caracteres (páginas fixas; A/D ou ←/→ viram a página).
+func _split_pages(text: String, budget: int) -> Array[String]:
+	var out: Array[String] = []
+	var rest := text.strip_edges()
+	while rest.length() > budget:
+		var cut := rest.rfind("\n\n", budget)
+		if cut < int(budget * 0.4):
+			cut = rest.rfind("\n", budget)
+		if cut < int(budget * 0.4):
+			cut = rest.rfind(" ", budget)
+		if cut <= 0:
+			cut = budget
+		var head := rest.substr(0, cut).strip_edges()
+		if head != "":
+			out.append(head)
+		rest = rest.substr(cut).strip_edges()
+	if rest != "":
+		out.append(rest)
+	if out.is_empty():
+		out.append(text)
+	return out
 
 
 ## Reduz a transcrição (34 → 16 px) até o texto inteiro caber na coluna.
@@ -323,6 +415,14 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
+		if k == KEY_A or k == KEY_LEFT:
+			_turn_page(-1)
+			get_viewport().set_input_as_handled()
+			return
+		if k == KEY_D or k == KEY_RIGHT:
+			_turn_page(1)
+			get_viewport().set_input_as_handled()
+			return
 		if k == KEY_ESCAPE or k == KEY_E or k == KEY_ENTER or k == KEY_SPACE:
 			close()
 			get_viewport().set_input_as_handled()
