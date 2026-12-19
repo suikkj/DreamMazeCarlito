@@ -99,6 +99,8 @@ var machine_steam_bursts := 0
 var machine_gen_light: OmniLight3D
 var freight_doors: Array = []
 var freight_door_open := false
+var chapel_candle_flames: Dictionary = {}
+var chapel_candle_lights: Dictionary = {}
 var _music_state := ""
 var _has_started := false
 var _devlight := false
@@ -3414,6 +3416,7 @@ Sob a nota, uma carta antiga: “A salvação era um acordo, não uma promessa.�
 
 func candle_step(name: String) -> void:
 	if bool(Game.get_flag("candles_done", false)):
+		_chapel_set_all_candles(true)
 		notify("As velas já estão acesas.")
 		return
 	_candle_input.append(name)
@@ -3425,14 +3428,20 @@ func candle_step(name: String) -> void:
 			break
 	if not ok:
 		_candle_input.clear()
+		_chapel_set_all_candles(false)
+		WorldState.set_state("capela/velas", {"ordem": [], "done": false})
 		notify("As velas apagam.")
 		Audio.play_sfx("stinger_low", -10.0)
 		Game.set_flag("shadow_near", true)
 		return
+	_chapel_light_candle(name)
 	Audio.play_sfx("switch", -8.0)
+	WorldState.set_state("capela/velas", {"ordem": _candle_input.duplicate(), "done": _candle_input.size() >= 3})
 	if _candle_input.size() == 3:
 		_candle_input.clear()
 		Game.set_flag("candles_done", true)
+		_chapel_set_all_candles(true)
+		WorldState.set_state("capela/velas", {"ordem": order, "done": true})
 		_show_note("ALTAR DE AGALEON", """As três velas acendem na ordem.
 
 O compartimento sob o altar abre com um clique seco. Dentro, uma chave de fenda, ainda fria.
@@ -3440,6 +3449,27 @@ O compartimento sob o altar abre com um clique seco. Dentro, uma chave de fenda,
 Atrás de você, a porta da capela range. Ninguém entra.""", "CAPELA  ·  ALTAR")
 	else:
 		notify("A vela de " + name.capitalize() + " acende. A ordem continua.")
+
+
+func _chapel_light_candle(candle_name: String) -> void:
+	var fm: Variant = chapel_candle_flames.get(candle_name, null)
+	if fm != null and is_instance_valid(fm):
+		(fm as Node3D).visible = true
+	var lt: Variant = chapel_candle_lights.get(candle_name, null)
+	if lt != null and is_instance_valid(lt):
+		var tw := create_tween()
+		tw.tween_property(lt as OmniLight3D, "light_energy", 1.3, 0.25)
+
+
+func _chapel_set_all_candles(on: bool) -> void:
+	for nm: String in chapel_candle_lights.keys():
+		var lt: Variant = chapel_candle_lights[nm]
+		if lt != null and is_instance_valid(lt):
+			(lt as OmniLight3D).light_energy = 1.3 if on else 0.0
+	for nm2: String in chapel_candle_flames.keys():
+		var fm: Variant = chapel_candle_flames[nm2]
+		if fm != null and is_instance_valid(fm):
+			(fm as Node3D).visible = on
 
 
 func open_archive_box() -> void:

@@ -2435,9 +2435,21 @@ func _build_chapel() -> void:
 		add_child(candle)
 		var flame := _fixture(Vector3(x, 1.39, -3.10), Vector3(0.035, 0.08, 0.035), Color(1.0, 0.58, 0.20))
 		flame.visible = false
-		interact("candle_" + candle_name, Vector3(x, 1.10, -3.02), Vector3(0.42, 0.50, 0.42), "ACENDER " + candle_name.to_upper(), func() -> void:
+		# R5: chama + luz reais controladas por main.candle_step (acende a certa,
+		# apaga todas na ordem errada, restaura as 3 quando candles_done).
+		var clight := OmniLight3D.new()
+		clight.position = Vector3(x, 1.46, -3.04)
+		clight.light_color = Color(1.0, 0.62, 0.28)
+		clight.light_energy = 0.0
+		clight.omni_range = 2.2
+		add_child(clight)
+		if main != null:
+			main.chapel_candle_flames[candle_name] = flame
+			main.chapel_candle_lights[candle_name] = clight
+		if bool(Game.get_flag("candles_done", false)):
 			flame.visible = true
-			main.candle_step(candle_name))
+			clight.light_energy = 1.3
+		interact("candle_" + candle_name, Vector3(x, 1.10, -3.02), Vector3(0.42, 0.50, 0.42), "ACENDER " + candle_name.to_upper(), func() -> void: main.candle_step(candle_name))
 	# sino na parede: suporte de madeira, corrente e sino de bronze (antes só
 	# existia a área "TOCAR O SINO" — não havia sino nenhum para ver)
 	var bronze := StandardMaterial3D.new()

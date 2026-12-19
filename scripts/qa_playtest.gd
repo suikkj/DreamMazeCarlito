@@ -133,6 +133,8 @@ func run() -> bool:
 			await _phase_office_real()
 		"archive_real":
 			await _phase_archive_real()
+		"chapel_real":
+			await _phase_chapel_real()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -5918,4 +5920,55 @@ func _phase_archive_real() -> void:
 		_check("fita toca (nota TOCADOR DE FITAS)", vnote_ok)
 		await _shot("archive_vcr_tape")
 		await _close_modals()
+
+func _phase_chapel_real() -> void:
+	# R5 — Capela: velas com chama/luz reais e ordem AGALEON → PIEDADE → PERDIÇÃO.
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	main._load_location("capela", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("capela registra 3 chamas e 3 luzes de vela", main.chapel_candle_lights.size() == 3 and main.chapel_candle_flames.size() == 3, str(main.chapel_candle_lights.keys()))
+	# ordem errada: começa por PIEDADE (o correto é AGALEON)
+	await _use_id("candle_piedade", "ACENDER")
+	await _close_modals()
+	await _w(0.2)
+	var lp: OmniLight3D = main.chapel_candle_lights["piedade"] as OmniLight3D
+	_check("ordem errada: velas apagam (luz 0)", lp != null and lp.light_energy < 0.05 and not bool(Game.get_flag("candles_done", false)), str(lp.light_energy if lp != null else -1.0))
+	var wsw: Dictionary = WorldState.get_state("capela/velas")
+	_check("WorldState capela/velas não done após erro", not bool(wsw.get("done", false)), str(wsw))
+	for nm in ["agaleon", "piedade", "perdicao"]:
+		await _use_id("candle_" + nm, "ACENDER")
+		await _w(0.25)
+		if nm == "piedade":
+			var lg: OmniLight3D = main.chapel_candle_lights["agaleon"] as OmniLight3D
+			_check("agaleon continua acesa após piedade", lg != null and lg.light_energy > 0.5, str(lg.light_energy if lg != null else -1.0))
+		if nm == "perdicao":
+			await _w(0.4)
+			await _close_modals()
+			await _w(0.35)
+			await _shot("chapel_candles_lit")
+	_check("três velas na ordem → candles_done", bool(Game.get_flag("candles_done", false)))
+	var wsd: Dictionary = WorldState.get_state("capela/velas")
+	_check("WorldState capela/velas done com ordem", bool(wsd.get("done", false)) and str(wsd.get("ordem", [])) == '["agaleon", "piedade", "perdicao"]', str(wsd))
+	var lit := 0
+	for nm2 in ["agaleon", "piedade", "perdicao"]:
+		var l2: OmniLight3D = main.chapel_candle_lights[nm2] as OmniLight3D
+		if l2 != null and l2.light_energy > 0.5:
+			lit += 1
+	_check("3 chamas/luzes acesas ao final", lit == 3, str(lit))
+	# recarrega a capela: com candles_done, as velas já nascem acesas
+	main._load_location("labirinto", "", false)
+	await _w(0.6)
+	main._load_location("capela", "", false)
+	await _w(1.0)
+	_connect_player()
+	var lit2 := 0
+	for nm3 in ["agaleon", "piedade", "perdicao"]:
+		var l3: OmniLight3D = main.chapel_candle_lights[nm3] as OmniLight3D
+		if l3 != null and l3.light_energy > 0.5:
+			lit2 += 1
+	_check("ao voltar à capela as 3 velas continuam acesas", lit2 == 3, str(lit2))
+	await _shot("chapel_return_lit")
 
