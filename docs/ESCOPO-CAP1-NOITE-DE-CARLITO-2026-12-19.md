@@ -1,0 +1,127 @@
+# DreamMaze — novo escopo do Capítulo 1: "A Noite de Carlito" (19/12/2026)
+
+> **Status:** design para aprovação. **Nada implementado.**
+> **Base:** `docs/PESQUISA-LEVEL-DESIGN-NARRATIVA-2026-12-18.md` (32 princípios, 40 fontes) e `docs/ANALISE-PROGRESSAO-E-INCONGRUENCIAS-2026-12-18.md` (17 incongruências).
+> **Decisões já tomadas pelo autor (18/12):**
+> - fusíveis no labirinto do andar 6, com 3 obstáculos diferentes;
+> - PERDICAO escrito na parede do labirinto do andar 3;
+> - o padrão "peça no labirinto do andar" vale **só para a Sala de Máquinas** por enquanto.
+>
+> Nos outros andares, as travas cruzadas deste documento (§4) podem ficar dentro das salas, sem item escondido no labirinto.
+
+---
+
+## 1. Por que hoje parece "bullshitado"
+- **Os andares não dependem uns dos outros.** A progressão é uma fila: 0 → 1 → 2 → … → 10. Cada sala libera a próxima por uma flag (`STORY_DONE_FLAGS`), não porque o jogador **quer** algo que está lá.
+- **O jogador não tem pergunta própria.** O objetivo na tela ("ABRA A GAVETA") é uma ordem do jogo, não um desejo do personagem. A pesquisa resume: *objetivo extrínseco sem gancho intrínseco = andar porque sim* (Thomas Grip, "4 Layers"; Mark Brown sobre motivação).
+- **Itens nascem onde não deveriam** (fusível em caixa de música) e **as pistas aparecem depois do cadeado**.
+- **Voltar a um lugar não rende nada.** Nenhuma sala muda depois de visitada.
+- **O Ele é ameaça constante, não ritmo.** Não há fase de descanso nem de pico.
+
+## 2. A pergunta que move o jogador
+**Gancho único:** *"O que aconteceu com Carlito na noite de 13 de dezembro?"*
+
+- No começo, a filmadora tem uma **fita com 7 buracos de gravação**: a FITA 01 está picotada, e o contador do VCR mostra trechos `▒▒▒`.
+- Cada trecho recuperado é um **segmento real de vídeo** (cutscene found footage de 15–40 s) e responde **uma** pergunta, mas abre **outra**, que aponta para um andar específico.
+- A fita completa revela onde está o Quarto. Ninguém escreve "vá ao andar 9": o jogador **vê** no vídeo o número 9 pintado na porta de carga.
+
+É a técnica de "perguntas como ganchos": cada resposta é uma nova pergunta com endereço. Pesquisa: princípios 1–4, Edith Finch / Outer Wilds / Return of the Obra Dinn.
+
+**Camada intrínseca extra:** a **bateria da filmadora** (já existe) é o recurso de exploração. As fitas e pilhas encontradas viram motivo para entrar em salas opcionais.
+
+## 3. Estrutura: elevador como hub + andares em "ciclo"
+```
+                 [PAINEL DO ELEVADOR = mapa de perguntas]
+   -3  -2  -1   0   1   2   3   4   5   6   7   8   9  10  11
+   ▓   LAB  ▓  COR ESC ACH ARQ ENF CAP MAQ  7  LAV  ?   ✶  ▓
+```
+- **Painel diegético:** todos os botões aparecem desde o início.
+  - Os mortos ficam escuros.
+  - O **9 "QUARTO?"** fica sempre aceso, mas responde com estalo seco e "CARGA" na etiqueta.
+  - Os andares **destravam por energia ou chave**, não por roteiro. O jogador vê de cara o que ainda não consegue alcançar (Metroidvania / RE mansion).
+- **Cada labirinto de andar é um ciclo curto:** elevador → labirinto → sala → **atalho de mão única** de volta ao elevador (porta de serviço que só abre por dentro). Ninguém fica preso num beco com o Ele (ciclos do *Unexplored*).
+- **Landmarks por andar:** cada labirinto gerado tem uma cor de luz e 1–2 marcos únicos, como um carrinho de hospital no 4 ou um crucifixo no 5. Isso ajuda a orientação sem seta.
+
+## 4. Nova ordem (grafo de travas cruzadas)
+Legenda: 🔒 trava · 🔑 o que abre · 📼 trecho da fita · ↩ motivo para voltar.
+
+| Ato | Onde | O que o jogador quer | O que encontra | Leva para |
+|---|---|---|---|---|
+| **I — Chegada** | 0 Corredor | entender onde está | mapa do prédio; **📼1** (Carlito filmando o próprio corredor, rindo: "o Lynnus vai surtar") | o mapa marca o Escritório de Lynnus no 1 |
+| | 1 **Escritório** | saber quem é Lynnus | laptop (login no bilhete de Glados) → **diagrama das válvulas** + e-mail: "a caldeira do 6 vai matar alguém"; armário do Lynnus **🔒 chave** | ↩ armário trancado (pergunta aberta) |
+| | 2 **Achados** | o calendário do Escritório aponta 12/07 | gaveta 0712 → **chave de fenda**, grampo de Oribela, caderno: "chave do armário → Arquivo, caixa 13" | o caderno aponta o Arquivo |
+| **II — A Casa** | **−2 Labirinto principal** (hub de perigo) | chegar ao 3 (o elevador corta energia entre o 2 e o 3: "SOBRECARGA") | **nova trava:** do 3 ao 5 só pela **escada do labirinto**. Primeira exposição longa ao Ele | ensina a esconder |
+| | 3 **Arquivo** | abrir a caixa 13 | porta 🔒 PERDICAO (**escrito na parede do labirinto do andar 3**, decisão do autor); VCR + **📼2** (Oribela filmando Carlito com a "ficha C-13"); caixa 13 (chave de fenda) → **chave do armário**, recibo de Jericó | ↩ **volta ao 1**: armário → **diário de Lynnus** ("tirei os fusíveis da caldeira; escondi no andar") + Polaroid + **📼3** |
+| | 4 **Enfermaria** | 📼3 mostra Carlito entrando na enfermaria com um bebê no colo | caixa de música (partitura do Escritório + móbile) → **cassete de Oribela** + **cabo da válvula** embrulhado em pano de berço; **📼4** | Enfermaria → Máquinas: porta acorrentada, aberta usando **o cabo como alavanca** |
+| | 5 **Capela** | 📼4: alguém reza "Agaleon, Piedade…" | velas na ordem (missal); confessionário → nota de Lynnus: "único lugar onde ele não entra" = **safe room real** (o Ele não entra; save da fita) | a Capela vira descanso permanente |
+| **III — A Máquina** | 6 **Sala de Máquinas** (virada) | ligar a energia | ver §5 | energia volta → **muda o mundo** (§6) |
+| **IV — O que ele escondeu** | **8 Lavanderia** (sala NOVA) | com energia, o 8 acende no painel; 📼5 mostra lençóis com sangue | máquina de lavar com a **Fita 02** (Oribela) dentro; macacões com o nome "JERICÓ"; tanque com **o crachá de Carlito**. O Ele aparece **pela primeira vez parado, de costas**, dobrando lençóis | o crachá abre o **elevador de carga** do 6 |
+| | 7 **Andar 7** (existente, reinterpretado) | 📼6: Carlito embrulhando uma caixa "034" | caixa 034 → **tablet** com o vídeo dele (já existe) | o tablet mostra o **número 9** na porta de carga |
+| **V — Quarto?** | 9 **Quarto?** (via elevador de carga) | entender | bancada com 3 encaixes (Polaroid, recibo, grampo) → **📼7** → parede abre | Crisálida |
+| | 10 **Crisálida** | — | final (`ending_look`) | — |
+
+**Salas novas:**
+- **8 Lavanderia**, mais o **labirinto principal como passagem obrigatória** entre o 3 e o 5.
+- **Fora do caminho crítico (vida e recompensa), opcionais:**
+  - **−1 Sala dos Seguranças:** monitores CCTV ao vivo mostrando **onde o Ele está agora** em 4 andares. É ferramenta: custa ir até lá e tem 1 pilha. Pesquisa: Alien: Isolation, princípio do "conhecimento como recurso".
+  - **−3 Caldeira:** só depois da energia; rende a melhor recompensa opcional (bateria grande + um trecho "fantasma" da fita que muda o final).
+  - **11 Telhado / Antena** ligado à Kali/Eris no RAM; **trancado no Cap. 1**, com o botão visível como promessa da Fita 03.
+
+## 5. Sala de Máquinas (implementação imediata, decisões aprovadas)
+1. Ao entrar: painel com **3 soquetes vazios** e fuligem. Na parede, a **planta do andar 6** com 3 marcas a lápis. A Sala de Máquinas some do labirinto quando o painel está morto: **o andar 6 fica sem luz**.
+2. **Fusíveis no labirinto do andar 6**, em células sorteadas pela seed e salvas em `Game.run.fuse_cells` (marcas da planta = mesmas células):
+   - **F1, caixa de passagem parafusada:** a chave de fenda gira 4 parafusos.
+   - **F2, no cano escuro:** só visível com a **visão noturna** (F), que gasta bateria.
+   - **F3, no nicho da rota do Ele:** é preciso esperar ele passar, escondido (`hide_spot` próximo).
+3. Os fusíveis **saem** do armário, da caixa 13 e da caixa de música. Na migração de save, quem já os tem no inventário os mantém, e o socket aceita.
+4. Socket → alavanca → as **válvulas com símbolos**. Exigem o diagrama do laptop (C-A-B traduzido), o que dá uso ao item órfão.
+5. Ordem errada: **vapor + barulho, o Ele vem ao andar 6**. Ordem certa: a energia volta.
+
+## 6. O mundo muda (motivo para voltar)
+Quando a energia volta (`valves_done`):
+- **luzes dos labirintos** acendem em metade dos andares (menos medo, mas o Ele passa a **ouvir** melhor: troca de ameaça);
+- o **Escritório**: o telefone toca, e atender rende um recado de Lynnus gravado (📼 bônus);
+- a **Enfermaria**: as incubadoras ligam e uma delas tem algo dentro (só olhar);
+- o **painel do elevador**: o 8 acende; o −3 destrava;
+- o **Arquivo**: a TV do VCR liga sozinha e mostra a Capela **com alguém sentado** (o Ele dentro da safe room só nesse momento = quebra de regra planejada, uma única vez).
+
+## 7. O Ele como diretor de ritmo
+Pesquisa: o AI Director de Left 4 Dead e Alien: Isolation.
+- **Medidor de stress** do jogador: Ele perto, corrida, bateria baixa e luz apagada aumentam o valor; Capela, salas e tempo parado diminuem.
+- **Fases:** acúmulo → pico (perseguição) → **relaxamento garantido de 60–90 s** → silêncio. Durante o relaxamento o Ele **não** spawna perto.
+- O Ele recebe **pistas de área** (andar e quadrante), não a posição exata. Barulho do jogador (válvula errada, cadeado errado, corrida) aumenta a pista.
+- Integra com `threat_director.gd` e `ele_presence.gd`, que já existem.
+
+## 8. "O que aconteceu aqui" — cada sala conta uma cena
+Uma composição de objetos por sala, sem nota longa:
+
+| Sala | Cena |
+|---|---|
+| Escritório | cadeira tombada, café com mofo, tela do laptop ainda logada |
+| Achados | etiquetas com nomes de quem "sumiu" |
+| Arquivo | gavetas C-01 a C-13, todas vazias menos duas |
+| Enfermaria | berço com o colchão afundado no formato de um adulto |
+| Capela | marcas de joelho no chão diante do confessionário |
+| Máquinas | as 3 marcas de fuligem e uma luva queimada |
+| Lavanderia | lençóis pendurados em ordem e um faltando |
+
+## 9. Fases de implementação
+| Fase | Entrega | Teste |
+|---|---|---|
+| **E1** (aprovada) | §5 completo: fusíveis no labirinto do andar 6, sem fusíveis nas caixas, diagrama obrigatório, apagão do andar 6. **PERDICAO** na parede do labirinto do andar 3, a gaveta deixa de dar a palavra, o texto das velas é corrigido | `--chain`, `story` e uma fase nova `fuses_maze` com input real; hash do save do autor |
+| E2 | Fita picotada (7 trechos) + VCR/filmadora reproduzindo trechos + painel do elevador como mapa de perguntas | `story` |
+| E3 | Nova ordem: o labirinto principal obrigatório entre o 3 e o 5, a volta ao armário, a corrente da Enfermaria, a Capela como safe room real | `story` |
+| E4 | Energia muda o mundo (§6) + Ele diretor de ritmo (§7) | fase de pacing com medição de stress |
+| E5 | Lavanderia (andar 8) + crachá → elevador de carga | `story` completo |
+| E6 | Opcionais: Seguranças (−1) e Caldeira (−3) | fases dedicadas |
+
+**Riscos:**
+- O escopo dobra o tempo de jogo do Cap. 1 (estimativa de 45 → 80 min).
+- Cada fase exige atualizar `STORY_FALLBACK`, `FLOOR_LOCATIONS`, os textos e o QA.
+- Os trechos de vídeo da fita precisam ser gravados no jogo (câmera roteirizada) ou feitos em vídeo.
+
+## 10. Decisões pendentes
+1. Aprovar o gancho da **fita picotada em 7 trechos** como motor da história?
+2. **Lavanderia** no andar 8 e o labirinto principal obrigatório entre o 3 e o 5?
+3. As opcionais **Seguranças (−1) e Caldeira (−3)** entram no Cap. 1 ou ficam para depois?
+4. Confirmar que **E1 começa já**, conforme as decisões de 18/12.
