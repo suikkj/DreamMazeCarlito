@@ -1573,15 +1573,16 @@ func _build_corridor() -> void:
 	# porta de manutenção: chapa metálica sólida e interactiva, não uma
 	# moldura sem colisão atravessável.
 	var maint_z := -5.8
-	var maint_x := w * 0.5 - 0.18
-	box(Vector3(0.08, 2.12, 1.02), Vector3(maint_x, 1.06, maint_z), _mat_metal, true)
-	box(Vector3(0.02, 0.72, 0.72), Vector3(maint_x - 0.055, 1.42, maint_z), _mat_dark_metal, false)
-	box(Vector3(0.02, 0.48, 0.72), Vector3(maint_x - 0.055, 0.48, maint_z), _mat_dark_metal, false)
-	for frame_side in [-1, 1]:
-		box(Vector3(0.12, 2.24, 0.08), Vector3(maint_x - 0.02, 1.12, maint_z + frame_side * 0.55), _mat_metal, true)
-	box(Vector3(0.12, 0.08, 1.18), Vector3(maint_x - 0.02, 2.18, maint_z), _mat_metal, true)
-	box(Vector3(0.18, 0.06, 1.18), Vector3(maint_x - 0.02, 0.04, maint_z), _mat_dark_metal, false)
-	box(Vector3(0.05, 0.06, 0.13), Vector3(maint_x - 0.08, 1.02, maint_z - 0.40), _mat_metal, false)
+	# maint_x recuado de -0.18 para -0.27: o GLB steel_door tem 0,27 de profundidade
+	# (quadro incluso) e, em -0.18, o AABB passava da face interna da parede (props FAIL).
+	var maint_x := w * 0.5 - 0.27
+	# F1: a chapa, os painéis, o batente, o piso e a maçaneta procedurais viraram
+	# a folha GLB `steel_door` (1,116×2,26×0,289 → altura 2,12, largura ~1,05),
+	# girada -PI/2 para encarar o corredor; a colisão retangular antiga fica.
+	# Sem `_collision_box` próprio: a parede já para o jogador em x≈1,78 (raio 0,30),
+	# à frente da folha (face 1,795); uma caixa extra aqui fazia o QA `props` acusar
+	# o steel_door "atravessando parede" (o prop colidia com a própria caixa).
+	_door_leaf("steel", Vector3(maint_x, 0, maint_z), -PI / 2.0, 2.12)
 	var maint_cb := func() -> void:
 		main.notify("A porta parece soldada por dentro.")
 		Audio.play_sfx("door_locked", -10.0)

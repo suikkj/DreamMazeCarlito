@@ -1731,3 +1731,16 @@ rodando em seguida (mesmo código).
   **33/33**, `views` **11/11** PASS (`shots/qa2_new/f8h_*`). Print do corredor: o ponto do extintor
   fica pouco legível no ângulo 0 (escuridão/grão e possível oclusão pela caixa à direita); sem
   sinal de flutuação/atravessar/gigante. Conferir de perto nos prints do piloto.
+
+- **F1 — troca 4/5 do Corredor: porta da manutenção** (`world_builder.gd` ~L1573): removidos os
+  8 `box()` da porta procedural (chapa, 2 painéis, 2 batentes, lintel, soleira, maçaneta); entrou
+  `_door_leaf("steel", Vector3(maint_x, 0, maint_z), -PI/2, 2.12)` — `steel_door` nativo
+  1,116×2,26×0,289 → altura 2,12, largura ~1,05, profundidade 0,271. `maint_x` recuado de
+  `w*0.5-0.18` para `w*0.5-0.27`: em -0,18 o AABB do GLB passava da face interna da parede
+  (`props` FAIL "steel_door atravessando parede"); a `_collision_box` extra também saiu — o prop
+  colidia com ela (mesmo FAIL) e a parede já barra o jogador em x≈1,78, à frente da folha (face
+  1,795). `interact("maintenance_door")`, prompt, callback, placa `MANUTENÇÃO`, luz de serviço e
+  `_fixture` mantidos. `diag` **100/100**, `props` **33/33**, `views` **11/11** PASS
+  (`shots/qa2_new/f8k_*`). Print do ângulo 0: a placa aparece, mas a folha de aço não é legível a
+  ~9 m no grão VHS/escuridão — conferir de perto (e, se sumir mesmo, checar cull_mode/orientação
+  do GLB) nos prints de perto do piloto.
