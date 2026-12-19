@@ -1637,3 +1637,28 @@ rodando em seguida (mesmo código).
   `boot_sequence`/`desktop_ui`/`floor_panel`/`lock_ui`/`tablet_ui` de `ArchiveTheme`/`ArchiveTokens`
   para tokens v3 (hoje sem teal/gradiente/fonte banida — `ui_tokens()` passa); prints extras em
   1920×1080 (canvas lógico já é 1920×1124 por stretch).
+
+
+## S4/F1 — preparação do piloto Corredor + Achados (18/12/2026)
+
+- Baseline antes de trocar qualquer móvel: `diag` **100/100 PASS** e `asset_zoo` **6/6 PASS**
+  (186 chaves) em `shots/qa2_new/f8a_*` / `f8b_asset_zoo`.
+- Chaves do F0 conferidas contra o plano: `mrf_an_swinging_lamp`, `ash_bench`, `steel_door`,
+  `asy_gown_rail`, `asy_screen_folding` existem; equivalentes PB/Cordatix existem como
+  `pb_fire_extinguisher`, `pb_pipe_run`/`pb_pipe_run_h`, `cor_hanging_coat`.
+- **GAP do F0 encontrado**: **`lab_reception_desk` não está no `MODELS_V2`** (o balcão dos Achados)
+  — o GLB existe em
+  `assets_sourced/isberg_labs/psx_labs_pack/PSX_Labs_Pack/psx_labs/models/lab_furniture/lab_reception_desk.glb`
+  e tem `.import` (`uid://cjtt2cmfmix7r`, importer `scene`), mas **não há `.scn` em
+  `.godot/imported/`** (nunca foi importado). Adicionar a chave fez `asset_zoo` falhar
+  (`instantiate` null, built=186/187). Tentativa de forçar: apagar o `.glb.import` e rodar
+  `--headless --import` → o Godot **não recriou o `.import`** (rc=0, 0 arquivos novos; provável
+  cache de filesystem do editor dizendo que a pasta já está importada). Revertido: `.glb.import`
+  restaurado e a chave removida → `asset_zoo` 6/6 de novo. **Antes do balcão do F1**: resolver o
+  import (ex.: invalidar `.godot/editor/filesystem_cache*` ou reimportar a pasta `psx_labs_pack`
+  via editor/CLI) e medir `AssetLibrary.measure("lab_reception_desk")`.
+- Interatos do F1 que precisam seguir respondendo: `maintenance_door` (corredor) e, nos Achados,
+  `doc_mochila_tag`, `doc_mochila_diario`, `bell`, `ledger`, `ticket_lamp`, `drawer`, `teddy`,
+  `lost_shadow`, doc `prateleiras`.
+- `world_builder.gd`: helpers prontos do F0 em `_door_leaf` (526), `_wall_decal` (536),
+  `_lean_prop` (558), `_label_tag` (563); `_build_corridor` em 1452, `_build_lost_found` em 2149.
