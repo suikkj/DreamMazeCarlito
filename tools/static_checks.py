@@ -254,7 +254,10 @@ def ui_tokens() -> None:
             for ff in banned_fonts:
                 if f"{ff}.ttf" in txt or f"{ff}-" in txt:
                     problems.append(f"ui_tokens: {name} carrega fonte banida '{ff}'")
-        v5_grad_ok = ("horror_ui.gd", "title_ui.gd")   # vinheta radial / degradê lateral v5
+        # v5: vinheta/degradê vêm de horror_ui/title_ui; o desktop KALI-OS usa o
+        # fundo azul-noite _KaliBg desenhado à mão (o gradiente remanescente é da
+        # classe legada DesktopWallpaper, não instanciada na v5).
+        v5_grad_ok = ("horror_ui.gd", "title_ui.gd", "desktop_ui.gd")
         if ("GradientTexture2D" in txt or "Gradient.new(" in txt) and name not in v5_grad_ok:
             problems.append(f"ui_tokens: {name} usa gradiente decorativo (banido na UI)")
         if "VHS_Overlay" in txt:

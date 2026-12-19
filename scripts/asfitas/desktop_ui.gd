@@ -66,6 +66,10 @@ var _osd_t := 0.0
 var _file_size_label: Label
 var _off_overlay: ColorRect
 var _off_hint: Label
+var _v5_taskbar: PanelContainer
+var _v5_bat: Label
+var _v5_subs: Dictionary = {}
+var _v5_list: VBoxContainer
 
 
 func _ready() -> void:
@@ -74,7 +78,9 @@ func _ready() -> void:
 	_tape01_done = bool(Game.get_flag("tape01_done", false))
 	_tape02_unlocked = bool(Game.get_flag("tape_oribela_unlocked", false))
 	_build()
-	_build_osd()
+	# Decisão 2 do autor (19/12): sem OSD de camcorder sobre o KALI-OS — a
+	# tela do laptop é diegética (mockup 10-desktop-kali-os). `_osd_root` e
+	# `_crt` ficam nulos; o código que os usa já checa null.
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_process(true)
 
@@ -103,25 +109,25 @@ func _build() -> void:
 	_screen.mouse_filter = Control.MOUSE_FILTER_PASS
 	_root.add_child(_screen)
 
-	var desktop := DesktopWallpaper.new()
-	desktop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	desktop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_screen.add_child(desktop)
+	# v5 (mockup 10-desktop-kali-os): fundo azul-noite radial (#0c1220 → #000 a
+	# 70%) + vinheta; o papel de parede e as scanlines decorativas saem.
+	var kali_bg := _KaliBg.new()
+	kali_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	kali_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(kali_bg)
+	var kali_vig := HorrorUI.vignette(Vector2(0.55, 0.45))
+	kali_vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(kali_vig)
 
-	var scan := ScanlineOverlay.new()
-	scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scan.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_screen.add_child(scan)
-
-	_build_topbar()
-	_build_icons()
-	_build_taskbar()
+	# v5 (mockup 10-desktop-kali-os): a chrome antiga (topbar/ícones/menubar/
+	# taskbar verde) sai; entra a lista de arquivos + painel de leitura + barra.
 	_build_leia()
 	_build_fitas()
 	_build_settings()
 	_build_status()
 	_build_off_overlay()
 	_build_password_prompt()
+	_build_v5_shell()
 
 
 func _build_topbar() -> void:
@@ -358,13 +364,50 @@ func _build_leia() -> void:
 		_status.text = "LEIA-ME FECHADO  ·  FITAS DISPONÍVEIS")
 	_screen.add_child(_leia_window)
 	_place_window(_leia_window, Vector2(840, 600))
+	# v5: o LEIA-ME não é janela — é o painel de leitura à direita, sem caixa,
+	# sem barra de título e sem × (mockup 10-desktop-kali-os); o rótulo
+	# "leia-me.txt" em mono 15 DIM aparece acima do corpo em itálico 34.
+	_leia_window.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var lroot: Node = _leia_window.get_node_or_null("Root")
+	if lroot != null:
+		for ch in lroot.get_children():
+			if ch.name != "Content" and ch is Control:
+				(ch as Control).visible = false
+		var lcm: Node = lroot.get_node_or_null("Content")
+		if lcm is MarginContainer:
+			(lcm as MarginContainer).add_theme_constant_override("margin_left", 0)
+			(lcm as MarginContainer).add_theme_constant_override("margin_right", 0)
+			(lcm as MarginContainer).add_theme_constant_override("margin_top", 0)
+			(lcm as MarginContainer).add_theme_constant_override("margin_bottom", 0)
+	var lvs := Vector2(1920.0, 1080.0)
+	if _screen.size.x > 0.0 and _screen.size.y > 0.0:
+		lvs = _screen.size
+	var lw := minf(820.0, lvs.x - lvs.x * 0.333 - 96.0)
+	var lh := minf(760.0, lvs.y - lvs.y * 0.175 - 118.0)
+	_leia_window.custom_minimum_size = Vector2(lw, lh)
+	_leia_window.position = Vector2(lvs.x * 0.333, lvs.y * 0.175)
+	_leia_window.size = Vector2(lw, lh)
 
 	var body_vbox := _body(_leia_window)
+	var fname := Label.new()
+	fname.text = "leia-me.txt"
+	fname.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fname.add_theme_font_override("font", UiFonts.mono())
+	fname.add_theme_font_size_override("font_size", 15)
+	fname.add_theme_color_override("font_color", HorrorUI.DIM)
+	body_vbox.add_child(fname)
+	var fgap := Control.new()
+	fgap.custom_minimum_size.y = 18
+	fgap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body_vbox.add_child(fgap)
 	var body := Label.new()
 	body.text = LEIA_ME
-	body.add_theme_font_override("font", _special())
-	body.add_theme_font_size_override("font_size", 18)
-	body.add_theme_color_override("font_color", Color(0.16, 0.14, 0.10))
+	# carta longa (≈1.300 caracteres): itálico 20 para caber inteira no painel
+	# com a assinatura — o mockup usa 34 num trecho curto ilustrativo.
+	body.add_theme_font_override("font", HorrorUI.font_italic())
+	body.add_theme_font_size_override("font_size", 20)
+	body.add_theme_color_override("font_color", Color(HorrorUI.INK, 0.88))
+	body.add_theme_constant_override("line_spacing", 8)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -372,11 +415,11 @@ func _build_leia() -> void:
 	body_vbox.add_child(body)
 
 	var hint := Label.new()
-	hint.text = "ARQUIVO ABERTO NA INICIALIZAÇÃO  ·  [ESC] FECHA"
+	hint.text = "— K."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_override("font", UiFonts.mono())
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color(0.34, 0.30, 0.22))
+	hint.add_theme_font_size_override("font_size", 15)
+	hint.add_theme_color_override("font_color", HorrorUI.FAINT)
 	body_vbox.add_child(hint)
 
 
@@ -392,8 +435,8 @@ func _build_fitas() -> void:
 	_fitas_intro = Label.new()
 	_fitas_intro.text = "3 ARQUIVOS  ·  1 BLOQUEADO  ·  1 EM GRAVAÇÃO"
 	_fitas_intro.add_theme_font_override("font", UiFonts.mono())
-	_fitas_intro.add_theme_font_size_override("font_size", 14)
-	_fitas_intro.add_theme_color_override("font_color", Color(0.56, 0.63, 0.52))
+	_fitas_intro.add_theme_font_size_override("font_size", 15)
+	_fitas_intro.add_theme_color_override("font_color", HorrorUI.DIM)
 	body_vbox.add_child(_fitas_intro)
 
 	for i in range(3):
@@ -402,10 +445,11 @@ func _build_fitas() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_override("font", UiFonts.mono())
-		b.add_theme_font_size_override("font_size", 14)
-		b.add_theme_stylebox_override("normal", _flat(Color(0.02, 0.035, 0.030, 0.55), Color(0.23, 0.30, 0.25, 0.5), 0))
-		b.add_theme_stylebox_override("hover", _flat(Color(0.05, 0.09, 0.07, 0.9), ArchiveTokens.AMBER, 1))
-		b.add_theme_stylebox_override("focus", _flat(Color(0.05, 0.09, 0.07, 0.9), ArchiveTokens.RECORD, 2))
+		b.add_theme_font_size_override("font_size", 15)
+		# v5: linhas sem caixa (como lista de arquivos); foco = borda sangue 1 px
+		b.add_theme_stylebox_override("normal", _flat(Color(0.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 0.0, 0.0), 0))
+		b.add_theme_stylebox_override("hover", _flat(Color(0.93, 0.89, 0.84, 0.06), Color(0.0, 0.0, 0.0, 0.0), 0))
+		b.add_theme_stylebox_override("focus", _flat(Color(0.93, 0.89, 0.84, 0.08), HorrorUI.BLOOD, 1))
 		b.pressed.connect(_on_tape_pressed.bind(i))
 		body_vbox.add_child(b)
 		_tape_rows.append(b)
@@ -416,7 +460,7 @@ func _build_fitas() -> void:
 func _build_rewind_section(parent: VBoxContainer) -> void:
 	var sep := ColorRect.new()
 	sep.custom_minimum_size.y = 1
-	sep.color = Color(0.22, 0.22, 0.17, 0.35)
+	sep.color = Color(HorrorUI.INK, 0.14)
 	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(sep)
 
@@ -432,8 +476,8 @@ func _build_rewind_section(parent: VBoxContainer) -> void:
 	var title := Label.new()
 	title.text = "REBOBINAR"
 	title.add_theme_font_override("font", UiFonts.mono())
-	title.add_theme_font_size_override("font_size", 14)
-	title.add_theme_color_override("font_color", Color(0.20, 0.18, 0.13))
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", HorrorUI.DIM)
 	head.add_child(title)
 
 	var spacer := Control.new()
@@ -523,16 +567,19 @@ func _build_settings() -> void:
 func _build_status() -> void:
 	_status = Label.new()
 	_status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_status.offset_left = 76
-	_status.offset_right = -76
-	_status.offset_top = -198
-	_status.offset_bottom = -174
+	_status.offset_left = 96
+	_status.offset_right = -96
+	_status.offset_top = -86
+	_status.offset_bottom = -62
 	_status.add_theme_font_override("font", UiFonts.mono())
-	_status.add_theme_font_size_override("font_size", 14)
-	_status.add_theme_color_override("font_color", Color(0.62, 0.70, 0.58))
+	_status.add_theme_font_size_override("font_size", 15)
+	_status.add_theme_color_override("font_color", HorrorUI.DIM)
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(_status)
 	_status.text = "LEIA-ME ABERTO  ·  [ESC] FECHA"
+	# v5: o mockup 10 não tem linha de status; o texto continua atualizado
+	# para QA/feedback interno, mas invisível (a barra de tarefas é o rodapé).
+	_status.visible = false
 
 	_file_size_label = Label.new()
 	_file_size_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -544,6 +591,7 @@ func _build_status() -> void:
 	_file_size_label.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	_file_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_file_size_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_file_size_label.visible = false
 	_screen.add_child(_file_size_label)
 
 
@@ -569,6 +617,149 @@ func _build_off_overlay() -> void:
 			_wake_screen())
 
 
+func _v5_file_button(label_text: String, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.text = label_text
+	b.focus_mode = Control.FOCUS_NONE
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size = Vector2(0, 32)
+	var empty := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, empty)
+	b.add_theme_font_override("font", UiFonts.mono())
+	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_color_override("font_color", HorrorUI.INK)
+	b.add_theme_color_override("font_hover_color", HorrorUI.BLOOD)
+	b.add_theme_color_override("font_pressed_color", HorrorUI.BLOOD)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(on_press)
+	return b
+
+
+func _build_v5_shell() -> void:
+	# coluna esquerda (x 96, top 120): arquivos, mono 20; sub mono 15 (46 px entre
+	# entradas), como no mockup 10-desktop-kali-os.
+	var lm := MarginContainer.new()
+	lm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lm.add_theme_constant_override("margin_left", 96)
+	lm.add_theme_constant_override("margin_right", 1460)
+	lm.add_theme_constant_override("margin_top", 108)
+	lm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(lm)
+	_v5_list = VBoxContainer.new()
+	_v5_list.add_theme_constant_override("separation", 46)
+	_v5_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lm.add_child(_v5_list)
+	var entries := [
+		["FITA_01", "fita01", _on_tape_pressed.bind(0)],
+		["FITA_02", "fita02", _on_tape_pressed.bind(1)],
+		["FITA_03", "fita03", _on_tape_pressed.bind(2)],
+		["LEIA-ME.txt", "leia", _open_leia],
+	]
+	for e in entries:
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 4)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_v5_list.add_child(col)
+		col.add_child(_v5_file_button(str(e[0]), e[2]))
+		var sub := Label.new()
+		sub.text = ""
+		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sub.add_theme_font_override("font", UiFonts.mono())
+		sub.add_theme_font_size_override("font_size", 15)
+		sub.add_theme_color_override("font_color", HorrorUI.DIM)
+		col.add_child(sub)
+		_v5_subs[str(e[1])] = sub
+
+	# barra de tarefas de 48 px (borda superior 1 px a 14 %)
+	_v5_taskbar = PanelContainer.new()
+	_v5_taskbar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_v5_taskbar.offset_top = -48
+	_v5_taskbar.offset_bottom = 0
+	_v5_taskbar.offset_left = 0
+	_v5_taskbar.offset_right = 0
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.0, 0.0, 0.0, 0.30)
+	st.border_color = Color(HorrorUI.INK, 0.14)
+	st.border_width_top = 1
+	st.content_margin_left = 96
+	st.content_margin_right = 96
+	_v5_taskbar.add_theme_stylebox_override("panel", st)
+	_screen.add_child(_v5_taskbar)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 40)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_v5_taskbar.add_child(bar)
+	var brand := Label.new()
+	brand.text = "KALI-OS"
+	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brand.add_theme_font_override("font", UiFonts.mono())
+	brand.add_theme_font_size_override("font_size", 15)
+	brand.add_theme_color_override("font_color", HorrorUI.INK)
+	bar.add_child(brand)
+	for item in [["arquivos", _open_fitas], ["opções", _open_settings]]:
+		var tb := Button.new()
+		tb.text = str(item[0])
+		tb.focus_mode = Control.FOCUS_NONE
+		var e2 := StyleBoxEmpty.new()
+		for stn in ["normal", "hover", "pressed", "focus"]:
+			tb.add_theme_stylebox_override(stn, e2)
+		tb.add_theme_font_override("font", UiFonts.mono())
+		tb.add_theme_font_size_override("font_size", 15)
+		tb.add_theme_color_override("font_color", HorrorUI.DIM)
+		tb.add_theme_color_override("font_hover_color", HorrorUI.INK)
+		tb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tb.pressed.connect(item[1])
+		bar.add_child(tb)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(sp)
+	var user := Label.new()
+	user.text = "eris"
+	user.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	user.add_theme_font_override("font", UiFonts.mono())
+	user.add_theme_font_size_override("font_size", 15)
+	user.add_theme_color_override("font_color", HorrorUI.DIM)
+	bar.add_child(user)
+	_v5_bat = Label.new()
+	_v5_bat.text = "89%"
+	_v5_bat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_v5_bat.add_theme_font_override("font", UiFonts.mono())
+	_v5_bat.add_theme_font_size_override("font_size", 15)
+	_v5_bat.add_theme_color_override("font_color", HorrorUI.BLOOD)
+	bar.add_child(_v5_bat)
+	var clock := Label.new()
+	clock.text = "03:13"
+	clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clock.add_theme_font_override("font", UiFonts.mono())
+	clock.add_theme_font_size_override("font_size", 15)
+	clock.add_theme_color_override("font_color", HorrorUI.DIM)
+	bar.add_child(clock)
+	_refresh_v5_shell()
+
+
+func _refresh_v5_shell() -> void:
+	if _v5_taskbar == null:
+		return
+	_v5_bat.text = "%d%%" % int(round(clampf(_battery, 0.0, 100.0)))
+	if _v5_subs.is_empty():
+		return
+	var s1: Label = _v5_subs.get("fita01")
+	if s1 != null:
+		s1.text = "vista" if _tape01_done else ""
+		s1.add_theme_color_override("font_color", HorrorUI.DIM)
+	var s2: Label = _v5_subs.get("fita02")
+	if s2 != null:
+		s2.text = "aberta" if _tape02_unlocked else "lacrada"
+		s2.add_theme_color_override("font_color", HorrorUI.DIM)
+	var s3: Label = _v5_subs.get("fita03")
+	if s3 != null:
+		s3.text = "● gravando"
+		s3.add_theme_color_override("font_color", HorrorUI.BLOOD)
+
+
 func _window(title: String, size: Vector2, close_cb: Callable) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = size
@@ -583,7 +774,7 @@ func _window(title: String, size: Vector2, close_cb: Callable) -> PanelContainer
 	var head_panel := PanelContainer.new()
 	head_panel.custom_minimum_size.y = 40
 	head_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	head_panel.add_theme_stylebox_override("panel", _flat(Color(0.10, 0.16, 0.13, 0.98), Color(0.30, 0.40, 0.32, 0.7), 0))
+	head_panel.add_theme_stylebox_override("panel", _flat(Color(0.0, 0.0, 0.0, 0.32), Color(HorrorUI.INK, 0.10), 0))
 	root.add_child(head_panel)
 
 	var head := HBoxContainer.new()
@@ -592,12 +783,12 @@ func _window(title: String, size: Vector2, close_cb: Callable) -> PanelContainer
 	head_panel.add_child(head)
 
 	var t := Label.new()
-	t.text = title
+	t.text = title.to_lower()
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.add_theme_font_override("font", UiFonts.mono())
-	t.add_theme_font_size_override("font_size", 14)
-	t.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	t.add_theme_font_size_override("font_size", 15)
+	t.add_theme_color_override("font_color", HorrorUI.DIM)
 	head.add_child(t)
 
 	var close := Button.new()
@@ -606,7 +797,7 @@ func _window(title: String, size: Vector2, close_cb: Callable) -> PanelContainer
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	close.add_theme_font_override("font", UiFonts.mono())
 	close.add_theme_font_size_override("font_size", 22)
-	close.add_theme_color_override("font_color", ArchiveTokens.RECORD)
+	close.add_theme_color_override("font_color", HorrorUI.INK)
 	close.pressed.connect(close_cb)
 	head.add_child(close)
 
@@ -642,11 +833,17 @@ func _window(title: String, size: Vector2, close_cb: Callable) -> PanelContainer
 
 
 func _place_window(panel: Control, size: Vector2) -> void:
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -size.x * 0.5
-	panel.offset_top = -size.y * 0.5
-	panel.offset_right = size.x * 0.5
-	panel.offset_bottom = size.y * 0.5
+	# v5: a janela vira o painel de leitura à direita (x ≈ 640, top ≈ 170 no
+	# canvas 1920×1080 do mockup; nunca cobre a lista de arquivos da esquerda).
+	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	var vp := Vector2(1920.0, 1080.0)
+	if _screen != null and _screen.size.x > 0.0 and _screen.size.y > 0.0:
+		vp = _screen.size
+	var w := minf(size.x, maxf(480.0, vp.x - vp.x * 0.333 - 96.0))
+	var h := minf(size.y, maxf(340.0, vp.y - vp.y * 0.16 - 150.0))
+	panel.custom_minimum_size = Vector2(w, h)
+	panel.position = Vector2(vp.x * 0.333, vp.y * 0.16)
+	panel.size = Vector2(w, h)
 
 
 func _body(panel: PanelContainer) -> VBoxContainer:
@@ -654,12 +851,13 @@ func _body(panel: PanelContainer) -> VBoxContainer:
 
 
 func _window_style() -> StyleBoxFlat:
+	# v5: painel escuro azul-noite translúcido, borda 1 px a 14 % (faint)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.91, 0.87, 0.75, 0.98)
-	style.border_color = Color(0.18, 0.20, 0.16, 1)
-	style.set_border_width_all(2)
-	style.shadow_color = Color(0, 0, 0, 0.55)
-	style.shadow_size = 18
+	style.bg_color = Color(0.012, 0.016, 0.026, 0.97)
+	style.border_color = Color(HorrorUI.INK, 0.14)
+	style.set_border_width_all(1)
+	style.shadow_color = Color(0, 0, 0, 0.5)
+	style.shadow_size = 24
 	return style
 
 
@@ -735,18 +933,18 @@ func _update_tape_rows() -> void:
 		_tape01_done = true
 	_tape02_unlocked = bool(Game.get_flag("tape_oribela_unlocked", false))
 	_tape_rows[0].text = "  ▶  FITA_01 — CARLITO PASCOAL             " + ("[VISTO]" if _tape01_done else "[ABRIR]")
-	_tape_rows[0].add_theme_color_override("font_color", ArchiveTokens.BONE)
+	_tape_rows[0].add_theme_color_override("font_color", HorrorUI.INK)
 	if _tape02_unlocked:
 		_tape_rows[1].text = "  ▶  FITA_02 — ORIBELA NARCISO            [DESBLOQUEADA]"
-		_tape_rows[1].add_theme_color_override("font_color", ArchiveTokens.BONE)
+		_tape_rows[1].add_theme_color_override("font_color", HorrorUI.INK)
 	elif _tape01_done:
 		_tape_rows[1].text = "  ▣  FITA_02 — ORIBELA NARCISO            [SENHA]"
-		_tape_rows[1].add_theme_color_override("font_color", ArchiveTokens.AMBER)
+		_tape_rows[1].add_theme_color_override("font_color", HorrorUI.DIM)
 	else:
 		_tape_rows[1].text = "  ▣  FITA_02 — ORIBELA NARCISO            [BLOQUEADA]"
-		_tape_rows[1].add_theme_color_override("font_color", Color(0.35, 0.34, 0.28))
+		_tape_rows[1].add_theme_color_override("font_color", HorrorUI.OFF)
 	_tape_rows[2].text = "  ●  FITA_03 — DR. MINERVA             [GRAVANDO]  " + "%.1f MB" % _file_size
-	_tape_rows[2].add_theme_color_override("font_color", ArchiveTokens.RECORD)
+	_tape_rows[2].add_theme_color_override("font_color", HorrorUI.BLOOD)
 	if _fitas_intro != null:
 		var intro := "3 ARQUIVOS  ·  2 DISPONÍVEIS  ·  1 EM GRAVAÇÃO" if _tape02_unlocked else "3 ARQUIVOS  ·  1 BLOQUEADO  ·  1 EM GRAVAÇÃO"
 		if _fitas_intro.text != intro:
@@ -1210,11 +1408,14 @@ class _CrtScan extends Control:
 
 
 func _process(delta: float) -> void:
+	_refresh_v5_shell()
 	if _screen_off:
 		return
 	_tick += delta
 	_battery = maxf(0.0, _battery - delta * 0.012)
-	_battery_label.text = "BAT %d%%" % int(round(_battery))
+	# topbar v3 saiu (v5): a bateria agora vive na barra de tarefas (_refresh_v5_shell)
+	if _battery_label != null:
+		_battery_label.text = "BAT %d%%" % int(round(_battery))
 	_osd_tick(delta)
 	_file_size += delta * 2.4
 	_file_size_label.text = "FITA_03  GRAVANDO  ·  %.1f MB" % _file_size
@@ -1392,3 +1593,18 @@ class LaptopDeck extends Control:
 			for col in range(16):
 				var p := base.position + Vector2(46 + col * 48, 9 + row * 12)
 				draw_rect(Rect2(p, Vector2(34, 7)), Color(0.07, 0.073, 0.064))
+
+## v5: fundo azul-noite radial do KALI-OS (CSS radial-gradient ellipse at 55%
+## 45%, #0c1220 → #000 70%) — desenhado sem GradientTexture2D.
+class _KaliBg extends Control:
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 1.0))
+		var c := Vector2(size.x * 0.55, size.y * 0.45)
+		var r := maxf(size.x, size.y) * 0.78
+		draw_set_transform(c, 0.0, Vector2(1.25, 0.70))
+		var deep := Color(0.047, 0.071, 0.125, 1.0)
+		for i in 12:
+			var k := 1.0 - float(i) / 12.0
+			var col := Color(0.0, 0.0, 0.0).lerp(deep, float(i + 1) / 12.0)
+			draw_circle(Vector2.ZERO, r * k * 0.70, col)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

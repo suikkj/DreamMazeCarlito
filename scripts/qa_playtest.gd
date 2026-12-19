@@ -5048,19 +5048,13 @@ func _phase_ui_desk_lock() -> void:
 	var dk: AsFitasDesktop = main.desktop
 	_check("desktop abre pelo fluxo real (_to_desktop)", dk != null and dk.visible, "mode antes=%s agora=%s" % [before_mode, str(main.mode)])
 	if dk != null and dk.visible:
-		var rec: Label = dk.get("_osd_rec")
-		var clk: Label = dk.get("_osd_clock")
-		var bat: Label = dk.get("_osd_bat")
-		var dat: Label = dk.get("_osd_date")
-		var src: Label = dk.get("_osd_src")
-		_check("desktop: OSD REC + contador no topo esquerdo", rec != null and str(rec.text) == "● REC" and clk != null and str(clk.text).begins_with("0:"), "clk=%s" % str(clk.text if clk != null else "?"))
-		_check("desktop: bateria [###-] nn% e data âmbar no topo direito", bat != null and str(bat.text).begins_with("BAT [") and str(bat.text).contains("%") and dat != null and str(dat.text) == "17/12/5912  03:13" and dat.get_theme_color("font_color").is_equal_approx(FoundFootageUI.DATE_AMBER), str(bat.text if bat != null else "?"))
-		_check("desktop: 'TELA: KALI-OS' no rodapé e scanlines CRT no mesmo canvas do desktop", src != null and str(src.text) == "TELA: KALI-OS" and (dk.get("_osd_root") as Control) != null and (dk.get("_osd_root") as Control).get_parent() == dk.get("_root"), "")
+		# v5 / decisão 2: KALI-OS é diegético — sem OSD de camcorder nem CRT
+		_check("desktop v5: sem OSD de camcorder (_osd_root/_crt ausentes; decisão 2)", dk.get("_osd_root") == null and dk.get("_crt") == null, "osd=%s crt=%s" % [str(dk.get("_osd_root")), str(dk.get("_crt"))])
 		await _shot("ui_desktop")
 		dk.visible = false
 		dk.set_process(false)
 		await _frames(1)
-		_check("desktop escondido esconde junto o OSD e o CRT (herdam o visible)", not dk._osd_root.is_visible_in_tree() and not dk._crt.is_visible_in_tree(), "")
+		_check("desktop escondido: CanvasLayer invisível e sem OSD/CRT para vazar", not dk.visible and dk.get("_osd_root") == null and dk.get("_crt") == null, "")
 	# ---- cadeado (CRT): OSD + teclas em OSD + rejeição com shake/piscadas
 	main._load_location("corredor", "", false)
 	await _w(0.6)
