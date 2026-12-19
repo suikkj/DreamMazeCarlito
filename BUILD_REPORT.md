@@ -1722,3 +1722,12 @@ rodando em seguida (mesmo código).
   `views` **11/11** PASS (`shots/qa2_new/f8g_*`); print do corredor revisado — banco apoiado no
   chão, encostado na parede esquerda junto ao elevador, escala plausível, sem flutuar/atravessar,
   corredor coerente.
+
+- **F1 — troca 3/5 do Corredor: extintor** (`world_builder.gd` ~L1604): removidos cilindro
+  procedural (CylinderMesh + material), suporte/abraçadeiras e mangueira em `box()`; entrou
+  `AssetLibrary.place(self, "pb_fire_extinguisher", Vector3(w*0.5-0.20, 0, 4.3), 0.0,
+  {"collide": true})` — GLB medido 0,14×0,615×0,14, de pé junto à parede direita (x 1,93–2,07;
+  face interna da parede 2,08). A placa `EXTINTOR` foi mantida acima. `diag` **100/100**, `props`
+  **33/33**, `views` **11/11** PASS (`shots/qa2_new/f8h_*`). Print do corredor: o ponto do extintor
+  fica pouco legível no ângulo 0 (escuridão/grão e possível oclusão pela caixa à direita); sem
+  sinal de flutuação/atravessar/gigante. Conferir de perto nos prints do piloto.

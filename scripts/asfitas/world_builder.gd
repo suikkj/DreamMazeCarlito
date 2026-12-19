@@ -1601,28 +1601,12 @@ func _build_corridor() -> void:
 	maint_face.shadow_enabled = false
 	add_child(maint_face)
 
-	# extintor de incêndio: parede direita, longe do corrimão e do mapa.
-	var ext_x := w * 0.5 - 0.22
+	# extintor de incêndio (F1: GLB `pb_fire_extinguisher` 0,14×0,615×0,14, de pé
+	# junto à parede direita — x 1,93–2,07 contra a face 2,08 —, longe do corrimão e
+	# do mapa; a placa fica acima na parede).
+	var ext_x := w * 0.5 - 0.20
 	var ext_z := 4.3
-	var ext_mat := StandardMaterial3D.new()
-	ext_mat.albedo_color = Color(0.56, 0.06, 0.04)
-	ext_mat.roughness = 0.42
-	ext_mat.metallic = 0.18
-	var ext_mesh := CylinderMesh.new()
-	ext_mesh.top_radius = 0.085
-	ext_mesh.bottom_radius = 0.10
-	ext_mesh.height = 0.52
-	ext_mesh.radial_segments = 12
-	var ext := MeshInstance3D.new()
-	ext.mesh = ext_mesh
-	ext.material_override = ext_mat
-	ext.position = Vector3(ext_x, 0.62, ext_z)
-	add_child(ext)
-	box(Vector3(0.03, 0.55, 0.30), Vector3(w * 0.5 - 0.14, 0.62, ext_z), _mat_dark_metal, false)
-	box(Vector3(0.16, 0.04, 0.24), Vector3(w * 0.5 - 0.18, 0.91, ext_z), _mat_metal, false)
-	box(Vector3(0.16, 0.04, 0.24), Vector3(w * 0.5 - 0.18, 0.43, ext_z), _mat_metal, false)
-	box(Vector3(0.05, 0.05, 0.05), Vector3(ext_x + 0.02, 0.98, ext_z), _mat_metal, false)
-	box(Vector3(0.025, 0.36, 0.025), Vector3(ext_x + 0.09, 0.58, ext_z), _mat_dark_metal, false)
+	AssetLibrary.place(self, "pb_fire_extinguisher", Vector3(ext_x, 0, ext_z), 0.0, {"collide": true})
 	_sign("EXTINTOR", Vector3(w * 0.5 - 0.145, 1.55, ext_z), Vector2(0.78, 0.16), -PI / 2.0, Color(1.0, 0.58, 0.46), &"corridor")
 
 	# corrimão contínuo na parede esquerda; o mapa foi elevado para não cruzar.
