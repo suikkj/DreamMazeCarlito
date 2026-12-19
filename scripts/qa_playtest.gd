@@ -1304,7 +1304,7 @@ func _phase_glados_door() -> void:
 		var tl: Variant = main.note.get("_title")
 		if tl is Label:
 			ttl = (tl as Label).text
-	_check("bilhete lido após entrar pela porta do labirinto", used == "used" and bool(Game.get_flag("office_note_read", false)) and ttl.contains("BILHETE"), "used=%s flag=%s title='%s' prompt='%s'" % [used, str(bool(Game.get_flag("office_note_read", false))), ttl, str(main.player.current_prompt)])
+	_check("bilhete lido após entrar pela porta do labirinto", used == "used" and bool(Game.get_flag("office_note_read", false)) and ttl.to_upper().contains("BILHETE"), "used=%s flag=%s title='%s' prompt='%s'" % [used, str(bool(Game.get_flag("office_note_read", false))), ttl, str(main.player.current_prompt)])
 	await _close_modals()
 	await _w(0.3)
 
@@ -1350,7 +1350,7 @@ func _phase_office_walls() -> void:
 		var tl: Variant = main.note.get("_title")
 		if tl is Label:
 			title_now = (tl as Label).text
-	_check("E no bilhete da mesa lê o bilhete (office_note_read)", used == "used" and bool(Game.get_flag("office_note_read", false)) and title_now.contains("BILHETE"), "used=%s flag=%s title='%s'" % [used, str(bool(Game.get_flag("office_note_read", false))), title_now])
+	_check("E no bilhete da mesa lê o bilhete (office_note_read)", used == "used" and bool(Game.get_flag("office_note_read", false)) and title_now.to_upper().contains("BILHETE"), "used=%s flag=%s title='%s'" % [used, str(bool(Game.get_flag("office_note_read", false))), title_now])
 	await _shot("use_glados_note")
 	await _close_modals()
 	await _w(0.3)

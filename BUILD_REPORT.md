@@ -1754,3 +1754,9 @@ rodando em seguida (mesmo código).
   aplicadas** (lâmpada GLB, banco `ash_bench`, extintor `pb_fire_extinguisher`, porta `steel_door`);
   tubulações mantidas com justificativa. Falta só a conferência de perto da porta (print) e a
   aprovação do usuário; depois Achados (balcão `lab_reception_desk` + arara + biombo).
+
+## F1 — Corredor + Achados e Perdidos com assets (19/12/2026)
+- **Corredor**: `mrf_an_swinging_lamp` no teto (balanço preservado), folha `steel_door` na porta de manutenção (recuada -0,27 m, `_door_leaf`), `pb_fire_extinguisher` na parede, banco `ash_bench` 1,2 m. `pb_pipe_run` (opcional do plano, “se couber”) não foi colocado: não cabe sem clipar nos pilares.
+- **Achados**: balcão box 4,2 m → `lab_reception_desk` (nativo 4,1×1,2×1,88; fit width 4,2, collide, yaw 0; topo ≈1,229, frente z 3,44/fundo 5,36); tudo que ficava no balcão antigo subiu +0,20 m (sino 1,30/prompt 1,26; caderno 1,232/1,25; doc `prateleiras` 1,2325/1,27; lanterna 1,32/1,53/luz 1,75/prompt 1,36; gaveta 1,32/1,35/prompt 1,25). Arara de caixotes → `asy_gown_rail` (nativo 1,29×1,677×0,625; fit width 1,46 → 1,90 m de altura; x=-6,8, z=-4,60 — livre da estante de aço em x=-5,2 e da parede). Biombo não existe em Achados (fica na Enfermaria, F3).
+- **Verificação real**: `diag` 100/100, `props` 33/33 (1ª tentativa acusou `steel_shelves` atravessando colisor: arara em x=-6,3 encostava na estante de x=-5,2; movida para -6,8), `planes` 22/22, `views` 11/11, `story` 85/85, `clues` 5/5, `mudancas` 19/19, `docs` 2/2, `docs_fit` 4/4, `facing` 4/4, `office_walls` 15/15 e `glados_door` 6/6 (nesses dois, o título do zoom v5 é minúsculo — checks ajustados para comparar sem caixa), `static_checks` OK.
+- **Pendências**: prints “depois” aprovados por vision; `autoplay` em revalidação; aprovação visual do autor substituída por decisão delegada (ele autorizou decidir pelo recomendado).
