@@ -3777,6 +3777,58 @@ func drifter_fold_look() -> void:
 	notify("Ele para de dobrar o lençol. A cabeça vira um pouco... Não olhe por muito tempo.")
 
 
+## C6/P2 — Câmara Escura do Quarto?: entrada/saída e o puzzle das bandejas
+## (revelador → interruptor → fixador). Certo: camara_step 1→2→3, luz branca
+## no passo 2, foto "A ÚLTIMA — ANTES" revelada no passo 3 (camara_revelada).
+func enter_camara_escura() -> void:
+	if mode != "game" or _traveling:
+		return
+	Audio.play_sfx("door_creak", -14.0)
+	_load_location("camara_escura", "", false)
+
+
+func exit_camara_escura() -> void:
+	if mode != "game" or _traveling:
+		return
+	Audio.play_sfx("door_creak", -14.0)
+	_load_location("quarto", "", false)
+
+
+func camara_action(what: String) -> void:
+	if mode != "game":
+		return
+	if bool(Game.get_flag("camara_revelada", false)):
+		notify("A foto já está revelada na bandeja.")
+		return
+	var seq := ["rev", "switch", "fix"]
+	var idx := int(Game.get_flag("camara_step", 0))
+	if idx >= seq.size():
+		return
+	if str(seq[idx]) != what:
+		Game.set_flag("camara_step", 0)
+		Audio.play_sfx("glitch", -18.0)
+		notify("Fora de ordem. A imagem vela — comece pelo revelador (bandeja da esquerda).")
+		if world != null and world.has_method("camara_apply_state"):
+			world.call("camara_apply_state")
+		return
+	idx += 1
+	Game.set_flag("camara_step", idx)
+	Audio.play_sfx("switch" if what == "switch" else "valve_turn", -14.0)
+	if idx == 1:
+		notify("Revelador: a polaroid mergulha. A imagem começa a aparecer devagar.")
+	elif idx == 2:
+		notify("Interruptor: a luz branca acende num estalo. A imagem fixa.")
+	elif idx == 3:
+		Game.set_flag("camara_revelada", true)
+		Audio.play_sfx("box_open", -12.0)
+		_show_note("A ÚLTIMA — ANTES", """Na bandeja, sob a luz vermelha, a imagem aparece aos poucos: a parede do Quarto aberta e uma criança apontando para a bancada.
+
+No verso, a caneta fraca: "A ÚLTIMA — ANTES".""", "CÂMARA ESCURA  ·  QUARTO?")
+		notify("A polaroid revelou: A ÚLTIMA — ANTES.")
+	if world != null and world.has_method("camara_apply_state"):
+		world.call("camara_apply_state")
+
+
 func open_washer() -> void:
 	if bool(Game.get_flag("washer_done", false)):
 		notify("O tambor 02 já está vazio.")

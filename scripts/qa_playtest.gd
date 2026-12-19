@@ -115,6 +115,8 @@ func run() -> bool:
 			await _phase_c5_cs13()
 		"c5_cs11":
 			await _phase_c5_cs11()
+		"c6_camara":
+			await _phase_c6_camara()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -961,6 +963,51 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C6/P2 — Câmara Escura do Quarto?: porta na parede leste, luz vermelha,
+## bandejas revelador/fixador + interruptor; ordem errada zera, ordem
+## revelador → interruptor → fixador grava camara_revelada e mostra a foto.
+func _phase_c6_camara() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261350)
+	main._load_location("quarto", "", false)
+	await _w(0.9)
+	_connect_player()
+	_check("Quarto? tem a porta da Câmara Escura (hit_camara_door)", _area("camara_door") != null)
+	await _use_id("camara_door", "CÂMARA")
+	await _wait_location("camara_escura", 4.0)
+	_check("entra na Câmara Escura (loc=camara_escura)", _loc() == "camara_escura", _loc())
+	if _loc() != "camara_escura":
+		return
+	_connect_player()
+	await _w(0.5)
+	_check("câmara tem revelador, interruptor e fixador", _area("cam_tray_rev") != null and _area("cam_switch") != null and _area("cam_tray_fix") != null)
+	var photo: Node3D = main.world.find_child("FotoRevelada", true, false) as Node3D
+	_check("foto da polaroid começa escondida", photo != null and not photo.visible)
+	main.camara_action("fix")
+	await _w(0.25)
+	_check("fora de ordem (fixador primeiro) zera a sequência", int(Game.get_flag("camara_step", 0)) == 0 and not bool(Game.get_flag("camara_revelada", false)))
+	await _use_id("cam_tray_rev", "REVELADOR")
+	await _close_modals()
+	_check("passo 1: bandeja do revelador (camara_step=1)", int(Game.get_flag("camara_step", 0)) == 1)
+	await _use_id("cam_switch", "INTERRUPTOR")
+	await _close_modals()
+	_check("passo 2: interruptor (camara_step=2)", int(Game.get_flag("camara_step", 0)) == 2)
+	await _use_id("cam_tray_fix", "FIXADOR")
+	await _w(0.35)
+	_check("passo 3: fixador revela a foto (camara_revelada)", bool(Game.get_flag("camara_revelada", false)))
+	_check("foto A ÚLTIMA — ANTES aparece na bandeja (FotoRevelada visível)", photo != null and photo.visible)
+	await _close_modals()
+	main.player.global_position = Vector3(0.0, 0.06, -0.95)
+	await _pframes(8)
+	await _aim_at(Vector3(0.0, 0.945, -1.82))
+	await _w(0.25)
+	await _shot("c6_camara_revelada")
+	await _use_id("camara_exit", "QUARTO")
+	await _wait_location("quarto", 4.0)
+	_check("saída da Câmara Escura volta ao Quarto?", _loc() == "quarto", _loc())
 
 
 ## C4/CS11 (parcial) — descida da plataforma do Poço de Carga: a mão escura

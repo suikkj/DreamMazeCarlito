@@ -192,6 +192,7 @@ const ROOM_NAMES := {
 	"floor_7": "ANDAR 7",
 	"lavanderia": "LAVANDERIA",
 	"corredor_calha": "CORREDOR",
+	"camara_escura": "CÂMARA ESCURA",
 	"quarto": "QUARTO?",
 	"crisalida": "CRISÁLIDA",
 }
@@ -225,6 +226,7 @@ func floor_for_location(loc: String) -> int:
 		"floor_7": return 7
 		"lavanderia": return 8
 		"corredor_calha": return 9
+		"camara_escura": return 9
 		"quarto": return 9
 		"crisalida": return 10
 		"manutencao": return 0

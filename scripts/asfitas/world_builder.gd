@@ -10,6 +10,11 @@ var _poco_gate_node: Variant = null
 var _poco_crank_node: Variant = null
 var _poco_platform: Variant = null
 var _cs11_hand: Node3D = null
+var _cam_white_light: OmniLight3D = null
+var _cam_red_light: OmniLight3D = null
+var _cam_photo: Node3D = null
+var _cam_rev_mat: StandardMaterial3D = null
+var _cam_fix_mat: StandardMaterial3D = null
 var _poco_chaser: Node3D = null
 var _poco_chase_active := false
 var _poco_chase_t := 0.0
@@ -114,6 +119,8 @@ func build(loc: String, ctx: Node) -> void:
 			_build_lavanderia()
 		"corredor_calha":
 			_build_corredor_calha()
+		"camara_escura":
+			_build_camara_escura()
 		"quarto":
 			_build_quarto()
 		"crisalida":
@@ -4354,6 +4361,118 @@ func _finish_secret_wall() -> void:
 		main.enter_chrysalis()
 
 
+## C6/P2 — CÂMARA ESCURA (dentro do Quarto?, andar 9): luz vermelha de
+## segurança, duas bandejas (revelador à esquerda, fixador à direita), um
+## interruptor na parede e a polaroid "A ÚLTIMA — ANTES" que surge na bancada.
+## Ordem correta: revelador → interruptor → fixador (camara_step 1→2→3).
+func _build_camara_escura() -> void:
+	title = "CÂMARA ESCURA"
+	objective = "REVELAR A POLAROID — A ÚLTIMA"
+	var w := 5.2
+	var d := 4.8
+	var h := 2.6
+	_shell(w, d, h, _mat_concrete_floor, _mat_wood, _mat_wood, 1.10, 2.0)
+	spawn_position = Vector3(0.0, 0.05, d * 0.5 - 1.2)
+	spawn_yaw = 0.0
+	# luz vermelha de segurança + luz branca do interruptor (apagada até o passo 2)
+	_cam_red_light = _lamp(Vector3(0.0, h - 0.28, 0.4), Color(1.0, 0.20, 0.12), 2.3, 6.0, false)
+	_cam_white_light = _lamp(Vector3(0.0, h - 0.30, -0.9), Color(0.96, 0.95, 0.88), 0.0, 3.5, false)
+	# bancada com as duas bandejas e espaço para a foto no centro
+	box(Vector3(2.9, 0.85, 0.62), Vector3(0.0, 0.425, -1.85), _mat_wood, true)
+	box(Vector3(3.0, 0.05, 0.70), Vector3(0.0, 0.875, -1.85), _mat_dark_metal, false)
+	_cam_rev_mat = StandardMaterial3D.new()
+	_cam_rev_mat.albedo_color = Color(0.16, 0.20, 0.21)
+	_cam_rev_mat.roughness = 0.25
+	_cam_rev_mat.metallic = 0.2
+	_cam_fix_mat = StandardMaterial3D.new()
+	_cam_fix_mat.albedo_color = Color(0.18, 0.16, 0.15)
+	_cam_fix_mat.roughness = 0.25
+	_cam_fix_mat.metallic = 0.2
+	box(Vector3(0.72, 0.13, 0.48), Vector3(-1.02, 0.97, -1.85), _cam_rev_mat, false)
+	box(Vector3(0.72, 0.13, 0.48), Vector3(1.02, 0.97, -1.85), _cam_fix_mat, false)
+	var lrev := Label3D.new()
+	lrev.text = "REVELADOR"
+	lrev.font_size = 40
+	lrev.pixel_size = 0.0018
+	lrev.modulate = Color(0.82, 0.76, 0.62)
+	lrev.position = Vector3(-1.02, 1.16, -1.85)
+	add_child(lrev)
+	var lfix := Label3D.new()
+	lfix.text = "FIXADOR"
+	lfix.font_size = 40
+	lfix.pixel_size = 0.0018
+	lfix.modulate = Color(0.82, 0.76, 0.62)
+	lfix.position = Vector3(1.02, 1.16, -1.85)
+	add_child(lfix)
+	interact("cam_tray_rev", Vector3(-1.02, 0.98, -1.55), Vector3(0.76, 0.26, 0.42),
+		"BANDEJA DO REVELADOR — AGITAR", func() -> void: main.camara_action("rev"))
+	interact("cam_tray_fix", Vector3(1.02, 0.98, -1.55), Vector3(0.76, 0.26, 0.42),
+		"BANDEJA DO FIXADOR — AGITAR", func() -> void: main.camara_action("fix"))
+	# interruptor na parede norte
+	box(Vector3(0.34, 0.48, 0.08), Vector3(0.0, 1.48, -d * 0.5 + 0.14), _mat_metal, false)
+	var lsw := Label3D.new()
+	lsw.text = "INTERRUPTOR"
+	lsw.font_size = 36
+	lsw.pixel_size = 0.0016
+	lsw.modulate = Color(0.80, 0.74, 0.60)
+	lsw.position = Vector3(0.0, 1.86, -d * 0.5 + 0.18)
+	add_child(lsw)
+	interact("cam_switch", Vector3(0.0, 1.48, -d * 0.5 + 0.42), Vector3(0.42, 0.52, 0.36),
+		"ACIONAR O INTERRUPTOR", func() -> void: main.camara_action("switch"))
+	# polaroid revelada (escondida até completar a sequência)
+	_cam_photo = Node3D.new()
+	_cam_photo.name = "FotoRevelada"
+	_cam_photo.position = Vector3(0.0, 0.925, -1.82)
+	_cam_photo.visible = false
+	add_child(_cam_photo)
+	box(Vector3(0.66, 0.012, 0.55), Vector3.ZERO, _mat_paper, false, _cam_photo)
+	var photo_mat := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/camara_revelada.png"):
+		photo_mat.albedo_texture = load("res://assets/textures/camara_revelada.png")
+	photo_mat.albedo_color = Color(0.92, 0.86, 0.78)
+	photo_mat.roughness = 1.0
+	photo_mat.emission_enabled = true
+	photo_mat.emission = Color(0.20, 0.12, 0.08)
+	photo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var pq := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.60, 0.49)
+	pq.mesh = qm
+	pq.material_override = photo_mat
+	pq.position = Vector3(0.0, 0.012, 0.0)
+	pq.rotation.x = -PI / 2.0
+	_cam_photo.add_child(pq)
+	# saída de volta ao Quarto?
+	interact("camara_exit", Vector3(0.0, 1.05, d * 0.5 - 0.45), Vector3(1.15, 1.85, 0.45),
+		"VOLTAR AO QUARTO?", func() -> void: main.exit_camara_escura())
+	camara_apply_state()
+
+
+func camara_apply_state() -> void:
+	var step := int(Game.get_flag("camara_step", 0))
+	var done := bool(Game.get_flag("camara_revelada", false))
+	if _cam_white_light != null and is_instance_valid(_cam_white_light):
+		_cam_white_light.light_energy = 1.3 if (step == 2 and not done) else 0.0
+	if _cam_photo != null and is_instance_valid(_cam_photo):
+		_cam_photo.visible = done
+	if _cam_rev_mat != null:
+		if step >= 1:
+			_cam_rev_mat.albedo_color = Color(0.30, 0.34, 0.30)
+			_cam_rev_mat.emission_enabled = true
+			_cam_rev_mat.emission = Color(0.12, 0.10, 0.06)
+		else:
+			_cam_rev_mat.albedo_color = Color(0.16, 0.20, 0.21)
+			_cam_rev_mat.emission_enabled = false
+	if _cam_fix_mat != null:
+		if done:
+			_cam_fix_mat.albedo_color = Color(0.30, 0.26, 0.22)
+			_cam_fix_mat.emission_enabled = true
+			_cam_fix_mat.emission = Color(0.12, 0.09, 0.06)
+		else:
+			_cam_fix_mat.albedo_color = Color(0.18, 0.16, 0.15)
+			_cam_fix_mat.emission_enabled = false
+
+
 func _build_quarto() -> void:
 	title = "QUARTO?"
 	objective = "SEPARE O QUE É SEU"
@@ -4375,6 +4494,18 @@ func _build_quarto() -> void:
 	box(Vector3(door_w, h - 2.3, 0.18), Vector3(0, 2.3 + (h - 2.3) * 0.5, d * 0.5), _mat_wood)
 	_door("labirinto", "QUARTO?", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# casa sem escadas: degraus que terminam no teto
+	# C6 — porta da CÂMARA ESCURA na parede leste do Quarto? (perto do canto sul)
+	box(Vector3(0.10, 2.05, 1.15), Vector3(w * 0.5 - 0.14, 1.02, 3.0), _mat_dark_metal, false)
+	var cd_lbl := Label3D.new()
+	cd_lbl.text = "CÂMARA ESCURA"
+	cd_lbl.font_size = 48
+	cd_lbl.pixel_size = 0.0020
+	cd_lbl.modulate = Color(0.80, 0.28, 0.22)
+	cd_lbl.rotation.y = -PI / 2.0
+	cd_lbl.position = Vector3(w * 0.5 - 0.22, 2.25, 3.0)
+	add_child(cd_lbl)
+	interact("camara_door", Vector3(w * 0.5 - 0.42, 1.08, 3.0), Vector3(0.55, 1.85, 1.25),
+		"ENTRAR NA CÂMARA ESCURA", func() -> void: main.enter_camara_escura())
 	for i in range(8):
 		# deslocada 0,3 m p/ a esquerda: não morde mais o canto da bancada
 		box(Vector3(1.1 - i * 0.08, 0.18, 0.72), Vector3(-3.3 + i * 0.36, 0.09 + i * 0.30, -2.1), _mat_wood, true)
