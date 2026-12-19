@@ -139,3 +139,52 @@ func set_occlusion(blocked: bool) -> void:
 	if _occlusion_fx != null:
 		_occlusion_fx.cutoff_hz = 850.0 if blocked else 20000.0
 	occlusion_blocked = blocked
+
+## R8/Audio v2 — ambiência por sala no bus Ambience (loops de ~60 s do pacote v2),
+## com crossfade simples na troca de sala.
+var _amb_player: AudioStreamPlayer
+var _amb_tween: Tween
+var current_ambience := ""
+
+const ROOM_AMBIENCE := {
+	"capela": "amb_chapel",
+	"crisalida": "amb_chrysalis",
+	"maquinas": "amb_machine_room",
+	"enfermaria": "amb_nursery",
+	"labirinto": "amb_maze",
+	"corredor": "amb_maze",
+	"escritorio": "amb_fluorescent",
+	"arquivo": "amb_fluorescent",
+	"quarto": "amb_fluorescent",
+	"achados": "amb_fluorescent",
+}
+
+
+func set_room_ambience(room: String) -> void:
+	var nm: String = "amb_maze" if room.begins_with("floor_") else str(ROOM_AMBIENCE.get(room, "amb_fluorescent"))
+	if nm == current_ambience and _amb_player != null and _amb_player.playing:
+		return
+	var path := "res://assets/audio/%s.ogg" % nm
+	if not ResourceLoader.exists(path):
+		current_ambience = nm
+		return
+	if _amb_player == null:
+		_amb_player = AudioStreamPlayer.new()
+		_amb_player.bus = &"Ambience"
+		_amb_player.volume_db = -80.0
+		add_child(_amb_player)
+	var st: AudioStream = load(path)
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	_amb_player.stream = st
+	_amb_player.volume_db = -22.0
+	_amb_player.play()
+	if _amb_tween != null and _amb_tween.is_valid():
+		_amb_tween.kill()
+	_amb_tween = create_tween()
+	_amb_tween.tween_property(_amb_player, "volume_db", -16.0, 1.0)
+	current_ambience = nm
+
+
+func ambience_playing() -> bool:
+	return _amb_player != null and _amb_player.playing and _amb_player.stream != null

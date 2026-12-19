@@ -430,14 +430,14 @@ func _accepted() -> void:
 	_active = false
 	visible = false
 	_status.text = ""
-	Audio.play_sfx("switch", -8.0)
+	Audio.play_sfx("lock_accept", -8.0)
 	accepted.emit(_input_text.strip_edges() if _mode != "login" else "linus")
 
 
 func _reject(msg: String) -> void:
 	_attempts += 1
 	_status.text = msg + "  ·  TENTATIVA %d/%d" % [_attempts, _max_attempts]
-	Audio.play_sfx("door_locked", -14.0)
+	Audio.play_sfx("lock_reject", -12.0)
 	_flash_reject()
 	rejected.emit(_attempts)
 	if _attempts >= _max_attempts:

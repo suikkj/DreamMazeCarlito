@@ -232,7 +232,7 @@ func _choose(n: int) -> void:
 		return
 	if n in DEAD_FLOORS or (n == MAP_FLOOR and not _has_map) or n == _current_floor:
 		return
-	Audio.play_sfx("switch", -10.0)
+	Audio.play_sfx("keypad_beep", -12.0)
 	floor_selected.emit(n)
 
 

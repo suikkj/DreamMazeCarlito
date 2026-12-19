@@ -42,6 +42,7 @@ func _build() -> void:
 
 
 func _on_key(num: int) -> void:
+	Audio.play_sfx("music_box_%d" % num, -10.0)
 	if solved:
 		return
 	input.append(num)

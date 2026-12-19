@@ -377,7 +377,7 @@ func open(items: Array) -> void:
 	_rebuild()
 	_root.focus_mode = Control.FOCUS_ALL
 	_root.grab_focus()
-	Audio.play_sfx("map_paper", -12.0)
+	Audio.play_sfx("inventory_open", -12.0)
 
 
 func close() -> void:
@@ -385,6 +385,7 @@ func close() -> void:
 		return
 	_active = false
 	visible = false
+	Audio.play_sfx("inventory_close", -14.0)
 	closed.emit()
 
 
@@ -621,7 +622,7 @@ func _use_selected() -> void:
 	var id := str(_items[_selected])
 	_new_ids.erase(id)
 	_style_slots()
-	Audio.play_sfx("switch", -14.0)
+	Audio.play_sfx("pickup", -14.0)
 	item_used.emit(id)
 
 
@@ -633,7 +634,7 @@ func _switch_tab(t: int) -> void:
 	_tab = t
 	_selected = 0
 	_rebuild()
-	Audio.play_sfx("paper", -24.0)
+	Audio.play_sfx("page_turn", -20.0)
 
 
 func _input(event: InputEvent) -> void:

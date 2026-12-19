@@ -6143,10 +6143,12 @@ func _phase_audio_real() -> void:
 	main.debug_noai = true
 	_check("samples step_metal_1 e step_tile_1 existem", ResourceLoader.exists("res://assets/audio/step_metal_1.ogg") and ResourceLoader.exists("res://assets/audio/step_tile_1.ogg"))
 	_check("samples gesture_turn e gesture_door existem", ResourceLoader.exists("res://assets/audio/gesture_turn.ogg") and ResourceLoader.exists("res://assets/audio/gesture_door.ogg"))
+	_check("audio v2 ativo: ui_clunk, amb_chapel e music_box_1 existem", ResourceLoader.exists("res://assets/audio/ui_clunk.ogg") and ResourceLoader.exists("res://assets/audio/amb_chapel.ogg") and ResourceLoader.exists("res://assets/audio/music_box_1.ogg"))
 	main._load_location("maquinas", "", false)
 	await _w(1.2)
 	_connect_player()
 	_check("maquinas: superfície metal", str(main.player.get("footstep_surface")) == "metal", str(main.player.get("footstep_surface")))
+	_check("maquinas: ambiência amb_machine_room tocando", str(Audio.current_ambience) == "amb_machine_room" and Audio.ambience_playing(), str(Audio.current_ambience))
 	_check("banco _step_metal carregado (6)", (main.player.get("_step_metal") as Array).size() == 6, str((main.player.get("_step_metal") as Array).size()))
 	var idx := AudioServer.get_bus_index(&"SFX")
 	_check("bus SFX tem AudioEffectReverb", idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0 and AudioServer.get_bus_effect(idx, 0) is AudioEffectReverb)
@@ -6156,6 +6158,7 @@ func _phase_audio_real() -> void:
 	await _w(1.0)
 	_connect_player()
 	_check("enfermaria: superfície tile e banco _step_tile (6)", str(main.player.get("footstep_surface")) == "tile" and (main.player.get("_step_tile") as Array).size() == 6, str(main.player.get("footstep_surface")))
+	_check("enfermaria: ambiência amb_nursery", str(Audio.current_ambience) == "amb_nursery", str(Audio.current_ambience))
 	fx = (AudioServer.get_bus_effect(idx, 0) as AudioEffectReverb) if idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0 else null
 	_check("reverb enfermaria (room_size 0.38 / wet 0.14)", fx != null and absf(fx.room_size - 0.38) < 0.011 and absf(fx.wet - 0.14) < 0.011, "rs=%.2f wet=%.2f" % [fx.room_size if fx != null else -1.0, fx.wet if fx != null else -1.0])
 	main._load_location("capela", "", false)
@@ -6163,11 +6166,13 @@ func _phase_audio_real() -> void:
 	_connect_player()
 	fx = (AudioServer.get_bus_effect(idx, 0) as AudioEffectReverb) if idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0 else null
 	_check("capela: madeira + reverb longo (0.78 / 0.30)", str(main.player.get("footstep_surface")) == "wood" and fx != null and absf(fx.room_size - 0.78) < 0.011 and absf(fx.wet - 0.30) < 0.011, "rs=%.2f wet=%.2f" % [fx.room_size if fx != null else -1.0, fx.wet if fx != null else -1.0])
+	_check("capela: ambiência amb_chapel", str(Audio.current_ambience) == "amb_chapel", str(Audio.current_ambience))
 	main._load_location("escritorio", "", false)
 	await _w(1.0)
 	_connect_player()
 	fx = (AudioServer.get_bus_effect(idx, 0) as AudioEffectReverb) if idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0 else null
 	_check("escritorio: madeira + reverb curto (0.22 / 0.08)", str(main.player.get("footstep_surface")) == "wood" and fx != null and absf(fx.room_size - 0.22) < 0.011 and absf(fx.wet - 0.08) < 0.011, "rs=%.2f wet=%.2f" % [fx.room_size if fx != null else -1.0, fx.wet if fx != null else -1.0])
+	_check("escritorio: ambiência amb_fluorescent", str(Audio.current_ambience) == "amb_fluorescent", str(Audio.current_ambience))
 	# carpete no corredor + oclusão do Drifter (passa-baixa no bus Creature)
 	_check("sample step_carpet_1 existe", ResourceLoader.exists("res://assets/audio/step_carpet_1.ogg"))
 	main._load_location("corredor", "", false)

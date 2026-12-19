@@ -607,7 +607,7 @@ func _start_rewind() -> void:
 	player.set_cinematic(true)
 	hud.visible = false
 	threat.emit_noise(player.global_position, 0.65)
-	Audio.play_sfx("glitch", -8.0)
+	Audio.play_sfx("vhs_rewind", -10.0)
 
 
 func _stop_rewind() -> void:
@@ -1824,6 +1824,7 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	_apply_location_lighting(loc)
 	# R8: reverb do ambiente por sala (a superfície dos passos é definida no fim do load)
 	Audio.set_room_reverb(loc)
+	Audio.set_room_ambience(loc)
 	if debug_audit:
 		world.audit_report()
 		get_tree().quit()
@@ -2666,6 +2667,7 @@ Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor
 
 
 func play_archive_tape() -> void:
+	Audio.play_sfx("vhs_insert", -10.0)
 	if Game.has_item("fita_cassete_oribela"):
 		_show_note("TOCADOR DE FITAS", """A fita da Oribela gira.
 
@@ -2965,7 +2967,7 @@ func elevator_use() -> void:
 	if player != null:
 		player.set_cinematic(true)
 	hud.visible = false
-	Audio.play_sfx("stinger_low", -16.0)
+	Audio.play_sfx("elevator_arrive", -14.0)
 	notify("O elevador está vindo. Aguarde as portas.")
 	await get_tree().create_timer(1.65).timeout
 	Game.run["elevator_floor"] = here
@@ -3111,9 +3113,9 @@ func _travel_to_floor(floor_num: int) -> void:
 	# e as portas do novo andar abrem antes de devolver o controle.
 	if world != null:
 		await world.close_elevator()
-	Audio.play_sfx("door_creak", -10.0)
+	Audio.play_sfx("elevator_motor", -14.0)
 	await get_tree().create_timer(0.55).timeout
-	Audio.play_sfx("stinger_low", -18.0)
+	Audio.play_sfx("elevator_arrive", -16.0)
 	_fade_to(1.0, 0.38)
 	await get_tree().create_timer(0.45).timeout
 	await get_tree().create_timer(0.65).timeout
@@ -3377,7 +3379,7 @@ func drawer_wheels_unlocked() -> void:
 
 func use_phone() -> void:
 	notify("Não há linha externa. A voz do outro lado é a sua.")
-	Audio.play_sfx("door_locked", -18.0)
+	Audio.play_sfx("phone_dead", -16.0)
 
 
 func open_laptop() -> void:
@@ -3397,6 +3399,7 @@ func open_cabinet() -> void:
 
 
 func open_cabinet_unlocked() -> void:
+	Audio.play_sfx("cabinet_open", -10.0)
 	# R4: chamado pelo socket físico da fechadura (a chave já foi consumida)
 	Game.add_item("fusivel_1")
 	Game.add_item("foto_polaroid")
@@ -3476,11 +3479,11 @@ func candle_step(name: String) -> void:
 		_chapel_set_all_candles(false)
 		WorldState.set_state("capela/velas", {"ordem": [], "done": false})
 		notify("As velas apagam.")
-		Audio.play_sfx("stinger_low", -10.0)
+		Audio.play_sfx("candle_out", -12.0)
 		Game.set_flag("shadow_near", true)
 		return
 	_chapel_light_candle(name)
-	Audio.play_sfx("switch", -8.0)
+	Audio.play_sfx("candle_light", -10.0)
 	WorldState.set_state("capela/velas", {"ordem": _candle_input.duplicate(), "done": _candle_input.size() >= 3})
 	if _candle_input.size() == 3:
 		_candle_input.clear()
@@ -3525,6 +3528,7 @@ func open_archive_box() -> void:
 		notify("O selo de Agaleon está intacto.")
 		return
 	Game.set_flag("archive_box_open", true)
+	Audio.play_sfx("box_open", -10.0)
 	Game.add_item("armario_key")
 	Game.add_item("fusivel_3")
 	Game.add_item("recibo_jerico")
@@ -3607,6 +3611,7 @@ func valve_real_submit(name: String, comp: Variant = null) -> void:
 		_valve_reset_one(name, comp)
 		return
 	_machine_order.append(name)
+	Audio.play_sfx("valve_turn", -14.0)
 	var order := ["C", "A", "B"]
 	for i in range(_machine_order.size()):
 		if i >= order.size() or _machine_order[i] != order[i]:
@@ -3759,6 +3764,7 @@ func freight_elevator() -> void:
 		return
 	var was_open := freight_door_open
 	open_freight_doors()
+	Audio.play_sfx("freight_elevator", -12.0)
 	if not was_open:
 		await get_tree().create_timer(0.35).timeout
 	goto_location("quarto")
@@ -4070,6 +4076,7 @@ func _close_gameplay_modals() -> void:
 
 
 func _on_caught() -> void:
+	Audio.play_sfx("caught", -6.0)
 	if mode != "game" or _death_choice_open:
 		return
 	_death_choice_open = true

@@ -3924,7 +3924,7 @@ func open_chrysalis() -> void:
 	tw.set_parallel(true)
 	tw.tween_property(_chrysalis_lid, "rotation:y", deg_to_rad(108.0), 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(_chrysalis_lid, "position:z", 0.78, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	Audio.play_sfx("door_creak", -12.0)
+	Audio.play_sfx("chrysalis_open", -10.0)
 
 
 ## Cutscene (opção 2 — SOZINHO): a porta trancada atrás dele abre devagar.
