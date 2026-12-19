@@ -143,6 +143,8 @@ func run() -> bool:
 			await _phase_perf()
 		"audio_real":
 			await _phase_audio_real()
+		"visual_real":
+			await _phase_visual_real()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -5825,6 +5827,8 @@ func _phase_office_real() -> void:
 		var tw: float = float(lockw.get("turns"))
 		var dg := posmod(roundi(tw / TAU * 10.0), 10)
 		_check("roda %d girou para %d" % [wi, int(moves[wi])], dg == int(moves[wi]), "turns=%.3f" % tw)
+		if wi == 1:
+			_check("gesto da roda 1 registrou velocidade (>0,2 rad/s)", float(lockw.get("last_gesture_speed")) > 0.2, "v=%.2f" % float(lockw.get("last_gesture_speed")))
 	var anyw := _area_prefix("lock_wheel_0")
 	if anyw != null:
 		var wl_node: Node = anyw.get_parent().get_parent()
@@ -6138,6 +6142,7 @@ func _phase_audio_real() -> void:
 	Game.story_bypass = true
 	main.debug_noai = true
 	_check("samples step_metal_1 e step_tile_1 existem", ResourceLoader.exists("res://assets/audio/step_metal_1.ogg") and ResourceLoader.exists("res://assets/audio/step_tile_1.ogg"))
+	_check("samples gesture_turn e gesture_door existem", ResourceLoader.exists("res://assets/audio/gesture_turn.ogg") and ResourceLoader.exists("res://assets/audio/gesture_door.ogg"))
 	main._load_location("maquinas", "", false)
 	await _w(1.2)
 	_connect_player()
@@ -6180,4 +6185,20 @@ func _phase_audio_real() -> void:
 	_check("oclusão ligada: passa-baixa no bus Creature em 850 Hz", lp != null and absf(lp.cutoff_hz - 850.0) < 1.0, str(lp.cutoff_hz if lp != null else -1.0))
 	Audio.set_occlusion(false)
 	_check("oclusão desligada: cutoff volta a 20000 Hz", lp != null and absf(lp.cutoff_hz - 20000.0) < 1.0, str(lp.cutoff_hz if lp != null else -1.0))
+
+func _phase_visual_real() -> void:
+	# R7 — ReflectionProbe + Decals por sala (texturas RGBA geradas)
+	Game.story_bypass = true
+	main.debug_noai = true
+	_check("texturas decal_grime_1 e decal_oil_1 existem", ResourceLoader.exists("res://assets/textures/decal_grime_1.png") and ResourceLoader.exists("res://assets/textures/decal_oil_1.png"))
+	var need := {"escritorio": 3, "capela": 5, "maquinas": 5, "enfermaria": 5, "arquivo": 5, "quarto": 3, "crisalida": 3, "achados": 3}
+	for loc: String in need.keys():
+		Game.new_run(20261216)
+		Game.story_bypass = true
+		main._load_location(loc, "", false)
+		await _w(1.0)
+		var rp: Node = main.world.find_child("RoomReflectionProbe", true, false)
+		var decs: Array = main.world.find_children("DirtDecal*", "Decal", true, false)
+		_check("%s tem ReflectionProbe interior com box projection" % loc, rp is ReflectionProbe and (rp as ReflectionProbe).interior and (rp as ReflectionProbe).box_projection)
+		_check("%s tem >=%d decals de sujeira (%d)" % [loc, int(need[loc]), decs.size()], decs.size() >= int(need[loc]))
 

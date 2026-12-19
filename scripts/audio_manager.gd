@@ -55,7 +55,7 @@ func duck_music(on: bool, duration: float = 0.25) -> void:
 	)
 
 
-func play_sfx(file: String, volume_db := -8.0) -> void:
+func play_sfx(file: String, volume_db := -8.0, pitch := 1.0) -> void:
 	var path := file
 	if not path.begins_with("res://"):
 		path = "res://assets/audio/%s.ogg" % file
@@ -67,6 +67,7 @@ func play_sfx(file: String, volume_db := -8.0) -> void:
 	p.bus = &"SFX"
 	p.stream = load(path)
 	p.volume_db = volume_db
+	p.pitch_scale = clampf(pitch, 0.5, 2.0)
 	add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()

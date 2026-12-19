@@ -92,7 +92,52 @@ func build(loc: String, ctx: Node) -> void:
 				_build_office()
 	if loc != "labirinto" and (not _plan_walls.is_empty() or not _plan_elev.is_empty()):
 		Game.room_plans[loc] = {"walls": _plan_walls.duplicate(), "elevator": _plan_elev.duplicate()}
+	_add_room_visuals(loc)
 	set_process(true)
+
+
+## R7 — visual por sala: ReflectionProbe interior (box projection, UPDATE_ONCE) e
+## decals reais de sujeira/óleo projetados no piso (Decal nodes, texturas RGBA
+## geradas em assets/textures/decal_grime_1.png e decal_oil_1.png).
+func _add_room_visuals(loc: String) -> void:
+	if loc == "labirinto" or loc.begins_with("floor_"):
+		return
+	if room_size != Vector3.ZERO and loc != "corredor":
+		var rp := ReflectionProbe.new()
+		rp.name = "RoomReflectionProbe"
+		rp.position = Vector3(room_center.x, room_size.y * 0.5, room_center.z)
+		rp.size = Vector3(maxf(room_size.x - 0.4, 1.0), maxf(room_size.y - 0.2, 1.0), maxf(room_size.z - 0.4, 1.0))
+		rp.interior = true
+		rp.box_projection = true
+		rp.enable_shadows = false
+		rp.update_mode = ReflectionProbe.UPDATE_ONCE
+		rp.intensity = 0.8
+		add_child(rp)
+	if room_size == Vector3.ZERO:
+		return
+	var is_oil := loc == "maquinas" or loc == "crisalida"
+	var tex_path := "res://assets/textures/decal_oil_1.png" if is_oil else "res://assets/textures/decal_grime_1.png"
+	if not ResourceLoader.exists(tex_path):
+		return
+	var gtex: Texture2D = load(tex_path)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(loc)
+	var n := 5 if loc in ["capela", "maquinas", "enfermaria", "arquivo"] else 3
+	var tint := Color(0.30, 0.28, 0.24, 0.62) if not is_oil else Color(0.10, 0.09, 0.08, 0.78)
+	for i in range(n):
+		var dc := Decal.new()
+		dc.name = "DirtDecal%d" % i
+		dc.texture_albedo = gtex
+		dc.size = Vector3(rng.randf_range(0.9, 1.8), 0.55, rng.randf_range(0.9, 1.8))
+		dc.position = Vector3(room_center.x + rng.randf_range(-0.38, 0.38) * room_size.x, 0.30, room_center.z + rng.randf_range(-0.36, 0.32) * room_size.z)
+		dc.rotation.y = rng.randf_range(0.0, TAU)
+		dc.modulate = tint
+		dc.albedo_mix = 0.65
+		dc.upper_fade = 0.25
+		dc.lower_fade = 0.4
+		dc.normal_fade = 0.3
+		dc.cull_mask = 1
+		add_child(dc)
 
 
 func _clear() -> void:

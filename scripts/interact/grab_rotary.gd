@@ -7,11 +7,16 @@ extends Interactable3D
 @export var wheel_color: Color = Color(0.55, 0.16, 0.14)
 @export var flat: bool = false
 @export var wheel_thickness: float = 0.07
+@export var gesture_sfx: String = "gesture_turn"
+@export var gesture_min_angle: float = 0.25
 
 signal turned(angle: float)
 var _drag_start_turns: float = 0.0
 
 var turns: float = 0.0
+var _drag_t0: int = 0
+var _drag_a0: float = 0.0
+var last_gesture_speed: float = 0.0
 var pivot: Node3D
 
 
@@ -75,6 +80,8 @@ func _apply_pose() -> void:
 
 
 func begin_drag(_by: Node = null) -> void:
+	_drag_t0 = Time.get_ticks_msec()
+	_drag_a0 = turns
 	_drag_start_turns = turns
 
 
@@ -86,6 +93,12 @@ func drag(rel: Vector2, _by: Node = null) -> void:
 
 
 func end_drag() -> void:
+	# R8: som do gesto pela velocidade (rangido mais agudo/forte ao girar rápido)
+	var gesture_moved := absf(turns - _drag_a0)
+	var gesture_elapsed := maxf(float(Time.get_ticks_msec() - _drag_t0) / 1000.0, 0.01)
+	last_gesture_speed = gesture_moved / gesture_elapsed
+	if gesture_sfx != "" and gesture_moved > gesture_min_angle:
+		Audio.play_sfx(gesture_sfx, -20.0 + clampf(last_gesture_speed * 4.0, 0.0, 9.0), clampf(0.85 + last_gesture_speed * 0.35, 0.8, 1.5))
 	var moved := absf(turns - _drag_start_turns) > 0.12
 	_save_state()
 	if moved and enabled:
