@@ -125,6 +125,8 @@ func run() -> bool:
 			await _phase_tablet()
 		"interact_lab":
 			await _phase_interact_lab()
+		"machine_real":
+			await _phase_machine_real()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -308,8 +310,13 @@ func _phase_story() -> void:
 	# --- Capela -> labirinto -> Máquinas.
 	await _exit_to_maze()
 	await _maze_to_room("maquinas")
-	await _use_id("fuse_panel", "FUSÍVEIS")
-	await _close_modals()
+	for fi in range(3):
+		# fica de frente para o socket (como no machine_real): evita que o ponto
+		# de apoio escolhido pelo A* mire de rasante e o foco caia entre os slots
+		main.player.teleport(Vector3(6.88 + fi * 0.62, 0.05, -1.30), 0.0)
+		await _w(0.25)
+		await _use_id("fuse_slot_%d" % fi, "ENCAIXAR")
+		await _close_modals()
 	if not _check("três fusíveis instalados", bool(Game.get_flag("fuses_inserted", false))):
 		await _bug("CRÍTICA", "Progressão", "Painel não aceita os três fusíveis", "")
 		await _bypass("fusíveis", func() -> void: main.machine_panel())
@@ -5521,3 +5528,85 @@ func _phase_interact_lab() -> void:
 	lab.queue_free()
 	await _w(0.2)
 
+func _phase_machine_real() -> void:
+	# R2 — Sala de Máquinas física: sockets, válvulas (ordem errada/certa), vapor e porta.
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	main._load_location("maquinas", "", false)
+	await _w(1.2)
+	_connect_player()
+	Game.add_item("fusivel_1")
+	Game.add_item("fusivel_2")
+	Game.add_item("fusivel_3")
+	Game.add_item("cabo_valvula")
+	for k in ["maquinas/fuse_slot_0", "maquinas/fuse_slot_1", "maquinas/fuse_slot_2", "maquinas/valve_C", "maquinas/valve_A", "maquinas/valve_B", "maquinas/valves", "maquinas/fuse_panel", "maquinas/lever"]:
+		WorldState.erase_state(k)
+	await _w(0.4)
+	_check("máquinas tem 3 sockets físicos", main.machine_sockets.size() == 3, str(main.machine_sockets.size()))
+	_check("máquinas tem 3 válvulas giráveis", main.machine_valves.size() == 3, str(main.machine_valves.size()))
+	_check("porta pantográfica tem 2 folhas", main.freight_doors.size() == 2 and not main.freight_door_open, str(main.freight_doors.size()))
+	await _shot("machine_real_start")
+	for i in range(3):
+		main.player.teleport(Vector3(6.88 + i * 0.62, 0.05, -1.30), 0.0)
+		await _w(0.25)
+		await _use_id("fuse_slot_%d" % i, "ENCAIXAR")
+		await _w(0.25)
+		var sk: Dictionary = WorldState.get_state("maquinas/fuse_slot_%d" % i)
+		_check("socket %d aceita fusivel_%d" % [i, i + 1], str(sk.get("item", "")) == "fusivel_%d" % (i + 1) and not Game.has_item("fusivel_%d" % (i + 1)), str(sk))
+	_check("três sockets acesos → fuses_inserted", bool(Game.get_flag("fuses_inserted", false)))
+	await _shot("machine_real_fuses")
+	# ordem errada: A primeiro (o correto é C)
+	main.player.teleport(Vector3(-3.8, 0.05, -0.15), 0.0)
+	await _w(0.25)
+	await _use_id("valve_A", "VÁLVULA A")
+	await _w(0.35)
+	_check("ordem errada: vapor dispara", main.machine_steam_bursts == 1, "steam=%d" % main.machine_steam_bursts)
+	_check("ordem errada: não conclui e zera válvulas", not bool(Game.get_flag("valves_done", false)) and float(WorldState.get_state("maquinas/valve_A").get("angle", 99.0)) == 0.0, str(WorldState.get_state("maquinas/valve_A")))
+	await _shot("machine_real_steam")
+	# arrasto real na válvula C (E + mouse) — deve girar e gravar o ângulo
+	var vc: Variant = main.machine_valves.get("C", null)
+	if vc != null:
+		main.player.teleport(Vector3(-6.5, 0.05, 0.05), 0.0)
+		await _w(0.3)
+		_aim_at(Vector3(-6.5, 1.45, -1.10))
+		await _frames(4)
+		_check("raio foca válvula C", main.player.current_prompt.to_upper().contains("VÁLVULA C"), main.player.current_prompt)
+		_key(KEY_E, true)
+		await _frames(2)
+		for i in range(2):
+			var mm := InputEventMouseMotion.new()
+			mm.relative = Vector2(45, 0)
+			mm.position = Vector2(640, 360)
+			Input.parse_input_event(mm)
+			await _frames(2)
+		_key(KEY_E, false)
+		await _frames(4)
+		_check("arrasto na válvula C grava ângulo no WorldState", float(WorldState.get_state("maquinas/valve_C").get("angle", 0.0)) > 0.5, str(WorldState.get_state("maquinas/valve_C")))
+		await _shot("machine_real_valve_drag")
+	# continua a ordem certa: A e B (C já foi o arrasto)
+	main.player.teleport(Vector3(-3.8, 0.05, -0.15), 0.0)
+	await _w(0.25)
+	await _use_id("valve_A", "VÁLVULA A")
+	await _w(0.3)
+	_check("C→A ainda não fecha", not bool(Game.get_flag("valves_done", false)))
+	main.player.teleport(Vector3(-1.1, 0.05, -0.15), 0.0)
+	await _w(0.25)
+	await _use_id("valve_B", "VÁLVULA B")
+	await _w(0.9)
+	_check("ordem certa C→A→B liga o gerador", bool(Game.get_flag("valves_done", false)))
+	var vs: Dictionary = WorldState.get_state("maquinas/valves")
+	_check("WorldState maquinas/valves done", bool(vs.get("done", false)), str(vs))
+	_check("gerador aceso (luz)", main.machine_gen_light != null and main.machine_gen_light.light_energy > 0.5, str(main.machine_gen_light.light_energy if main.machine_gen_light != null else -1.0))
+	await _shot("machine_real_generator")
+	# sai e volta: estado do WorldState persiste e os componentes restauram
+	main._load_location("labirinto", "", false)
+	await _w(0.8)
+	main._load_location("maquinas", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("ao voltar: 3 sockets continuam ocupados", main.machine_sockets.size() == 3 and str(main.machine_sockets[0].get("occupied_item")) == "fusivel_1" and str(main.machine_sockets[2].get("occupied_item")) == "fusivel_3")
+	_check("ao voltar: válvulas restauram giro e done", float(main.machine_valves.get("C").get("turns")) > 0.5 and float(main.machine_valves.get("A").get("turns")) > 3.0 and float(main.machine_valves.get("B").get("turns")) > 3.0)
+	_check("ao voltar: porta pantográfica reabre", main.freight_door_open and (main.freight_doors[0] as Node3D).position.x < -1.2, str((main.freight_doors[0] as Node3D).position.x))
+	await _w(0.5)
+	await _shot("machine_real_return")

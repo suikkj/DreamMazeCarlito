@@ -92,6 +92,13 @@ var _elevator_calling := false
 var _pad_fov := 74.0
 var _cine_camera: Camera3D
 var _candle_input: Array[String] = []
+var _machine_order: Array[String] = []
+var machine_valves: Dictionary = {}
+var machine_sockets: Array = []
+var machine_steam_bursts := 0
+var machine_gen_light: OmniLight3D
+var freight_doors: Array = []
+var freight_door_open := false
 var _music_state := ""
 var _has_started := false
 var _devlight := false
@@ -3456,27 +3463,149 @@ func machine_panel() -> void:
 
 
 func valve_step(name: String) -> void:
+	# compatibilidade (QA antigo/bypass): entra pelo mesmo caminho físico novo
+	valve_real_submit(name, null)
+
+
+func machine_socket_filled(_slot: int) -> void:
+	if bool(Game.get_flag("fuses_inserted", false)):
+		return
+	var n := 0
+	for sk: Variant in machine_sockets:
+		if sk != null and is_instance_valid(sk) and str(sk.get("occupied_item")) != "":
+			n += 1
+	if n >= 3:
+		machine_fuses_real()
+
+
+func machine_fuses_real() -> void:
+	Game.set_flag("fuses_inserted", true)
+	WorldState.set_state("maquinas/fuse_panel", {"fuses": 3, "energizado": true})
+	notify("Os três fusíveis entram. O painel ainda está apagado.")
+
+
+func machine_lever_toggled(on: bool) -> void:
+	notify("A alavanca geral sobe." if on else "A alavanca geral desce.")
+
+
+func valve_real_submit(name: String, comp: Variant = null) -> void:
 	if bool(Game.get_flag("valves_done", false)):
+		WorldState.set_state("maquinas/valve_%s" % name, {"angle": _valve_turns(name, comp), "done": true})
 		return
 	if not Game.has_item("cabo_valvula"):
 		notify("A válvula não gira. Falta o cabo do confessionário.")
+		_valve_reset_one(name, comp)
 		return
 	if not bool(Game.get_flag("fuses_inserted", false)):
 		notify("O painel está morto. Três fusíveis primeiro.")
+		_valve_reset_one(name, comp)
 		return
-	_candle_input.append(name)
+	_machine_order.append(name)
 	var order := ["C", "A", "B"]
-	for i in range(_candle_input.size()):
-		if i >= order.size() or _candle_input[i] != order[i]:
-			_candle_input.clear()
-			notify("Vapor. A ordem está errada.")
-			Audio.play_sfx("stinger_low", -10.0)
+	for i in range(_machine_order.size()):
+		if i >= order.size() or _machine_order[i] != order[i]:
+			_machine_order.clear()
+			_machine_steam_and_reset()
 			return
-	if _candle_input.size() == 3:
-		_candle_input.clear()
+	WorldState.set_state("maquinas/valve_%s" % name, {"angle": _valve_turns(name, comp), "done": _machine_order.size() >= 3})
+	if _machine_order.size() == 3:
+		_machine_order.clear()
 		Game.set_flag("valves_done", true)
+		WorldState.set_state("maquinas/valves", {"ordem": ["C", "A", "B"], "done": true})
 		notify("O vapor para. O gerador liga. O elevador de carga abre.")
 		Music.play("chase", 1.0)
+		_machine_generator_on()
+
+
+func _valve_turns(name: String, comp: Variant) -> float:
+	if comp != null and is_instance_valid(comp):
+		return float(comp.get("turns"))
+	var c2: Variant = machine_valves.get(name, null)
+	if c2 != null and is_instance_valid(c2):
+		return float(c2.get("turns"))
+	return 0.0
+
+
+func _valve_reset_one(name: String, comp: Variant) -> void:
+	if comp != null and is_instance_valid(comp):
+		comp.set("turns", 0.0)
+		if comp.has_method("_apply_pose"):
+			comp.call("_apply_pose")
+	WorldState.set_state("maquinas/valve_%s" % name, {"angle": 0.0, "done": false})
+
+
+func _machine_steam_and_reset() -> void:
+	notify("Vapor. A ordem está errada.")
+	Audio.play_sfx("stinger_low", -10.0)
+	_machine_steam_burst()
+	for nm: String in ["C", "A", "B"]:
+		_valve_reset_one(nm, machine_valves.get(nm, null))
+
+
+func _machine_steam_burst() -> void:
+	machine_steam_bursts += 1
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.74, 0.76, 0.76, 0.38)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.42, 0.42)
+	qm.material = mat
+	for nm: String in ["C", "A", "B"]:
+		var c: Variant = machine_valves.get(nm, null)
+		if c == null or not is_instance_valid(c):
+			continue
+		var c3: Node3D = c as Node3D
+		var p := CPUParticles3D.new()
+		p.one_shot = true
+		p.amount = 36
+		p.lifetime = 2.4
+		p.explosiveness = 0.72
+		p.direction = Vector3(0.0, 1.0, 0.5)
+		p.spread = 38.0
+		p.gravity = Vector3(0.0, 0.15, 0.0)
+		p.initial_velocity_min = 0.8
+		p.initial_velocity_max = 2.0
+		p.scale_amount_min = 0.45
+		p.scale_amount_max = 1.25
+		p.mesh = qm
+		c3.get_parent().add_child(p)
+		p.global_position = c3.global_position + Vector3(0.0, 0.35, 0.25)
+		p.emitting = true
+		var timer := get_tree().create_timer(3.2)
+		timer.timeout.connect(func() -> void:
+			if is_instance_valid(p):
+				p.queue_free())
+
+
+func _machine_generator_on() -> void:
+	for nm: String in ["C", "A", "B"]:
+		WorldState.set_state("maquinas/valve_%s" % nm, {"angle": _valve_turns(nm, machine_valves.get(nm, null)), "done": true})
+	if machine_gen_light != null and is_instance_valid(machine_gen_light):
+		var tw := create_tween()
+		tw.tween_property(machine_gen_light, "light_energy", 1.45, 0.8)
+	open_freight_doors()
+
+
+func open_freight_doors(instant := false) -> void:
+	if freight_door_open:
+		return
+	if freight_doors.is_empty():
+		return
+	freight_door_open = true
+	for i in range(freight_doors.size()):
+		var leaf: Variant = freight_doors[i]
+		if leaf == null or not is_instance_valid(leaf):
+			continue
+		var l3: Node3D = leaf as Node3D
+		var closed_x := float(l3.get_meta("closed_x", l3.position.x))
+		var target_x := closed_x + (-1.28 if i == 0 else 1.28)
+		if instant:
+			l3.position.x = target_x
+		else:
+			var tw := create_tween()
+			tw.tween_property(l3, "position:x", target_x, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func open_quarto_memory() -> void:
@@ -3502,6 +3631,10 @@ func freight_elevator() -> void:
 	if not bool(Game.get_flag("valves_done", false)):
 		notify("O elevador de carga está morto. A válvula principal ainda não foi fechada.")
 		return
+	var was_open := freight_door_open
+	open_freight_doors()
+	if not was_open:
+		await get_tree().create_timer(0.35).timeout
 	goto_location("quarto")
 
 

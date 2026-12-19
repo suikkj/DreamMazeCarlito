@@ -3076,10 +3076,57 @@ func _build_machine_room() -> void:
 		box(Vector3(0.12, 2.45, 0.12), Vector3(x, 1.22, 1.6), _mat_dark_metal, true)
 	# painel de fusíveis: armário com porta, bornes, cabos e indicadores
 	_machine_fuse_panel()
-	interact("fuse_panel", Vector3(7.58, 1.5, -2.28), Vector3(1.70, 1.7, 0.50), "INSERIR OS FUSÍVEIS", func() -> void: main.machine_panel())
+	# R2: três sockets físicos de fusível na frente do painel (WorldState
+	# maquinas/fuse_slot_0..2 — mesmas chaves da migração das flags antigas).
+	if main != null:
+		main.machine_sockets = []
+	for fi in range(3):
+		var sk_script: Script = load("res://scripts/interact/socket.gd")
+		var sk: Variant = sk_script.new()
+		sk.name = "FuseSocket%d" % fi
+		sk.set("interact_id", "fuse_slot_%d" % fi)
+		sk.set("state_key", "maquinas/fuse_slot_%d" % fi)
+		sk.set("display_name", "fusível %d" % (fi + 1))
+		sk.set("verb", "encaixar")
+		sk.set("requires_item", "fusivel_%d" % (fi + 1))
+		sk.set("accept_tag", "fusivel")
+		add_child(sk)
+		# encostado na frente do disjuntor (face -2,508): base 0,10 de fundo → z -2,458
+		sk.set("position", Vector3(6.88 + fi * 0.62, 1.55, -2.458))
+		var sk_area: Area3D = sk.call("add_hit_area", Vector3(0.52, 0.72, 0.42), Vector3.ZERO)
+		sk_area.name = "hit_fuse_slot_%d" % fi
+		var fi_cap := fi
+		sk.connect("filled", func(_id: String) -> void: main.machine_socket_filled(fi_cap))
+		if main != null:
+			main.machine_sockets.append(sk)
+	# R2: alavanca geral ao lado do painel (estado próprio no WorldState)
+	var lv_script: Script = load("res://scripts/interact/button_lever.gd")
+	var lv: Variant = lv_script.new()
+	lv.name = "MachineLever"
+	lv.set("interact_id", "maq_lever")
+	lv.set("state_key", "maquinas/lever")
+	lv.set("display_name", "alavanca geral")
+	lv.set("verb", "acionar")
+	add_child(lv)
+	lv.set("position", Vector3(8.55, 1.25, -2.42))
+	var lv_area: Area3D = lv.call("add_hit_area", Vector3(0.48, 0.9, 0.45), Vector3.ZERO)
+	lv_area.name = "hit_maq_lever"
+	lv.connect("toggled", func(on: bool) -> void: main.machine_lever_toggled(on))
+	# luz do gerador (apagada até a ordem certa das válvulas)
+	var gen_light := OmniLight3D.new()
+	gen_light.name = "GeneratorLight"
+	gen_light.position = Vector3(7.4, 2.05, -1.95)
+	gen_light.light_color = Color(0.45, 0.85, 0.55)
+	gen_light.light_energy = 0.06
+	gen_light.omni_range = 3.4
+	add_child(gen_light)
+	if main != null:
+		main.machine_gen_light = gen_light
 	# ORDEM DE SERVIÇO — TURNO DA NOITE: placa ao lado do painel de fusíveis
-	box(Vector3(0.40, 0.52, 0.025), Vector3(6.28, 1.50, -2.185), _mat_dark_metal, false)
-	doc_wall("ordem_servico", Vector3(6.28, 1.50, -2.168), 0.0, Vector3(6.28, 1.50, -2.02), Vector3(0.38, 0.56, 0.34), "LER A ORDEM DE SERVIÇO", true, Vector2(0.32, 0.44))
+	box(Vector3(0.40, 0.52, 0.025), Vector3(5.62, 1.50, -2.185), _mat_dark_metal, false)
+	# R2: recuado de x 6,28 para 5,62 — em 6,28 a área do papel cruzava a
+	# mira de quem ia enfiar os fusíveis no socket 0 (QA via "LER A ORDEM...")
+	doc_wall("ordem_servico", Vector3(5.62, 1.50, -2.168), 0.0, Vector3(5.62, 1.50, -2.02), Vector3(0.38, 0.56, 0.34), "LER A ORDEM DE SERVIÇO", true, Vector2(0.32, 0.44))
 	# bancada do maquinista + CADERNO DO MAQUINISTA
 	box(Vector3(1.5, 0.80, 0.70), Vector3(6.9, 0.40, 0.9), _mat_dark_metal, true)
 	box(Vector3(1.56, 0.06, 0.76), Vector3(6.9, 0.83, 0.9), _mat_wood, true)
@@ -3093,7 +3140,26 @@ func _build_machine_room() -> void:
 		var nm: String = spec[2]
 		var col: Color = spec[3]
 		_machine_valve(x, z, nm, col)
-		interact("valve_" + nm, Vector3(x, 1.2, z + 0.38), Vector3(0.7, 0.9, 0.45), "GIRAR VÁLVULA " + nm, func() -> void: main.valve_step(nm))
+		# R2: volante físico (grab_rotary) no lugar do interato solto; o
+		# clique curto de E completa uma volta e o arrasto gira com o mouse.
+		var rv_script: Script = load("res://scripts/interact/grab_rotary.gd")
+		var rv: Variant = rv_script.new()
+		rv.name = "ValveReal" + nm
+		rv.set("interact_id", "valve_" + nm)
+		rv.set("state_key", "maquinas/valve_" + nm)
+		rv.set("display_name", "válvula " + nm)
+		rv.set("verb", "girar")
+		rv.set("wheel_color", col)
+		rv.set("wheel_radius", 0.36)
+		add_child(rv)
+		rv.set("position", Vector3(x, 1.45, z + 0.40))
+		var rv_area: Area3D = rv.call("add_hit_area", Vector3(0.86, 0.96, 0.5), Vector3.ZERO)
+		rv_area.name = "hit_valve_" + nm
+		var vnm: String = nm
+		var rv_ref: Variant = rv
+		rv.connect("turned", func(_ang: float) -> void: main.valve_real_submit(vnm, rv_ref))
+		if main != null:
+			main.machine_valves[vnm] = rv
 	# elevador de carga: aço galvanizado, moldura, grade e sinalização física
 	var ez := -d * 0.5 + 0.18
 	var gate_mat := StandardMaterial3D.new()
@@ -3104,7 +3170,25 @@ func _build_machine_room() -> void:
 	gate_hazard.albedo_color = Color(0.54, 0.36, 0.055)
 	gate_hazard.metallic = 0.25
 	gate_hazard.roughness = 0.60
-	box(Vector3(2.4, 2.8, 0.10), Vector3(0, 1.4, ez), _mat_dark_metal, false)
+	# R2: porta pantográfica — duas folhas que deslizam para os lados
+	var leaf_l := Node3D.new()
+	var leaf_r := Node3D.new()
+	for li in range(2):
+		var leaf: Node3D = leaf_l if li == 0 else leaf_r
+		leaf.name = "FreightLeafL" if li == 0 else "FreightLeafR"
+		add_child(leaf)
+		var cx0 := -0.6 if li == 0 else 0.6
+		leaf.position = Vector3(cx0, 0.0, 0.0)
+		leaf.set_meta("closed_x", cx0)
+		box(Vector3(1.19, 2.76, 0.07), Vector3(0.0, 1.40, ez), _mat_dark_metal, false, leaf)
+		for rib in range(2):
+			box(Vector3(1.10, 0.05, 0.09), Vector3(0.0, 0.80 + rib * 1.1, ez + 0.03), gate_mat, false, leaf)
+		box(Vector3(0.05, 2.62, 0.10), Vector3((0.57 if li == 0 else -0.57), 1.40, ez + 0.02), gate_mat, false, leaf)
+	if main != null:
+		main.freight_doors = [leaf_l, leaf_r]
+		main.freight_door_open = false
+		if bool(Game.get_flag("valves_done", false)):
+			main.call_deferred("open_freight_doors", true)
 	for sx: float in [-1.0, 1.0]:
 		box(Vector3(0.14, 2.8, 0.20), Vector3(sx * 1.18, 1.4, ez + 0.03), gate_mat, false)
 	box(Vector3(2.55, 0.16, 0.20), Vector3(0, 2.84, ez + 0.03), gate_mat, false)
@@ -3306,21 +3390,6 @@ func _machine_valve(x: float, z: float, nm: String, col: Color) -> void:
 	wmat.albedo_color = col
 	wmat.metallic = 0.60
 	wmat.roughness = 0.38
-	# F4: volante em GLB (mrf_gp_valve_wheel nativo 1,5×1,04×0,46 → fit
-	# height 0,72: 1,04×0,72×0,32) tingido com a cor da válvula (C/A/B);
-	# o pedestal, o tubo, a etiqueta e a área de interação continuam os antigos.
-	var vw: Node3D = AssetLibrary.place(self, "mrf_gp_valve_wheel", Vector3(x, 1.09, z + 0.38), 0.0, {"fit": "height", "size": 0.72, "collide": false})
-	if vw != null:
-		var wmat_glb := StandardMaterial3D.new()
-		wmat_glb.albedo_color = col
-		wmat_glb.metallic = 0.20
-		wmat_glb.roughness = 0.50
-		# leve emissão: a cor C/A/B precisa ler no escuro da sala
-		wmat_glb.emission_enabled = true
-		wmat_glb.emission = col
-		wmat_glb.emission_energy_multiplier = 0.28
-		for wm_i in vw.find_children("*", "MeshInstance3D", true, false):
-			(wm_i as MeshInstance3D).material_override = wmat_glb
 	_machine_cyl(0.105, 0.10, Vector3(x, 1.45, z + 0.40), metal, null, Vector3(PI / 2.0, 0, 0))
 	# tubo de derivação atrás do pedestal
 	_machine_cyl(0.09, 0.80, Vector3(x, 1.10, z - 0.68), metal, null, Vector3(PI / 2.0, 0, 0))

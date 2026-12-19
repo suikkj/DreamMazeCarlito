@@ -4,6 +4,10 @@ extends Interactable3D
 
 @export var drag_gain: float = 0.012
 @export var wheel_radius: float = 0.24
+@export var wheel_color: Color = Color(0.55, 0.16, 0.14)
+
+signal turned(angle: float)
+var _drag_start_turns: float = 0.0
 
 var turns: float = 0.0
 var pivot: Node3D
@@ -26,9 +30,12 @@ func _build() -> void:
 	cm.radial_segments = 16
 	wheel.mesh = cm
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.16, 0.14)
+	mat.albedo_color = wheel_color
 	mat.metallic = 0.45
 	mat.roughness = 0.45
+	mat.emission_enabled = true
+	mat.emission = wheel_color
+	mat.emission_energy_multiplier = 0.18
 	wheel.material_override = mat
 	wheel.rotation.x = PI / 2.0
 	pivot.add_child(wheel)
@@ -63,7 +70,7 @@ func _apply_pose() -> void:
 
 
 func begin_drag(_by: Node = null) -> void:
-	pass
+	_drag_start_turns = turns
 
 
 func drag(rel: Vector2, _by: Node = null) -> void:
@@ -74,7 +81,10 @@ func drag(rel: Vector2, _by: Node = null) -> void:
 
 
 func end_drag() -> void:
+	var moved := absf(turns - _drag_start_turns) > 0.12
 	_save_state()
+	if moved and enabled:
+		turned.emit(turns)
 
 
 func activate(by: Node = null) -> bool:
@@ -84,6 +94,7 @@ func activate(by: Node = null) -> bool:
 	_apply_pose()
 	interacted.emit(by)
 	_save_state()
+	turned.emit(turns)
 	return true
 
 
