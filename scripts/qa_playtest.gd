@@ -4844,18 +4844,39 @@ func _phase_ui_docosd() -> void:
 	# ---- 1) zoom de design (papel com ilustração)
 	main.read_doc("ramais")
 	await _w(0.5)
-	var zo: Dictionary = z.get("_osd")
-	_check("zoom tem moldura OSD (pausa/trecho/data/dica/colchetes)", z.visible and not zo.is_empty() and zo.has("brackets") and zo.has("pause"), "")
-	var zp: Label = zo.get("pause")
-	var zt: Label = zo.get("trecho")
-	var zd: Label = zo.get("date")
-	var zh: Label = zo.get("hint")
-	_check("zoom: '❚❚ PAUSA 0:mm:ss' + 'FITA 01' + data âmbar + '[E] / [ESC] FECHAR'",
-		zp != null and str(zp.text).begins_with("❚❚ PAUSA  0:") and str(zt.text) == "FITA 01" and str(zd.text) == "17/12/5912" and str(zh.text) == "[E] / [ESC] FECHAR" and zd.get_theme_color("font_color").is_equal_approx(FoundFootageUI.DATE_AMBER),
-		"pause='%s' trecho='%s' hint='%s'" % [str(zp.text if zp != null else "?"), str(zt.text if zt != null else "?"), str(zh.text if zh != null else "?")])
-	var zb = zo.get("brackets")
-	_check("zoom: colchetes usam a imagem exibida (fit_tex) e imagem segue TextureRect", zb != null and zb.fit_tex == z._image and z._image is TextureRect and z._image.texture != null, "")
-	await _frames(3)
+	var vpz := get_viewport().get_visible_rect().size
+	var zf: Font = z._title.get_theme_font("font")
+	var zf_ok: bool = zf is FontVariation and (zf as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf")
+	_check("zoom v5: design no centro com brilho frio da TV, nome Cinzel 34 e legenda em itálico 28", z.visible and z._image is TextureRect and z._image.texture != null and z._glow != null and zf_ok and z._title.get_theme_font_size("font_size") == 34 and str(z._title.text) == "lista de ramais" and z._meta.get_theme_font("font").resource_path.ends_with("CormorantGaramond-Italic.ttf") and z._meta.get_theme_font_size("font_size") == 28, str(z._title.text))
+	_check("zoom v5: sem moldura de papel filmado; '● REC' + dicas MOUSE/RODA/ESC", (z.get("_osd") as Dictionary).is_empty() and str(z._rec.text) == "● REC" and z._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and z._hint.get_child_count() >= 6, "")
+	var ev_w := InputEventMouseButton.new()
+	ev_w.button_index = MOUSE_BUTTON_WHEEL_UP
+	ev_w.pressed = true
+	ev_w.position = vpz * 0.5
+	Input.parse_input_event(ev_w)
+	await _frames(2)
+	var ev_d := InputEventMouseButton.new()
+	ev_d.button_index = MOUSE_BUTTON_LEFT
+	ev_d.pressed = true
+	ev_d.position = vpz * 0.5
+	Input.parse_input_event(ev_d)
+	await _frames(1)
+	var ev_m := InputEventMouseMotion.new()
+	ev_m.position = vpz * 0.5 + Vector2(90, 0)
+	ev_m.relative = Vector2(90, 0)
+	Input.parse_input_event(ev_m)
+	await _frames(2)
+	_check("zoom v5: roda aproxima e arrastar com o mouse gira a imagem", z._zoom > 1.0 and absf(z._rot) > 0.05 and absf(z._holder.rotation) > 0.01, "zoom=%.2f rot=%.2f" % [z._zoom, z._rot])
+	var ev_u := InputEventMouseButton.new()
+	ev_u.button_index = MOUSE_BUTTON_LEFT
+	ev_u.pressed = false
+	ev_u.position = vpz * 0.5 + Vector2(90, 0)
+	Input.parse_input_event(ev_u)
+	await _frames(2)
+	z._zoom = 1.0
+	z._rot = 0.0
+	z.call("_apply_pose")
+	await _frames(2)
 	await _shot("ui_doc_zoom")
 	await _tap(KEY_E)
 	await _w(0.4)
@@ -5193,7 +5214,7 @@ func _phase_ui_sizes() -> void:
 		main.read_doc("ramais")
 		await _w(0.4)
 		var zml := int(zz._margin.get_theme_constant("margin_left"))
-		_check("OSD %d%%: zoom com margem %d e sem corte" % [int(sc * 100), int(110 * sc)], zz.visible and zml == int(110 * sc) and _ui_rects_outside(zz, vp).is_empty(), "ml=%d" % zml)
+		_check("OSD %d%%: zoom com margem %d e sem corte" % [int(sc * 100), int(260 * sc)], zz.visible and zml == int(260 * sc) and _ui_rects_outside(zz, vp).is_empty(), "ml=%d" % zml)
 		zz.close()
 		await _frames(2)
 	# restaura

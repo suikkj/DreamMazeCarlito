@@ -204,6 +204,7 @@ func _build() -> void:
 	_ign(tsp)
 	tro.add_child(tsp)
 	_rec = HorrorUI.rec("● REC")
+	_rec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	tro.add_child(_rec)
 
 	_root.gui_input.connect(func(ev: InputEvent) -> void:
