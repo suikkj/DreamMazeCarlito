@@ -47,6 +47,8 @@ func _ready() -> void:
 	_build()
 	visible = false
 	get_viewport().size_changed.connect(_on_viewport_resized)
+	if not Game.settings_changed.is_connected(_apply_safe_area):
+		Game.settings_changed.connect(_apply_safe_area)
 
 
 func _build() -> void:
@@ -449,8 +451,9 @@ func _apply_focus_modes() -> void:
 func _apply_safe_area() -> void:
 	# Doc v3 §4: margem 96×54 (horizontal/vertical) em 1280×720; proporcional acima.
 	var sz := get_viewport().get_visible_rect().size
-	var mx := int(clampf(sz.x * 0.075, 56.0, 96.0))
-	var my := int(clampf(sz.y * 0.075, 40.0, 54.0))
+	var os := clampf(float(Game.get_setting("osd_scale", 1.0)), 0.75, 2.0)
+	var mx := int(clampf(sz.x * 0.075, 56.0, 96.0) * os)
+	var my := int(clampf(sz.y * 0.075, 40.0, 54.0) * os)
 	if _margin != null:
 		_margin.add_theme_constant_override("margin_left", mx)
 		_margin.add_theme_constant_override("margin_right", mx)

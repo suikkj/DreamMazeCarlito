@@ -1611,3 +1611,17 @@ rodando em seguida (mesmo código).
   `floor_panel`, `lock_ui`, `tablet_ui` (ainda com `ArchiveTheme`/`ArchiveTokens`, mas sem
   teal/gradiente — `ui_tokens()` já passa); prints 1920×1080 (fase roda em 1280×720; canvas é
   1920×1124 por stretch); `docs/TEXTOS-DO-JOGO.md` seção UI.
+
+
+## S2/U7 (parte 3) — escala de OSD no título e no zoom (18/12/2026)
+
+- `title_ui.gd`: `_apply_safe_area()` multiplica as margens 96×54 por `osd_scale` (clamp 0,75–2,0)
+  e reaplica em `settings_changed` além de `size_changed`.
+- `zoom_view.gd`: `_margin` com `_apply_margins()` (110/30/26 × `osd_scale`), conectado a
+  `settings_changed`/`size_changed`.
+- QA `ui_sizes` agora com **19 checks** PASS 19/19 (ganhou “zoom com margem 110×escala e sem
+  corte” em 100/125/150%); `ui_docosd` 12/12 e `ui_menu` 12/12 revalidados.
+- Ainda sem escala: `map_ui` (página desenhada pelo MapPaper é fixa; rótulos OSD já escalam via
+  `doc_frame`), `note_reader` (folha 980×900 fixa; rótulos OSD já escalam), `desktop_ui`,
+  `lock_ui`. Conversão fina de `boot_sequence`/`desktop_ui`/`floor_panel`/`lock_ui`/`tablet_ui`
+  para tokens v3 e `docs/TEXTOS-DO-JOGO.md` (seção UI) seguem pendentes.

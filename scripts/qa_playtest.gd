@@ -5165,6 +5165,14 @@ func _phase_ui_sizes() -> void:
 		ch._pick(0)
 		await _frames(2)
 		main.hud.visible = true
+		# zoom de design: margem 110×escala
+		var zz: AsFitasZoom = main.zoom
+		main.read_doc("ramais")
+		await _w(0.4)
+		var zml := int(zz._margin.get_theme_constant("margin_left"))
+		_check("OSD %d%%: zoom com margem %d e sem corte" % [int(sc * 100), int(110 * sc)], zz.visible and zml == int(110 * sc) and _ui_rects_outside(zz, vp).is_empty(), "ml=%d" % zml)
+		zz.close()
+		await _frames(2)
 	# restaura
 	for k in orig.keys():
 		Game.settings[k] = orig[k]

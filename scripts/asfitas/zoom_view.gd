@@ -10,6 +10,7 @@ signal closed
 
 var _active := false
 var _root: Control
+var _margin: MarginContainer
 var _image: TextureRect
 var _title: Label
 var _meta: Label
@@ -23,6 +24,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	visible = false
+	get_viewport().size_changed.connect(_apply_margins)
+	if not Game.settings_changed.is_connected(_apply_margins):
+		Game.settings_changed.connect(_apply_margins)
 
 
 func _build() -> void:
@@ -37,14 +41,12 @@ func _build() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 110)
-	margin.add_theme_constant_override("margin_right", 110)
-	margin.add_theme_constant_override("margin_top", 30)
-	margin.add_theme_constant_override("margin_bottom", 26)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(margin)
+	_margin = MarginContainer.new()
+	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_margin)
+	_apply_margins()
+	var margin := _margin
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
@@ -90,6 +92,17 @@ func _build() -> void:
 	_root.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			close())
+
+
+
+func _apply_margins() -> void:
+	if _margin == null:
+		return
+	var os := clampf(float(Game.get_setting("osd_scale", 1.0)), 0.75, 2.0)
+	_margin.add_theme_constant_override("margin_left", int(110.0 * os))
+	_margin.add_theme_constant_override("margin_right", int(110.0 * os))
+	_margin.add_theme_constant_override("margin_top", int(30.0 * os))
+	_margin.add_theme_constant_override("margin_bottom", int(26.0 * os))
 
 
 func open(texture_path: String, title := "", meta := "") -> void:
