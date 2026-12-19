@@ -91,6 +91,8 @@ func run() -> bool:
 			await _phase_journal()
 		"c2_wall":
 			await _phase_c2_wall()
+		"fuses_maze":
+			await _phase_fuses_maze()
 		"hide":
 			await _phase_hide()
 		"keys":
@@ -286,7 +288,7 @@ func _phase_story() -> void:
 	await _maze_to_room("escritorio")
 	await _use_id("cabinet", "ARMÁRIO")
 	await _close_modals()
-	if not _check("armário aberto (fusível 1 + polaroid)", bool(Game.get_flag("cabinet_open", false)) and Game.has_item("fusivel_1")):
+	if not _check("armário aberto (polaroid e cartão; sem fusível — C2)", bool(Game.get_flag("cabinet_open", false)) and Game.has_item("foto_polaroid") and not Game.has_item("fusivel_1")):
 		await _bug("CRÍTICA", "Progressão", "Armário do escritório não abre", "cabinet_open=%s" % Game.get_flag("cabinet_open", false))
 		await _bypass("armário", func() -> void: main.open_cabinet())
 		await _close_modals()
@@ -300,7 +302,7 @@ func _phase_story() -> void:
 	if _check("caixa de música abre o teclado", _lock_open()):
 		await _type("31425")
 	await _close_modals()
-	if not _check("caixa de música aberta (fusível 2)", bool(Game.get_flag("music_box_open", false)) and Game.has_item("fusivel_2")):
+	if not _check("caixa de música aberta (fita; sem fusível — C2)", bool(Game.get_flag("music_box_open", false)) and not Game.has_item("fusivel_2")):
 		await _bug("CRÍTICA", "Progressão", "Caixa de música não abre com 31425", "music_box_open=false")
 		await _bypass("caixa de música", func() -> void:
 			main.lock_context = "musicbox"
@@ -329,8 +331,18 @@ func _phase_story() -> void:
 		await _close_modals()
 	_check("história avança para as Máquinas", Game.story_step() == 6, "step=%d" % Game.story_step())
 
-	# --- Capela -> labirinto -> Máquinas.
+	# --- Capela -> labirinto do andar 6 -> coleta os 3 fusíveis -> Máquinas.
 	await _exit_to_maze()
+	await _ride_elevator(6, "labirinto")
+	await _wait_control(3.0)
+	await _shot("maze_floor_6_fuses")
+	await _c2_collect_maze_fuses()
+	if not _check("três fusíveis coletados no labirinto do 6", Game.has_item("fusivel_1") and Game.has_item("fusivel_2") and Game.has_item("fusivel_3"), "f1=%s f2=%s f3=%s" % [str(Game.has_item("fusivel_1")), str(Game.has_item("fusivel_2")), str(Game.has_item("fusivel_3"))]):
+		await _bug("CRÍTICA", "Progressão", "Fusíveis do labirinto do 6 não foram coletados", "")
+		await _bypass("fusíveis do labirinto", func() -> void:
+			for i in range(1, 4):
+				if not Game.has_item("fusivel_%d" % i):
+					Game.add_item("fusivel_%d" % i))
 	await _maze_to_room("maquinas")
 	for fi in range(3):
 		# fica de frente para o socket (como no machine_real): evita que o ponto
@@ -736,6 +748,107 @@ func _phase_journal() -> void:
 	await _tap(KEY_ESCAPE)
 	await _w(0.4)
 	_check("Esc fecha o diário", not bool(j.visible) and not bool(main._modal), "vis=%s modal=%s" % [str(j.visible), str(main._modal)])
+
+
+## C2 — coleta os 3 fusíveis do labirinto do andar 6 andando e interagindo de
+## verdade (usado pela fase story e por fuses_maze). F1 exige chave_fenda,
+## F2 exige visão noturna (F), F3 exige esconder-se por 1 s (hide_spot).
+func _c2_collect_maze_fuses() -> void:
+	for i in [1, 2, 3]:
+		if i == 2:
+			main.player.set_night_vision(true)
+			await _w(0.35)
+		elif i == 3:
+			if not bool(Game.get_flag("maze6_waited_hidden", false)):
+				if main.hide_spot != null and is_instance_valid(main.hide_spot):
+					main.player.enter_hide(main.hide_spot.global_position, 0.0, main.hide_spot.exit_pos, 0.0)
+					await _w(1.35)
+					if bool(main.player.hidden):
+						main.player.exit_hide()
+					await _w(0.5)
+				else:
+					Game.set_flag("maze6_waited_hidden", true)
+		var tries := 0
+		while tries < 4 and not bool(Game.get_flag("maze_fuse_%d_taken" % i, false)):
+			tries += 1
+			var r := await _use_id("fuse_maze_%d" % i, "FUSÍVEL")
+			await _close_modals()
+			if r == "died" or r == "moved":
+				await _wait_respawn()
+				await _w(1.0)
+				_connect_player()
+		if i == 2 and main.player != null and is_instance_valid(main.player):
+			main.player.set_night_vision(false)
+			await _w(0.25)
+
+
+## C2 — fusíveis no labirinto do andar 6: células sorteadas/salvas, 3 obstáculos
+## (chave de fenda, NV, esconder-se) e persistência das células ao recarregar.
+func _phase_fuses_maze() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261280)
+	Game.run["maze_floor"] = 6
+	main._load_location("labirinto", "", false)
+	await _w(1.0)
+	_connect_player()
+	var cells: Variant = Game.run.get("fuse_cells", [])
+	_check("fuse_cells sorteadas e salvas (3 células)", cells is Array and (cells as Array).size() == 3, str(cells))
+	_check("hit_fuse_maze_1/2/3 existem no labirinto do andar 6", _area("fuse_maze_1") != null and _area("fuse_maze_2") != null and _area("fuse_maze_3") != null)
+	# F1: sem chave de fenda não pega
+	var r1 := await _use_id("fuse_maze_1", "CAIXA")
+	await _close_modals()
+	_check("F1 caixa de passagem recusa sem chave de fenda", not Game.has_item("fusivel_1"), "uso=%s" % r1)
+	Game.add_item("chave_fenda")
+	var tries := 0
+	while tries < 3 and not Game.has_item("fusivel_1"):
+		tries += 1
+		var rr := await _use_id("fuse_maze_1", "FUSÍVEL")
+		await _close_modals()
+		if rr == "died" or rr == "moved":
+			await _wait_respawn(); await _w(1.0); _connect_player()
+	_check("F1 com chave de fenda entrega fusivel_1", Game.has_item("fusivel_1") and bool(Game.get_flag("maze_fuse_1_taken", false)))
+	# F2: só com NV
+	var r2 := await _use_id("fuse_maze_2", "CANO")
+	await _close_modals()
+	_check("F2 cano escuro recusa sem visão noturna", not Game.has_item("fusivel_2"), "uso=%s" % r2)
+	main.player.set_night_vision(true)
+	await _w(0.4)
+	tries = 0
+	while tries < 3 and not Game.has_item("fusivel_2"):
+		tries += 1
+		var r2b := await _use_id("fuse_maze_2", "FUSÍVEL")
+		await _close_modals()
+		if r2b == "died" or r2b == "moved":
+			await _wait_respawn(); await _w(1.0); _connect_player(); main.player.set_night_vision(true)
+	main.player.set_night_vision(false)
+	_check("F2 com visão noturna entrega fusivel_2", Game.has_item("fusivel_2") and bool(Game.get_flag("maze_fuse_2_taken", false)))
+	# F3: nicho exige esconder-se 1 s
+	var r3 := await _use_id("fuse_maze_3", "NICHO")
+	await _close_modals()
+	_check("F3 nicho recusa antes de esconder-se", not Game.has_item("fusivel_3"), "uso=%s" % r3)
+	if main.hide_spot != null and is_instance_valid(main.hide_spot):
+		main.player.enter_hide(main.hide_spot.global_position, 0.0, main.hide_spot.exit_pos, 0.0)
+		await _w(1.35)
+		if bool(main.player.hidden):
+			main.player.exit_hide()
+		await _w(0.5)
+	else:
+		Game.set_flag("maze6_waited_hidden", true)
+	_check("esconder-se no labirinto do 6 libera o nicho (maze6_waited_hidden)", bool(Game.get_flag("maze6_waited_hidden", false)))
+	tries = 0
+	while tries < 3 and not Game.has_item("fusivel_3"):
+		tries += 1
+		var r3b := await _use_id("fuse_maze_3", "FUSÍVEL")
+		await _close_modals()
+		if r3b == "died" or r3b == "moved":
+			await _wait_respawn(); await _w(1.0); _connect_player()
+	_check("F3 entrega fusivel_3", Game.has_item("fusivel_3") and bool(Game.get_flag("maze_fuse_3_taken", false)))
+	await _shot("fuses_maze_final")
+	var cells0 := str(Game.run.get("fuse_cells", []))
+	main._load_location("labirinto", "", false)
+	await _w(0.8)
+	_check("fuse_cells persistem iguais ao recarregar o andar 6", str(Game.run.get("fuse_cells", [])) == cells0 and cells0.length() > 0)
 
 
 ## C2 — parede riscada do labirinto do andar 3 (PERDICAO antes do cadeado):
@@ -5826,7 +5939,7 @@ func _phase_office_real() -> void:
 			await _close_modals()
 			var stc: Dictionary = WorldState.get_state("escritorio/cabinet_lock")
 			_check("chave consumida e fechadura salva no WorldState", str(stc.get("item", "")) == "armario_key" and not Game.has_item("armario_key"), str(stc))
-			_check("armário abre e entrega os 4 itens", bool(Game.get_flag("cabinet_open", false)) and Game.has_item("fusivel_1") and Game.has_item("foto_polaroid") and Game.has_item("cartao_hino") and Game.has_item("fita_vhs_sem_etiqueta"))
+			_check("armário abre e entrega os 3 itens (sem fusível — C2)", bool(Game.get_flag("cabinet_open", false)) and not Game.has_item("fusivel_1") and Game.has_item("foto_polaroid") and Game.has_item("cartao_hino") and Game.has_item("fita_vhs_sem_etiqueta"))
 	# --- laptop: tampa fechada → arrasto vertical abre; WorldState salva o ângulo
 	var larea := _area_prefix("laptop")
 	_check("laptop tem hit_laptop (tampa)", larea != null)
@@ -6119,7 +6232,7 @@ func _phase_nursery_real() -> void:
 	await _w(0.45)
 	await _shot("nursery_keys_open_note")
 	await _close_modals()
-	_check("sequência 3-1-4-2-5 abre a caixa (music_box_open, fusível 2, fita)", bool(Game.get_flag("music_box_open", false)) and Game.has_item("fusivel_2") and Game.has_item("fita_cassete_oribela"))
+	_check("sequência 3-1-4-2-5 abre a caixa (music_box_open, fita; sem fusível — C2)", bool(Game.get_flag("music_box_open", false)) and not Game.has_item("fusivel_2") and Game.has_item("fita_cassete_oribela"))
 	var wsm: Dictionary = WorldState.get_state("enfermaria/music_box")
 	_check("WorldState enfermaria/music_box open", bool(wsm.get("open", false)), str(wsm))
 	await _shot("nursery_real_done")

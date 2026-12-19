@@ -75,6 +75,7 @@ var current_location := ""
 var visited: Array[String] = []
 var lock_context := ""
 var _modal := false
+var _c2_hide_timer := 0.0
 var _death_choice_open := false
 var ending_cutscene: AsFitasEndingCutscene
 var _ending_cutscene_on := false
@@ -1371,12 +1372,12 @@ func _run_chain_smoke() -> void:
 
 	open_archive_box()
 	await _chain_close_note()
-	if not _chain_check(Game.has_item("armario_key") and Game.has_item("fusivel_3"), "archive box"):
+	if not _chain_check(Game.has_item("armario_key"), "archive box"):
 		return
 
 	open_cabinet()
 	await _chain_close_note()
-	if not _chain_check(bool(Game.get_flag("cabinet_open", false)) and Game.has_item("fusivel_1"), "cabinet"):
+	if not _chain_check(bool(Game.get_flag("cabinet_open", false)), "cabinet"):
 		return
 
 	lock_context = "musicbox"
@@ -1384,9 +1385,12 @@ func _run_chain_smoke() -> void:
 	lock._input_text = "31425"
 	lock._submit()
 	await _chain_sleep(0.08)
-	if not _chain_check(bool(Game.get_flag("music_box_open", false)) and Game.has_item("fusivel_2"), "music box"):
+	if not _chain_check(bool(Game.get_flag("music_box_open", false)), "music box"):
 		return
 	await _chain_close_note()
+	# C2: os fusíveis vêm do labirinto do 6; no teste de lógica entram direto.
+	for fi in range(1, 4):
+		Game.add_item("fusivel_%d" % fi)
 
 	# O elevador de carga deve recusar antes das válvulas.
 	var loc_before := current_location
@@ -3431,16 +3435,16 @@ func open_cabinet() -> void:
 func open_cabinet_unlocked() -> void:
 	Audio.play_sfx("cabinet_open", -10.0)
 	# R4: chamado pelo socket físico da fechadura (a chave já foi consumida)
-	Game.add_item("fusivel_1")
 	Game.add_item("foto_polaroid")
 	Game.add_item("cartao_hino")
 	Game.add_item("fita_vhs_sem_etiqueta")
 	Game.set_flag("cabinet_open", true)
 	WorldState.set_state("escritorio/cabinet_lock", {"item": "armario_key", "aberto": true})
-	_show_note("ARMÁRIO DO DR. LINUS", """Um fusível de porcelana.
-Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
+	_show_note("ARMÁRIO DO DR. LINUS", """Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
 Uma fita VHS sem etiqueta.
-Um cartão de oração: AGALEON → PIEDADE → PERDIÇÃO.""", "ARMÁRIO  ·  ESCRITÓRIO")
+Um cartão de oração: AGALEON → PIEDADE → PERDIÇÃO.
+
+Nenhum fusível aqui: o painel da caldeira está vazio, com marcas de que alguém os tirou.""", "ARMÁRIO  ·  ESCRITÓRIO")
 
 
 func open_drawer() -> void:
@@ -3562,6 +3566,35 @@ AGALEON · PIEDADE · PERDICAO
 A última está circulada, funda, repetida embaixo como uma senha. Alguém queria que ninguém esquecesse — ou que quem passasse depois soubesse o caminho.""", "LABIRINTO  ·  ANDAR 3")
 
 
+## C2 — pega um fusível do labirinto do andar 6 (F1 caixa de passagem com chave
+## de fenda, F2 cano escuro só com NV, F3 nicho depois de esconder-se e esperar).
+func take_maze_fuse(index: int) -> void:
+	var id := "fusivel_%d" % index
+	if Game.has_item(id) or bool(Game.get_flag("maze_fuse_%d_taken" % index, false)):
+		notify("O compartimento está vazio.")
+		return
+	match index:
+		1:
+			if not Game.has_item("chave_fenda"):
+				notify("A caixa de passagem está fechada por quatro parafusos. Preciso de uma chave de fenda.")
+				return
+		2:
+			if player == null or not bool(player.night_vision):
+				notify("O cano está escuro demais. Use a visão noturna (F).")
+				return
+		3:
+			if not bool(Game.get_flag("maze6_waited_hidden", false)):
+				notify("Algo pesado anda no corredor. Esconda-se e espere passar.")
+				return
+	Game.add_item(id)
+	Game.set_flag("maze_fuse_%d_taken" % index, true)
+	Audio.play_sfx("pickup", -10.0)
+	var labels := ["", "FUSÍVEL 1 — caixa de passagem aberta.", "FUSÍVEL 2 — cano escuro.", "FUSÍVEL 3 — nicho liberado."]
+	notify(labels[clampi(index, 1, 3)])
+	if world != null and world.has_method("mark_fuse_taken"):
+		world.call("mark_fuse_taken", index)
+
+
 func open_archive_box() -> void:
 	if bool(Game.get_flag("archive_box_open", false)):
 		notify("A caixa 13 está vazia.")
@@ -3572,13 +3605,11 @@ func open_archive_box() -> void:
 	Game.set_flag("archive_box_open", true)
 	Audio.play_sfx("box_open", -10.0)
 	Game.add_item("armario_key")
-	Game.add_item("fusivel_3")
 	Game.add_item("recibo_jerico")
 	_show_note("CAIXA 13", """O selo racha e a caixa abre.
 
 Dentro:
 — a chave do armário do Dr. Linus;
-— um fusível de porcelana;
 — um recibo de Jericó, com a data da última entrega.
 
 No fundo, uma etiqueta: C-13 — PASCOAL, CARLITO.""", "ARQUIVO MORTO  ·  FUNDO")
@@ -4076,11 +4107,10 @@ A porta cede com um clique hidráulico. O corredor de estantes se abre no escuro
 	elif ctx == "musicbox":
 		Game.set_flag("music_box_open", true)
 		WorldState.set_state("enfermaria/music_box", {"seq": [3, 1, 4, 2, 5], "open": true})
-		Game.add_item("fusivel_2")
 		Game.add_item("fita_cassete_oribela")
 		_show_note("CAIXA DE MÚSICA", """A melodia 3-1-4-2-5 toca uma última vez.
 
-A caixa abre: um fusível de porcelana e uma fita cassete.
+A caixa abre: uma fita cassete. Nada de fusível — o compartimento está vazio.
 
 A voz da Oribela, baixa: “Eles não são crianças. Eles são o que sobra depois que a crisálida termina.”""", "ENFERMARIA  ·  BERÇÁRIO")
 
@@ -4271,6 +4301,15 @@ func _process(delta: float) -> void:
 			_save_check_clock = 0.4
 			if not _ending_cutscene_on:
 				_save_if_objective_done()
+	# C2 — F3 (nicho): esconder-se por 1 s no labirinto do andar 6 libera o nicho.
+	if mode == "game" and current_location == "labirinto" and int(Game.run.get("maze_floor", -2)) == 6 and player != null and is_instance_valid(player) and bool(player.hidden):
+		if not bool(Game.get_flag("maze6_waited_hidden", false)):
+			_c2_hide_timer += delta
+			if _c2_hide_timer >= 1.0:
+				Game.set_flag("maze6_waited_hidden", true)
+				notify("Os passos passam lá fora... e somem. O nicho está livre.")
+	else:
+		_c2_hide_timer = 0.0
 	if mode == "game" and current_location == "labirinto" and ele != null and is_instance_valid(ele) and not _modal:
 		_threat_music_clock -= delta
 		if _threat_music_clock <= 0.0:

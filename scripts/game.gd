@@ -579,6 +579,7 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"answers": {},        # question_id -> resposta correta dada
 		"notes": [],          # ids de notas encontradas
 		"clues": [],          # C1: pistas/suspeitas descobertas {id,layer,text,source,target}
+		"fuse_cells": [],     # C2: células sorteadas dos 3 fusíveis no labirinto do 6 [[r,c]...]
 		"objective_log": [],  # C1: histórico do objetivo corrente por passo
 		"inventory": [],      # ids de itens
 		"flags": {},          # flags narrativas
@@ -1089,7 +1090,7 @@ const CLUE_DEFS := [
 	{"id": "foto", "flag": "saw_photo_year", "text": "A Polaroid é de cinco pessoas; Oribela está no canto, sorrindo, e o verso traz uma data.", "source": "foto Polaroid", "target": "bancada do Quarto?"},
 	{"id": "velas", "flag": "candles_done", "text": "As velas da Capela obedecem à ordem AGALEON → PIEDADE → PERDIÇÃO.", "source": "altar da Capela", "target": "confessionário"},
 	{"id": "cabo", "flag": "cabo_taken", "text": "O cabo de válvula estava atrás do altar da Capela.", "source": "Capela", "target": "Sala de Máquinas (6)"},
-	{"id": "fusivel", "flag": "fuses_inserted", "text": "Os três fusíveis de porcelana voltaram ao painel da Sala de Máquinas.", "source": "labirinto do 6", "target": "alavanca das máquinas"},
+	{"id": "fusivel", "flag": "fuses_inserted", "text": "Os três fusíveis foram achados no labirinto do andar 6 — F1 na caixa de passagem parafusada, F2 no cano escuro (só com visão noturna), F3 no nicho da rota do Drifter — e voltaram ao painel da Sala de Máquinas.", "source": "labirinto do andar 6", "target": "alavanca das máquinas"},
 	{"id": "energia", "flag": "valves_done", "text": "As válvulas na ordem C → A → B religaram a energia do prédio.", "source": "Sala de Máquinas", "target": "elevador de carga"},
 	{"id": "fita02", "flag": "tape02_unlocked", "text": "A FITA 02 — O. NARCISO estava dentro da máquina de lavar: lençóis com sangue e macacões com o nome Jericó.", "source": "Lavanderia (8)", "target": "Quarto? (9)"},
 	{"id": "memoria", "flag": "memory_done", "text": "Os três encaixes da bancada do Quarto? revelaram a memória — a parede deslizou para a Crisálida.", "source": "bancada do Quarto?", "target": "Crisálida (10)"},

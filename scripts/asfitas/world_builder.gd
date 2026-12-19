@@ -1,5 +1,8 @@
 class_name AsFitasWorld
 extends Node3D
+
+## C2 — nós visuais dos 3 fusíveis do labirinto do andar 6 (escondidos ao pegar)
+var _fuse_vis: Dictionary = {}
 const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 ## Construtor das salas do Capítulo 1.
 ##
@@ -967,6 +970,14 @@ func interact(id: String, pos: Vector3, size: Vector3, prompt: String, cb: Calla
 	return area
 
 
+## C2 — esconde o visual do fusível pego e desliga o prompt do interato.
+func mark_fuse_taken(index: int) -> void:
+	var vis: Variant = _fuse_vis.get(index)
+	if vis != null and is_instance_valid(vis):
+		(vis as Node3D).visible = false
+	set_prompt("fuse_maze_%d" % index, "FUSÍVEL JÁ PEGO", false)
+
+
 func set_prompt(id: String, prompt: String, enabled := true) -> void:
 	var a := find_child("hit_" + id, true, false) as Area3D
 	if a == null:
@@ -1888,6 +1899,78 @@ func _build_maze() -> void:
 				add_child(pw_lbl)
 				interact("perdicao_wall", Vector3(pw_x, 0.95, pw_z + 0.12), Vector3(1.40, 1.05, 0.36),
 					"LER A PAREDE RISCADA", func() -> void: main.read_maze_perdicao())
+			# C2 — os 3 fusíveis ficam no labirinto do andar 6, em células sorteadas
+			# pela seed e salvas em Game.run.fuse_cells (F1 caixa parafusada, F2
+			# cano escuro só com NV, F3 nicho da rota do Drifter). São a ÚNICA
+			# fonte nova; armário/caixa 13/caixa de música não dão mais fusíveis.
+			if maze_floor == 6:
+				var fc_cells: Variant = Game.run.get("fuse_cells", [])
+				var cells: Array = fc_cells if fc_cells is Array else []
+				if cells.size() != 3:
+					cells = []
+					var used := {"%d,%d" % [rows - 1, gen_ecol]: true, "%d,%d" % [0, gen_dcol]: true}
+					var guard := 0
+					while cells.size() < 3 and guard < 200:
+						guard += 1
+						var fr := gen_rng.randi_range(3, maxi(3, rows - 4))
+						var fc := gen_rng.randi_range(2, maxi(2, cols - 3))
+						var key := "%d,%d" % [fr, fc]
+						if used.has(key) or int(walls[fr][fc]) == 15:
+							continue
+						used[key] = true
+						cells.append([fr, fc])
+					Game.run["fuse_cells"] = cells
+				_fuse_vis = {}
+				var fuse_prompts := ["PEGAR O FUSÍVEL — CAIXA DE PASSAGEM", "PEGAR O FUSÍVEL NO CANO", "PEGAR O FUSÍVEL NO NICHO"]
+				for fi in range(3):
+					if fi >= cells.size():
+						break
+					var cell_def: Variant = cells[fi]
+					if not (cell_def is Array) or (cell_def as Array).size() < 2:
+						continue
+					var fr2 := int((cell_def as Array)[0])
+					var fc2 := int((cell_def as Array)[1])
+					var fx := x0 + (fc2 + 0.5) * cell
+					var fz := z0 + (fr2 + 0.5) * cell
+					var fidx := fi + 1
+					var vis := Node3D.new()
+					vis.name = "FuseMazeVis%d" % fidx
+					vis.position = Vector3(fx, 0.0, fz)
+					add_child(vis)
+					if fi == 0:
+						box(Vector3(0.64, 0.44, 0.28), Vector3(0, 0.50, 0), _mat_concrete, false, vis)
+						var fb_lbl := Label3D.new()
+						fb_lbl.text = "F1\n4 PARAFUSOS"
+						fb_lbl.font_size = 48
+						fb_lbl.pixel_size = 0.0020
+						fb_lbl.modulate = Color(0.80, 0.68, 0.38)
+						fb_lbl.position = Vector3(0, 0.86, 0.15)
+						vis.add_child(fb_lbl)
+					elif fi == 1:
+						var cyl := MeshInstance3D.new()
+						var cmesh := CylinderMesh.new()
+						cmesh.top_radius = 0.13
+						cmesh.bottom_radius = 0.13
+						cmesh.height = 1.30
+						cyl.mesh = cmesh
+						cyl.material_override = _mat_concrete
+						cyl.rotation_degrees = Vector3(90, 0, 0)
+						cyl.position = Vector3(0, 0.22, -0.20)
+						vis.add_child(cyl)
+					else:
+						box(Vector3(0.72, 0.95, 0.20), Vector3(0, 0.55, -0.36), _mat_concrete, false, vis)
+						var f3_lbl := Label3D.new()
+						f3_lbl.text = "NICHO"
+						f3_lbl.font_size = 48
+						f3_lbl.pixel_size = 0.0019
+						f3_lbl.modulate = Color(0.72, 0.62, 0.50)
+						f3_lbl.position = Vector3(0, 1.16, -0.24)
+						vis.add_child(f3_lbl)
+					if bool(Game.get_flag("maze_fuse_%d_taken" % fidx, false)):
+						vis.visible = false
+					_fuse_vis[fidx] = vis
+					interact("fuse_maze_%d" % fidx, Vector3(fx, 0.62, fz), Vector3(0.80, 0.90, 0.60),
+						fuse_prompts[fi], func() -> void: main.take_maze_fuse(fidx), not bool(Game.get_flag("maze_fuse_%d_taken" % fidx, false)), 0.0)
 		# luzes acesas por célula (sem shadows) para o labirinto gerado não ser breu
 		for lr in range(1, rows, 3):
 			for lc in range(1, cols, 3):
