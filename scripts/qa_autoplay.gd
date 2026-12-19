@@ -109,7 +109,7 @@ func run() -> bool:
 	await main._chain_close_note()
 	await _w(0.15)
 	await _shot("09_escritorio_armario")
-	_check("armário aberto", bool(Game.get_flag("cabinet_open", false)) and Game.has_item("fusivel_1") and Game.has_item("foto_polaroid"))
+	_check("armário aberto (sem fusível — C2)", bool(Game.get_flag("cabinet_open", false)) and not Game.has_item("fusivel_1") and Game.has_item("foto_polaroid"))
 	_check("história avança para enfermaria", Game.story_step() == 4)
 	_check("objetivo enfermaria", _objective().contains("ENFERMARIA"), _objective())
 
@@ -121,7 +121,7 @@ func run() -> bool:
 	await _w(0.2)
 	await _submit_code("31425")
 	await _w(0.15)
-	_check("caixa de música", bool(Game.get_flag("music_box_open", false)) and Game.has_item("fusivel_2"))
+	_check("caixa de música (sem fusível — C2)", bool(Game.get_flag("music_box_open", false)) and not Game.has_item("fusivel_2"))
 	_check("história avança para capela", Game.story_step() == 5)
 	_check("objetivo capela", _objective().contains("CAPELA"), _objective())
 
@@ -155,6 +155,10 @@ func run() -> bool:
 	await _w(0.7)
 	await _shot("13_maquinas")
 	_check("chegou às máquinas", main.current_location == "maquinas", main.current_location)
+	# C2: os 3 fusíveis vêm do labirinto do andar 6 (fluxo direto do autoplay: entra no inventário)
+	for fi in range(1, 4):
+		Game.add_item("fusivel_%d" % fi)
+		Game.set_flag("maze_fuse_%d_taken" % fi, true)
 	main.machine_panel()
 	await _w(0.1)
 	_check("três fusíveis instalados", bool(Game.get_flag("fuses_inserted", false)))
