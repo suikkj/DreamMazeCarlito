@@ -163,6 +163,14 @@ func _refresh() -> void:
 	var suspeitas: Array = []
 	for c in sus:
 		suspeitas.append(str(c.get("text", "")))
+	var fita_items: Array = []
+	for i in range(Game.FITA01_TRECHOS.size()):
+		var tr: Dictionary = Game.FITA01_TRECHOS[i]
+		if Game.fita01_trecho_open(i):
+			fita_items.append("📼 %d/7 — %s" % [int(tr.get("n", i + 1)), str(tr.get("text", ""))])
+		else:
+			fita_items.append("%d/7 — ▒▒▒▒▒▒▒  (sem gravação)" % int(tr.get("n", i + 1)))
+	_add_section("FITA 01 — 7 TRECHOS", AMBER, fita_items, "")
 	_add_section("PISTAS", AMBER, pistas, "Nenhuma pista ainda. Explore as salas com [E] e leia os papéis.")
 	_add_section("SUSPEITAS", BLOOD, suspeitas, "Ainda sem suspeitas. Cruze duas pistas para formar uma.")
 	var log := Game.get_objectives()
@@ -176,6 +184,7 @@ func _refresh() -> void:
 	_question.text = Game.main_question()
 	_objective.text = Game.current_objective()
 	_counts.text = "PISTAS %d   ·   SUSPEITAS %d   ·   NOTAS %d   ·   PASSOS SALVOS %d" % [clues.size(), sus.size(), (Game.run.get("notes", []) as Array).size() if Game.run.get("notes", []) is Array else 0, (Game.run.get("run_saves", []) as Array).size() if Game.run.get("run_saves", []) is Array else 0]
+	_counts.text += "   ·   FITA 01 %d/7" % Game.fita01_unlocked_count()
 
 
 func open() -> void:

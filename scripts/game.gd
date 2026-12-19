@@ -1185,3 +1185,35 @@ func sync_clues() -> int:
 					log.pop_front()
 				run["objective_log"] = log
 	return added
+
+# ---------------------------------------------------------------- C7 — FITA 01
+## Fita picotada em 7 trechos: cada trecho destravado por um marco da noite.
+const FITA01_TRECHOS: Array = [
+	{"n": 1, "text": "A filmadora liga sozinha no chão do labirinto B2. Alguém respira perto do microfone."},
+	{"n": 2, "text": "O corredor de serviço e o primeiro elevador: o painel aceso, a porta fechando atrás."},
+	{"n": 3, "text": "Os Achados e Perdidos: a gaveta 0712 se abre e o caderno de transferências aparece."},
+	{"n": 4, "text": "O Arquivo Morto: a caixa 13 e o VCR mostram uma fita que não devia existir."},
+	{"n": 5, "text": "A Enfermaria e a Capela: uma caixa de música e uma vela acesa por outra mão."},
+	{"n": 6, "text": "A Sala de Máquinas: as três válvulas fecham, o gerador liga e o elevador principal cai."},
+	{"n": 7, "text": "O Quarto?: a parede atrás da bancada se abre. A fita termina antes de mostrar quem entra."},
+]
+
+func fita01_trecho_open(i: int) -> bool:
+	if i <= 0:
+		return true
+	match i:
+		1: return bool(Game.run.get("elevator_unlocked", false)) or bool(Game.get_flag("mapa_taken", false)) or Game.has_item("mapa")
+		2: return bool(Game.get_flag("drawer_open", false))
+		3: return bool(Game.get_flag("archive_open", false)) or bool(Game.get_flag("archive_box_open", false))
+		4: return bool(Game.get_flag("music_box_open", false)) or bool(Game.get_flag("chapel_safe_room", false))
+		5: return bool(Game.get_flag("valves_done", false))
+		6: return bool(Game.get_flag("memory_done", false)) or bool(Game.get_flag("calha_open", false)) or bool(Game.get_flag("cs13_seen", false))
+	return false
+
+
+func fita01_unlocked_count() -> int:
+	var n := 0
+	for i in range(FITA01_TRECHOS.size()):
+		if fita01_trecho_open(i):
+			n += 1
+	return n

@@ -121,6 +121,8 @@ func run() -> bool:
 			await _phase_c6_vitrola()
 		"c6_knock":
 			await _phase_c6_knock()
+		"c7_fita":
+			await _phase_c7_fita()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -999,6 +1001,41 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C7 (início) — FITA 01 picotada em 7 trechos: progresso derivado dos marcos
+## da noite (elevador/gaveta 0712/Arquivo/Enfermaria-Capela/Máquinas/Quarto) e
+## seção "FITA 01 — 7 TRECHOS" no Diário [J] com trechos bloqueados em ▒▒▒.
+func _phase_c7_fita() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261370)
+	_check("FITA 01 tem 7 trechos definidos", Game.FITA01_TRECHOS.size() == 7, str(Game.FITA01_TRECHOS.size()))
+	_check("no início só o trecho 1 está gravado (1/7)", Game.fita01_unlocked_count() == 1, str(Game.fita01_unlocked_count()))
+	Game.set_flag("drawer_open", true)
+	Game.set_flag("archive_box_open", true)
+	Game.set_flag("valves_done", true)
+	Game.set_flag("memory_done", true)
+	_check("com gaveta 0712 + Arquivo + Máquinas + Quarto: 5/7 trechos", Game.fita01_unlocked_count() == 5, str(Game.fita01_unlocked_count()))
+	main.journal.open()
+	await _w(0.4)
+	var has_title := false
+	var has_t1 := false
+	var has_locked := false
+	for n in main.journal.find_children("*", "Label", true, false):
+		var txt := str((n as Label).text)
+		if txt.contains("FITA 01 — 7 TRECHOS"):
+			has_title = true
+		if txt.contains("1/7") and txt.contains("filmadora liga"):
+			has_t1 = true
+		if txt.contains("▒▒▒▒▒▒▒"):
+			has_locked = true
+	_check("Diário [J] mostra a seção FITA 01 — 7 TRECHOS", has_title)
+	_check("trecho 1 aparece por extenso", has_t1)
+	_check("trechos bloqueados aparecem como ▒▒▒▒▒▒▒", has_locked)
+	await _shot("c7_fita_journal")
+	main.journal.close()
+	await _w(0.2)
 
 
 ## C6 — erro na bancada: tentar fechar sem P1+P2+P3 faz os objetos caírem e o
