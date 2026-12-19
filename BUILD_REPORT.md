@@ -1744,3 +1744,13 @@ rodando em seguida (mesmo código).
   (`shots/qa2_new/f8k_*`). Print do ângulo 0: a placa aparece, mas a folha de aço não é legível a
   ~9 m no grão VHS/escuridão — conferir de perto (e, se sumir mesmo, checar cull_mode/orientação
   do GLB) nos prints de perto do piloto.
+
+- **F1 — troca 5/5 do Corredor: tubulações (decidida a NÃO trocar)** — medição dos GLBs candidatos:
+  `pb_pipe_run_h` = **4,46×0,20×4,00** (módulo largo de 4 m em z; girado para correr ao longo do
+  corredor, atravessaria o vão de 4,4 m / pilares e cruzaria o corredor) e `pb_pipe_run` =
+  0,10×2,60×0,13 (trecho VERTICAL). Nenhum é um tubo reto de 4 m que caiba em x=±1,62 sob o teto
+  sem clipar nos pilares (critério do plano: “se couber sem clipar”). Os 2 `CylinderMesh`
+  procedurais de 0,11 m de diâmetro + braçadeiras ficam como estão. Corredor: **4 de 5 trocas
+  aplicadas** (lâmpada GLB, banco `ash_bench`, extintor `pb_fire_extinguisher`, porta `steel_door`);
+  tubulações mantidas com justificativa. Falta só a conferência de perto da porta (print) e a
+  aprovação do usuário; depois Achados (balcão `lab_reception_desk` + arara + biombo).
