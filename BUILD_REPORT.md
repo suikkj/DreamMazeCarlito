@@ -1625,3 +1625,15 @@ rodando em seguida (mesmo código).
   `doc_frame`), `note_reader` (folha 980×900 fixa; rótulos OSD já escalam), `desktop_ui`,
   `lock_ui`. Conversão fina de `boot_sequence`/`desktop_ui`/`floor_panel`/`lock_ui`/`tablet_ui`
   para tokens v3 e `docs/TEXTOS-DO-JOGO.md` (seção UI) seguem pendentes.
+
+
+## S2/U7 (parte 4) — escala no desktop/cadeado + textos da UI v3 (18/12/2026)
+
+- `desktop_ui.gd` e `lock_ui.gd`: OSD ganhou `_osd_margin` + `_apply_osd_scale()` (26/26/12/10 ×
+  `osd_scale`, clamp 0,75–2,0), reaplicado em `settings_changed`. `ui_desk_lock` 10/10 revalidado.
+- `docs/TEXTOS-DO-JOGO.md`: nova seção **“UI found-footage v3”** com os textos/regras de todas as
+  telas (título, HUD, acervo, pausa, opções, documentos filmados, escolha/morte, desktop, cadeado).
+- Restante do U7 (cosmético/estrutural, sem falha de QA/check): conversão fina de
+  `boot_sequence`/`desktop_ui`/`floor_panel`/`lock_ui`/`tablet_ui` de `ArchiveTheme`/`ArchiveTokens`
+  para tokens v3 (hoje sem teal/gradiente/fonte banida — `ui_tokens()` passa); prints extras em
+  1920×1080 (canvas lógico já é 1920×1124 por stretch).

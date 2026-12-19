@@ -56,6 +56,7 @@ var _status: Label
 var _battery_label: Label
 var _osd_root: Control
 var _crt: Control
+var _osd_margin: MarginContainer
 var _osd_rec: Label
 var _osd_clock: Label
 var _osd_bat: Label
@@ -1099,14 +1100,14 @@ func _build_osd() -> void:
 	_osd_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_osd_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_osd_root)
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	m.add_theme_constant_override("margin_left", 26)
-	m.add_theme_constant_override("margin_right", 26)
-	m.add_theme_constant_override("margin_top", 12)
-	m.add_theme_constant_override("margin_bottom", 10)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_osd_root.add_child(m)
+	_osd_margin = MarginContainer.new()
+	_osd_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_osd_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_osd_root.add_child(_osd_margin)
+	_apply_osd_scale()
+	if not Game.settings_changed.is_connected(_apply_osd_scale):
+		Game.settings_changed.connect(_apply_osd_scale)
+	var m := _osd_margin
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1151,6 +1152,16 @@ func _build_osd() -> void:
 	foot.add_child(fsp)
 	_osd_src = FoundFootageUI.osd_label("TELA: KALI-OS", 18, FoundFootageUI.LCD_OSD)
 	foot.add_child(_osd_src)
+
+
+func _apply_osd_scale() -> void:
+	if _osd_margin == null:
+		return
+	var os := clampf(float(Game.get_setting("osd_scale", 1.0)), 0.75, 2.0)
+	_osd_margin.add_theme_constant_override("margin_left", int(26.0 * os))
+	_osd_margin.add_theme_constant_override("margin_right", int(26.0 * os))
+	_osd_margin.add_theme_constant_override("margin_top", int(12.0 * os))
+	_osd_margin.add_theme_constant_override("margin_bottom", int(10.0 * os))
 
 
 func _osd_tick(delta: float) -> void:

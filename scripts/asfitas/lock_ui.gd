@@ -33,6 +33,7 @@ var _keypad: GridContainer
 var _keypad_buttons: Array[Button] = []
 var _lock_note: Label
 var _osd_rec: Label
+var _osd_margin: MarginContainer
 
 
 func _ready() -> void:
@@ -387,14 +388,14 @@ func _build_osd() -> void:
 	br.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ov.add_child(br)
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	m.add_theme_constant_override("margin_left", 26)
-	m.add_theme_constant_override("margin_right", 26)
-	m.add_theme_constant_override("margin_top", 12)
-	m.add_theme_constant_override("margin_bottom", 10)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ov.add_child(m)
+	_osd_margin = MarginContainer.new()
+	_osd_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_osd_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(_osd_margin)
+	_apply_osd_scale()
+	if not Game.settings_changed.is_connected(_apply_osd_scale):
+		Game.settings_changed.connect(_apply_osd_scale)
+	var m := _osd_margin
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -416,6 +417,16 @@ func _build_osd() -> void:
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(mid)
+
+
+func _apply_osd_scale() -> void:
+	if _osd_margin == null:
+		return
+	var os := clampf(float(Game.get_setting("osd_scale", 1.0)), 0.75, 2.0)
+	_osd_margin.add_theme_constant_override("margin_left", int(26.0 * os))
+	_osd_margin.add_theme_constant_override("margin_right", int(26.0 * os))
+	_osd_margin.add_theme_constant_override("margin_top", int(12.0 * os))
+	_osd_margin.add_theme_constant_override("margin_bottom", int(10.0 * os))
 
 
 func _flash_reject() -> void:

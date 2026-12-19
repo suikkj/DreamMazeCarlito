@@ -3170,3 +3170,46 @@ CONFESSIONÁRIO, ALTAR DE AGALEON, CAIXA DE MÚSICA, FITA REVERSA, MAQUETE.
 - **Pausa** (`pause_ui.gd`): deck ancorado à esquerda com `|| PAUSA` em Cinzel, timecode
   `SP mm:ss`, meta da fita, ações em linhas, configurações inline (sliders) com foco
   restaurado ao voltar.
+
+
+---
+
+## UI found-footage v3 (18/12/2026) — textos e telas
+
+Substitui a seção de UI v2 acima (mantida como histórico). Regras: OSD em **VCR OSD Mono**,
+etiquetas de papel em **Special Elite**, corpo/legendas em **Plex Mono**; seleção = bloco
+invertido (`> ` + fundo claro/texto escuro); `❚❚ PAUSA`/`● REC` piscam a 1 Hz; sem cards,
+gradientes nem teal.
+
+- **Título** (`title_ui.gd`): etiqueta `DREAMMAZE — FITA 01`; lista `1 NOVO JOGO / 2 CONTINUAR /
+  3 OPÇÕES / 4 CRÉDITOS / 5 SAIR` (`SEM GRAVAÇÃO` sem save); `II PAUSE`, data `17/12/5912`,
+  `SP 0:00:00`, rodapé `▲▼ SELECIONAR   ENTER CONFIRMAR   ESC VOLTAR`; abertura `PLAY ▶`;
+  modal com foco inicial em `VOLTAR`.
+- **HUD** (`hud.gd`): `REC ●`/`❚❚` + contador + `SP FITA 01` (topo esq.), bateria desenhada
+  `BAT`/`BAT!` e `▣ HD`/`AUTO`/`F2.4`/olho NV (topo dir.), data âmbar 28 px, retícula 12 px + 4
+  cantos de foco só com interativo, prompt `▸ [E] TEXTO` sem caixa, título de lugar transitório,
+  legenda Plex Mono 30 sobre backplate 70% (máx. 2 linhas). Sem barras de vida/stamina.
+- **Acervo** (`inventory_ui.gd`): `ACERVO — FITA 01 · PROVAS cc/tt · ❚❚ PAUSA`; abas `[F1] ITENS`
+  / `[F2] ESCRITOS` (`[F3] MEMÓRIAS` só com dados); linhas `> 02  NOME` + selo `NOVO` vermelho;
+  monitor 4:3 com design do papel ou `SEM REGISTRO`; ficha com etiqueta de papel inclinada,
+  descrição Plex Mono 26, `> [E] LER O DOCUMENTO`, `ESC FECHAR`; dicas no rodapé; sem
+  COMBINAR/DESCARTAR.
+- **Pausa** (`pause_ui.gd`): `❚❚ PAUSE` 96 px piscando, contador `0:mm:ss` + `SP` + data âmbar,
+  `CONTINUAR / OPÇÕES / FECHAR A FITA` (2º Enter em até 3 s = `CONFIRMAR?`), etiqueta
+  `FITA 01 — CARLITO PASCOAL`, dicas; Esc em Opções volta à pausa; Esc na pausa retoma.
+- **Opções** (`options_ui.gd`, tela azul de VCR): `VOLUME GERAL`, `MÚSICA`, `SFX` (barras
+  `[###-] nn%`, passo 10%), `SENSIBILIDADE DO MOUSE` (0,2–2,5×), `ESCALA DE OSD` (100/125/150%),
+  `LEGENDAS`, `OSD LEGÍVEL`, `FOTOSSENSIBILIDADE`, `REDUZIR VHS`, `MOLDURA 4:3 ORIGINAL`;
+  `↑↓←→` ajustam, Enter alterna, Esc volta; persiste em `dreammaze_settings.json`.
+- **Documentos filmados** (`zoom_view.gd`, `note_reader.gd`, `map_ui.gd`): moldura OSD
+  `❚❚ PAUSA 0:mm:ss` + `FITA 01`/`FITA 01 — SETOR xx` + data âmbar + dica + 4 colchetes de foco
+  nos cantos da folha/página; leitura direta (sem typewriter); papéis com design aparecem como o
+  design; mapa com `[TAB] FECHAR · ← → ANDAR`; `[E] / [ESC] FECHAR`.
+- **Escolha / morte** (`choice_ui.gd`): título 64 px OSD, corpo Plex Mono 30, opções `[1]`/`[2]`
+  em VCR (foco invertido), `↑↓ SELECIONAR   ENTER CONFIRMAR`; morte = preto cheio, título
+  vermelho piscando, `END OF TAPE` no rodapé e `❚❚ PAUSA` no topo; escolha esconde o HUD.
+- **Desktop KALI-OS** (`desktop_ui.gd`): OSD `● REC` + contador, `BAT [###-] nn%`, data âmbar,
+  `TELA: KALI-OS`, scanlines/vinheta leves; FITAS/LEIA-ME/PLAYER/SISTEMA/LIXEIRA/DESLIGAR.
+- **Cadeado** (`lock_ui.gd`): `● REC` + `ZOOM 3,2×`, colchetes no painel, teclas em VCR OSD com
+  foco invertido; erro: shake ±2 px ×2 + 2 piscadas (`CÓDIGO INCORRETO · TENTATIVA n/m`); senha
+  nunca aparece.
