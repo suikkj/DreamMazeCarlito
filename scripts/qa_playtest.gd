@@ -89,6 +89,8 @@ func run() -> bool:
 			await _phase_continue()
 		"journal":
 			await _phase_journal()
+		"c2_wall":
+			await _phase_c2_wall()
 		"hide":
 			await _phase_hide()
 		"keys":
@@ -734,6 +736,47 @@ func _phase_journal() -> void:
 	await _tap(KEY_ESCAPE)
 	await _w(0.4)
 	_check("Esc fecha o diário", not bool(j.visible) and not bool(main._modal), "vis=%s modal=%s" % [str(j.visible), str(main._modal)])
+
+
+## C2 — parede riscada do labirinto do andar 3 (PERDICAO antes do cadeado):
+## massa real no slab + Label3D + interato E, lê a nota, grava knows_perdicao
+## e registra a pista no Diário C1.
+func _phase_c2_wall() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261270)
+	Game.run["maze_floor"] = 3
+	main._load_location("labirinto", "", false)
+	await _w(1.0)
+	_connect_player()
+	var area := _area("perdicao_wall")
+	_check("parede riscada existe no labirinto do andar 3 (hit_perdicao_wall)", area != null)
+	if area == null:
+		return
+	await _shot("c2_wall_antes")
+	var ap: Vector3 = area.global_position
+	var cam := Camera3D.new()
+	cam.fov = 55.0
+	main.world.add_child(cam)
+	cam.global_position = Vector3(ap.x + 0.30, 1.30, ap.z + 1.00)
+	cam.look_at(Vector3(ap.x, 0.98, ap.z), Vector3.UP)
+	cam.current = true
+	await _frames(4)
+	await _shot("c2_wall_aim")
+	cam.queue_free()
+	await _frames(2)
+	var used := await _use_area(area, "LER A PAREDE", false, "parede riscada")
+	await _w(0.4)
+	_check("E lê a parede e abre a nota", used == "used" or _note_open(), "uso=%s nota=%s" % [used, str(_note_open())])
+	await _shot("c2_wall_nota")
+	await _close_modals()
+	await _w(0.3)
+	_check("ler a parede grava PERDICAO (knows_perdicao)", bool(Game.get_flag("knows_perdicao", false)))
+	var has_clue := false
+	for c in Game.get_clues("pista"):
+		if str((c as Dictionary).get("id", "")) == "perdicao":
+			has_clue = true
+	_check("pista PERDICAO aparece nas pistas do Diário C1", has_clue)
 
 
 ## Captura a partitura na estante do Escritório de perto, com câmera livre.

@@ -3550,6 +3550,18 @@ func _chapel_set_all_candles(on: bool) -> void:
 			(fm as Node3D).visible = on
 
 
+## C2 — parede riscada do labirinto do andar 3: a oração AGALEON · PIEDADE ·
+## PERDICAO aparece antes do Arquivo. Registra a pista (knows_perdicao) para
+## o Diário/C1; a gaveta do arquivista continua aceitando quem não leu (legado).
+func read_maze_perdicao() -> void:
+	Game.set_flag("knows_perdicao", true)
+	_show_note("PAREDE RISCADA — LABIRINTO DO ANDAR 3", """Três palavras arranhadas na parede, com alguma coisa que parece unha:
+
+AGALEON · PIEDADE · PERDICAO
+
+A última está circulada, funda, repetida embaixo como uma senha. Alguém queria que ninguém esquecesse — ou que quem passasse depois soubesse o caminho.""", "LABIRINTO  ·  ANDAR 3")
+
+
 func open_archive_box() -> void:
 	if bool(Game.get_flag("archive_box_open", false)):
 		notify("A caixa 13 está vazia.")

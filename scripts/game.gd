@@ -1083,7 +1083,7 @@ const CLUE_DEFS := [
 	{"id": "calendario", "flag": "saw_calendar", "text": "O calendário do Escritório está marcado em 12/07 — o mesmo par de dígitos da gaveta dos Achados.", "source": "calendário", "target": "Achados e Perdidos (2)"},
 	{"id": "gaveta", "flag": "drawer_open", "text": "A gaveta 0712 guardava a chave de fenda e um caderno: a chave do armário está no Arquivo, caixa 13.", "source": "gaveta 0712", "target": "Arquivo Morto (3)"},
 	{"id": "arquivo", "flag": "archive_box_open", "text": "A caixa 13 contém uma fita VHS sem etiqueta; as gavetas C-01 a C-13 estão quase todas vazias.", "source": "caixa 13", "target": "VCR do Arquivo"},
-	{"id": "perdicao", "flag": "knows_perdicao", "text": "A palavra PERDICAO está escrita à mão: é a senha do painel/porta do Arquivo e da gaveta 03.", "source": "paredes do Arquivo", "target": "Arquivo Morto"},
+	{"id": "perdicao", "flag": "knows_perdicao", "text": "A oração AGALEON · PIEDADE · PERDICAO está riscada na parede do labirinto do andar 3 — PERDICAO abre o painel/porta do Arquivo e a gaveta 03.", "source": "parede do labirinto (andar 3)", "target": "Arquivo Morto"},
 	{"id": "armario", "flag": "cabinet_open", "text": "O armário do Dr. Linus escondia um fusível, o grampo da Oribela e o resto do caminho.", "source": "armário do Escritório", "target": "Enfermaria (4)"},
 	{"id": "caixa_musica", "flag": "music_box_open", "text": "A caixa de música da Enfermaria toca cinco notas na ordem 3-1-4-2-5.", "source": "caixa de música", "target": "Capela (5)"},
 	{"id": "foto", "flag": "saw_photo_year", "text": "A Polaroid é de cinco pessoas; Oribela está no canto, sorrindo, e o verso traz uma data.", "source": "foto Polaroid", "target": "bancada do Quarto?"},

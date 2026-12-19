@@ -1866,6 +1866,28 @@ func _build_maze() -> void:
 				Vector3(x0 + (gen_dcol + 0.5) * cell, 0.0, z0), 0.0)
 			_gen_room_id = room_of_floor
 			_gen_door_entry = Vector3(x0 + (gen_dcol + 0.5) * cell, 0.05, z0 + 1.5)
+			# C2 (Capítulo 1): a palavra PERDICAO está riscada na parede do
+			# labirinto do andar 3 — o jogador a vê antes do cadeado de 8 discos
+			# do Arquivo. Slab + Label3D billboard perto do elevador (célula da
+			# entrada), com interato próprio; fica atrás/à esquerda do spawn.
+			if maze_floor == 3:
+				# Encostada na parede sul (ao lado do elevador), virada para norte:
+				# o jogador vê ao se virar no spawn. Texto plano (sem billboard)
+				# para não atravessar a laje; cabe inteiro na placa.
+				var pw_x := x0 + (gen_ecol + 0.5) * cell - cell * 0.32
+				var pw_z := z0 + (rows - 0.5) * cell - cell * 0.10
+				box(Vector3(1.55, 1.05, 0.07), Vector3(pw_x, 0.70, pw_z), _mat_concrete, false)
+				var pw_lbl := Label3D.new()
+				pw_lbl.text = "AGALEON · PIEDADE\nPERDICAO"
+				pw_lbl.font_size = 64
+				pw_lbl.pixel_size = 0.0019
+				pw_lbl.modulate = Color(0.72, 0.12, 0.08)
+				pw_lbl.outline_modulate = Color(0.06, 0.015, 0.015, 0.9)
+				pw_lbl.outline_size = 12
+				pw_lbl.position = Vector3(pw_x, 0.98, pw_z + 0.045)
+				add_child(pw_lbl)
+				interact("perdicao_wall", Vector3(pw_x, 0.95, pw_z + 0.12), Vector3(1.40, 1.05, 0.36),
+					"LER A PAREDE RISCADA", func() -> void: main.read_maze_perdicao())
 		# luzes acesas por célula (sem shadows) para o labirinto gerado não ser breu
 		for lr in range(1, rows, 3):
 			for lc in range(1, cols, 3):
