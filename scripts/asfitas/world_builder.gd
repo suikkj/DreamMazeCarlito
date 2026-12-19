@@ -9,6 +9,7 @@ var _poco_breaker_arm: Variant = null
 var _poco_gate_node: Variant = null
 var _poco_crank_node: Variant = null
 var _poco_platform: Variant = null
+var _cs11_hand: Node3D = null
 var _lav_fold: Node3D = null
 var _lav_fold_head: Node3D = null
 var _lav_fold_arm_l: Node3D = null
@@ -3707,8 +3708,9 @@ func _build_poco_carga() -> void:
 	spawn_yaw = 0.0
 	# iluminação industrial fria do poço (duas lâmpadas sem shadow) para o
 	# jogador ver a plataforma, a grade, o disjuntor e a manivela
-	_lamp(Vector3(-1.8, 2.95, 0.8), Color(0.58, 0.66, 0.60), 0.85, 7.5, true)
-	_lamp(Vector3(1.8, 2.95, -0.6), Color(0.62, 0.58, 0.48), 0.70, 7.0, false)
+	_lamp(Vector3(-1.8, 2.95, 1.2), Color(0.66, 0.74, 0.68), 2.6, 10.0, true)
+	_lamp(Vector3(1.8, 2.95, -0.8), Color(0.72, 0.66, 0.54), 2.0, 9.0, false)
+	_lamp(Vector3(0.8, 2.6, 2.4), Color(0.94, 0.80, 0.56), 0.8, 4.0, false)
 	# plataforma (piso de metal) no centro-sul
 	_poco_platform = Node3D.new()
 	_poco_platform.name = "PocoPlatform"
@@ -3716,6 +3718,39 @@ func _build_poco_carga() -> void:
 	box(Vector3(3.4, 0.12, 3.0), Vector3(0, 0.06, 0.6), _mat_dark_metal, false, _poco_platform)
 	box(Vector3(0.90, 0.22, 2.90), Vector3(-1.35, 0.22, 0.6), _mat_metal, false, _poco_platform)
 	box(Vector3(0.90, 0.22, 2.90), Vector3(1.35, 0.22, 0.6), _mat_metal, false, _poco_platform)
+	# grade/guarda-corpo da frente da plataforma (onde a mão da CS11 agarra)
+	box(Vector3(3.36, 0.06, 0.06), Vector3(0.0, 0.62, 2.02), _mat_metal, false, _poco_platform)
+	box(Vector3(0.06, 0.62, 0.06), Vector3(-1.66, 0.32, 2.02), _mat_metal, false, _poco_platform)
+	box(Vector3(0.06, 0.62, 0.06), Vector3(1.66, 0.32, 2.02), _mat_metal, false, _poco_platform)
+	for gb in [-1.35, -0.55, 0.20, 1.30]:
+		box(Vector3(0.070, 0.56, 0.070), Vector3(gb, 0.33, 2.02), _mat_metal, false, _poco_platform)
+	# CS11 — mão do Drifter agarrando a grade (escondida até a descida): palma
+	# sobre a barra, quatro dedos caídos na frente (visíveis de quem olha do sul),
+	# polegar, punho e manga escura; tudo em caixas grandes para ler no VHS.
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.58, 0.52, 0.45)
+	skin.roughness = 0.46
+	skin.metallic = 0.04
+	var sleeve := StandardMaterial3D.new()
+	sleeve.albedo_color = Color(0.025, 0.025, 0.028)
+	sleeve.roughness = 0.95
+	_cs11_hand = Node3D.new()
+	_cs11_hand.name = "Cs11Hand"
+	_cs11_hand.visible = false
+	add_child(_cs11_hand)
+	var h_fore := box(Vector3(0.19, 0.19, 0.58), Vector3(0.85, 0.35, 2.56), sleeve, false, _cs11_hand)
+	h_fore.rotation_degrees.x = -34.0
+	var h_wrist := box(Vector3(0.15, 0.15, 0.38), Vector3(0.85, 0.53, 2.30), skin, false, _cs11_hand)
+	h_wrist.rotation_degrees.x = -34.0
+	box(Vector3(0.29, 0.075, 0.18), Vector3(0.85, 0.675, 2.06), skin, false, _cs11_hand)
+	for fi in range(4):
+		var fx := 0.762 + fi * 0.059
+		box(Vector3(0.050, 0.180, 0.060), Vector3(fx, 0.575, 2.065), skin, false, _cs11_hand)
+		box(Vector3(0.046, 0.075, 0.050), Vector3(fx, 0.455, 2.065), skin, false, _cs11_hand)
+	var th1 := box(Vector3(0.060, 0.150, 0.060), Vector3(0.695, 0.600, 2.085), skin, false, _cs11_hand)
+	th1.rotation_degrees.z = -26.0
+	# luz extra frontal para a mão aparecer no escuro do poço
+	_lamp(Vector3(0.85, 1.55, 3.05), Color(0.98, 0.88, 0.72), 1.25, 3.2, false)
 	# parede norte: 3 luzes de etapa + caixa do disjuntor + grade + manivela
 	box(Vector3(0.66, 0.86, 0.16), Vector3(-2.6, 1.25, -d * 0.5 + 0.18), _mat_dark_metal, false)
 	_poco_breaker_arm = box(Vector3(0.10, 0.42, 0.10), Vector3(-2.6, 1.25, -d * 0.5 + 0.30), _mat_metal, false)
@@ -3781,6 +3816,21 @@ func _build_poco_carga() -> void:
 	interact("poco_exit", Vector3(0.0, 1.10, d * 0.5 - 0.45), Vector3(1.30, 1.90, 0.50),
 		"VOLTAR À SALA DE MÁQUINAS", func() -> void: main.exit_poco_carga())
 	poco_apply_state()
+
+
+## C4/CS11 — mostra/esconde a mão escura agarrando a grade da plataforma.
+func cs11_show_hand() -> void:
+	# repõe a plataforma no nível do piso para a grade e a mão ficarem visíveis
+	# (o piso da sala esconde a plataforma se ela afundar abaixo de y=0)
+	if _poco_platform != null and is_instance_valid(_poco_platform):
+		(_poco_platform as Node3D).position.y = 0.0
+	if _cs11_hand != null and is_instance_valid(_cs11_hand):
+		_cs11_hand.visible = true
+
+
+func cs11_hide_hand() -> void:
+	if _cs11_hand != null and is_instance_valid(_cs11_hand):
+		_cs11_hand.visible = false
 
 
 ## Atualiza as luzes/etapas (chamado ao montar e depois de cada etapa).

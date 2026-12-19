@@ -3803,7 +3803,20 @@ func poco_descend_use() -> void:
 		hud.visible = false
 	if player != null:
 		player.set_cinematic(true)
+	# CS11 (parcial): plataforma despenca 1 m, segura; no 6, uma mão escura
+	# agarra a grade (mão procedural no world) e as luzes piscam até a descida.
 	Audio.play_sfx("freight_elevator", -10.0)
+	Audio.play_sfx("elevator_motor", -12.0)
+	notify("A plataforma despenca 1 m, segura — e começa a descer pelo poço.")
+	if world != null and world.has_method("cs11_show_hand"):
+		world.call("cs11_show_hand")
+	await get_tree().create_timer(0.75).timeout
+	Audio.play_sfx("glitch", -17.0)
+	notify("No andar 6, uma mão escura agarra a grade do elevador.")
+	await get_tree().create_timer(1.15).timeout
+	if world != null and world.has_method("cs11_hide_hand"):
+		world.call("cs11_hide_hand")
+	Game.set_flag("cs11_seen", true)
 	_fade_to(1.0, 0.45)
 	await get_tree().create_timer(0.60).timeout
 	Game.run["floor"] = 8

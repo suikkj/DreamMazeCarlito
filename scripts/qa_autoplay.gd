@@ -180,7 +180,7 @@ func run() -> bool:
 	await _w(0.2)
 	_check("poço de carga completo", bool(Game.get_flag("poco_carga_done", false)))
 	main.poco_descend_use()
-	await _w(1.8)
+	await _w(4.3)
 	_check("plataforma leva à Lavanderia (andar 8)", main.current_location == "lavanderia", main.current_location)
 	main.open_washer()
 	await _w(0.2)

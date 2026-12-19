@@ -111,6 +111,8 @@ func run() -> bool:
 			await _phase_c5_drifter()
 		"c5_cs13":
 			await _phase_c5_cs13()
+		"c5_cs11":
+			await _phase_c5_cs11()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -957,6 +959,36 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C4/CS11 (parcial) — descida da plataforma do Poço de Carga: a mão escura
+## do Drifter (Cs11Hand) aparece agarrando a grade durante a descida, o aviso
+## "No andar 6..." entra e ao final a plataforma para na Lavanderia (cs11_seen).
+func _phase_c5_cs11() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261340)
+	for k in ["poco_breaker_done", "poco_gate_done"]:
+		Game.set_flag(k, true)
+	Game.set_flag("poco_crank_steps", 3)
+	Game.set_flag("poco_carga_done", true)
+	main._load_location("poco_carga", "", false)
+	await _w(0.9)
+	_connect_player()
+	var hand: Node3D = main.world.find_child("Cs11Hand", true, false) as Node3D
+	_check("mão do Drifter da CS11 existe no Poço (Cs11Hand)", hand != null)
+	_check("mão começa escondida", hand != null and not hand.visible)
+	main.player.global_position = Vector3(0.0, 0.06, 3.05)
+	await _pframes(8)
+	await _aim_at(Vector3(0.85, 0.63, 2.03))
+	await _w(0.2)
+	main.poco_descend_use()
+	await _w(1.05)
+	_check("descida CS11 mostra a mão agarrando a grade", hand != null and hand.visible)
+	await _shot("c5_cs11_mao_na_grade")
+	await _w(0.7)
+	await _wait_location("lavanderia", 8.0)
+	_check("descida CS11 para na Lavanderia (andar 8) e grava cs11_seen", _loc() == "lavanderia" and bool(Game.get_flag("cs11_seen", false)), "%s flag=%s" % [_loc(), str(Game.get_flag("cs11_seen", false))])
 
 
 ## C5/CS13 — corredor de madeira rumo ao Quarto?: placa "QUARTO?" a giz,
