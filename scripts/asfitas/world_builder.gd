@@ -2418,10 +2418,12 @@ func _build_chapel() -> void:
 	carpet.roughness = 0.96
 	carpet.cull_mode = BaseMaterial3D.CULL_DISABLED
 	box(Vector3(1.55, 0.012, 5.4), Vector3(0, 0.008, 0.9), carpet, false)
+	# F2: bancos em GLB (asy_pew nativo 2,004×1,02×0,65 → 2,2 m de largura:
+	# 1,12 m de altura × 0,71 m de profundidade), de frente para o altar
+	# (yaw PI), mantendo a nave central (|x|<1,1) e a passagem entre fileiras.
 	for z in [0.2, 1.2, 2.0]:
 		for sx in [-2.35, 2.35]:
-			box(Vector3(2.5, 0.10, 0.42), Vector3(sx, 0.55, z), _mat_wood, true)
-			box(Vector3(2.5, 0.55, 0.10), Vector3(sx, 0.28, z - 0.24), _mat_wood, true)
+			AssetLibrary.place(self, "asy_pew", Vector3(sx, 0.0, z), PI, {"fit": "width", "size": 2.2, "collide": true})
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.1)
 
 
