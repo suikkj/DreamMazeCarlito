@@ -1090,6 +1090,7 @@ const CLUE_DEFS := [
 	{"id": "foto", "flag": "saw_photo_year", "text": "A Polaroid é de cinco pessoas; Oribela está no canto, sorrindo, e o verso traz uma data.", "source": "foto Polaroid", "target": "bancada do Quarto?"},
 	{"id": "velas", "flag": "candles_done", "text": "As velas da Capela obedecem à ordem AGALEON → PIEDADE → PERDIÇÃO.", "source": "altar da Capela", "target": "confessionário"},
 	{"id": "cabo", "flag": "cabo_taken", "text": "O cabo de válvula estava atrás do altar da Capela.", "source": "Capela", "target": "Sala de Máquinas (6)"},
+	{"id": "abrigo", "flag": "chapel_safe_room", "text": "A nota de Linus no confessionário: a Capela é o único lugar onde ele não entra — abrigo seguro.", "source": "confessionário da Capela", "target": "Capela (5)"},
 	{"id": "fusivel", "flag": "fuses_inserted", "text": "Os três fusíveis foram achados no labirinto do andar 6 — F1 na caixa de passagem parafusada, F2 no cano escuro (só com visão noturna), F3 no nicho da rota do Drifter — e voltaram ao painel da Sala de Máquinas.", "source": "labirinto do andar 6", "target": "alavanca das máquinas"},
 	{"id": "energia", "flag": "valves_done", "text": "As válvulas na ordem C → A → B religaram a energia do prédio.", "source": "Sala de Máquinas", "target": "elevador de carga"},
 	{"id": "fita02", "flag": "tape02_unlocked", "text": "A FITA 02 — O. NARCISO estava dentro da máquina de lavar: lençóis com sangue e macacões com o nome Jericó.", "source": "Lavanderia (8)", "target": "Quarto? (9)"},

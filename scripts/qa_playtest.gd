@@ -93,6 +93,8 @@ func run() -> bool:
 			await _phase_c2_wall()
 		"c3_elevator":
 			await _phase_c3_elevator()
+		"c3_safe":
+			await _phase_c3_safe()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -870,6 +872,36 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C3 — Capela como ABRIGO REAL: o Drifter não nasce/é ativado/teleportado aqui
+## nem quando um evento de roteiro de spawn é disparado; o confessionário grava
+## chapel_safe_room e registra a pista "abrigo" no Diário C1.
+func _phase_c3_safe() -> void:
+	Game.story_bypass = true
+	main.debug_noai = false
+	Game.new_run(20261295)
+	Game.set_flag("office_note_read", true)
+	Game.set_flag("candles_done", true)
+	main._load_location("capela", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("Capela não tem Drifter ao carregar (abrigo real)", main.ele == null, "ele=%s" % str(main.ele != null))
+	main._on_story_event({"action": "enemy_spawn", "payload": {}})
+	await _w(0.3)
+	_check("evento enemy_spawn é ignorado na Capela", main.ele == null, "ele=%s" % str(main.ele != null))
+	main._on_story_event({"action": "enemy_teleport", "payload": {"position": [0, 0, 0]}})
+	await _w(0.2)
+	_check("evento enemy_teleport é ignorado na Capela", main.ele == null)
+	main.take_valve_handle()
+	await _w(0.3)
+	_check("confessionário grava chapel_safe_room", bool(Game.get_flag("chapel_safe_room", false)))
+	await _close_modals()
+	var has_abrigo := false
+	for c in Game.get_clues("pista"):
+		if str((c as Dictionary).get("id", "")) == "abrigo":
+			has_abrigo = true
+	_check("pista abrigo da Capela aparece no Diário C1", has_abrigo)
 
 
 ## C3 (início) — estados do painel do elevador: SOBRECARGA nos andares 4/5 até

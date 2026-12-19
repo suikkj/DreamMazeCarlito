@@ -2271,6 +2271,9 @@ func chrysalis_door_use() -> void:
 func _on_story_event(event: Dictionary) -> void:
 	var action := str(event.get("action", ""))
 	var payload: Dictionary = event.get("payload", {})
+	# C3 — a Capela é ABRIGO REAL: o Ele não entra, não é teleportado nem ativado aqui.
+	if current_location == "capela" and action in ["enemy_spawn", "enemy_activate", "enemy_teleport"]:
+		return
 	match action:
 		"enemy_spawn":
 			# Primeira aparição: só depois de o jogador entrar no Escritório e
@@ -3494,6 +3497,7 @@ func take_valve_handle() -> void:
 	Game.add_item("cabo_valvula")
 	Game.set_flag("cabo_taken", true)
 	Game.set_flag("eo05_letter", true)
+	Game.set_flag("chapel_safe_room", true)
 	_show_note("CONFESSIONÁRIO", """Um cabo de válvula, ainda com graxa.
 
 Uma nota do Linus, presa na madeira: “Eu não sou religioso. Mas essa capela é o único lugar onde ele não entra.”

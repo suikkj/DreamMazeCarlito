@@ -2012,3 +2012,9 @@ rodando em seguida (mesmo código).
 - **QA `c3_elevator` 8/8 PASS** (`c3c`): SOBRECARGA em 4/5 antes do Arquivo, CARGA no 9, tooltips do painel 04/09, `elevator_restored` ao abrir a caixa 13, SOBRECARGA some depois, tooltip do 04 sem SOBRECARGA e armário abre; captura `c3_panel_estados.png`. **`floors` 29/29 PASS** (`c3a`).
 - **C3 ainda em aberto**: obrigar o labirinto/escada do andar 3 entre o 2 e o 3 (cortar o elevador na prática), corrente da Enfermaria e Capela como safe room real. C4–C7 idem.
 
+## C3 (continuação) — Capela como abrigo real (19/12/2026)
+- `_on_story_event`: em `current_location == "capela"`, ações `enemy_spawn`, `enemy_activate` e `enemy_teleport` são ignoradas (o Ele não entra nem é trazido ao abrigo); `_spawn_ai` já só cria o Drifter no labirinto.
+- `take_valve_handle` (confessionário) grava `chapel_safe_room`; nova pista `abrigo` no Diário C1: “A nota de Linus no confessionário: a Capela é o único lugar onde ele não entra — abrigo seguro.” (alvo Capela 5).
+- **QA `c3_safe` 5/5 PASS** (`c3d`): Capela carrega sem Drifter, eventos `enemy_spawn`/`enemy_teleport` ignorados, confessionário grava `chapel_safe_room` e pista `abrigo` aparece no diário; `journal` 13/13 continua verde.
+- **C3 ainda em aberto**: obrigar o labirinto do 3 na prática (cortar o elevador entre 2 e 3), volta ao armário como passo explícito e corrente da Enfermaria (cabo como alavanca).
+
