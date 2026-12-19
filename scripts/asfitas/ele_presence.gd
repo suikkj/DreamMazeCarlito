@@ -136,7 +136,7 @@ func _build_audio() -> void:
 			_step_streams.append(load(path))
 	_step_player = AudioStreamPlayer3D.new()
 	_step_player.name = "DrifterSteps"
-	_step_player.bus = &"SFX"
+	_step_player.bus = &"Creature"
 	_step_player.unit_size = 3.2
 	_step_player.max_distance = 18.0
 	_step_player.volume_db = -3.0
@@ -144,7 +144,7 @@ func _build_audio() -> void:
 	add_child(_step_player)
 	_breath_player = AudioStreamPlayer3D.new()
 	_breath_player.name = "DrifterBreath"
-	_breath_player.bus = &"SFX"
+	_breath_player.bus = &"Creature"
 	_breath_player.unit_size = 2.4
 	_breath_player.max_distance = 13.0
 	_breath_player.volume_db = -7.0
@@ -155,7 +155,7 @@ func _build_audio() -> void:
 	# Voz dele caçando (áudio do Lucas): toca quando a caçada começa.
 	_voice_player = AudioStreamPlayer3D.new()
 	_voice_player.name = "DrifterVoice"
-	_voice_player.bus = &"SFX"
+	_voice_player.bus = &"Creature"
 	_voice_player.unit_size = 4.5
 	_voice_player.max_distance = 26.0
 	_voice_player.volume_db = -2.0

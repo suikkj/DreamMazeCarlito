@@ -121,3 +121,20 @@ func set_room_reverb(room: String) -> void:
 			rv.spread = float(vals[3])
 			rv.dry = 1.0
 	current_reverb_room = room
+
+## R8 — oclusão simples do Drifter: filtro passa-baixa no bus Creature quando
+## uma parede (layer 1) fica entre o jogador e o Ele; cutoff 850 Hz vs 20 kHz.
+var _occlusion_fx: AudioEffectLowPassFilter
+var occlusion_blocked := false
+
+func set_occlusion(blocked: bool) -> void:
+	_ensure_room_reverb()
+	if _occlusion_fx == null:
+		var idx := AudioServer.get_bus_index(&"Creature")
+		if idx >= 0:
+			_occlusion_fx = AudioEffectLowPassFilter.new()
+			_occlusion_fx.cutoff_hz = 20000.0
+			AudioServer.add_bus_effect(idx, _occlusion_fx)
+	if _occlusion_fx != null:
+		_occlusion_fx.cutoff_hz = 850.0 if blocked else 20000.0
+	occlusion_blocked = blocked

@@ -77,6 +77,7 @@ var _step_sounds: Array[AudioStream] = []
 var _step_wood: Array[AudioStream] = []
 var _step_metal: Array[AudioStream] = []
 var _step_tile: Array[AudioStream] = []
+var _step_carpet: Array[AudioStream] = []
 var _breath: AudioStreamPlayer
 var _step_player: AudioStreamPlayer3D
 var _nv_player: AudioStreamPlayer
@@ -353,6 +354,10 @@ func _load_audio() -> void:
 		var t := "res://assets/audio/step_tile_%d.ogg" % i
 		if ResourceLoader.exists(t):
 			_step_tile.append(load(t))
+	for i in range(1, 7):
+		var cp := "res://assets/audio/step_carpet_%d.ogg" % i
+		if ResourceLoader.exists(cp):
+			_step_carpet.append(load(cp))
 	if _step_sounds.is_empty():
 		for i in range(1, 5):
 			var p := "res://assets/audio/step_%d.ogg" % i
@@ -589,6 +594,8 @@ func _play_step(speed: float, crouched := false) -> void:
 		bank = _step_metal
 	elif footstep_surface == "tile" and not _step_tile.is_empty():
 		bank = _step_tile
+	elif footstep_surface == "carpet" and not _step_carpet.is_empty():
+		bank = _step_carpet
 	if bank.is_empty():
 		return
 	_step_player.stream = bank[randi() % bank.size()]

@@ -99,6 +99,7 @@ var machine_steam_bursts := 0
 var machine_gen_light: OmniLight3D
 var freight_doors: Array = []
 var freight_door_open := false
+var _occlusion_clock: float = 0.0
 var memory_sockets: Array = []
 var chapel_candle_flames: Dictionary = {}
 var chapel_candle_lights: Dictionary = {}
@@ -1796,7 +1797,9 @@ func _surface_for_location(loc: String) -> String:
 	match loc:
 		"capela", "escritorio", "quarto":
 			return "wood"
-		"maquinas", "crisalida", "corredor":
+		"corredor":
+			return "carpet"
+		"maquinas", "crisalida":
 			return "metal"
 		"enfermaria", "achados":
 			return "tile"
@@ -2187,7 +2190,27 @@ func _clear_game() -> void:
 	_set_modal(false)
 
 
+func _update_creature_occlusion() -> void:
+	# R8: parede (layer 1) entre o jogador e o Drifter → sons do Ele abafados
+	if ele == null or not is_instance_valid(ele) or player == null:
+		Audio.set_occlusion(false)
+		return
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state if player.is_inside_tree() else null
+	if space == null:
+		Audio.set_occlusion(false)
+		return
+	var from: Vector3 = player.global_position + Vector3(0.0, 1.45, 0.0)
+	var to: Vector3 = (ele as Node3D).global_position + Vector3(0.0, 1.2, 0.0)
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collision_mask = 1
+	if player is CollisionObject3D:
+		q.exclude = [(player as CollisionObject3D).get_rid()]
+	var hit: Dictionary = space.intersect_ray(q)
+	Audio.set_occlusion(not hit.is_empty())
+
+
 func _clear_ai() -> void:
+	Audio.set_occlusion(false)
 	if player != null and is_instance_valid(player) and player.hidden:
 		player.exit_hide()
 	if hide_spot != null and is_instance_valid(hide_spot):
@@ -4204,6 +4227,10 @@ func _process(delta: float) -> void:
 		if _threat_music_clock <= 0.0:
 			_threat_music_clock = 0.25
 			_update_threat_music()
+		_occlusion_clock -= delta
+		if _occlusion_clock <= 0.0:
+			_occlusion_clock = 0.2
+			_update_creature_occlusion()
 	if mode == "game" and not _modal and not _rewind_active and rewind != null:
 		rewind.capture(delta)
 	if mode == "game" and not _modal and not _ending_cutscene_on and _elevator_vanish_armed:

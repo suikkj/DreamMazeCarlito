@@ -6163,4 +6163,21 @@ func _phase_audio_real() -> void:
 	_connect_player()
 	fx = (AudioServer.get_bus_effect(idx, 0) as AudioEffectReverb) if idx >= 0 and AudioServer.get_bus_effect_count(idx) > 0 else null
 	_check("escritorio: madeira + reverb curto (0.22 / 0.08)", str(main.player.get("footstep_surface")) == "wood" and fx != null and absf(fx.room_size - 0.22) < 0.011 and absf(fx.wet - 0.08) < 0.011, "rs=%.2f wet=%.2f" % [fx.room_size if fx != null else -1.0, fx.wet if fx != null else -1.0])
+	# carpete no corredor + oclusão do Drifter (passa-baixa no bus Creature)
+	_check("sample step_carpet_1 existe", ResourceLoader.exists("res://assets/audio/step_carpet_1.ogg"))
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	_check("corredor: superfície carpet e banco _step_carpet (6)", str(main.player.get("footstep_surface")) == "carpet" and (main.player.get("_step_carpet") as Array).size() == 6, str(main.player.get("footstep_surface")))
+	Audio.set_occlusion(true)
+	var ci := AudioServer.get_bus_index(&"Creature")
+	var lp: AudioEffectLowPassFilter = null
+	if ci >= 0:
+		for k in range(AudioServer.get_bus_effect_count(ci)):
+			var efx: AudioEffect = AudioServer.get_bus_effect(ci, k)
+			if efx is AudioEffectLowPassFilter:
+				lp = efx as AudioEffectLowPassFilter
+	_check("oclusão ligada: passa-baixa no bus Creature em 850 Hz", lp != null and absf(lp.cutoff_hz - 850.0) < 1.0, str(lp.cutoff_hz if lp != null else -1.0))
+	Audio.set_occlusion(false)
+	_check("oclusão desligada: cutoff volta a 20000 Hz", lp != null and absf(lp.cutoff_hz - 20000.0) < 1.0, str(lp.cutoff_hz if lp != null else -1.0))
 
