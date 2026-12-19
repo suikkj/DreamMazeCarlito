@@ -1792,6 +1792,17 @@ func _hud_on() -> void:
 
 # ---------------------------------------------------------------- salas
 
+func _surface_for_location(loc: String) -> String:
+	match loc:
+		"capela", "escritorio", "quarto":
+			return "wood"
+		"maquinas", "crisalida", "corredor":
+			return "metal"
+		"enfermaria", "achados":
+			return "tile"
+	return "concrete"
+
+
 func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	_clear_ai()
 	_threat_calm_time = 4.0   # mundo novo: a trilha reavalia na hora (sem herdar 'chase')
@@ -1808,6 +1819,8 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	add_child(world)
 	world.build(loc, self)
 	_apply_location_lighting(loc)
+	# R8: reverb do ambiente por sala (a superfície dos passos é definida no fim do load)
+	Audio.set_room_reverb(loc)
 	if debug_audit:
 		world.audit_report()
 		get_tree().quit()
@@ -1863,7 +1876,8 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 		_apply_debug_look()
 	if _debug_open_lift and loc == "corredor" and world != null:
 		world.open_elevator()
-	player.set_surface("stone" if loc in ["corredor", "capela"] else "concrete")
+	# R8: superfície dos passos por sala (madeira/metal/tile/pedra)
+	player.set_surface(_surface_for_location(loc))
 	_spawn_ai(loc, world.objective, entry_from)
 	hud.set_room("ANDAR %s · %s" % [Game.floor_label(mapped_floor), world.title])
 	var objective_text := Game.current_objective()

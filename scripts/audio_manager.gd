@@ -70,3 +70,54 @@ func play_sfx(file: String, volume_db := -8.0) -> void:
 	add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
+
+## R8 — reverb por sala: efeito em SFX/Creature/Ambience, parâmetros trocados
+## em `set_room_reverb(loc)` (chamado por main._load_location).
+var _room_reverb_fx: Array = []
+var _room_reverb_ready := false
+var current_reverb_room := ""
+
+const ROOM_REVERB := {
+	"capela": [0.78, 0.35, 0.30, 0.70],
+	"crisalida": [0.66, 0.42, 0.26, 0.80],
+	"corredor": [0.48, 0.45, 0.20, 0.70],
+	"maquinas": [0.42, 0.30, 0.18, 0.90],
+	"enfermaria": [0.38, 0.55, 0.14, 0.60],
+	"labirinto": [0.30, 0.60, 0.10, 0.50],
+	"quarto": [0.26, 0.60, 0.10, 0.50],
+	"escritorio": [0.22, 0.65, 0.08, 0.50],
+	"arquivo": [0.16, 0.75, 0.05, 0.40],
+}
+
+
+func _ensure_room_reverb() -> void:
+	if _room_reverb_ready:
+		return
+	_room_reverb_ready = true
+	for bus_name in [&"SFX", &"Creature", &"Ambience"]:
+		var idx := AudioServer.get_bus_index(bus_name)
+		if idx < 0:
+			continue
+		var fx := AudioEffectReverb.new()
+		fx.room_size = 0.25
+		fx.damping = 0.55
+		fx.wet = 0.08
+		fx.dry = 1.0
+		fx.spread = 0.6
+		fx.predelay_msec = 20.0
+		AudioServer.add_bus_effect(idx, fx)
+		_room_reverb_fx.append(fx)
+
+
+func set_room_reverb(room: String) -> void:
+	_ensure_room_reverb()
+	var vals: Array = ROOM_REVERB.get(room, ROOM_REVERB["labirinto"])
+	for f: Variant in _room_reverb_fx:
+		if f is AudioEffectReverb:
+			var rv := f as AudioEffectReverb
+			rv.room_size = float(vals[0])
+			rv.damping = float(vals[1])
+			rv.wet = float(vals[2])
+			rv.spread = float(vals[3])
+			rv.dry = 1.0
+	current_reverb_room = room

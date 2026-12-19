@@ -237,7 +237,7 @@ def make_confessionario():
             cube((0.025, 0.035, 0.86), (sx - 0.18 + k * 0.072, -0.46, 1.82), wood)
     cube((1.44, 0.07, 0.30), (0, -0.42, 2.18), wood)
     # inner curtain
-    cube((0.58, 0.02, 1.55), (0, -0.30, 1.25), cloth)
+    cube((0.58, 0.035, 2.10), (0, -0.30, 1.12), cloth)  # cortina vai até o piso (sem flutuar)
     # roof
     cube((1.54, 1.10, 0.10), (0, 0, 2.40), wood2, bevel=0.02)
     bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.05, radius2=0.06,

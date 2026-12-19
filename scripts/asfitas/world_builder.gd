@@ -2393,6 +2393,14 @@ func _build_chapel() -> void:
 	# (1,2 × 2 × 0,7 m na frente do altar) engolia a vela do meio e o missal
 	interact("agaleon", Vector3(0, 1.78, -3.5), Vector3(0.8, 0.85, 0.6), "EXAMINAR AGALEON", func() -> void:
 		main.notify("Um olho fechado dentro de um triângulo."))
+	# Modelos Blender: estátua da Piedade (piedade.glb — figura ajoelhada velada
+	# sobre a rocha, mãos no rosto e lágrimas douradas; ~1,5 m) à direita do altar
+	var pied_model := _load_model("res://assets/models/blender/piedade.glb")
+	if pied_model != null:
+		pied_model.position = Vector3(2.45, 0.0, -3.70)
+		pied_model.rotation.y = -0.28
+		pied_model.scale = Vector3(0.95, 0.95, 0.95)
+		add_child(pied_model)
 	# missal no altar, ao lado da estátua (no centro ele ficava DENTRO dela):
 	# capa de couro escuro, miolo de papel e o triângulo dourado — antes era
 	# um bloco de _mat_wood igual ao tampo e sumia no altar
@@ -2413,8 +2421,20 @@ func _build_chapel() -> void:
 	box(Vector3(0.50, 0.62, 0.02), Vector3(-3.1, 1.72, -4.88), _mat_dark_metal, false)
 	doc_wall("quarta_palavra", Vector3(-3.1, 1.72, -4.866), 0.0, Vector3(-3.1, 1.72, -4.70), Vector3(0.50, 0.62, 0.32), "LER A QUARTA PALAVRA", true, Vector2(0.42, 0.54))
 	# confessionário e cabo de válvula
-	box(Vector3(1.5, 2.25, 0.9), Vector3(-4.6, 1.12, -1.8), _mat_wood, true)
-	box(Vector3(0.62, 1.5, 0.05), Vector3(-4.6, 1.15, -2.28), _mat_dark_metal, false)
+	# Modelos Blender: confessionário (confessionario.glb — estrado, pilares,
+	# grade de ripas, cortina escura e telhado; escala 0,82 → ~1,19×0,82×2,35 m),
+	# frente voltada para o lado do interato (yaw PI). A colisão antiga (1,5×2,25×0,9)
+	# fica num blocker invisível para o jogador não atravessar a cabine.
+	_collision_box(Vector3(1.5, 2.25, 0.9), Vector3(-4.6, 1.12, -1.8))
+	var conf_model := _load_model("res://assets/models/blender/confessionario.glb")
+	if conf_model != null:
+		conf_model.position = Vector3(-4.6, 0.0, -1.8)
+		conf_model.rotation.y = PI
+		conf_model.scale = Vector3(0.82, 0.82, 0.82)
+		add_child(conf_model)
+	else:
+		box(Vector3(1.5, 2.25, 0.9), Vector3(-4.6, 1.12, -1.8), _mat_wood, true)
+		box(Vector3(0.62, 1.5, 0.05), Vector3(-4.6, 1.15, -2.28), _mat_dark_metal, false)
 	interact("confessional", Vector3(-4.6, 1.0, -2.3), Vector3(1.0, 1.9, 0.5), "ENTRAR NO CONFESSIONÁRIO", func() -> void: main.take_valve_handle())
 	# velas: três interações, ordem Agaleon → Piedade → Perdição
 	for i in range(3):
@@ -3785,16 +3805,19 @@ func _build_chrysalis() -> void:
 	box(Vector3(0.22, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_stone)
 	box(Vector3(w, h, 0.22), Vector3(0, h * 0.5, -d * 0.5), _mat_stone)
 	box(Vector3(w, h, 0.22), Vector3(0, h * 0.5, d * 0.5), _mat_stone)
-	# crisálida central
-	box(Vector3(1.2, 2.5, 1.2), Vector3(0, 1.25, 0), _mat_dark_metal, false)
-	# interior escuro + tampa frontal que abre na cutscene (opção 1: ele entra)
-	var cavity_mat := StandardMaterial3D.new()
-	cavity_mat.albedo_color = Color(0.015, 0.012, 0.010)
-	cavity_mat.roughness = 0.92
-	box(Vector3(1.0, 2.16, 0.02), Vector3(0, 1.25, 0.614), cavity_mat, false)
+	# Modelos Blender: crisálida central (crisalida.glb — cápsula orgânica com
+	# anéis de quitina, veias douradas, fenda frontal escura, raízes e coroa;
+	# escala 0,85 → ~1,06×0,98×2,5 m). A tampa frontal metálica `ChrysalisLid`
+	# continua abrindo na cutscene (opção 1: ele entra) e o QA `ending` testa o giro.
+	var chrys_model := _load_model("res://assets/models/blender/crisalida.glb")
+	if chrys_model != null:
+		chrys_model.scale = Vector3(0.85, 0.85, 0.85)
+		add_child(chrys_model)
+	else:
+		box(Vector3(1.2, 2.5, 1.2), Vector3(0, 1.25, 0), _mat_dark_metal, false)
 	_chrysalis_lid = Node3D.new()
 	_chrysalis_lid.name = "ChrysalisLid"
-	_chrysalis_lid.position = Vector3(-0.52, 1.25, 0.665)
+	_chrysalis_lid.position = Vector3(-0.52, 1.25, 0.55)
 	add_child(_chrysalis_lid)
 	box(Vector3(1.06, 2.22, 0.07), Vector3(0.52, 0.0, 0.0), _mat_dark_metal, false, _chrysalis_lid)
 	box(Vector3(0.05, 0.46, 0.05), Vector3(0.94, 0.0, 0.06), _mat_metal, false, _chrysalis_lid)
