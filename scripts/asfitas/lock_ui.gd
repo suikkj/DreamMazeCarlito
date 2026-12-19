@@ -1,7 +1,17 @@
 class_name AsFitasLock
 extends CanvasLayer
-## Fechaduras, senhas e login do Linus.
-## Um único CRT para todos os teclados: o input é o mesmo; o que muda é o texto.
+## Tela 08 — Cadeado/palavra GUI v5 "a TV na sala escura" (mockup 08-cadeado):
+## sem painel nem teclado 2D. Fundo escuro + vinheta; bloco central: rótulo em
+## Plex Mono 15 a 36 % (`gaveta 03`), posições em **Cinzel 72** (largura 86,
+## gap 22, sublinhado 1 px 14 %; a posição ativa em tinta 100 %), linha de
+## tentativas com bolinhas em sangue (VCR OSD 20) + texto mono 16 a 36 %,
+## dicas no rodapé (`0–9`/`A–Z` digitar · ENTER tentar · ESC desistir) e
+## `● REC` VCR OSD 22 sangue no topo direito. A senha nunca é mostrada.
+## API/QA preservados: sinais `accepted/rejected/cancelled/lockout_started`,
+## `open_keypad`, `open_text`, `open_login`, `cancel`, `_submit`, `_input_text`,
+## `_attempts`, `_max_attempts`, `_locked_until`, `_user_field`, `_pass_field`,
+## `_display`, `_status`, `_title`, `_hint`, `_lock_note`, `_keypad_buttons`
+## (vazio na v5), `_key_pressed`, `_set_keypad_visible`, `_osd_rec` (alias).
 
 signal accepted(value: String)
 signal rejected(attempts: int)
@@ -34,194 +44,283 @@ var _keypad_buttons: Array[Button] = []
 var _lock_note: Label
 var _osd_rec: Label
 var _osd_margin: MarginContainer
+var _rec: Label
+var _slots_row: HBoxContainer
+var _slot_labels: Array[Label] = []
+var _slot_lines: Array[ColorRect] = []
+var _dots: Label
+var _attempts_lbl: Label
+var _hints_row: HBoxContainer
+var _hints_wrap: HBoxContainer
+var _login_box: VBoxContainer
+var _t := 0.0
 
 
 func _ready() -> void:
-	layer = 150
+	layer = 145
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
-	_build_osd()
 	visible = false
+
+
+func _ign(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.theme = ArchiveTheme.theme()
 	add_child(_root)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0, 0, 0, 0.76)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.color = Color(0.012, 0.011, 0.010, 0.90)
+	_ign(dim)
 	_root.add_child(dim)
+	var vig := HorrorUI.vignette(Vector2(0.60, 0.50))
+	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(vig)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(center)
-
-	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(660, 600)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.015, 0.028, 0.022, 0.98)
-	style.border_color = Color(FoundFootageUI.OSD_WHITE, 0.55)
-	style.set_border_width_all(2)
-	style.shadow_color = Color(0, 0, 0, 0)
-	style.shadow_size = 0
-	_panel.add_theme_stylebox_override("panel", style)
-	center.add_child(_panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 24)
-	margin.add_theme_constant_override("margin_bottom", 24)
-	_panel.add_child(margin)
-
+	# bloco central começa ~330/1080 (topo): VBox com espaçador expansível
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	margin.add_child(col)
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(col)
+	var sp_top := Control.new()
+	sp_top.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp_top.size_flags_stretch_ratio = 0.30
+	_ign(sp_top)
+	col.add_child(sp_top)
 
-	var top := Label.new()
-	top.add_theme_font_override("font", UiFonts.mono())
-	top.add_theme_font_size_override("font_size", 14)
-	top.add_theme_color_override("font_color", Color(0.48, 0.67, 0.50))
-	top.text = "T.U.R. // TERMINAL DE CAMPO"
-	col.add_child(top)
-
-	_title = Label.new()
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.custom_minimum_size.y = 40
-	_title.add_theme_font_override("font", UiFonts.mono())
-	_title.add_theme_font_size_override("font_size", 25)
-	_title.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	_title = HorrorUI.mono("", 15, HorrorUI.DIM)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_title)
-
-	var rule := ColorRect.new()
-	rule.custom_minimum_size.y = 1
-	rule.color = Color(0.28, 0.40, 0.30, 0.8)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(rule)
-
-	_hint = Label.new()
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.custom_minimum_size.y = 48
-	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 14)
-	_hint.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	var g0 := Control.new()
+	g0.custom_minimum_size.y = 4
+	_ign(g0)
+	col.add_child(g0)
+	_hint = HorrorUI.mono("", 15, HorrorUI.FAINT)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# mockup 08 v5: uma linha só ("gaveta 03"); a dica fica guardada para QA/API
+	_hint.visible = false
 	col.add_child(_hint)
+	var g1 := Control.new()
+	g1.custom_minimum_size.y = 50
+	_ign(g1)
+	col.add_child(g1)
 
-	_display = Label.new()
-	_display.custom_minimum_size.y = 54
-	_display.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_display.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_display.add_theme_font_override("font", UiFonts.mono())
-	_display.add_theme_font_size_override("font_size", 40)
-	_display.add_theme_color_override("font_color", Color(0.58, 0.84, 0.60))
-	col.add_child(_display)
+	_slots_row = HBoxContainer.new()
+	_slots_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_slots_row.add_theme_constant_override("separation", 22)
+	_slots_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_slots_row)
 
-	_status = Label.new()
-	_status.custom_minimum_size.y = 24
+	# login (L. LYNNUS): dois campos de texto sem moldura no mesmo idioma
+	_login_box = VBoxContainer.new()
+	_login_box.visible = false
+	_login_box.add_theme_constant_override("separation", 10)
+	_login_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(_login_box)
+	_user_field = _make_field("l. lynnus")
+	_login_box.add_child(_user_field)
+	_pass_field = _make_field("piedade 2004")
+	_login_box.add_child(_pass_field)
+
+	var g2 := Control.new()
+	g2.custom_minimum_size.y = 60
+	_ign(g2)
+	col.add_child(g2)
+	var att_row := HBoxContainer.new()
+	att_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	att_row.add_theme_constant_override("separation", 10)
+	att_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(att_row)
+	_dots = Label.new()
+	_dots.add_theme_font_override("font", HorrorUI.font_osd())
+	_dots.add_theme_font_size_override("font_size", 20)
+	_dots.add_theme_color_override("font_color", HorrorUI.BLOOD)
+	_dots.text = ""
+	_ign(_dots)
+	att_row.add_child(_dots)
+	_attempts_lbl = HorrorUI.mono("", 16, HorrorUI.DIM)
+	att_row.add_child(_attempts_lbl)
+
+	var g3 := Control.new()
+	g3.custom_minimum_size.y = 14
+	_ign(g3)
+	col.add_child(g3)
+	_status = HorrorUI.mono("", 15, HorrorUI.DIM)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.add_theme_font_override("font", UiFonts.mono())
-	_status.add_theme_font_size_override("font_size", 14)
-	_status.add_theme_color_override("font_color", ArchiveTokens.MUTED)
 	col.add_child(_status)
-
-	_lock_note = Label.new()
-	_lock_note.custom_minimum_size.y = 20
+	_lock_note = HorrorUI.mono("", 15, HorrorUI.BLOOD)
 	_lock_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lock_note.add_theme_font_override("font", UiFonts.mono())
-	_lock_note.add_theme_font_size_override("font_size", 14)
-	_lock_note.add_theme_color_override("font_color", ArchiveTokens.RECORD)
 	_lock_note.visible = false
 	col.add_child(_lock_note)
+	_display = HorrorUI.mono("", 15, HorrorUI.DIM)
+	_display.visible = false
+	col.add_child(_display)
 
-	_user_field = LineEdit.new()
-	_user_field.custom_minimum_size.y = 42
-	_user_field.placeholder_text = "USUÁRIO"
-	_user_field.add_theme_font_override("font", UiFonts.mono())
-	_user_field.add_theme_font_size_override("font_size", 19)
-	_user_field.visible = false
-	col.add_child(_user_field)
+	var sp_bot := Control.new()
+	sp_bot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp_bot.size_flags_stretch_ratio = 0.70
+	_ign(sp_bot)
+	col.add_child(sp_bot)
 
-	_pass_field = LineEdit.new()
-	_pass_field.custom_minimum_size.y = 42
-	_pass_field.placeholder_text = "SENHA"
-	_pass_field.secret = true
-	_pass_field.add_theme_font_override("font", UiFonts.mono())
-	_pass_field.add_theme_font_size_override("font_size", 19)
-	_pass_field.visible = false
-	_pass_field.text_submitted.connect(func(_t: String) -> void: _submit())
-	col.add_child(_pass_field)
+	# dicas centralizadas no rodapé (bottom 92)
+	var hm := MarginContainer.new()
+	hm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hm.add_theme_constant_override("margin_bottom", 92)
+	_ign(hm)
+	_root.add_child(hm)
+	_hints_wrap = HBoxContainer.new()
+	_hints_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hints_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hm.add_child(_hints_wrap)
+	_hints_row = HorrorUI.key_hints(["0–9", "digitar", "ENTER", "tentar", "ESC", "desistir"])
+	_hints_row.size_flags_vertical = Control.SIZE_SHRINK_END
+	_hints_wrap.add_child(_hints_row)
 
-	_keypad = GridContainer.new()
-	_keypad.columns = 3
-	_keypad.add_theme_constant_override("h_separation", 8)
-	_keypad.add_theme_constant_override("v_separation", 8)
-	_keypad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(_keypad)
-	_build_keypad()
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(spacer)
-
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	col.add_child(actions)
-
-	var close := Button.new()
-	close.text = "[ESC] CANCELAR"
-	close.custom_minimum_size = Vector2(180, 34)
-	close.add_theme_font_override("font", UiFonts.mono())
-	close.add_theme_font_size_override("font_size", 14)
-	close.pressed.connect(cancel)
-	actions.add_child(close)
-
-	var fill := Control.new()
-	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	actions.add_child(fill)
-
-	var enter := Button.new()
-	enter.text = "CONFIRMAR"
-	enter.custom_minimum_size = Vector2(162, 34)
-	enter.add_theme_font_override("font", UiFonts.mono())
-	enter.add_theme_font_size_override("font_size", 14)
-	enter.add_theme_color_override("font_color", ArchiveTokens.AMBER)
-	enter.pressed.connect(_submit)
-	actions.add_child(enter)
+	# ● REC no topo direito (62 / 96)
+	var tm := MarginContainer.new()
+	tm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tm.add_theme_constant_override("margin_right", 96)
+	tm.add_theme_constant_override("margin_top", 62)
+	_ign(tm)
+	_root.add_child(tm)
+	var tro := HBoxContainer.new()
+	_ign(tro)
+	tm.add_child(tro)
+	var tsp := Control.new()
+	tsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ign(tsp)
+	tro.add_child(tsp)
+	_rec = HorrorUI.rec("● REC")
+	_rec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tro.add_child(_rec)
+	_osd_rec = _rec
+	_panel = null
+	_keypad = null
 
 
-func _build_keypad() -> void:
-	_keypad_buttons.clear()
-	var labels := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
-	for i in range(12):
-		var b := Button.new()
-		b.text = labels[i]
-		b.custom_minimum_size = Vector2(102, 42)
-		b.focus_mode = Control.FOCUS_ALL
-		b.add_theme_font_override("font", FoundFootageUI.font_osd())
-		b.add_theme_font_size_override("font_size", 24)
-		b.add_theme_color_override("font_color", FoundFootageUI.LCD_OSD)
-		b.add_theme_color_override("font_focus_color", FoundFootageUI.TAPE_BLACK)
-		b.add_theme_color_override("font_pressed_color", FoundFootageUI.TAPE_BLACK)
-		b.add_theme_stylebox_override("focus", FoundFootageUI.invert_stylebox(4, 2))
-		b.add_theme_stylebox_override("normal", _key_style(Color(0.03, 0.06, 0.045, 0.9), Color(0.20, 0.32, 0.23, 0.7)))
-		b.add_theme_stylebox_override("hover", _key_style(Color(0.06, 0.10, 0.07, 1.0), FoundFootageUI.OSD_WHITE))
-		b.pressed.connect(_key_pressed.bind(labels[i]))
-		_keypad.add_child(b)
-		_keypad_buttons.append(b)
+func _make_field(placeholder: String) -> LineEdit:
+	var le := LineEdit.new()
+	le.placeholder_text = placeholder
+	le.focus_mode = Control.FOCUS_ALL
+	le.custom_minimum_size = Vector2(520, 54)
+	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var empty := StyleBoxEmpty.new()
+	for st in ["normal", "focus", "read_only"]:
+		le.add_theme_stylebox_override(st, empty)
+	le.add_theme_font_override("font", HorrorUI.font_text())
+	le.add_theme_font_size_override("font_size", 34)
+	le.add_theme_color_override("font_color", HorrorUI.INK)
+	le.add_theme_color_override("font_placeholder_color", HorrorUI.OFF)
+	le.add_theme_color_override("caret_color", HorrorUI.BLOOD)
+	le.text_submitted.connect(func(_t: String) -> void: _submit())
+	return le
+
+
+func _build_osd() -> void:
+	pass
+
+
+func _apply_osd_scale() -> void:
+	pass
+
+
+func _slot_count() -> int:
+	if _mode == "text":
+		return maxi(1, _expected.length())
+	return clampi(_code_length, 1, 8)
+
+
+func _active_index() -> int:
+	return _input_text.length()
+
+
+func _refresh_slots() -> void:
+	for c in _slots_row.get_children():
+		c.queue_free()
+	_slot_labels.clear()
+	_slot_lines.clear()
+	var n := _slot_count()
+	var pad := "_" if _mode != "keypad" else "_"
+	for i in n:
+		var ch := pad
+		if i < _input_text.length():
+			ch = _input_text.substr(i, 1).to_upper()
+		var cell := VBoxContainer.new()
+		cell.custom_minimum_size.x = 86
+		cell.add_theme_constant_override("separation", 8)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_slots_row.add_child(cell)
+		var l := Label.new()
+		l.text = ch
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var fv := FontVariation.new()
+		fv.base_font = HorrorUI.font_title()
+		l.add_theme_font_override("font", fv)
+		l.add_theme_font_size_override("font_size", 72)
+		l.add_theme_color_override("font_color", HorrorUI.INK)
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+		l.add_theme_constant_override("shadow_offset_x", 2)
+		l.add_theme_constant_override("shadow_offset_y", 2)
+		_ign(l)
+		cell.add_child(l)
+		var line := ColorRect.new()
+		line.custom_minimum_size.y = 1
+		line.color = Color(HorrorUI.INK, 1.0) if i == _active_index() else HorrorUI.FAINT
+		_ign(line)
+		cell.add_child(line)
+		_slot_labels.append(l)
+		_slot_lines.append(line)
+	if _display != null:
+		_display.text = _input_text.rpad(n, "-" if _mode == "keypad" else "_")
+
+
+func _refresh_attempts() -> void:
+	if _dots == null:
+		return
+	var used := mini(_attempts, _max_attempts)
+	_dots.text = "● ".repeat(used).strip_edges()
+	var left := maxi(0, _max_attempts - used)
+	if left == 0:
+		_attempts_lbl.text = "trava de segurança"
+	elif left == 1:
+		_attempts_lbl.text = "○ uma tentativa"
+	else:
+		_attempts_lbl.text = "○ %d tentativas" % left
+
+
+func _refresh_hints() -> void:
+	if _hints_wrap == null:
+		return
+	for c in _hints_wrap.get_children():
+		c.queue_free()
+	var entries: Array = ["0–9", "digitar", "ENTER", "tentar", "ESC", "desistir"]
+	if _mode == "text":
+		entries = ["A–Z", "letra", "ENTER", "tentar", "ESC", "desistir"]
+	elif _mode == "login":
+		entries = ["ENTER", "tentar", "ESC", "desistir"]
+	_hints_row = HorrorUI.key_hints(entries)
+	_hints_row.size_flags_vertical = Control.SIZE_SHRINK_END
+	_hints_wrap.add_child(_hints_row)
+
+
+func _refresh_ui() -> void:
+	_slots_row.visible = _mode != "login"
+	_login_box.visible = _mode == "login"
+	_refresh_slots()
+	_refresh_attempts()
+	_refresh_hints()
 
 
 func open_keypad(title: String, hint: String, code: String, max_attempts := 3, code_length := 4) -> void:
 	_mode = "keypad"
-	_title.text = title
-	_hint.text = hint
+	_title.text = title.to_lower()
+	_hint.text = hint.to_lower()
 	_code = code.strip_edges()
 	_code_length = clampi(code_length, 1, 8)
 	_expected = ""
@@ -229,13 +328,11 @@ func open_keypad(title: String, hint: String, code: String, max_attempts := 3, c
 	_attempts = 0
 	_max_attempts = max_attempts
 	_locked_until = 0.0
-	_set_keypad_visible(true)
 	_user_field.visible = false
 	_pass_field.visible = false
-	_display.visible = true
-	_display.text = "-".repeat(_code_length)
-	_status.text = "DIGITE O CÓDIGO"
+	_status.text = ""
 	_lock_note.visible = false
+	_refresh_ui()
 	visible = true
 	_active = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -243,8 +340,8 @@ func open_keypad(title: String, hint: String, code: String, max_attempts := 3, c
 
 func open_text(title: String, hint: String, expected: String, max_attempts := 3, alt_expected := "") -> void:
 	_mode = "text"
-	_title.text = title
-	_hint.text = hint
+	_title.text = title.to_lower()
+	_hint.text = hint.to_lower()
 	_expected = expected.strip_edges().to_upper()
 	_alt_expected = alt_expected.strip_edges().to_upper()
 	_code = ""
@@ -252,14 +349,11 @@ func open_text(title: String, hint: String, expected: String, max_attempts := 3,
 	_attempts = 0
 	_max_attempts = max_attempts
 	_locked_until = 0.0
-	_set_keypad_visible(false)
 	_user_field.visible = false
 	_pass_field.visible = false
-	_display.visible = true
-	_display.text = "_".repeat(_expected.length())
-	_status.text = "DIGITE A PALAVRA"
+	_status.text = ""
 	_lock_note.visible = false
-	_input_text = ""
+	_refresh_ui()
 	visible = true
 	_active = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -267,32 +361,27 @@ func open_text(title: String, hint: String, expected: String, max_attempts := 3,
 
 func open_login() -> void:
 	_mode = "login"
-	_title.text = "L. LYNNUS // ACESSO"
-	_hint.text = "Usuário: o nome neste monitor (L. LYNNUS). Senha: a palavra da nota amarela decifrada com o manual de criptografia, seguida do ano da foto do peixe."
+	_title.text = "l. lynnus // acesso"
+	_hint.text = "usuário: o nome neste monitor (l. lynnus). senha: a palavra da nota amarela decifrada com o manual de criptografia."
 	_expected = "PIEDADE2004"
 	_attempts = 0
 	_max_attempts = 3
 	_locked_until = 0.0
-	_set_keypad_visible(false)
+	_status.text = ""
+	_lock_note.visible = false
 	_user_field.visible = true
 	_pass_field.visible = true
-	_display.visible = false
-	_display.text = ""
-	_status.text = "AGUARDANDO CREDENCIAIS"
-	_lock_note.visible = false
 	_user_field.text = ""
 	_pass_field.text = ""
+	_refresh_ui()
 	_user_field.grab_focus()
 	visible = true
 	_active = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _set_keypad_visible(on: bool) -> void:
-	for b in _keypad_buttons:
-		b.visible = on
-	if _keypad != null:
-		_keypad.visible = on
+func _set_keypad_visible(_on: bool) -> void:
+	pass
 
 
 func _key_pressed(key: String) -> void:
@@ -305,7 +394,7 @@ func _key_pressed(key: String) -> void:
 		return
 	elif _input_text.length() < _code_length:
 		_input_text += key
-	_display.text = _input_text.rpad(_code_length, "-")
+	_refresh_slots()
 
 
 func _submit() -> void:
@@ -362,10 +451,11 @@ func _reject(msg: String) -> void:
 		_lock_note.visible = false
 	if _mode == "keypad":
 		_input_text = ""
-		_display.text = "-".repeat(_code_length)
+		_refresh_slots()
 	elif _mode == "text":
 		_input_text = ""
-		_display.text = "_".repeat(_expected.length())
+		_refresh_slots()
+	_refresh_attempts()
 
 
 func cancel() -> void:
@@ -376,75 +466,25 @@ func cancel() -> void:
 	cancelled.emit()
 
 
-## U6: OSD de camcorder sobre o CRT — `● REC` (pisca 1 Hz) + `ZOOM 3,2×` no
-## topo e 4 colchetes de foco ao redor do painel (a senha nunca é mostrada).
-func _build_osd() -> void:
-	var ov := Control.new()
-	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(ov)
-	var br := FoundFootageUI.SheetBrackets.new()
-	br.target = _panel
-	br.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ov.add_child(br)
-	_osd_margin = MarginContainer.new()
-	_osd_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_osd_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ov.add_child(_osd_margin)
-	_apply_osd_scale()
-	if not Game.settings_changed.is_connected(_apply_osd_scale):
-		Game.settings_changed.connect(_apply_osd_scale)
-	var m := _osd_margin
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.add_child(col)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 18)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(top)
-	_osd_rec = FoundFootageUI.osd_label("● REC", 22, FoundFootageUI.REC_RED)
-	top.add_child(_osd_rec)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(sp)
-	var zl := FoundFootageUI.osd_label("ZOOM 3,2×", 22, FoundFootageUI.LCD_OSD)
-	top.add_child(zl)
-	var mid := Control.new()
-	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(mid)
-
-
-func _apply_osd_scale() -> void:
-	if _osd_margin == null:
-		return
-	var os := clampf(float(Game.get_setting("osd_scale", 1.0)), 0.75, 2.0)
-	_osd_margin.add_theme_constant_override("margin_left", int(26.0 * os))
-	_osd_margin.add_theme_constant_override("margin_right", int(26.0 * os))
-	_osd_margin.add_theme_constant_override("margin_top", int(12.0 * os))
-	_osd_margin.add_theme_constant_override("margin_bottom", int(10.0 * os))
-
-
 func _flash_reject() -> void:
-	if _panel == null or _status == null:
+	if _status == null:
 		return
-	var base := _panel.position
+	var base := _slots_row.position
 	var tw := create_tween()
 	for _k in 2:
-		tw.tween_property(_panel, "position", base + Vector2(2, 0), 0.045)
-		tw.tween_property(_panel, "position", base - Vector2(2, 0), 0.045)
+		tw.tween_property(_slots_row, "position", base + Vector2(2, 0), 0.045)
+		tw.tween_property(_slots_row, "position", base - Vector2(2, 0), 0.045)
 		tw.tween_property(_status, "modulate:a", 0.2, 0.06)
 		tw.tween_property(_status, "modulate:a", 1.0, 0.08)
-	tw.tween_property(_panel, "position", base, 0.04)
+	tw.tween_property(_slots_row, "position", base, 0.04)
 
 
-func _process(_delta: float) -> void:
-	if _osd_rec != null and visible:
-		_osd_rec.modulate.a = 1.0 if FoundFootageUI.blink() else 0.35
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_t += delta
+	if _rec != null:
+		_rec.modulate.a = 1.0 if fmod(_t, 1.0) < 0.5 else 0.35
 
 
 func _input(event: InputEvent) -> void:
@@ -457,8 +497,6 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _mode == "keypad":
-			# dígitos também pelo teclado numérico (KEY_KP_0..9): antes só a
-			# fileira de cima funcionava e o numpad parecia "gaveta bugada"
 			var digit := -1
 			if k >= KEY_0 and k <= KEY_9:
 				digit = k - KEY_0
@@ -472,34 +510,24 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif k == KEY_BACKSPACE:
 				_input_text = _input_text.substr(0, max(0, _input_text.length() - 1))
-				_display.text = _input_text.rpad(_code_length, "-")
+				_refresh_slots()
 				get_viewport().set_input_as_handled()
 		elif _mode == "text":
 			if k >= KEY_A and k <= KEY_Z:
-				if _input_text.length() < 12:
+				if _input_text.length() < _slot_count():
 					_input_text += char(k)
-					_display.text = _input_text.rpad(_expected.length(), "_")
+					_refresh_slots()
 				get_viewport().set_input_as_handled()
 			elif (k >= KEY_0 and k <= KEY_9) or (k >= KEY_KP_0 and k <= KEY_KP_9):
-				if _input_text.length() < 12:
+				if _input_text.length() < _slot_count():
 					var dg := (k - KEY_0) if k <= KEY_9 else (k - KEY_KP_0)
 					_input_text += str(dg)
-					_display.text = _input_text.rpad(_expected.length(), "_")
+					_refresh_slots()
 				get_viewport().set_input_as_handled()
 			elif k == KEY_BACKSPACE:
 				_input_text = _input_text.substr(0, max(0, _input_text.length() - 1))
-				_display.text = _input_text.rpad(_expected.length(), "_")
+				_refresh_slots()
 				get_viewport().set_input_as_handled()
 			elif k == KEY_ENTER:
 				_submit()
 				get_viewport().set_input_as_handled()
-
-
-func _key_style(bg: Color, border: Color) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(1)
-	s.content_margin_left = 8
-	s.content_margin_right = 8
-	return s

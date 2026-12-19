@@ -717,15 +717,12 @@ func _phase_keypad_mouse() -> void:
 	main.open_drawer()
 	await _w(0.5)
 	_check("gaveta abre o teclado", _lock_open())
-	var btns: Array = main.lock.get("_keypad_buttons")
-	for ch in ["0", "7", "1", "2"]:
-		for b in btns:
-			if str((b as Button).text) == ch:
-				await _click(b)
-				await _w(0.15)
-				break
+	_check("v5: sem teclado 2D — _keypad_buttons vazio (mockup 08-cadeado)", (main.lock.get("_keypad_buttons") as Array).is_empty(), "")
+	for zk in [KEY_0, KEY_7, KEY_1, KEY_2]:
+		await _tap(zk)
+		await _frames(1)
 	var typed := str(main.lock.get("_input_text"))
-	_check("clique do mouse digita 0712", typed == "0712", "digitado='%s'" % typed)
+	_check("teclado digita 0712 no cadeado", typed == "0712", "digitado='%s'" % typed)
 	main.lock.call("_submit")
 	await _w(0.5)
 	_check("0712 aceito → gaveta aberta", bool(Game.get_flag("drawer_open", false)))
@@ -5071,23 +5068,19 @@ func _phase_ui_desk_lock() -> void:
 	var lk: AsFitasLock = main.lock
 	lk.open_keypad("GAVETA", "CÓDIGO DA GAVETA", "1234", 3, 4)
 	await _w(0.4)
-	_check("cadeado abre com OSD '● REC' + 'ZOOM 3,2×' e colchetes no painel", lk.visible and lk.get("_osd_rec") != null and str((lk.get("_osd_rec") as Label).text) == "● REC", "")
-	var top_texts: Array = []
-	for n in lk.find_children("*", "Label", true, false):
-		top_texts.append(str((n as Label).text))
-	_check("cadeado: 'ZOOM 3,2×' visível", top_texts.has("ZOOM 3,2×"), "")
-	var kb: Array = lk.get("_keypad_buttons")
-	var font_ok := kb.size() == 12
-	if font_ok:
-		var fb: Font = (kb[0] as Button).get_theme_font("font")
-		font_ok = fb != null and fb.resource_path.ends_with("VCR_OSD_MONO_1.001.ttf")
-	_check("cadeado: 12 teclas em VCR OSD Mono (foco = bloco invertido)", font_ok, "n=%d" % kb.size())
+	var sf: Font = lk._slot_labels[0].get_theme_font("font")
+	var sf_ok: bool = sf is FontVariation and (sf as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf")
+	_check("cadeado v5: REC no topo direito, sem painel/teclado 2D e 4 posições em Cinzel 72 (sublinhado 1 px)", lk.visible and str(lk._rec.text) == "● REC" and lk._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and (lk.get("_keypad_buttons") as Array).is_empty() and lk._slot_labels.size() == 4 and sf_ok and lk._slot_labels[0].get_theme_font_size("font_size") == 72 and lk._slot_lines[0].custom_minimum_size.y == 1 and str(lk._title.text) == "gaveta", "slots=%d" % lk._slot_labels.size())
+	_check("cadeado v5: tentativas em bolinhas (sangue) + texto mono, dicas 0–9/ENTER/ESC e status", lk._dots.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and str(lk._attempts_lbl.text) == "○ 3 tentativas" and lk._hints_row.get_child_count() >= 6, str(lk._attempts_lbl.text))
 	await _shot("ui_lock")
-	# rejeição: status CÓDIGO INVÁLIDO + flash (sem erro de script)
-	lk.set("_input_text", "0000")
+	for zk in [KEY_0, KEY_0, KEY_0, KEY_0]:
+		await _tap(zk)
+		await _frames(1)
+	_check("cadeado v5: digitar 0000 preenche as 4 posições", str(lk.get("_input_text")) == "0000" and str(lk._slot_labels[0].text) == "0" and str(lk._slot_labels[3].text) == "0", str(lk.get("_input_text")))
 	lk.call("_submit")
 	await _w(0.3)
-	_check("código errado: status de inválido e tentativa contada (sem mostrar a resposta)", str((lk.get("_status") as Label).text).contains("TENTATIVA 1/3") or str((lk.get("_status") as Label).text).to_upper().contains("INVÁLIDO"), str((lk.get("_status") as Label).text))
+	_check("código errado: status de inválido e tentativa contada (sem mostrar a resposta)", str(lk._status.text).contains("TENTATIVA 1/3") or str(lk._status.text).to_upper().contains("INVÁLIDO"), str(lk._status.text))
+	_check("tentativa errada: 1 bolinha em sangue e '○ 2 tentativas'", str(lk._dots.text) == "●" and str(lk._attempts_lbl.text) == "○ 2 tentativas" and str(lk._slot_labels[0].text) == "_", "%s | %s" % [lk._dots.text, lk._attempts_lbl.text])
 	for i in 12:
 		await _frames(2)
 	lk.call("cancel")
