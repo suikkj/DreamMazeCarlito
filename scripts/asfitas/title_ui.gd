@@ -357,6 +357,45 @@ func _add_action(text: String, action: Callable) -> Button:
 	return b
 
 
+var _modal_row_p: HBoxContainer
+var _modal_row_s: HBoxContainer
+var _modal_dash_p: Label
+var _modal_dash_s: Label
+
+
+func _v5_modal_button(label_text: String) -> Button:
+	var b := Button.new()
+	b.set_meta("label", label_text)
+	b.text = label_text
+	b.focus_mode = Control.FOCUS_ALL
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(0, 48)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	HorrorUI.style_button(b, 32, false)
+	b.add_theme_color_override("font_color", HorrorUI.DIM)
+	b.add_theme_color_override("font_hover_color", HorrorUI.INK)
+	b.add_theme_color_override("font_focus_color", HorrorUI.INK)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.focus_entered.connect(_mark_modal_focus)
+	b.focus_exited.connect(_mark_modal_focus)
+	return b
+
+
+func _mark_modal_focus() -> void:
+	for pair in [[_modal_primary, _modal_dash_p], [_modal_secondary, _modal_dash_s]]:
+		var b: Button = pair[0]
+		var d: Label = pair[1]
+		if b == null:
+			continue
+		var base := str(b.get_meta("label", "opção")) if b.has_meta("label") else str(b.text)
+		b.set_meta("label", base)
+		var on: bool = b.has_focus()
+		b.text = base
+		b.add_theme_color_override("font_color", HorrorUI.INK if on else HorrorUI.DIM)
+		if d != null:
+			d.visible = on
+
+
 func _build_modal() -> void:
 	_modal = Control.new()
 	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -388,11 +427,14 @@ func _build_modal() -> void:
 
 	var mblock := VBoxContainer.new()
 	mblock.custom_minimum_size.x = 980
-	mblock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	mblock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mblock.add_theme_constant_override("separation", 0)
 	mcol.add_child(mblock)
 
-	_modal_title = FoundFootageUI.osd_label("", 46, FoundFootageUI.OSD_WHITE)
+	# v5 (decisão 4): modal sem caixa — véu preto, título em Cinzel 56
+	# centralizado, corpo em itálico Cormorant 28 a 62 % e opções com `—` sangue.
+	_modal_title = HorrorUI.title("", 56)
+	_modal_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_modal_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_modal_title.custom_minimum_size = Vector2(980, 0)
 	mblock.add_child(_modal_title)
@@ -405,10 +447,11 @@ func _build_modal() -> void:
 	_modal_body = Label.new()
 	_modal_body.custom_minimum_size = Vector2(980, 0)
 	_modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_modal_body.add_theme_font_override("font", FoundFootageUI.font_mono())
-	_modal_body.add_theme_font_size_override("font_size", 26)
-	_modal_body.add_theme_color_override("font_color", Color(0.86, 0.88, 0.84))
-	_modal_body.add_theme_constant_override("line_spacing", 6)
+	_modal_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_modal_body.add_theme_font_override("font", HorrorUI.font_italic())
+	_modal_body.add_theme_font_size_override("font_size", 28)
+	_modal_body.add_theme_color_override("font_color", Color(HorrorUI.INK, 0.62))
+	_modal_body.add_theme_constant_override("line_spacing", 8)
 	_modal_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mblock.add_child(_modal_body)
 
@@ -417,26 +460,46 @@ func _build_modal() -> void:
 	g2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mblock.add_child(g2)
 
-	_modal_primary = _action_button("INICIAR GRAVAÇÃO", 38, true)
-	_modal_primary.custom_minimum_size = Vector2(760, 58)
+	_modal_primary = _v5_modal_button("iniciar gravação")
 	_modal_primary.pressed.connect(_on_modal_primary)
-	mblock.add_child(_modal_primary)
+	_modal_row_p = HBoxContainer.new()
+	_modal_row_p.alignment = BoxContainer.ALIGNMENT_CENTER
+	_modal_row_p.add_theme_constant_override("separation", 18)
+	_modal_row_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal_dash_p = HorrorUI.text("—", 32, HorrorUI.BLOOD)
+	_modal_dash_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_modal_dash_p.visible = false
+	_modal_dash_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal_row_p.add_child(_modal_dash_p)
+	_modal_row_p.add_child(_modal_primary)
+	mblock.add_child(_modal_row_p)
 
 	var g3 := Control.new()
 	g3.custom_minimum_size.y = 6
 	g3.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mblock.add_child(g3)
 
-	_modal_secondary = _action_button("VOLTAR", 38, true)
-	_modal_secondary.custom_minimum_size = Vector2(760, 58)
+	_modal_secondary = _v5_modal_button("voltar")
 	_modal_secondary.pressed.connect(_close_modal)
-	mblock.add_child(_modal_secondary)
+	_modal_row_s = HBoxContainer.new()
+	_modal_row_s.alignment = BoxContainer.ALIGNMENT_CENTER
+	_modal_row_s.add_theme_constant_override("separation", 18)
+	_modal_row_s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal_dash_s = HorrorUI.text("—", 32, HorrorUI.BLOOD)
+	_modal_dash_s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_modal_dash_s.visible = false
+	_modal_dash_s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal_row_s.add_child(_modal_dash_s)
+	_modal_row_s.add_child(_modal_secondary)
+	mblock.add_child(_modal_row_s)
 
 	var g4 := Control.new()
 	g4.custom_minimum_size.y = 24
 	g4.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mblock.add_child(g4)
-	mblock.add_child(FoundFootageUI.osd_label("ENTER CONFIRMAR   ESC VOLTAR", 20, FoundFootageUI.LCD_OSD))
+	var mh := HorrorUI.key_hints(["↑↓", "escolher", "ENTER", "confirmar", "ESC", "voltar"])
+	mh.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mblock.add_child(mh)
 
 	var mbot := Control.new()
 	mbot.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -556,13 +619,15 @@ func _open_modal(title_text: String, body_text: String, primary_text: String, ac
 	_modal_origin = fo as Button
 	_modal_title.text = title_text.to_upper()
 	_modal_body.text = body_text
-	_modal_primary.text = primary_text.to_upper()
+	_modal_primary.set_meta("label", primary_text.to_lower())
+	_modal_primary.text = primary_text.to_lower()
 	_modal_action = action
 	for i in range(_buttons.size()):
 		_buttons[i].focus_mode = Control.FOCUS_NONE
 	_modal.visible = true
 	# Foco inicial em VOLTAR (ação segura): Enter nunca confirma SOBRESCREVER/SAIR por engano.
 	_modal_secondary.grab_focus()
+	_mark_modal_focus()
 
 
 func _on_modal_primary() -> void:
