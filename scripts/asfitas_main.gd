@@ -180,6 +180,7 @@ func _ready() -> void:
 	add_child(pause)
 	pause.resumed.connect(_on_pause_resumed)
 	pause.quit_to_desktop.connect(_to_desktop)
+	pause.rewind_requested.connect(_on_pause_rewind)
 	map = AsFitasMap.new()
 	add_child(map)
 	map.closed.connect(_on_map_closed)
@@ -2327,6 +2328,16 @@ func _show_note(note_title: String, body: String, meta := "ARQUIVO CONFIDENCIAL 
 	hud.visible = false
 	note.closed.connect(_on_modal_closed, CONNECT_ONE_SHOT)
 	note.open(note_title, body, meta)
+
+
+## Decisão 1-A: "voltar ao último ponto" na pausa usa o rebobinar existente
+## (mesmo caminho da morte: _rebobinar_fita recarrega o local e devolve o
+## jogador ao elevador/último ponto). A pausa já se fechou antes do sinal.
+func _on_pause_rewind() -> void:
+	if mode != "game":
+		return
+	_esc_block_until = Time.get_ticks_msec() + 250
+	_rebobinar_fita()
 
 
 func _on_pause_resumed() -> void:

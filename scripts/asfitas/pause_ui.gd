@@ -13,6 +13,7 @@ extends CanvasLayer
 
 signal resumed
 signal quit_to_desktop
+signal rewind_requested
 
 var _active := false
 var _root: Control
@@ -126,13 +127,10 @@ func _build() -> void:
 	opts.add_child(_resume_button)
 	_settings_button = _make_option("opções", _open_options)
 	opts.add_child(_settings_button)
-	# "voltar ao último ponto" está no mockup, mas o menu não tinha rebobinar:
-	# fica indisponível (13 %) até o autor aprovar ligar ao rebobinar do jogo
-	# (que é fluxo/gameplay — prompt manda parar e perguntar antes).
-	_rewind_button = _make_option("voltar ao último ponto", Callable())
-	_rewind_button.disabled = true
-	_rewind_button.focus_mode = Control.FOCUS_NONE
-	_rewind_button.add_theme_color_override("font_disabled_color", HorrorUI.OFF)
+	# Decisão 1-A do autor (19/12): "voltar ao último ponto" habilitado — liga
+	# ao rebobinar existente (_rebobinar_fita no Main: recarrega o local e
+	# devolve o jogador ao elevador/último ponto, com o Drifter reiniciado).
+	_rewind_button = _make_option("voltar ao último ponto", _request_rewind)
 	opts.add_child(_rewind_button)
 	_quit_button = _make_option("sair para o menu", _request_close)
 	opts.add_child(_quit_button)
@@ -260,6 +258,13 @@ func _request_close() -> void:
 	if token == _quit_token and _quit_button != null:
 		_quit_armed = false
 		HorrorUI.remap_label(_quit_button, "sair para o menu")
+
+
+func _request_rewind() -> void:
+	if not _active:
+		return
+	resume()
+	rewind_requested.emit()
 
 
 func resume() -> void:
