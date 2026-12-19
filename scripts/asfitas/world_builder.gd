@@ -9,6 +9,15 @@ var _poco_breaker_arm: Variant = null
 var _poco_gate_node: Variant = null
 var _poco_crank_node: Variant = null
 var _poco_platform: Variant = null
+var _lav_fold: Node3D = null
+var _lav_fold_head: Node3D = null
+var _lav_fold_arm_l: Node3D = null
+var _lav_fold_arm_r: Node3D = null
+var _lav_fold_cloth: MeshInstance3D = null
+var _lav_lamps: Array = []
+var _lav_fold_tick := 0.0
+var _lav_fold_stare := 0.0
+var _lav_fold_done := false
 const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 ## Construtor das salas do Capítulo 1.
 ##
@@ -1453,6 +1462,19 @@ func _papers_on_floor(x: float, z: float, count := 3) -> void:
 		floor_paper(x + ox, z + oz, randf_range(-PI, PI))
 
 
+## C5/CS12 — as luzes piscam quando o jogador encara o Drifter dobrando roupa.
+func flicker_lav_lamps() -> void:
+	for i in range(_lav_lamps.size()):
+		var l: OmniLight3D = _lav_lamps[i] as OmniLight3D
+		if l == null or not is_instance_valid(l):
+			continue
+		var base := 1.9 if i == 0 else 1.0
+		var tw := create_tween()
+		tw.tween_property(l, "light_energy", 0.12, 0.06)
+		tw.tween_property(l, "light_energy", base * 0.35, 0.09)
+		tw.tween_property(l, "light_energy", base, 0.30)
+
+
 func _process(delta: float) -> void:
 	_tick += delta
 	for i in range(_flickers.size()):
@@ -1461,6 +1483,35 @@ func _process(delta: float) -> void:
 		var base := _flicker_base[i]
 		var n := sin(_tick * 13.0 + i * 7.0) * 0.5 + sin(_tick * 2.3 + i) * 0.5
 		_flickers[i].light_energy = maxf(0.05, base * (0.68 + 0.32 * (0.5 + 0.5 * n)))
+	_lav_fold_tick += delta
+	if _lav_fold != null and is_instance_valid(_lav_fold):
+		if not _lav_fold_done:
+			var s := sin(_lav_fold_tick * 1.25)
+			if _lav_fold_arm_l != null and is_instance_valid(_lav_fold_arm_l):
+				_lav_fold_arm_l.rotation.x = -0.22 + s * 0.17
+			if _lav_fold_arm_r != null and is_instance_valid(_lav_fold_arm_r):
+				_lav_fold_arm_r.rotation.x = -0.22 - s * 0.17
+			if _lav_fold_cloth != null and is_instance_valid(_lav_fold_cloth):
+				_lav_fold_cloth.position.y = 1.02 + absf(s) * 0.03
+				_lav_fold_cloth.rotation.x = s * 0.05
+		if main != null and main.current_location == "lavanderia" and not _lav_fold_done and not bool(Game.get_flag("drifter_fold_seen", false)):
+			var cam := get_viewport().get_camera_3d()
+			if cam != null:
+				var eye := cam.global_position
+				var to := (_lav_fold.global_position + Vector3(0.0, 1.35, 0.0)) - eye
+				var dist := to.length()
+				if dist > 0.4 and dist < 10.0 and (-cam.global_transform.basis.z).dot(to.normalized()) > 0.965:
+					_lav_fold_stare += delta
+					if _lav_fold_stare >= 2.4:
+						_lav_fold_done = true
+						flicker_lav_lamps()
+						if _lav_fold_head != null and is_instance_valid(_lav_fold_head):
+							var tw := create_tween()
+							tw.tween_property(_lav_fold_head, "rotation:y", 0.85, 0.55)
+						if main.has_method("drifter_fold_look"):
+							main.drifter_fold_look()
+				else:
+					_lav_fold_stare = maxf(0.0, _lav_fold_stare - delta * 0.7)
 
 
 # ---------------------------------------------------------------- locais
@@ -3441,8 +3492,9 @@ func _build_lavanderia() -> void:
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.4)
 	spawn_yaw = 0.0
 	# luz fria de lavanderia + uma quente no varal
-	_lamp(Vector3(0, h - 0.35, 0.8), Color(0.74, 0.80, 0.78), 1.9, 10.5, true)
-	_lamp(Vector3(-4.5, 2.4, -3.6), Color(0.96, 0.80, 0.50), 1.0, 5.5, false)
+	_lav_lamps = []
+	_lav_lamps.append(_lamp(Vector3(0, h - 0.35, 0.8), Color(0.74, 0.80, 0.78), 1.9, 10.5, true))
+	_lav_lamps.append(_lamp(Vector3(-4.5, 2.4, -3.6), Color(0.96, 0.80, 0.50), 1.0, 5.5, false))
 	_fixture(Vector3(0, h - 0.12, 0.8), Vector3(1.10, 0.04, 0.16), Color(0.80, 0.86, 0.82), null, 1.6)
 	var cloth_mat := StandardMaterial3D.new()
 	cloth_mat.albedo_color = Color(0.76, 0.76, 0.70)
@@ -3472,6 +3524,37 @@ func _build_lavanderia() -> void:
 		nl.modulate = Color(0.18, 0.16, 0.14)
 		nl.position = Vector3(sx, 2.35, 0.05)
 		add_child(nl)
+	# C5/CS12 — o Drifter de costas, dobrando um lençol atrás do vão vazio do 04
+	var dark_cloth := StandardMaterial3D.new()
+	dark_cloth.albedo_color = Color(0.032, 0.032, 0.036)
+	dark_cloth.roughness = 1.0
+	var fold := Node3D.new()
+	fold.name = "Dobrador"
+	fold.position = Vector3(2.2, 0.0, -2.4)
+	add_child(fold)
+	_lav_fold = fold
+	box(Vector3(0.22, 0.90, 0.26), Vector3(-0.17, 0.45, 0.0), dark_cloth, false, fold)
+	box(Vector3(0.22, 0.90, 0.26), Vector3(0.17, 0.45, 0.0), dark_cloth, false, fold)
+	box(Vector3(0.62, 1.10, 0.34), Vector3(0.0, 1.05, 0.0), dark_cloth, false, fold)
+	_lav_fold_head = Node3D.new()
+	_lav_fold_head.position = Vector3(0.0, 1.72, 0.0)
+	fold.add_child(_lav_fold_head)
+	var head_mi := MeshInstance3D.new()
+	var head_sm := SphereMesh.new()
+	head_sm.radius = 0.16
+	head_sm.height = 0.32
+	head_mi.mesh = head_sm
+	head_mi.material_override = dark_cloth
+	_lav_fold_head.add_child(head_mi)
+	_lav_fold_arm_l = Node3D.new()
+	_lav_fold_arm_l.position = Vector3(-0.38, 1.52, 0.0)
+	fold.add_child(_lav_fold_arm_l)
+	box(Vector3(0.14, 0.62, 0.15), Vector3(0.0, -0.29, 0.0), dark_cloth, false, _lav_fold_arm_l)
+	_lav_fold_arm_r = Node3D.new()
+	_lav_fold_arm_r.position = Vector3(0.38, 1.52, 0.0)
+	fold.add_child(_lav_fold_arm_r)
+	box(Vector3(0.14, 0.62, 0.15), Vector3(0.0, -0.29, 0.0), dark_cloth, false, _lav_fold_arm_r)
+	_lav_fold_cloth = box(Vector3(0.64, 0.025, 0.44), Vector3(0.0, 1.02, -0.30), cloth_mat, false, fold) as MeshInstance3D
 	# máquinas de lavar na parede norte
 	for mi in range(3):
 		var mx := -5.2 + mi * 1.55

@@ -107,6 +107,8 @@ func run() -> bool:
 			await _phase_c5_lavanderia()
 		"c45_flow":
 			await _phase_c45_flow()
+		"c5_drifter":
+			await _phase_c5_drifter()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -944,6 +946,32 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C5/CS12 — Drifter dobrando roupa na Lavanderia: existe de costas atrás do
+## vão do 04; encará-lo por mais de 2,4 s para o gesto, vira a cabeça, pisca as
+## luzes e grava drifter_fold_seen (sem morte).
+func _phase_c5_drifter() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261330)
+	main._load_location("lavanderia", "", false)
+	await _w(0.9)
+	_connect_player()
+	var fold: Node3D = main.world.find_child("Dobrador", true, false) as Node3D
+	_check("Lavanderia tem o Drifter dobrando roupa (Dobrador)", fold != null)
+	_check("antes de encarar: drifter_fold_seen é falso", not bool(Game.get_flag("drifter_fold_seen", false)))
+	if fold == null:
+		return
+	main.player.global_position = Vector3(2.2, 0.06, 1.5)
+	await _pframes(8)
+	await _aim_at(fold.global_position + Vector3(0.0, 1.35, 0.0))
+	await _w(0.3)
+	await _shot("c5_drifter_encarando")
+	await _w(3.0)
+	_check("encarar o Dobrador por 2,4 s grava drifter_fold_seen", bool(Game.get_flag("drifter_fold_seen", false)))
+	_check("a cena reage: dobra para e cabeça vira (_lav_fold_done)", bool(main.world.get("_lav_fold_done")))
+	await _shot("c5_drifter_virado")
 
 
 ## C4→C5 — fluxo encadeado: elevador de carga → Poço de Carga (3 etapas) →

@@ -3766,6 +3766,14 @@ func poco_step(step: int) -> void:
 
 ## C5 — máquina de lavar da Lavanderia (andar 8): abre o tambor 02 e entrega a
 ## FITA 02 — O. NARCISO (se ainda não estiver no inventário).
+## C5/CS12 — encarar o Drifter dobrando roupa por tempo demais: ele para, a
+## cabeça vira um pouco e as luzes piscam (não mata; fica a pista/aviso).
+func drifter_fold_look() -> void:
+	Game.set_flag("drifter_fold_seen", true)
+	Audio.play_sfx("glitch", -10.0)
+	notify("Ele para de dobrar o lençol. A cabeça vira um pouco... Não olhe por muito tempo.")
+
+
 func open_washer() -> void:
 	if bool(Game.get_flag("washer_done", false)):
 		notify("O tambor 02 já está vazio.")
