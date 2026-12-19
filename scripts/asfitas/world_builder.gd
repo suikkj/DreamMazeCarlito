@@ -14,6 +14,7 @@ var _cam_white_light: OmniLight3D = null
 var _cam_red_light: OmniLight3D = null
 var _cam_photo: Node3D = null
 var _cam_rev_mat: StandardMaterial3D = null
+var _maq_ruler: Node3D = null
 var _cam_fix_mat: StandardMaterial3D = null
 var _poco_chaser: Node3D = null
 var _poco_chase_active := false
@@ -4473,6 +4474,15 @@ func camara_apply_state() -> void:
 			_cam_fix_mat.emission_enabled = false
 
 
+## C6/P1 — mostra a régua 3D e as medidas sobre a maquete (chamado por examine_maquette).
+func show_maquette_ruler() -> void:
+	if _maq_ruler != null and is_instance_valid(_maq_ruler):
+		_maq_ruler.visible = true
+		var tw := create_tween()
+		_maq_ruler.scale = Vector3(1.0, 1.0, 0.72)
+		tw.tween_property(_maq_ruler, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
 func _build_quarto() -> void:
 	title = "QUARTO?"
 	objective = "SEPARE O QUE É SEU"
@@ -4590,6 +4600,30 @@ func _build_quarto() -> void:
 		box(Vector3(0.10, 0.085, 0.012), Vector3(wx, 0.13, -0.266), _mat_glass, false, maq)
 	box(Vector3(0.13, 0.16, 0.012), Vector3(0, 0.08, -0.266), _mat_dark_metal, false, maq)
 	interact("maquete", Vector3(2.75, 1.02, 0.85), Vector3(1.0, 0.35, 0.7), "MEDIR A MAQUETE", func() -> void: main.examine_maquette())
+	# C6/P1 — régua 3D sobre a maquete (aparece ao medir contra a planta):
+	# 18,4 cm × 11,2 cm = 9,2 m × 5,6 m em 1:50; a parede sul tem a janela extra.
+	_maq_ruler = Node3D.new()
+	_maq_ruler.name = "ReguaMaquete"
+	_maq_ruler.visible = false
+	add_child(_maq_ruler)
+	box(Vector3(0.86, 0.012, 0.045), Vector3(2.75, 1.04, 0.555), _mat_paper, false, _maq_ruler)
+	box(Vector3(0.045, 0.012, 0.56), Vector3(2.31, 1.04, 0.85), _mat_paper, false, _maq_ruler)
+	for ri in range(9):
+		box(Vector3(0.008, 0.016, 0.060), Vector3(2.33 + ri * 0.105, 1.046, 0.555), _mat_dark_metal, false, _maq_ruler)
+	var rl1 := Label3D.new()
+	rl1.text = "18,4 cm × 11,2 cm  =  9,2 m × 5,6 m  (1:50)"
+	rl1.font_size = 40
+	rl1.pixel_size = 0.0016
+	rl1.modulate = Color(0.92, 0.86, 0.68)
+	rl1.position = Vector3(2.75, 1.20, 0.42)
+	_maq_ruler.add_child(rl1)
+	var rl2 := Label3D.new()
+	rl2.text = "PAREDE SUL — 4ª JANELA NÃO ESTÁ NA PLANTA"
+	rl2.font_size = 30
+	rl2.pixel_size = 0.0015
+	rl2.modulate = Color(0.86, 0.30, 0.22)
+	rl2.position = Vector3(2.75, 1.31, 0.42)
+	_maq_ruler.add_child(rl2)
 	# fita reversa física: corpo, etiqueta e dois carretéis
 	var tape := Node3D.new()
 	tape.position = Vector3(2.85, 0.88, 1.05)

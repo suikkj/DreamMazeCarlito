@@ -2658,6 +2658,8 @@ func examine_maquette() -> void:
 	if world != null and is_instance_valid(world):
 		world.set_prompt("maquete", "MEDIR A MAQUETE", false)
 		world.set_prompt("reverse_tape", "OUVIR A FITA REVERSA", true)
+		if world.has_method("show_maquette_ruler"):
+			world.call("show_maquette_ruler")
 	_show_note("MAQUETE — ESCALA 1:50", """Você mede a maquete com a régua de papel.
 
 18,4 cm × 11,2 cm. Em 1:50, isso dá 9,2 m × 5,6 m — a mesma casa da planta.

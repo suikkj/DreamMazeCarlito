@@ -123,6 +123,8 @@ func run() -> bool:
 			await _phase_c6_knock()
 		"c7_fita":
 			await _phase_c7_fita()
+		"c6_measure":
+			await _phase_c6_measure()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -1001,6 +1003,36 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C6/P1 — régua 3D sobre a maquete: ler a planta, medir a maquete e ver a
+## régua com "18,4 cm × 11,2 cm = 9,2 m × 5,6 m (1:50)" e a parede sul suspeita.
+func _phase_c6_measure() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261375)
+	main._load_location("quarto", "", false)
+	await _w(0.9)
+	_connect_player()
+	var ruler: Node3D = main.world.find_child("ReguaMaquete", true, false) as Node3D
+	_check("régua 3D da maquete existe e começa escondida (ReguaMaquete)", ruler != null and not ruler.visible)
+	await _use_id("house_plan", "PLANTA")
+	await _close_modals()
+	_check("planta lida (eo04_plan)", bool(Game.get_flag("eo04_plan", false)))
+	await _use_id("maquete", "MAQUETE")
+	await _close_modals()
+	_check("maquete medida contra a planta (eo04_solved)", bool(Game.get_flag("eo04_solved", false)))
+	_check("régua 3D aparece ao medir a maquete", ruler != null and ruler.visible)
+	var measure_ok := false
+	for n in ruler.find_children("*", "Label3D", true, false):
+		if str((n as Label3D).text).contains("9,2 m") and str((n as Label3D).text).contains("1:50"):
+			measure_ok = true
+	_check("régua mostra 9,2 m × 5,6 m (1:50) e a parede sul", measure_ok)
+	main.player.global_position = Vector3(1.90, 0.06, 1.75)
+	await _pframes(8)
+	await _aim_at(Vector3(2.75, 1.06, 0.85))
+	await _w(0.5)
+	await _shot("c6_regua_maquete")
 
 
 ## C7 (início) — FITA 01 picotada em 7 trechos: progresso derivado dos marcos
