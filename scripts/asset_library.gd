@@ -86,6 +86,7 @@ const MODELS_V2 := {
 	"mrf_lab_bench_2m": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_bench_2m.glb", "nearest": true},
 	"mrf_lab_bench_island": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_bench_island.glb", "nearest": true},
 	"mrf_lab_terminal_desk": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_terminal_desk.glb", "nearest": true},
+	"lab_reception_desk": {"path": "res://assets_sourced/isberg_labs/psx_labs_pack/PSX_Labs_Pack/psx_labs/models/lab_furniture/lab_reception_desk.glb", "nearest": true},
 	"mrf_lab_surgical_lamp": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_surgical_lamp.glb", "nearest": true},
 	"mrf_lab_incubator": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_incubator.glb", "nearest": true},
 	"mrf_lab_restraint_chair": {"path": "res://assets_sourced/isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/props/mrf_lab/mrf_lab_restraint_chair.glb", "nearest": true},

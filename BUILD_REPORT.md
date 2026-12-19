@@ -1671,3 +1671,25 @@ rodando em seguida (mesmo código).
   enxergando o subtree `PSX_Labs_Pack/psx_labs/models` (ou o cache do editor está em outro lugar).
   Próximas opções: abrir o projeto no editor (scan completo com GUI) ou mover `lab_reception_desk.glb`
   para fora do subtree com `.import` regenerado do zero. Sem mudança de código neste passo.
+
+
+### F1 — GAP do F0 RESOLVIDO: `lab_reception_desk` (18/12/2026)
+
+- **Causa raiz**: o pack `assets_sourced/isberg_labs/psx_labs_pack/PSX_Labs_Pack/` tem um
+  `project.godot` próprio → o scanner do Godot trata a pasta como OUTRO projeto e **pula o
+  subtree inteiro** (`psx_labs/models/**` nunca aparecia no scan; por isso `--import` não gerava
+  o `.scn` mesmo com o cache de filesystem apagado e o `.glb` “tocado”).
+- **Correção**: renomeado `project.godot` → `project.godot.nao-e-projeto-do-jogo` (nenhuma chave
+  do `AssetLibrary` usava `psx_labs_pack` antes; o jogo nunca abriu esse project.godot). Com
+  `--headless --import`, o log mostrou `_update_scan_actions | lab_reception_desk.glb` e
+  `reimport | lab_reception_desk.glb`; `.godot/imported/` agora tem os 2 artefatos.
+- **Chave** `lab_reception_desk` adicionada ao `MODELS_V2`
+  (`res://assets_sourced/isberg_labs/psx_labs_pack/PSX_Labs_Pack/psx_labs/models/lab_furniture/lab_reception_desk.glb`,
+  `nearest: true`). `asset_zoo` **6/6 PASS**: `chaves=187 bad=0 zero=0 sem_tamanho=0`
+  (`shots/qa2_new/f8c_asset_zoo/`); `static_checks.py` OK.
+- Observação: o `project.godot` renomeado está em `assets_sourced/` (fora do git); em outra
+  máquina/checkout é preciso repetir o rename (ou aplicar `.gdignore` em `PSX_Labs_Pack`).
+- **Próximo**: iniciar a troca dos móveis do Corredor (1 por vez: lâmpada → banco → extintor →
+  porta aço via `_door_leaf` → tubulações) e depois o balcão dos Achados com
+  `AssetLibrary.place("lab_reception_desk", …, {fit:"width", size:4.1, collide:true})` + reancorar
+  `bell`/`ledger`/`drawer`/`ticket_lamp`.
