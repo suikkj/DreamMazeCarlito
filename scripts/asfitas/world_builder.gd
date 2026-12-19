@@ -1361,7 +1361,22 @@ func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void
 	add_child(root)
 	AssetLibrary.place(root, "vintage_cabinet", Vector3.ZERO, 0.0, {"fit": "height", "size": 1.86, "collide": true})
 	_plaque(label, Vector3(0, 1.54, 0.30), Vector2(0.54, 0.15), 0.0, ArchiveTokens.AMBER, &"label_holder", root)
-	interact("cabinet", Vector3(x, 1.10, z), Vector3(1.25, 2.0, 0.95), "EXAMINAR — " + label, func() -> void: main.open_cabinet())
+	# R4: fechadura física com socket de chave (armario_key) na porta do armário;
+	# hit_cabinet mantido para o QA/legado. Sem a chave o prompt é "examinar";
+	# com ela, "armário do Dr. Linus · E encaixar" → consome a chave, abre.
+	var ck_script: Script = load("res://scripts/interact/socket.gd")
+	var ck: Variant = ck_script.new()
+	ck.name = "CabinetLock"
+	ck.set("interact_id", "cabinet")
+	ck.set("state_key", "escritorio/cabinet_lock")
+	ck.set("display_name", "armário do Dr. Linus")
+	ck.set("verb", "examinar")
+	ck.set("requires_item", "armario_key")
+	root.add_child(ck)
+	ck.set("position", Vector3(0.62, 1.08, 0.31))
+	var ck_area: Area3D = ck.call("add_hit_area", Vector3(0.38, 0.42, 0.32), Vector3.ZERO)
+	ck_area.name = "hit_cabinet"
+	ck.connect("filled", func(_id: String) -> void: main.open_cabinet_unlocked())
 
 func _papers_on_floor(x: float, z: float, count := 3) -> void:
 	for i in range(count):
@@ -2288,6 +2303,16 @@ func _build_lost_found() -> void:
 	# gaveta com cadeado 0712
 	box(Vector3(0.9, 0.22, 0.62), Vector3(2.1, 1.32, 4.1), _mat_metal, false)
 	box(Vector3(0.12, 0.04, 0.02), Vector3(2.1, 1.35, 3.77), _mat_dark_metal, false)
+	# R4: cadeado físico de 4 rodas (0-7-1-2) na frente da gaveta, de frente
+	# para o jogador (yaw PI). O teclado legado continua para o story; a mira
+	# do hit_drawer passa pelo vão central entre as rodas 2 e 3.
+	var wl_script: Script = load("res://scripts/interact/wheel_lock.gd")
+	var wl: Node3D = wl_script.new()
+	wl.name = "DrawerWheelLock"
+	add_child(wl)
+	wl.position = Vector3(2.1, 1.32, 3.78)
+	wl.rotation.y = PI
+	wl.connect("unlocked", func() -> void: main.drawer_wheels_unlocked())
 	interact("drawer", Vector3(2.1, 1.25, 3.98), Vector3(0.9, 0.5, 0.4), "ABRIR A GAVETA", func() -> void: main.open_drawer())
 	# portas: voltar ao labirinto; a antiga porta do Arquivo Morto foi removida
 	# da Achados e Perdidos (o Arquivo continua acessível pelo labirinto).

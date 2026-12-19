@@ -3311,6 +3311,15 @@ No verso, em tinta azul: “Piedade — 1998–2004”.
 O peixe é a única coisa na foto que parece feliz.""", "ESCRITÓRIO  ·  QUADRO DE CORTIÇA")
 
 
+func drawer_wheels_unlocked() -> void:
+	# R4: o cadeado físico de 4 rodas formou 0712 — abre pela mesma via do
+	# teclado legado (mesmos itens, mesma nota e mesmos flags).
+	if bool(Game.get_flag("drawer_open", false)):
+		return
+	lock_context = "drawer"
+	_on_lock_accepted("0712")
+
+
 func use_phone() -> void:
 	notify("Não há linha externa. A voz do outro lado é a sua.")
 	Audio.play_sfx("door_locked", -18.0)
@@ -3329,11 +3338,17 @@ func open_cabinet() -> void:
 	if not Game.has_item("armario_key"):
 		notify("Trancado. Merda. A chave não tá aqui.")
 		return
+	open_cabinet_unlocked()
+
+
+func open_cabinet_unlocked() -> void:
+	# R4: chamado pelo socket físico da fechadura (a chave já foi consumida)
 	Game.add_item("fusivel_1")
 	Game.add_item("foto_polaroid")
 	Game.add_item("cartao_hino")
 	Game.add_item("fita_vhs_sem_etiqueta")
 	Game.set_flag("cabinet_open", true)
+	WorldState.set_state("escritorio/cabinet_lock", {"item": "armario_key", "aberto": true})
 	_show_note("ARMÁRIO DO DR. LINUS", """Um fusível de porcelana.
 Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
 Uma fita VHS sem etiqueta.
@@ -3865,6 +3880,7 @@ Dentro, uma ficha sem número e uma fotografia de Oribela com a ficha C-12. No v
 O Doutor não assina. O nome está carimbado na madeira, como se alguém o tivesse arrancado.""", "ARQUIVO MORTO  ·  GAVETA")
 	elif ctx == "drawer":
 		Game.set_flag("drawer_open", true)
+		WorldState.set_state("achados/drawer_lock", {"open": true})
 		Game.add_item("caderno_achados")
 		Game.add_item("grampo_oribela")
 		Game.add_item("fita_02")

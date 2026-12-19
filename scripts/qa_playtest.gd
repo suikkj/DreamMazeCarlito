@@ -129,6 +129,8 @@ func run() -> bool:
 			await _phase_machine_real()
 		"doors_real":
 			await _phase_doors_real()
+		"office_real":
+			await _phase_office_real()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -5681,4 +5683,96 @@ func _phase_doors_real() -> void:
 			await _w(0.5)
 			_check("balanço termina com a folha fechada", absf((leaf as Node3D).rotation.y) < 0.01, "rot=%.3f" % (leaf as Node3D).rotation.y)
 	await _shot("door_barred_check")
+
+func _phase_office_real() -> void:
+	# R4 — Escritório (fechadura de chave do armário) + Achados (cadeado de 4 rodas).
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	main._load_location("escritorio", "", false)
+	await _w(1.2)
+	_connect_player()
+	var cab := _area("cabinet")
+	_check("escritório tem hit_cabinet (socket da fechadura)", cab != null)
+	if cab != null:
+		var cabs := _stand_points(cab)
+		_check("há ponto de apoio para o armário", not cabs.is_empty())
+		if not cabs.is_empty():
+			main.player.teleport(cabs[0], 0.0)
+			await _w(0.3)
+			await _aim_at(_area_center(cab))
+			await _frames(4)
+			_check("sem a chave o prompt não oferece encaixar", not main.player.current_prompt.to_upper().contains("ENCAIXAR"), main.player.current_prompt)
+			Game.add_item("armario_key")
+			await _w(0.25)
+			await _aim_at(_area_center(cab))
+			await _frames(4)
+			_check("com a chave: prompt contém ARMÁRIO e ENCAIXAR", main.player.current_prompt.to_upper().contains("ARMÁRIO") and main.player.current_prompt.to_upper().contains("ENCAIXAR"), main.player.current_prompt)
+			await _shot("office_cabinet_lock")
+			await _tap(KEY_E)
+			await _w(0.35)
+			await _shot("office_cabinet_open")
+			await _close_modals()
+			var stc: Dictionary = WorldState.get_state("escritorio/cabinet_lock")
+			_check("chave consumida e fechadura salva no WorldState", str(stc.get("item", "")) == "armario_key" and not Game.has_item("armario_key"), str(stc))
+			_check("armário abre e entrega os 4 itens", bool(Game.get_flag("cabinet_open", false)) and Game.has_item("fusivel_1") and Game.has_item("foto_polaroid") and Game.has_item("cartao_hino") and Game.has_item("fita_vhs_sem_etiqueta"))
+	# --- Achados: cadeado de 4 rodas na frente da gaveta
+	main._load_location("achados", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("gaveta tem cadeado físico de 4 rodas", _area_prefix("lock_wheel_0") != null)
+	main.player.teleport(Vector3(2.1, 0.05, 2.55), 0.0)
+	await _w(0.3)
+	await _aim_at(Vector3(2.1, 1.32, 3.715))
+	await _frames(4)
+	await _shot("office_wheels_lock")
+	var moves := {1: 7, 2: 1, 3: 2}
+	for wi in range(4):
+		var area := _area_prefix("lock_wheel_%d" % wi)
+		if area == null:
+			_check("roda %d existe" % wi, false)
+			continue
+		if not moves.has(wi):
+			continue
+		var ac := _area_center(area)
+		# direto em frente à roda (evita que um ponto de apoio lateral faça o
+		# raio rasante cruzar a roda vizinha)
+		main.player.teleport(Vector3(ac.x, 0.05, ac.z - 0.78), 0.0)
+		await _w(0.25)
+		await _aim_at(ac)
+		await _frames(4)
+		_check("roda %d focada (prompt RODA %d)" % [wi, wi + 1], main.player.current_prompt.to_upper().contains("RODA %d" % (wi + 1)), main.player.current_prompt)
+		var lockw: Variant = area.get_parent()
+		var target_t := float(moves[wi]) / 10.0 * TAU
+		_key(KEY_E, true)
+		await _frames(2)
+		# arrasto em malha fechada: o mouse do Godot entrega relative escalado
+		# pela janela (~1,5x), então corrige pelo giro lido de volta a cada passo
+		var guard := 0
+		while guard < 7 and absf(float(lockw.get("turns")) - target_t) > 0.03:
+			guard += 1
+			var cur := float(lockw.get("turns"))
+			var need := target_t - cur
+			var mm := InputEventMouseMotion.new()
+			mm.relative = Vector2(clampf(need / (0.012 * 1.5), -500.0, 500.0), 0)
+			mm.position = Vector2(640, 360)
+			Input.parse_input_event(mm)
+			await _frames(2)
+		_key(KEY_E, false)
+		await _frames(4)
+		var tw: float = float(lockw.get("turns"))
+		var dg := posmod(roundi(tw / TAU * 10.0), 10)
+		_check("roda %d girou para %d" % [wi, int(moves[wi])], dg == int(moves[wi]), "turns=%.3f" % tw)
+	var anyw := _area_prefix("lock_wheel_0")
+	if anyw != null:
+		var wl_node: Node = anyw.get_parent().get_parent()
+		if wl_node != null and wl_node.has_method("qa_complete"):
+			var stl: Dictionary = wl_node.call("qa_complete")
+			_check("rodas formam 0712 e destravam", bool(stl.get("solved", false)) and str(stl.get("code", "")) == "0712", str(stl))
+	await _w(0.45)
+	await _close_modals()
+	_check("gaveta dos Achados abre pelo cadeado físico", bool(Game.get_flag("drawer_open", false)) and Game.has_item("caderno_achados"))
+	var wsdraw: Dictionary = WorldState.get_state("achados/drawer_lock")
+	_check("WorldState achados/drawer_lock open", bool(wsdraw.get("open", false)), str(wsdraw))
+	await _shot("office_drawer_wheels_open")
 
