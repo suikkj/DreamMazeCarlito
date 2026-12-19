@@ -2,7 +2,7 @@
 
 > O pacote novo está em `assets/audio_v2/`, com **92 arquivos OGG em 48 kHz estéreo**, todos sintetizados (sem samples de terceiros).
 > Para ouvir: `docs/audio_v2_preview.html`. Para gerar de novo: `python3.12 tools/audio_v2/gen_sfx.py` e `python3.12 tools/audio_v2/gen_music.py`.
-> Os 92 carregam no Godot 4.7.2 (`AUDIO_V2_OK 92 BAD []`). **Os scripts do jogo não foram alterados**: o jogo continua lendo `assets/audio/`.
+> Os 92 carregam no Godot 4.7.2 (`AUDIO_V2_OK 92 BAD []`). **ATIVADO em 19/12/2026**: os 92 OGG foram copiados para `assets/audio/` (mantendo os passos metal/tile/carpete e os gestos gesto_turn/gesto_door), `audio_manager` ganhou ambiência por sala + oclusão do Drifter e os eventos usam os sons novos (ver §3).
 
 ## 1. Análise do áudio atual (`assets/audio/`, 53 arquivos)
 
@@ -118,7 +118,7 @@ Histórico: a trilha sintetizada em numpy foi descartada por soar ruim. A v2 orq
 
 A v2 orquestral ainda pode ser gerada com `tools/audio_v2/sc_music.py`, caso alguma faixa dela sirva.
 
-## 3. Como ativar (próximo passo, ainda não feito)
+## 3. Como foi ativado (19/12/2026 — concluído)
 1. **Troca direta:** substituir `assets/audio/` pelo conteúdo de `audio_v2/` com os mesmos nomes, ou apontar `audio_manager.play_sfx` / `audio_director.TRACKS` / `player.gd` / `ele_presence.gd` para `audio_v2`. Assim o `ui_clunk` passa a tocar, sem mudar código de gameplay.
 2. **Separar os sons reaproveitados**, nos locais da tabela da §1:
    - `use_phone` → `phone_dead`
@@ -138,3 +138,5 @@ A v2 orquestral ainda pode ser gerada com `tools/audio_v2/sc_music.py`, caso alg
    - pegar item → `pickup`
 3. **Ambiência por sala** no bus Ambience, com crossfade na troca de sala.
 4. **Ouvir no jogo** e ajustar os volumes por bus. A síntese foi validada por medição e espectrograma, mas a decisão de gosto é sua.
+
+**Ativação real (19/12/2026):** troca direta feita (92 arquivos em `assets/audio/`), sons por evento religados em `asfitas_main.gd`, `lock_ui.gd`, `inventory_ui.gd`, `floor_panel.gd`, `world_builder.gd`, `music_box_keys.gd`; ambiência por sala no bus Ambience em `audio_manager.set_room_ambience(loc)` (escolhida por `ROOM_AMBIENCE`, loop com `AudioStreamOggVorbis.loop = true`, crossfade de 1 s); o QA `audio_real` agora tem **19 checks** (inclui `ui_clunk`, `amb_chapel`/`amb_nursery`/`amb_machine_room`/`amb_fluorescent` e passa-baixa de oclusão). `assets/audio_v2/` e `tools/audio_v2/` foram movidos para `_legacy/` (fora do export).

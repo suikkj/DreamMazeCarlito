@@ -1,14 +1,12 @@
 # DreamMaze
 
-> **v2 (Dez/2026):** o jogo agora abre em um **Title** com `NOVO JOGO`; o `NOVO JOGO` leva ao frame 3D, ao boot do laptop e ao login da Eris. O desktop do Kali é o menu **in-game**, não o menu principal. O contrato vigente é `docs/PROMPT-OPUS-v2.md`; `PROMPT-OPUS-CAP1.md` é obsoleto. O texto antigo abaixo (“O jogo não começa com um menu de jogo”) descreve a build anterior.
+Survival horror found-footage em primeira pessoa, **Godot 4.7.2** — **versão 2.0**
+(Capítulo 1, Fita 01: Carlito Pascoal). Jogo privado, feito para Lucas (suikkj) e dois amigos.
 
-Survival horror found-footage em primeira pessoa, **Godot 4.7.2**.
-Esta build é o **Capítulo 1, Fita 01: Carlito Pascoal**, reconstruído a partir de
-`ROTEIRO-CAP1.md`, `TECNICO-CAP1.md` e `ENIGMAS-CRUZADOS.md`.
-
-O jogo não começa com um menu de jogo. Começa no **laptop do Kali**, um SO antigo
-com 13% de bateria, a pasta `FITAS`, o `LEIA-ME.txt` aberto e a `FITA_03` ainda
-gravando. Só quando `FITA_01` é aberta a gravação entra no corredor de pedra.
+O jogo abre em um **Title** com `NOVO JOGO`. O `NOVO JOGO` leva ao frame 3D (fundo “a TV na
+sala escura”, com a figura que se aproxima no idle e flashes subliminares do Drifter), ao boot
+do laptop KALI-OS e ao login da Eris. O desktop do laptop é o menu **in-game**, não o menu
+principal.
 
 ## Rodar
 
@@ -16,132 +14,112 @@ gravando. Só quando `FITA_01` é aberta a gravação entra no corredor de pedra
 "C:/Users/lucas/tools/godot/4.7.2/Godot_v4.7.2-stable_win64.exe" --path "C:/Users/lucas/Documents/Projetos programação/DreamMazeCarlito"
 ```
 
+Builds de entrega (assinados `CN=DreamMaze`): `build/installer/DreamMaze_Setup.exe` (Windows,
+instalador único por usuário, sem UAC) e `build/installer/DreamMaze_Setup_Linux.sh` (Linux x86_64).
+
 ## Controles
 
 | Tecla | Ação |
 |---|---|
-| W A S D | andar |
-| Mouse | olhar (a câmera tem sway de mão e amortecimento) |
+| W A S D / setas | andar |
+| Mouse | olhar (câmera com sway de mão e amortecimento) |
 | Shift | correr (faz barulho) |
 | Ctrl | agachar |
-| E | interagir / fechar nota |
-| F | visão noturna (gasta bateria; não é lanterna) |
-| M | planta de papel |
+| E | interagir / arrastar (E + mouse em portas, rodas, discos, válvulas, tampa do laptop) |
+| F | visão noturna do camcorder (gasta bateria) |
+| C | prender a respiração |
+| Q | microfone |
+| R | rebobinar (voltar ao último ponto) |
+| Z | foco/zoom |
+| I | inventário |
+| J | diário de missões |
+| Tab | mapa |
 | Esc | pausa / fechar modal |
-| Espaço | acelerar/pular a abertura (durante o intro) |
+| Backspace | `ui_cancel_alt` (voltar alternativo) |
+
+Senhas e logins do capítulo: gaveta `0712`; armário do Dr. Linus com a chave do Arquivo;
+caixa de música `31425`; válvulas `C → A → B`; arquivo `PERDICAO` (cadeado de letras
+`MINERVA` na gaveta 03); login `linus`/`lynnus`/`l lynnus` + `PIEDADE2004`; velas
+`AGALEON → PIEDADE → PERDIÇÃO`; FITA_02 `Aurora Narciso`.
 
 ## Fluxo do capítulo
 
-1. **Desktop do Kali** — LEIA-ME, FITAS, PLAYER, SISTEMA, LIXEIRA, DESLIGAR.
-2. **Abertura** — tela preta, Voz Misteriosa em vermelho; somente as falas do
-   roteiro. A câmera ainda está desligada.
-3. **Corredor de pedra** — desperta no chão, levanta a filmadora, encontra a
-   planta do arquivo na parede e chama o elevador. O mapa mostra o Escritório.
-4. **Labirinto** — hub com portas para Escritório, Achados e Perdidos, Capela,
-   Arquivo Morto, Enfermaria e Sala de Máquinas. O elevador de chegada some.
-5. **Escritório do Dr. Linus** — bilhete da Glados, laptop com login, armário de
-   metal, cortiça, calendário e foto do peixe. O cofre antigo virou **armário
-   baixo de metal**, montado com geometria própria.
-6. **Achados e Perdidos** — gaveta com cadeado `0712`, caderno de transferências,
-   sino e o primeiro vulto.
-7. **Capela de Agaleon** — missal, confessionário, cabo de válvula e velas na
-   ordem `AGALEON → PIEDADE → PERDIÇÃO`.
-8. **Arquivo Morto** — caixa 13 selada, fichas C-13/C-12, fitas e documentos.
-9. **Enfermaria** — berçário de 13 berços, caixa de música `31425`, fusível 2 e
-   a fita da Oribela.
-10. **Sala de Máquinas** — três fusíveis, painel e válvulas `C → A → B`; elevador
-    de carga para o “Quarto?”.
-11. **Quarto?** — bancada de revelação, parede secreta e o corredor de metal.
-12. **Crisálida** — a escolha final: fechar os olhos ou filmar o “Ele”; a Fita 02
-    é desbloqueada no desktop.
+1. **Title** (`NOVO JOGO`) → boot do laptop KALI-OS → login da Eris → desktop in-game.
+2. **Abertura** e **Corredor de pedra** → mapa e elevador.
+3. **Labirinto** — hub com portas para as salas; o Drifter só aparece aqui (spawn longe,
+   sempre virado para o jogador, oclusão de áudio por paredes).
+4. **Escritório do Dr. Linus** — bilhete da Glados, laptop com tampa e login, armário com
+   fechadura de chave (4 itens), telefone de disco, vindos de interações físicas (R4).
+5. **Achados e Perdidos** — gaveta com cadeado físico de 4 rodas `0712`.
+6. **Capela de Agaleon** — velas com chama/luz reais na ordem `AGALEON → PIEDADE → PERDIÇÃO`,
+   confessionário, estátuas de Agaleon e da Piedade (modelos Blender), sino de bronze.
+7. **Arquivo Morto** — caixa 13, fichas C-13/C-12, VCR com socket de fita, gaveta 03 com
+   cadeado de 7 discos de letras `MINERVA`.
+8. **Enfermaria** — 13 berços, caixa de música com 5 teclas físicas (`31425`), móbile girando.
+9. **Sala de Máquinas** — 3 sockets de fusível, alavanca, 3 válvulas giráveis (`C → A → B`;
+   ordem errada solta vapor e reseta), elevador de carga com porta pantográfica.
+10. **Quarto?** — 3 sockets na bancada de revelação (foto/recibo/grampo), parede secreta que
+    desliza para a Corredor da Crisálida.
+11. **Crisálida** — cápsula orgânica com tampa que abre na cutscene; escolha final (se tornar
+    uma mácula ou negar o destino).
 
-## Flags de desenvolvimento
+Detalhes de arquitetura, QA e decisões: `BUILD_REPORT.md`, `docs/DECISOES-DO-AUTOR.md`,
+`docs/PLANO-REALISMO-INTERACOES-2026-12-18.md`.
+
+## Flags de desenvolvimento e QA
 
 ```bash
 # abre uma sala diretamente (sem desktop/intro)
-... -- --loc=corredor
-... -- --loc=labirinto
-... -- --loc=escritorio
-... -- --loc=achados
-... -- --loc=capela
-... -- --loc=arquivo
-... -- --loc=enfermaria
-... -- --loc=maquinas
-... -- --loc=quarto
-... -- --loc=crisalida
+... -- --loc=corredor   # também: labirinto, escritorio, achados, capela, arquivo,
+                        # enfermaria, maquinas, quarto, crisalida, floor_7
 
-# testa modais
-... -- --ui=note --loc=escritorio
-... -- --ui=keypad --loc=achados
-... -- --ui=text --loc=achados
-... -- --ui=login --loc=escritorio
-... -- --ui=map --loc=labirinto
-... -- --ui=pause --loc=escritorio
-... -- --ui=choice --loc=crisalida
+# QA headless/offscreen (sempre com APPDATA isolado; nunca pega mouse/tela do usuário)
+... --resolution 1280x720 --position=9000,5000 -- --qa-offscreen --qa-playtest --qa-phase=story
+... --resolution 1280x720 --position=9000,5000 -- --qa-offscreen --qa-playtest --qa-phase=perf
+# 61 fases em scripts/qa_playtest.gd (diag, props, planes, views, story, floors, ending,
+# machine_real, doors_real, office_real, archive_real, chapel_real, nursery_real, quarto_real,
+# audio_real, visual_real, interact_lab, tape_save, facing, ...)
 
 # QA visual
 ... -- --devlight --loc=escritorio
 ... -- --topdown --devlight --loc=escritorio
-... -- --noprops --loc=escritorio
 ```
-
-`--tape01` pula o desktop e roda a abertura. `--skip-intro` cai direto no
-corredor. `--write-movie shots/x.png --fixed-fps 2 --quit-after 4` gera frames
-para inspeção.
-
-## O que foi corrigido nesta reconstrução
-
-- **Portas**: todas usam o mesmo sistema de moldura recuada, com vão aberto na
-  parede; o labirinto tem cinco vãos na parede sul e um na norte. Não há mais
-  painel de porta flutuando na frente da parede.
-- **Placas**: trocado o `SubViewport` (que aparecia como checkerboard) por
-  `Label3D` com largura e tamanho de fonte calculados pelo comprimento do texto.
-- **Mão/camcorder**: substituídos os blocos/cápsulas por braços em primeira
-  pessoa com pele (pose estática exportada do FPS Arms, CC0) e filmadora
-  apoiada entre as mãos; luz dedicada ao viewmodel, sem lanterna no cenário.
-- **Papel no chão**: planos de papel com textura, sem `notepads` GLB e sem
-  colisão; não são mais props bugados.
-- **Cofre**: removido. O Escritório agora tem um armário de metal construído com
-  caixa, portas, puxadores e fechadura próprios.
-- **Placa de saída**: removida; não há “SAÍDA” genérica. As saídas são as portas
-  rotuladas da estação e o elevador.
-- **Assets do corredor**: corredor de pedra construído com blocos, poças, fios,
-  lâmpadas práticas e caixas apoiadas no chão; a planta é um painel de parede.
-- **GUI**: desktop KALI-OS com moldura/teclado, notas de papel, teclados CRT,
-  planta de papel que preenche a página, pausa em barra de mídia e escolha final
-  sem HUD.
 
 ## Estrutura
 
 ```
-scenes/asfitas.tscn       cena raiz
-scripts/asfitas_main.gd   fluxo, salas, puzzles, VHS, pausa, mapa
-scripts/asfitas/          desktop_ui, note_reader, lock_ui, pause_ui,
-                          map_ui, choice_ui, world_builder
-scripts/player.gd         movimento, câmera, bateria, visão noturna, viewmodel
-scripts/chapter_intro.gd  abertura preta com as falas da Voz
-scripts/hud.gd            viewfinder/HUD
-assets_sourced/           FPS Arms (CC0), fontes e materiais de apoio
-assets/                   texturas, áudio, fontes, modelos
-docs/                     AUDIO-DIRECTION, CHAPTER-01, GUI-REFERENCES, ASSET-MANIFEST
-CREDITS.md                fontes e licenças
+scenes/asfitas.tscn            cena raiz
+scripts/asfitas_main.gd        fluxo, salas, puzzles, VHS, pausa, mapa, áudio/eventos
+scripts/asfitas/               world_builder, desktop_ui, note_reader, lock_ui, pause_ui,
+                               map_ui, choice_ui, floor_panel, ele_presence, ...
+scripts/interact/              Interactable3D, grab_hinge/slider/rotary, grab_lid, socket,
+                               push_button, music_box_keys, dial_word_lock, wheel_lock, door_hinge
+scripts/items/item_def.gd      ItemDef (19 itens ativos em data/items/*.tres) + item_models.gd
+scripts/player.gd              movimento, câmera, bateria, NV, passos por superfície, viewmodel
+scripts/audio_manager.gd       buses, UI pool, reverb/ambiência por sala, oclusão do Drifter
+scripts/audio_director.gd      música por estado com crossfade (autoload Music)
+assets/audio/                  pacote de áudio v2 (92 OGG) + passos metal/tile/carpete + gestos
+assets/models/blender/         6 GLBs gerados por tools/gen_blender_models.py (Blender 5.0)
+assets_sourced/                packs locais usados no PCK (não versionados)
+docs/                          decisões, planos, pesquisas, contratos, BUILD_REPORT
+installer/dreammaze.iss        Inno Setup 6 (instalador por usuário, certificado embutido)
+CREDITS.md                     fontes e licenças
 ```
 
 ## Estado desta build
 
-É uma **fatia completa e jogável** do Capítulo 1: desktop → abertura → corredor →
-labirinto → seis salas → crisálida → final → Fita 02 desbloqueada. Os puzzles
-principais e as senhas do roteiro estão implementados (`0712`, `PERDICAO`,
-`AGALEON/PIEDADE/PERDIÇÃO`, `31425`, `C → A → B`).
+Versão **2.0**, capítulo completo e jogável com toda a camada de realismo/interação (R0–R9):
+itens 3D, portas com dobradiça, interações físicas por sala, 6 modelos Blender integrados,
+áudio v2 com reverb/ambiência/oclusão/gestos, ReflectionProbe + decals e FPS medido acima de
+124 fps em 1080p. QA com 61 fases; `story`, `autoplay`, `perf` e as fases de sala passam.
 
-Ainda não estão no nível do roteiro completo: a IA de perseguição da Enfermaria
-e da Sala de Máquinas é uma **presença scriptada** (sem pathfinding avançado), os
-diálogos da Voz são texto/subtítulo e não locução completa, e alguns documentos
-opcionais foram condensados. O roteiro completo continua sendo a fonte de
-verdade para a próxima passada.
+O próximo escopo em design (ainda **não implementado**) é o novo Capítulo 1 “A Noite de
+Carlito”: `docs/ESCOPO-CAP1-NOITE-DE-CARLITO-2026-12-19.md` e
+`docs/PLANO-CAP1-FLUXO-2026-12-19.md` (sistema de missões, elevador-hub, andar 8 Lavanderia,
+travas cruzadas, trechos de fita em vídeo).
 
 ## Créditos
 
-Ver `CREDITS.md`. Assets CC0/CC BY mantêm suas licenças; os modelos de mão e
-braços são CC0 (Innerscene / OpenGameArt). Música e foley são gerados pelos
-scripts em `tools/`.
+Ver `CREDITS.md`: “Lucas (suikkj)” + autores/licenças de cada pack (CC0/CC BY). Áudio v2:
+síntese própria + VSCO-2 Community Edition (CC0); Drifter é asset privado, fora do repositório
+e só no build local/entrega aos dois amigos.
