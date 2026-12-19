@@ -1693,3 +1693,13 @@ rodando em seguida (mesmo código).
   porta aço via `_door_leaf` → tubulações) e depois o balcão dos Achados com
   `AssetLibrary.place("lab_reception_desk", …, {fit:"width", size:4.1, collide:true})` + reancorar
   `bell`/`ledger`/`drawer`/`ticket_lamp`.
+
+- **F1 — prints "antes" guardados**: `views` 11/11 PASS em `shots/qa2_new/f8d_views/`; cópias do estado
+  atual (sem assets novos) em `shots/qa2_new/f1_assets_before/before_view_{corredor,achados}_0..3.png`
+  (8 prints, 4 ângulos de cada sala) para o comparativo antes/depois.
+- Pontos do corredor mapeados para as trocas: lâmpada pendurada central
+  `_lamp(Vector3(0, h - 1.05, -7.8), Color(1.0,0.66,0.34), 2.4, 12.0, true)` (~L1532 — o último
+  argumento é o balanço); extintor na parede direita (~L1599); banco quebrado perto do elevador
+  (`bench_x=-1.45, bench_z=-9.1`, ~L1569–1590); `interact("maintenance_door", Vector3(maint_x-0.18,
+  1.06, maint_z), Vector3(0.38,2.18,1.16), "PORTA DA MANUTENÇÃO — TRANCADA", …)` (~L1576).
+  Nenhum móvel trocado ainda.
