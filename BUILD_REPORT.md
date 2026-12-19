@@ -2005,3 +2005,10 @@ rodando em seguida (mesmo código).
 - **QA `fuses_maze` agora 15/15 PASS** (`c2k`): inclui `_maze_dark == true` sem energia, `_maze_dark == false` com `fuses_inserted`, existência do `hit_machine_blueprint`, leitura abre a nota e grava `saw_machine_blueprint` — além dos 10 checks anteriores (células, F1/F2/F3, recusas, persistência).
 - **C2/E1 está completo no código**; próximo bloco é **C3** (elevador com estados SOBRECARGA/religado/queda, labirinto obrigatório 3→5, volta ao armário com o diário).
 
+## C3 (início) — estados do painel do elevador + Diário de Lynnus no armário (19/12/2026)
+- `floor_panel._refresh`: novos estados nos tooltips — **3/4/5 = “SOBRECARGA — religue o painel no Arquivo Morto”** enquanto `archive_box_open` é falso; **9 = “CARGA — Quarto? só pelo elevador de carga”**; 8 e 11 mantêm SEM CARGA. Nenhum botão foi removido/desligado (o jogador continua vendo o prédio inteiro).
+- `main._floor_gate_reason`: `4` e `5` retornam **“SOBRECARGA — religue o painel no Arquivo Morto primeiro.”** até a caixa 13; `9` passou a devolver **“CARGA — o Quarto? só sobe pelo elevador de carga depois de fechar a válvula principal.”**. `open_archive_box()` grava a flag nova `elevator_restored` junto de `archive_box_open`.
+- **Diário de Lynnus** no armário do Escritório: título “DIÁRIO DE LYNNUS — ARMÁRIO DO DR. LINUS” e texto com “Tirei os três fusíveis... Escondi pelo andar 6. Marquei na planta, na parede da Sala de Máquinas.” (mantém polaroid, fita VHS e cartão de hino); pista `armario` do Diário C1 atualizada para o diário/andar 6.
+- **QA `c3_elevator` 8/8 PASS** (`c3c`): SOBRECARGA em 4/5 antes do Arquivo, CARGA no 9, tooltips do painel 04/09, `elevator_restored` ao abrir a caixa 13, SOBRECARGA some depois, tooltip do 04 sem SOBRECARGA e armário abre; captura `c3_panel_estados.png`. **`floors` 29/29 PASS** (`c3a`).
+- **C3 ainda em aberto**: obrigar o labirinto/escada do andar 3 entre o 2 e o 3 (cortar o elevador na prática), corrente da Enfermaria e Capela como safe room real. C4–C7 idem.
+

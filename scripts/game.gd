@@ -1085,7 +1085,7 @@ const CLUE_DEFS := [
 	{"id": "gaveta", "flag": "drawer_open", "text": "A gaveta 0712 guardava a chave de fenda e um caderno: a chave do armário está no Arquivo, caixa 13.", "source": "gaveta 0712", "target": "Arquivo Morto (3)"},
 	{"id": "arquivo", "flag": "archive_box_open", "text": "A caixa 13 contém uma fita VHS sem etiqueta; as gavetas C-01 a C-13 estão quase todas vazias.", "source": "caixa 13", "target": "VCR do Arquivo"},
 	{"id": "perdicao", "flag": "knows_perdicao", "text": "A oração AGALEON · PIEDADE · PERDICAO está riscada na parede do labirinto do andar 3 — PERDICAO abre o painel/porta do Arquivo e a gaveta 03.", "source": "parede do labirinto (andar 3)", "target": "Arquivo Morto"},
-	{"id": "armario", "flag": "cabinet_open", "text": "O armário do Dr. Linus escondia um fusível, o grampo da Oribela e o resto do caminho.", "source": "armário do Escritório", "target": "Enfermaria (4)"},
+	{"id": "armario", "flag": "cabinet_open", "text": "O diário de Lynnus no armário: ele tirou os três fusíveis da caldeira e escondeu pelo andar 6, marcando na planta da Sala de Máquinas.", "source": "diário no armário do Escritório", "target": "Sala de Máquinas (6)"},
 	{"id": "caixa_musica", "flag": "music_box_open", "text": "A caixa de música da Enfermaria toca cinco notas na ordem 3-1-4-2-5.", "source": "caixa de música", "target": "Capela (5)"},
 	{"id": "foto", "flag": "saw_photo_year", "text": "A Polaroid é de cinco pessoas; Oribela está no canto, sorrindo, e o verso traz uma data.", "source": "foto Polaroid", "target": "bancada do Quarto?"},
 	{"id": "velas", "flag": "candles_done", "text": "As velas da Capela obedecem à ordem AGALEON → PIEDADE → PERDIÇÃO.", "source": "altar da Capela", "target": "confessionário"},

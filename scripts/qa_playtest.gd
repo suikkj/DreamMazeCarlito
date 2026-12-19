@@ -91,6 +91,8 @@ func run() -> bool:
 			await _phase_journal()
 		"c2_wall":
 			await _phase_c2_wall()
+		"c3_elevator":
+			await _phase_c3_elevator()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -868,6 +870,49 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C3 (início) — estados do painel do elevador: SOBRECARGA nos andares 4/5 até
+## a caixa 13 religar o painel do Arquivo (flag elevator_restored); 9 = CARGA.
+func _phase_c3_elevator() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261290)
+	main._load_location("corredor", "", false)
+	await _w(0.8)
+	_connect_player()
+	_check("andares 4/5 respondem SOBRECARGA antes do Arquivo", str(main._floor_gate_reason(4)).contains("SOBRECARGA") and str(main._floor_gate_reason(5)).contains("SOBRECARGA"), "%s | %s" % [str(main._floor_gate_reason(4)), str(main._floor_gate_reason(5))])
+	_check("andar 9 responde CARGA antes da válvula", str(main._floor_gate_reason(9)).contains("CARGA"), str(main._floor_gate_reason(9)))
+	Game.set_flag("map_taken", true)
+	Game.add_item("mapa")
+	main.open_elevator_panel()
+	await _w(0.4)
+	var bs: Array = main.floor_panel.get("_buttons")
+	var i4 := Game.FLOOR_ORDER.find(4)
+	var i9 := Game.FLOOR_ORDER.find(9)
+	_check("painel: tooltip do 04 mostra SOBRECARGA", i4 >= 0 and bs[i4].tooltip_text.contains("SOBRECARGA"), str(bs[i4].tooltip_text) if i4 >= 0 else "sem botao")
+	_check("painel: tooltip do 09 mostra CARGA", i9 >= 0 and bs[i9].tooltip_text.contains("CARGA"), str(bs[i9].tooltip_text) if i9 >= 0 else "sem botao")
+	await _shot("c3_panel_estados")
+	main.floor_panel.close()
+	await _w(0.3)
+	Game.add_item("chave_fenda")
+	main.open_archive_box()
+	await _w(0.25)
+	await _close_modals()
+	_check("caixa 13 religa o elevador (elevator_restored)", bool(Game.get_flag("elevator_restored", false)))
+	_check("andares 4/5 deixam de responder SOBRECARGA após o Arquivo", not str(main._floor_gate_reason(4)).contains("SOBRECARGA") and not str(main._floor_gate_reason(5)).contains("SOBRECARGA"), "%s | %s" % [str(main._floor_gate_reason(4)), str(main._floor_gate_reason(5))])
+	main.open_elevator_panel()
+	await _w(0.3)
+	bs = main.floor_panel.get("_buttons")
+	_check("painel: 04 sem SOBRECARGA depois de religar", not str(bs[i4].tooltip_text).contains("SOBRECARGA"), str(bs[i4].tooltip_text))
+	main.floor_panel.close()
+	await _w(0.25)
+	Game.add_item("armario_key")
+	main.open_cabinet()
+	await _w(0.3)
+	_check("armário entrega o Diário de Lynnus (cabinet_open)", bool(Game.get_flag("cabinet_open", false)))
+	await _shot("c3_diario_lynnus")
+	await _close_modals()
 
 
 ## C2 — parede riscada do labirinto do andar 3 (PERDICAO antes do cadeado):

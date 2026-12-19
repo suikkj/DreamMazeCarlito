@@ -3078,6 +3078,8 @@ func open_elevator_panel() -> void:
 
 
 func _floor_gate_reason(floor_num: int) -> String:
+	if floor_num in [4, 5] and not bool(Game.get_flag("archive_box_open", false)):
+		return "SOBRECARGA — religue o painel no Arquivo Morto primeiro."
 	match floor_num:
 		3:
 			if not bool(Game.get_flag("archive_open", false)):
@@ -3087,7 +3089,7 @@ func _floor_gate_reason(floor_num: int) -> String:
 				return "A Sala de Máquinas está isolada. A caixa de música ainda não foi aberta."
 		9:
 			if not bool(Game.get_flag("valves_done", false)):
-				return "O Quarto? não responde. Feche a válvula principal primeiro."
+				return "CARGA — o Quarto? só sobe pelo elevador de carga depois de fechar a válvula principal."
 		10:
 			if not bool(Game.get_flag("memory_done", false)):
 				return "A Crisálida está selada. A bancada de memória espera uma resposta."
@@ -3440,11 +3442,14 @@ func open_cabinet_unlocked() -> void:
 	Game.add_item("fita_vhs_sem_etiqueta")
 	Game.set_flag("cabinet_open", true)
 	WorldState.set_state("escritorio/cabinet_lock", {"item": "armario_key", "aberto": true})
-	_show_note("ARMÁRIO DO DR. LINUS", """Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
-Uma fita VHS sem etiqueta.
-Um cartão de oração: AGALEON → PIEDADE → PERDIÇÃO.
+	_show_note("DIÁRIO DE LYNNUS — ARMÁRIO DO DR. LINUS", """O armário está aberto. Sem fusível nenhum: alguém esvaziou o painel da caldeira antes.
 
-Nenhum fusível aqui: o painel da caldeira está vazio, com marcas de que alguém os tirou.""", "ARMÁRIO  ·  ESCRITÓRIO")
+No fundo, o diário de Lynnus, com a letra apressada:
+“Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar 6. Marquei na planta, na parede da Sala de Máquinas.”
+
+Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
+Uma fita VHS sem etiqueta.
+Um cartão de oração: AGALEON → PIEDADE → PERDIÇÃO.""", "ARMÁRIO  ·  ESCRITÓRIO  ·  ANDAR 1")
 
 
 func open_drawer() -> void:
@@ -3632,6 +3637,7 @@ func open_archive_box() -> void:
 		notify("O selo de Agaleon está intacto.")
 		return
 	Game.set_flag("archive_box_open", true)
+	Game.set_flag("elevator_restored", true)
 	Audio.play_sfx("box_open", -10.0)
 	Game.add_item("armario_key")
 	Game.add_item("recibo_jerico")

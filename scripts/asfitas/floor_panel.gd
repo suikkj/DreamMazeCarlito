@@ -195,12 +195,17 @@ func _refresh() -> void:
 		b.text = _floor_label(n)
 		b.disabled = dead or locked or current
 		var tip := "ANDAR %d" % n
+		var sobrecarga := n in [3, 4, 5] and not bool(Game.get_flag("archive_box_open", false))
 		if n == 8:
 			tip = "INTERDITADO — SEM CARGA"
+		elif n == 9:
+			tip = "CARGA — Quarto? só pelo elevador de carga"
 		elif refused:
 			tip = "SEM CARGA — O ELEVADOR RECUSA"
 		elif locked:
 			tip = "PRECISA DO MAPA"
+		elif sobrecarga and not current:
+			tip = "SOBRECARGA — religue o painel no Arquivo Morto"
 		elif current:
 			tip = "ANDAR ATUAL"
 		b.tooltip_text = tip
