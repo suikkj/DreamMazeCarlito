@@ -4447,6 +4447,8 @@ func _build_camara_escura() -> void:
 	pq.rotation.x = -PI / 2.0
 	_cam_photo.add_child(pq)
 	# saída de volta ao Quarto?
+	interact("cam_photo", Vector3(0.0, 1.02, -1.72), Vector3(0.74, 0.32, 0.40),
+		"VER A FOTOGRAFIA REVELADA", func() -> void: main.play_photo_cutscene())
 	interact("camara_exit", Vector3(0.0, 1.05, d * 0.5 - 0.45), Vector3(1.15, 1.85, 0.45),
 		"VOLTAR AO QUARTO?", func() -> void: main.exit_camara_escura())
 	camara_apply_state()

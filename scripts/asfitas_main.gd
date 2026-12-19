@@ -22,6 +22,7 @@ const DISCORD_SCRIPT := preload("res://scripts/asfitas/discord_presence.gd")
 const INVENTORY_SCRIPT := preload("res://scripts/asfitas/inventory_ui.gd")
 const JOURNAL_SCRIPT := preload("res://scripts/asfitas/journal_ui.gd")
 const TAPE_PLAYER_SCRIPT := preload("res://scripts/asfitas/tape_player_ui.gd")
+const PHOTO_REVEAL_SCRIPT := preload("res://scripts/asfitas/photo_reveal_ui.gd")
 const TABLET_SCRIPT := preload("res://scripts/asfitas/tablet_ui.gd")
 const FLOOR_PANEL_SCRIPT := preload("res://scripts/asfitas/floor_panel.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
@@ -41,6 +42,7 @@ var map: AsFitasMap
 var inventory: AsFitasInventory
 var journal: Variant = null
 var tape_player: Variant = null
+var photo_cutscene: Variant = null
 var tablet: AsFitasTablet
 var floor_panel: AsFitasFloorPanel
 var choice: AsFitasChoice
@@ -209,6 +211,9 @@ func _ready() -> void:
 	tape_player = TAPE_PLAYER_SCRIPT.new()
 	add_child(tape_player)
 	tape_player.closed.connect(_on_map_closed)
+	photo_cutscene = PHOTO_REVEAL_SCRIPT.new()
+	add_child(photo_cutscene)
+	photo_cutscene.finished.connect(_on_photo_cutscene_finished)
 	if inventory.has_signal("item_used"):
 		inventory.connect("item_used", _on_inventory_item_used)
 	tablet = TABLET_SCRIPT.new()
@@ -2461,6 +2466,30 @@ func toggle_inventory() -> void:
 	inventory.open(Game.run.get("inventory", []))
 
 
+## C6/CS14 — overlay da polaroid revelada (8 s, pula com qualquer tecla).
+func play_photo_cutscene() -> void:
+	if mode != "game" or _ending_cutscene_on or _death_choice_open:
+		return
+	if not bool(Game.get_flag("camara_revelada", false)):
+		notify("A bandeja ainda está vazia. A imagem precisa ser revelada primeiro.")
+		return
+	if photo_cutscene == null or photo_cutscene.is_active():
+		return
+	if _modal:
+		_close_gameplay_modals()
+	_set_modal(true)
+	hud.visible = false
+	photo_cutscene.open()
+
+
+func _on_photo_cutscene_finished() -> void:
+	_set_modal(false)
+	if mode == "game":
+		hud.visible = true
+		Input.mouse_mode = Game.capture_mode()
+	_esc_block_until = Time.get_ticks_msec() + 160
+
+
 ## C7 — VCR do Arquivo: abre o player da FITA 01 picotada (7 trechos).
 func open_fita01_player() -> void:
 	if mode != "game" or _ending_cutscene_on or _death_choice_open:
@@ -4609,7 +4638,7 @@ func _on_nv_changed(on: bool) -> void:
 func _close_gameplay_modals() -> void:
 	if lock != null and is_instance_valid(lock) and lock.visible:
 		lock.cancel()
-	for ui in [floor_panel, map, inventory, journal, tape_player, tablet, note, zoom]:
+	for ui in [floor_panel, map, inventory, journal, tape_player, photo_cutscene, tablet, note, zoom]:
 		if ui == null or not is_instance_valid(ui) or not ui.visible:
 			continue
 		if ui.has_method("close"):

@@ -127,6 +127,8 @@ func run() -> bool:
 			await _phase_c6_measure()
 		"c7_vcr":
 			await _phase_c7_vcr()
+		"c6_cs14":
+			await _phase_c6_cs14()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -1005,6 +1007,35 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C6/CS14 — overlay da polaroid revelada (8 s): só abre com camara_revelada;
+## mostra a foto surgindo sob luz vermelha, OSD REC e legenda; pula com tecla
+## e devolve o jogo (não modal).
+func _phase_c6_cs14() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261385)
+	main._load_location("camara_escura", "", false)
+	await _w(0.9)
+	_connect_player()
+	main.play_photo_cutscene()
+	await _w(0.2)
+	_check("sem camara_revelada o overlay não abre", not bool(main.get("_modal")) and not main.photo_cutscene.is_active())
+	Game.set_flag("camara_revelada", true)
+	Game.set_flag("camara_step", 3)
+	main.world.call("camara_apply_state")
+	await _w(0.2)
+	_check("bandeja tem o interato da fotografia (hit_cam_photo)", _area("cam_photo") != null)
+	await _use_id("cam_photo", "FOTOGRAFIA")
+	await _w(0.5)
+	var pc: Variant = main.photo_cutscene
+	_check("CS14 — overlay da foto revelada abre (photo_cutscene ativo)", pc != null and pc.is_active())
+	await _w(2.2)
+	await _shot("c6_cs14_foto_revelada")
+	pc.close()
+	await _w(0.3)
+	_check("pular/fechar o CS14 devolve o jogo (não modal)", not pc.is_active() and not bool(main.get("_modal")) and _loc() == "camara_escura")
 
 
 ## C7 — VCR do Arquivo reproduz a FITA 01 picotada: interato abre o player
