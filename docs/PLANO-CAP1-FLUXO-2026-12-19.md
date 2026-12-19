@@ -1,5 +1,7 @@
 # Capítulo 1 — "A Noite de Carlito": plano detalhado e fluxograma (19/12/2026)
 
+> **Andamento (19/12/2026):** **C1 concluída** — missões por descoberta (`Game.clues`/`objective_log`) + Diário de Missões em [J] (`journal_ui.gd`), QA `journal` 13/13. **C2–C7 ainda não implementadas** (este documento segue como especificação).
+
 > Substitui o rascunho de ordem em `ESCOPO-CAP1-NOITE-DE-CARLITO-2026-12-19.md` §4.
 >
 > **Base:**

@@ -1,6 +1,6 @@
 # DreamMaze — novo escopo do Capítulo 1: "A Noite de Carlito" (19/12/2026)
 
-> **Status:** design para aprovação. **Nada implementado.**
+> **Status:** em implementação. **C1 (sistema de missões por descoberta + Diário de Missões em [J]) implementado em 19/12/2026** — ver nota no fim. **C2–C7 (fusíveis no labirinto, PERDICAO física, elevador com estados, poço de carga, Lavanderia, Câmara escura) ainda pendentes.**
 > **Base:** `docs/PESQUISA-LEVEL-DESIGN-NARRATIVA-2026-12-18.md` (32 princípios, 40 fontes) e `docs/ANALISE-PROGRESSAO-E-INCONGRUENCIAS-2026-12-18.md` (17 incongruências).
 > **Decisões já tomadas pelo autor (18/12):**
 > - fusíveis no labirinto do andar 6, com 3 obstáculos diferentes;
@@ -125,3 +125,12 @@ Uma composição de objetos por sala, sem nota longa:
 2. **Lavanderia** no andar 8 e o labirinto principal obrigatório entre o 3 e o 5?
 3. As opcionais **Seguranças (−1) e Caldeira (−3)** entram no Cap. 1 ou ficam para depois?
 4. Confirmar que **E1 começa já**, conforme as decisões de 18/12.
+
+---
+
+## 11. Implementação C1 (19/12/2026) — concluída
+- **`Game.clues` + `Game.objective_log`** persistidos em `run` (save/rebobinar/reset): `CLUE_DEFS` liga 17 pistas a flags do mundo; `SUSPICION_DEFS` deriva 7 suspeitas por combinação; `sync_clues()` é idempotente e roda em `set_flag`/`add_note`.
+- **`current_objective()` legado preservado** (mesmas strings de `STORY_OBJECTIVES`) para não quebrar `story`, `autoplay`, `--mission-test` e `continue`.
+- **Diário de Missões em [J]** (`scripts/asfitas/journal_ui.gd`, CanvasLayer 124): PERGUNTA fixa “O QUE ACONTECEU COM CARLITO NA NOITE DE 13 DE DEZEMBRO?”, OBJETIVO ATUAL, PISTAS com seta para o alvo, SUSPEITAS em vermelho, HISTÓRICO DO OBJETIVO e contadores; fecha em J/Esc/Tab/Backspace, usa o mesmo `_modal`/mouse do inventário, entra em `_close_gameplay_modals` e `_has_visible_modal`.
+- **QA nova `journal` 13/13 PASS** (fase real com clique/tecla): abre/fecha, pergunta, vazio inicial, pistas por flag, suspeita derivada, objetivo legado, histórico, contadores e texto na tela. `story`/`autoplay` e o sweep completo das 62 fases rodam no build final.
+- **O que falta daqui (C2–C7)**: mover os 3 fusíveis para o labirinto do andar 6 com 3 obstáculos e apagar a Máquinas no labirinto morto; PERDICAO escrita na parede do labirinto 3; elevador com estados SOBRECARGA/religado/queda e labirinto obrigatório 3→5; poço de carga + perseguição roteirizada + descida animada; **Lavanderia (andar 8)** + calha/corredor; Quarto em 3 cômodos + Câmara escura + 4 encaixes; vídeo da fita em 7 trechos (CutsceneDirector); ajuste de ritmo/playtest.
