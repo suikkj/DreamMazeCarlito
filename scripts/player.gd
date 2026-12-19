@@ -29,6 +29,7 @@ const CAM_CROUCH_HEIGHT := 1.05
 var current_prompt := ""
 var _focus_area: Area3D
 var _focus_cb: Callable
+var _focus_it: Interactable3D
 var battery := 100.0
 var night_vision := false
 var nv_blend := 0.0
@@ -495,8 +496,18 @@ func _update_interaction() -> void:
 	current_prompt = ""
 	_focus_area = null
 	_focus_cb = Callable()
+	_focus_it = null
 	if ray.is_colliding():
 		var col := ray.get_collider()
+		# R0: Interactable3D (desenho físico novo) tem prioridade sobre o legado
+		var itv: Variant = _find_interactable(col)
+		if itv != null:
+			var it := itv as Interactable3D
+			if not it.enabled:
+				return
+			current_prompt = it.prompt_text()
+			_focus_it = it
+			return
 		if col is Area3D and col.has_meta("interaction"):
 			var data: Dictionary = col.get_meta("interaction")
 			if not bool(data.get("enabled", true)):
@@ -508,7 +519,26 @@ func _update_interaction() -> void:
 				_focus_cb = cbv
 
 
+func _find_interactable(obj: Object) -> Interactable3D:
+	var n: Node = obj as Node
+	var hops := 0
+	while n != null and hops < 6:
+		if n.has_meta("interactable"):
+			var v: Variant = n.get_meta("interactable")
+			if v is Interactable3D:
+				return v as Interactable3D
+		if n is Interactable3D:
+			return n as Interactable3D
+		n = n.get_parent()
+		hops += 1
+	return null
+
+
 func _try_interact() -> void:
+	if _focus_it != null and is_instance_valid(_focus_it):
+		if _focus_it.enabled:
+			_focus_it.activate(self)
+		return
 	# Usa EXATAMENTE o interato que produziu o prompt na tela. Antes o raio era
 	# relido no evento de E: com dois interatos perto (bilhete x nota amarela na
 	# mesa), o HUD dizia "LER O BILHETE" e o E lia o outro objeto.

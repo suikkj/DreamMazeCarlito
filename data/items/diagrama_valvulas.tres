@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "diagrama_valvulas"
+nome = "DIAGRAMA DAS VÁLVULAS"
+descricao_curta = "Um desenho técnico do painel das máquinas."
+tags = PackedStringArray("papel")
+peso = 0.05
+som_pegar = ""
+som_encaixar = ""

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fita_cassete_oribela"
+nome = "CASSETE — ORIBELA"
+descricao_curta = "Uma cassete de áudio. A fita está tensa."
+tags = PackedStringArray("fita_vhs", "audio")
+peso = 0.12
+som_pegar = ""
+som_encaixar = ""

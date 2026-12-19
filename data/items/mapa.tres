@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mapa"
+nome = "PLANTA DO LABIRINTO"
+descricao_curta = "A planta que estava na parede do corredor. Sem rota."
+tags = PackedStringArray("papel", "mapa")
+peso = 0.05
+som_pegar = ""
+som_encaixar = ""

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tablet"
+nome = "TABLET"
+descricao_curta = "A tela ainda tem carga. O vídeo está guardado."
+tags = PackedStringArray("eletronico")
+peso = 0.45
+som_pegar = ""
+som_encaixar = ""

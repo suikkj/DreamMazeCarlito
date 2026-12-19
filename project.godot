@@ -1,5 +1,11 @@
 ; Engine configuration file.
-; DreamMaze — Godot 4.7 project
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
@@ -8,13 +14,19 @@ config/name="DreamMaze"
 config/description="Survival horror found-footage. Capítulo 1, Fita 01: Carlito Pascoal."
 run/main_scene="res://scenes/asfitas.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
-config/icon="res://icon.svg"
 boot_splash/bg_color=Color(0.02, 0.02, 0.02, 1)
 boot_splash/show_image=false
+config/icon="res://icon.svg"
+
+[audio]
+
+buses/default_bus_layout="res://audio_bus_layout.tres"
+driver/enable_input=true
 
 [autoload]
 
 Game="*res://scripts/game.gd"
+WorldState="*res://scripts/interact/world_state.gd"
 Audio="*res://scripts/audio_manager.gd"
 Music="*res://scripts/audio_director.gd"
 
@@ -26,31 +38,11 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/vsync/vsync_mode=1
 
 [rendering]
 
-renderer/rendering_method="forward_plus"
-renderer/rendering_method.mobile="forward_plus"
-textures/default_filters/use_nearest_mipmap_filter=false
 textures/canvas_textures/default_texture_filter=0
-environment/defaults/default_clear_color=Color(0.008, 0.009, 0.008, 1)
-anti_aliasing/quality/msaa_3d=0
-anti_aliasing/quality/screen_space_aa=0
-scaling_3d/mode=0
+renderer/rendering_method.mobile="forward_plus"
 scaling_3d/scale=0.62
+environment/defaults/default_clear_color=Color(0.008, 0.009, 0.008, 1)
 lights_and_shadows/positional_shadow/atlas_size=2048
-
-[audio]
-
-buses/default_bus_layout="res://audio_bus_layout.tres"
-driver/enable_input=true
-
-[physics]
-
-common/physics_ticks_per_second=60
-common/max_physics_steps_per_frame=8
-
-[input_devices]
-
-pointing/emulate_touch_from_mouse=false

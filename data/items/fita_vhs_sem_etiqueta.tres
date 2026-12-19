@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fita_vhs_sem_etiqueta"
+nome = "FITA VHS SEM ETIQUETA"
+descricao_curta = "A etiqueta foi arrancada. A fita ainda gira."
+tags = PackedStringArray("fita_vhs")
+peso = 0.22
+som_pegar = ""
+som_encaixar = ""

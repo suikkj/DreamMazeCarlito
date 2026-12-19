@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chave_fenda"
+nome = "CHAVE DE FENDA"
+descricao_curta = "Ferramenta curta, gasta nas pontas."
+tags = PackedStringArray("ferramenta")
+peso = 0.25
+som_pegar = ""
+som_encaixar = ""

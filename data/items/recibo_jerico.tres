@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "recibo_jerico"
+nome = "RECIBO — JERICÓ"
+descricao_curta = "Uma entrega antiga, com o nome de Jericó."
+tags = PackedStringArray("papel")
+peso = 0.02
+som_pegar = ""
+som_encaixar = ""

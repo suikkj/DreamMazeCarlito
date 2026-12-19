@@ -653,6 +653,15 @@ func load_run(path: String = SAVE_PATH) -> bool:
 		for e in saved_list:
 			if e is Dictionary:
 				run_saves.append(e)
+	# R0: estado físico persistente (WorldState) + migração das flags antigas
+	var wso := get_node_or_null("/root/WorldState")
+	if not (run.get("world_state") is Dictionary):
+		run["world_state"] = {}
+	if wso != null:
+		wso.from_dict(run.get("world_state", {}))
+		var mig_flags: Dictionary = run.get("flags", {}) if run.get("flags") is Dictionary else {}
+		wso.migrate_legacy(mig_flags, v)
+		run["world_state"] = wso.to_dict()
 	_last_objective_key = _objective_key()
 	in_game = true
 	has_save = true
@@ -863,6 +872,10 @@ func save_game(force: bool = false) -> void:
 	run["story_step"] = story_step()
 	run["saved_at"] = Time.get_unix_time_from_system()
 	run["room_plans"] = room_plans
+	# R0: espelha o estado físico (WorldState) no save antes de serializar
+	var wso := get_node_or_null("/root/WorldState")
+	if wso != null:
+		run["world_state"] = wso.to_dict()
 	# Grava em .tmp e troca de uma vez: fechar o jogo no meio nunca corrompe o save.
 	var tmp_path := SAVE_PATH + ".tmp"
 	var f := FileAccess.open(tmp_path, FileAccess.WRITE)

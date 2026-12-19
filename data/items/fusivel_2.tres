@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fusivel_2"
+nome = "FUSÍVEL DE PORCELANA II"
+descricao_curta = "Porcelana, contatos escuros. Um dos três."
+tags = PackedStringArray("fusivel")
+peso = 0.15
+som_pegar = ""
+som_encaixar = ""

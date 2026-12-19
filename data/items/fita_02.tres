@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fita_02"
+nome = "FITA 02 — O. NARCISO"
+descricao_curta = "ORIBELA NARCISO — NÃO REPRODUZIR."
+tags = PackedStringArray("fita_vhs")
+peso = 0.22
+som_pegar = ""
+som_encaixar = ""
