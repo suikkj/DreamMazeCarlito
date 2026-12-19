@@ -1662,3 +1662,12 @@ rodando em seguida (mesmo código).
   `lost_shadow`, doc `prateleiras`.
 - `world_builder.gd`: helpers prontos do F0 em `_door_leaf` (526), `_wall_decal` (536),
   `_lean_prop` (558), `_label_tag` (563); `_build_corridor` em 1452, `_build_lost_found` em 2149.
+
+- **Import do `lab_reception_desk` — tentativas (18/12)**: apagar `.godot/editor/filesystem_cache*` + `--import`
+  reescanou o projeto (log com `_update_scan_actions`), mas **nenhum arquivo de
+  `psx_labs/models/**` apareceu no scan** e o `.scn` não foi gerado; `touch` no `.glb` (mtime novo)
+  também não enfileirou import. No mesmo diretório, `lab_bench_sink` tem 32 artefatos em
+  `.godot/imported/` de um import antigo. Ou seja: o scanner do Godot 4.7.2 headless não está
+  enxergando o subtree `PSX_Labs_Pack/psx_labs/models` (ou o cache do editor está em outro lugar).
+  Próximas opções: abrir o projeto no editor (scan completo com GUI) ou mover `lab_reception_desk.glb`
+  para fora do subtree com `.import` regenerado do zero. Sem mudança de código neste passo.
