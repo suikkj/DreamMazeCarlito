@@ -4758,63 +4758,60 @@ func _phase_ui_acervo() -> void:
 	main.toggle_inventory()
 	await _w(0.5)
 	var inv: AsFitasInventory = main.inventory
-	_check("toggle_inventory abre o Acervo", inv != null and inv.visible and inv.is_active(), "")
+	_check("toggle_inventory abre o inventário", inv != null and inv.visible and inv.is_active(), "")
 	if inv == null or not inv.visible:
 		return
 	var items: Array = inv.get("_items")
-	_check("itens do inventário preservados (_items)", items.has("mapa") and items.has("doc_ramais"), str(items))
-	_check("cabeçalho OSD: ACERVO — FITA 01 + PROVAS 01/26 + PAUSA", str(inv._provas.text) == "PROVAS 01/%02d" % AsFitasDocs.DOCS.size() and inv._provas.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(inv._provas.text))
-	# aba ativa em bloco invertido
-	var sb_act: StyleBox = inv._tab_itens.get_theme_stylebox("normal")
-	var sb_ina: StyleBox = inv._tab_escritos.get_theme_stylebox("normal")
-	_check("aba ativa é bloco invertido e a inativa não", sb_act is StyleBoxFlat and (sb_act as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.OSD_WHITE) and sb_ina is StyleBoxEmpty, "")
-	# linhas OSD: nº + nome, seleção = bloco invertido + '>' ; selo NOVO em coluna própria
+	_check("itens preservados (_items)", items.has("mapa") and items.has("doc_ramais"), str(items))
+	var f_cz: Font = inv._tab_itens.get_theme_font("font")
+	var t_cz: bool = f_cz is FontVariation and (f_cz as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf")
+	_check("v5: abas itens/escritos/memórias em Cinzel 26 — ativa tinta, inativas 36%", t_cz and inv._tab_itens.get_theme_font_size("font_size") == 26 and inv._tab_itens.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and inv._tab_escritos.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_memorias.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_itens.get_theme_stylebox("normal") is StyleBoxEmpty, "")
+	_check("v5: 'provas 01/26' em mono 15 e '● REC' VCR OSD 22 sangue", str(inv._provas.text) == "provas 01/%02d" % AsFitasDocs.DOCS.size() and inv._provas.get_theme_font_size("font_size") == 15 and str(inv._rec.text) == "● REC" and inv._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD), str(inv._provas.text))
 	var rows: Array = inv.get("_rows")
 	var btns: Array = inv.get("_row_buttons")
-	_check("lista-índice tem uma linha por item (não grade)", rows.size() == items.size() and btns.size() == items.size() and not (btns[0] is GridContainer), "rows=%d btns=%d" % [rows.size(), btns.size()])
+	_check("v5: lista (não grade) com uma linha por item", rows.size() == items.size() and btns.size() == items.size() and not (btns[0] is GridContainer), "rows=%d btns=%d" % [rows.size(), btns.size()])
 	var b0: Button = btns[0]
-	_check("linha selecionada tem bloco invertido e prefixo '>'", str(b0.text).begins_with("> ") and b0.get_theme_stylebox("normal") is StyleBoxFlat and b0.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(b0.text))
+	_check("v5: linha selecionada em Cormorant 32 = tinta + '—  ', sem moldura", str(b0.text).begins_with("—  ") and b0.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and b0.get_theme_stylebox("normal") is StyleBoxEmpty and b0.get_theme_font_size("font_size") == 32 and b0.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf"), str(b0.text))
 	var badge0: Label = inv.get("_row_badges")[0]
-	_check("selo NOVO em vermelho em coluna própria (primeira vez)", badge0.visible and str(badge0.text) == "NOVO" and badge0.get_theme_color("font_color").is_equal_approx(FoundFootageUI.REC_RED), "")
+	_check("v5: selo 'novo' em mono 15 sangue na primeira vez", badge0.visible and str(badge0.text) == "novo" and badge0.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and badge0.get_theme_font_size("font_size") == 15, "")
 	await _shot("ui_acervo_lista")
-	# seleciona o papel: monitor mostra o design; ficha = etiqueta de papel + descrição + ação
+	# seleciona o papel: palco mostra o design; ficha = nome Cinzel 40 + descrição itálico + ações
 	inv.set("_selected", items.find("doc_ramais"))
 	inv.call("_style_slots")
 	inv.call("_refresh_info")
 	await _frames(2)
 	var tx: Texture2D = inv._monitor_tex.texture
 	var want: String = AsFitasDocs.design_for_title(str(AsFitasDocs.get_doc("ramais").get("title", "")))
-	_check("monitor 4:3 mostra o design do papel selecionado", inv._monitor_tex.visible and tx != null and tx.resource_path.ends_with(want.get_file()), "%s vs %s" % [(tx.resource_path if tx != null else "nil"), want])
-	var f_rot: bool = inv._tag_panel.rotation_degrees != 0.0
-	var f_nam: bool = str(inv._name_label.text) == "LISTA DE RAMAIS"
-	var f_fnt: bool = inv._name_label.get_theme_font("font").resource_path.ends_with("SpecialElite-Regular.ttf")
-	var f_sty: bool = inv._tag_panel.get_theme_stylebox("panel") is StyleBoxFlat and ((inv._tag_panel.get_theme_stylebox("panel")) as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.LABEL_PAPER)
-	_check("ficha: etiqueta de papel (Special Elite) com o título do doc", f_rot and f_nam and f_fnt and f_sty, "rot=%s nam=%s fnt=%s sty=%s font=%s" % [str(f_rot), str(f_nam), str(f_fnt), str(f_sty), str(inv._name_label.get_theme_font("font").resource_path)])
-	_check("ação OSD '[E] LER O DOCUMENTO' e dica 'ESC FECHAR'", str(inv._action_label.text) == "> [E] LER O DOCUMENTO" and str(inv._hint_label.text).contains("ESC FECHAR"), str(inv._action_label.text))
+	_check("v5: palco central mostra o design do papel selecionado", inv._monitor_tex.visible and tx != null and tx.resource_path.ends_with(want.get_file()), "%s vs %s" % [(tx.resource_path if tx != null else "nil"), want])
+	var nf: Font = inv._name_label.get_theme_font("font")
+	var n_ok: bool = nf is FontVariation and (nf as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf")
+	var df: Font = inv._desc_label.get_theme_font("font")
+	_check("v5: ficha = nome Cinzel 40 + descrição em itálico Cormorant 30 a 80%", n_ok and inv._name_label.get_theme_font_size("font_size") == 40 and str(inv._name_label.text) == "lista de ramais" and df.resource_path.ends_with("CormorantGaramond-Italic.ttf") and inv._desc_label.get_theme_font_size("font_size") == 30 and str(inv._desc_label.text) != "", str(inv._name_label.text))
+	_check("v5: ação 'usar' vira a dica em Cormorant 32; examinar oculto; combinar indisponível (13%)", inv._btn_usar.visible and inv._btn_usar.get_theme_font_size("font_size") == 32 and str(inv._btn_usar.text) == inv.call("_hint_for", "doc_ramais").to_lower() and not inv._btn_examinar.visible and inv._btn_combinar.disabled and inv._btn_combinar.get_theme_color("font_disabled_color").is_equal_approx(HorrorUI.OFF) and inv._action_label == inv._btn_usar, str(inv._btn_usar.text))
 	await _shot("ui_acervo_doc")
-	# aba ESCRITOS (F2): só papéis
+	# aba ESCRITOS (F2)
 	await _tap(KEY_F2)
 	await _w(0.3)
 	var rows_e: Array = inv.get("_rows")
-	_check("F2 abre ESCRITOS (só papéis) com a aba em bloco invertido", rows_e.size() == 1 and items[int(rows_e[0])] == "doc_ramais" and inv._tab_escritos.get_theme_stylebox("normal") is StyleBoxFlat, "rows=%s" % str(rows_e))
+	_check("F2 abre escritos (só papéis) e acende a aba", rows_e.size() == 1 and items[int(rows_e[0])] == "doc_ramais" and inv._tab_escritos.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and inv._tab_itens.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM), "")
 	await _shot("ui_acervo_escritos")
 	await _tap(KEY_F1)
 	await _w(0.3)
-	# item sem arte → SEM REGISTRO + ruído
+	# item sem arte → 'sem registro'
 	inv.set("_selected", items.find("mapa"))
 	inv.call("_style_slots")
 	inv.call("_refresh_info")
 	await _frames(3)
-	_check("item sem arte mostra SEM REGISTRO com ruído", inv._monitor_empty.visible and str(inv._monitor_empty.text) == "SEM REGISTRO" and inv._noise.visible and not inv._monitor_tex.visible, "")
+	_check("v5: item sem arte mostra 'sem registro' no palco (sem monitor 4:3)", inv._monitor_empty.visible and str(inv._monitor_empty.text) == "sem registro" and not inv._monitor_tex.visible, "")
 	await _shot("ui_acervo_sem_registro")
-	# USAR o papel: fecha o acervo e abre o design no zoom; selo NOVO some
+	# usar o papel: fecha e abre o design no zoom; selo novo some
 	inv.set("_selected", items.find("doc_ramais"))
 	inv.call("_style_slots")
 	inv.call("_refresh_info")
 	inv.call("_use_selected")
 	await _w(0.5)
-	_check("E/USAR no papel fecha o acervo e abre o design no zoom", not inv.visible and main.zoom != null and main.zoom.visible, "")
-	_check("selo NOVO some ao examinar", not (inv.get("_new_ids") as Dictionary).has("doc_ramais"), "")
+	_check("E/ENTER no papel fecha o inventário e abre o design no zoom", not inv.visible and main.zoom != null and main.zoom.visible, "")
+	_check("selo novo some ao examinar", not (inv.get("_new_ids") as Dictionary).has("doc_ramais"), "")
 	await _close_modals()
 	await _w(0.3)
 	# estado vazio
@@ -4824,7 +4821,13 @@ func _phase_ui_acervo() -> void:
 	await _shot("ui_acervo_vazio")
 	inv.close()
 	await _frames(1)
-	_check("close() fecha e emite closed", not inv.visible and not inv.is_active(), "")
+	_check("close() fecha e desativa", not inv.visible and not inv.is_active(), "")
+	# TAB fecha (dica v5)
+	inv.open(["mapa"])
+	await _frames(1)
+	await _tap(KEY_TAB)
+	await _w(0.2)
+	_check("TAB fecha o inventário", not inv.visible, "")
 
 
 ## U5: molduras OSD "papel filmado" no zoom de design, no leitor e no mapa.
