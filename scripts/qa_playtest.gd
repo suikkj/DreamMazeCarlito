@@ -123,6 +123,8 @@ func run() -> bool:
 			await _phase_partitura()
 		"tablet":
 			await _phase_tablet()
+		"interact_lab":
+			await _phase_interact_lab()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -5358,3 +5360,164 @@ func _phase_ui_found() -> void:
 	await _w(0.7)
 	_ui_found_audit("título", main.title, vp, true)
 	await _shot("found_title")
+
+func _phase_interact_lab() -> void:
+	# R1: cena isolada do kit de manipulação, longe do corredor (y=80).
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	Game.add_item("fusivel_1")
+	main._load_location("corredor", "", false)
+	await _w(1.2)
+	_connect_player()
+	var origin := Vector3(0.0, 80.0, 0.0)
+	var lab: Node = load("res://scenes/test/interact_lab.tscn").instantiate()
+	main.add_child(lab)
+	lab.position = origin
+	await _w(0.5)
+	var items: Array = lab.items()
+	_check("kit R1 tem 7 interativos", items.size() == 7, "n=%d" % items.size())
+	var expected := {
+		"lab/hinge": "armário de aço · E abrir",
+		"lab/slider": "gaveta · E puxar",
+		"lab/rotary": "válvula · E girar",
+		"lab/socket": "painel de fusíveis · E encaixar",
+		"lab/pickup": "planta do labirinto · E pegar",
+		"lab/lever": "alavanca · E acionar",
+		"lab/readable": "bilhete · E ler",
+	}
+	for it: Variant in items:
+		var it3: Interactable3D = it as Interactable3D
+		if it3 == null:
+			continue
+		main.player.teleport(origin + Vector3(it3.position.x, 0.05, 0.40), 0.0)
+		await _w(0.25)
+		await _frames(4)
+		_check("prompt v5 de " + it3.state_key, it3.prompt_text() == str(expected.get(it3.state_key, "")), it3.prompt_text())
+		_check("raio foca " + it3.state_key, main.player.current_prompt == it3.prompt_text(), "prompt_tela=[%s]" % str(main.player.current_prompt))
+		await _shot("lab_" + it3.state_key.replace("/", "_"))
+	# --- arrasto real por input sintético: E segurado + 3 eventos de mouse.
+	var hinge: Interactable3D = lab.find_child("lab_hinge", true, false) as Interactable3D
+	if hinge != null:
+		main.player.teleport(origin + Vector3(hinge.position.x, 0.05, 0.40), 0.0)
+		await _w(0.25)
+		await _frames(4)
+		_key(KEY_E, true)
+		await _frames(2)
+		for i in range(2):
+			var mm := InputEventMouseMotion.new()
+			mm.relative = Vector2(55, 0)
+			mm.position = Vector2(640, 360)
+			Input.parse_input_event(mm)
+			await _frames(2)
+		_key(KEY_E, false)
+		await _frames(4)
+		var st: Dictionary = WorldState.get_state("lab/hinge")
+		_check("grab_hinge: arrasto gira (>0.9 rad) e salva estado", float(st.get("angle", 0.0)) > 0.9 and bool(st.get("open", false)), str(st))
+		await _shot("lab_after_hinge_drag")
+	var slider: Interactable3D = lab.find_child("lab_slider", true, false) as Interactable3D
+	if slider != null:
+		main.player.teleport(origin + Vector3(slider.position.x, 0.05, 0.40), 0.0)
+		await _w(0.25)
+		await _frames(4)
+		_key(KEY_E, true)
+		await _frames(2)
+		for i in range(3):
+			var mm2 := InputEventMouseMotion.new()
+			mm2.relative = Vector2(55, 0)
+			mm2.position = Vector2(640, 360)
+			Input.parse_input_event(mm2)
+			await _frames(2)
+		_key(KEY_E, false)
+		await _frames(4)
+		var st2: Dictionary = WorldState.get_state("lab/slider")
+		_check("grab_slider: arrasto desloca (>0.25 m) e salva estado", float(st2.get("pos", 0.0)) > 0.25 and bool(st2.get("open", false)), str(st2))
+	var rotary: Interactable3D = lab.find_child("lab_rotary", true, false) as Interactable3D
+	if rotary != null:
+		main.player.teleport(origin + Vector3(rotary.position.x, 0.05, 0.40), 0.0)
+		await _w(0.25)
+		await _frames(4)
+		_key(KEY_E, true)
+		await _frames(2)
+		for i in range(3):
+			var mm3 := InputEventMouseMotion.new()
+			mm3.relative = Vector2(55, 0)
+			mm3.position = Vector2(640, 360)
+			Input.parse_input_event(mm3)
+			await _frames(2)
+		_key(KEY_E, false)
+		await _frames(4)
+		var st3: Dictionary = WorldState.get_state("lab/rotary")
+		_check("grab_rotary: arrasto gira (>0.9 rad) e salva estado", float(st3.get("angle", 0.0)) > 0.9, str(st3))
+		await _shot("lab_after_rotary_drag")
+	# --- toque curto de E (sem arrastar) nos quatro restantes
+	var socket: Interactable3D = lab.find_child("lab_socket", true, false) as Interactable3D
+	if socket != null:
+		main.player.teleport(origin + Vector3(socket.position.x, 0.05, 0.40), 0.0)
+		await _w(0.25)
+		await _frames(4)
+		_key(KEY_E, true)
+		await _frames(3)
+		_key(KEY_E, false)
+		await _frames(4)
+		var st4: Dictionary = WorldState.get_state("lab/socket")
+		_check("socket: consome fusivel_1, ocupa slot e salva estado", str(st4.get("item", "")) == "fusivel_1" and not Game.has_item("fusivel_1"), str(st4))
+		await _shot("lab_after_socket")
+	var pickup: Interactable3D = lab.find_child("lab_pickup", true, false) as Interactable3D
+	if pickup != null:
+		main.player.teleport(origin + Vector3(pickup.position.x, 0.05, 0.40), 0.0)
+		await _w(0.25)
+		await _frames(4)
+		_key(KEY_E, true)
+		await _frames(3)
+		_key(KEY_E, false)
+		await _frames(4)
+		var st5: Dictionary = WorldState.get_state("lab/pickup")
+		_check("pickup: vai para o inventário, some e salva estado", bool(st5.get("picked", false)) and Game.has_item("mapa"), str(st5))
+	var lever: Interactable3D = lab.find_child("lab_lever", true, false) as Interactable3D
+	if lever != null:
+		main.player.teleport(origin + Vector3(lever.position.x, 0.05, 0.40), 0.0)
+		await _w(0.25)
+		await _frames(4)
+		_key(KEY_E, true)
+		await _frames(3)
+		_key(KEY_E, false)
+		await _frames(4)
+		var st6: Dictionary = WorldState.get_state("lab/lever")
+		_check("button_lever: alterna, gira e salva estado", bool(st6.get("on", false)), str(st6))
+	var readable: Interactable3D = lab.find_child("lab_readable", true, false) as Interactable3D
+	if readable != null:
+		main.player.teleport(origin + Vector3(readable.position.x, 0.05, 0.40), 0.0)
+		await _w(0.25)
+		await _frames(4)
+		_key(KEY_E, true)
+		await _frames(3)
+		_key(KEY_E, false)
+		await _frames(4)
+		var st7: Dictionary = WorldState.get_state("lab/readable")
+		_check("readable: lê (reads=1) e salva estado", int(st7.get("reads", 0)) == 1, str(st7))
+		await _shot("lab_after_readable")
+	# --- restauração: nova instância da cena lê o WorldState
+	var lab2: Node = load("res://scenes/test/interact_lab.tscn").instantiate()
+	main.add_child(lab2)
+	lab2.position = origin + Vector3(0.0, 0.0, 12.0)
+	await _w(0.4)
+	var h2: Interactable3D = lab2.find_child("lab_hinge", true, false) as Interactable3D
+	var s2: Interactable3D = lab2.find_child("lab_slider", true, false) as Interactable3D
+	var r2: Interactable3D = lab2.find_child("lab_rotary", true, false) as Interactable3D
+	var sk2: Interactable3D = lab2.find_child("lab_socket", true, false) as Interactable3D
+	var pk2: Interactable3D = lab2.find_child("lab_pickup", true, false) as Interactable3D
+	var lv2: Interactable3D = lab2.find_child("lab_lever", true, false) as Interactable3D
+	var rd2: Interactable3D = lab2.find_child("lab_readable", true, false) as Interactable3D
+	var restored: bool = h2 != null and h2.get_state().get("open", false) == true \
+		and s2 != null and s2.get_state().get("open", false) == true \
+		and r2 != null and float(r2.get_state().get("angle", 0.0)) > 0.9 \
+		and sk2 != null and str(sk2.get_state().get("item", "")) == "fusivel_1" \
+		and pk2 != null and bool(pk2.get_state().get("picked", false)) == true \
+		and lv2 != null and bool(lv2.get_state().get("on", false)) == true \
+		and rd2 != null and int(rd2.get_state().get("reads", 0)) == 1
+	_check("WorldState restaura os 7 objetos numa cena nova", restored)
+	lab2.queue_free()
+	lab.queue_free()
+	await _w(0.2)
+

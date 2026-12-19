@@ -30,6 +30,8 @@ var current_prompt := ""
 var _focus_area: Area3D
 var _focus_cb: Callable
 var _focus_it: Interactable3D
+var _drag_it: Interactable3D
+var _drag_moved := false
 var battery := 100.0
 var night_vision := false
 var nv_blend := 0.0
@@ -365,10 +367,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("interact") and hidden:
 			exit_hide()
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
-		_target_yaw -= mm.relative.x * mouse_sens
-		_target_pitch = clampf(_target_pitch - mm.relative.y * mouse_sens, -1.35, 1.35)
+		if _drag_it != null and is_instance_valid(_drag_it):
+			# R1: arrastando com E segurado — o mouse gira/desliza o objeto
+			_drag_moved = true
+			_drag_it.drag(mm.relative, self)
+		elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			_target_yaw -= mm.relative.x * mouse_sens
+			_target_pitch = clampf(_target_pitch - mm.relative.y * mouse_sens, -1.35, 1.35)
 	if event.is_action_pressed("night_vision"):
 		set_night_vision(not night_vision)
 	if event.is_action_pressed("mic"):
@@ -378,6 +385,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Quem transforma o microfone em ruído é o MicMonitor; sem
 		# dispositivo ele fica em silêncio, sem emitir ruído fantasma.
 		mic_changed.emit(mic_on)
+	if event.is_action_released("interact") and _drag_it != null:
+		var dit := _drag_it
+		_drag_it = null
+		if not _drag_moved:
+			# toque curto sem arrastar = atalho de acessibilidade (ação completa)
+			dit.activate(self)
+		else:
+			dit.end_drag()
 	if event.is_action_pressed("interact"):
 		if hidden:
 			exit_hide()
@@ -536,8 +551,14 @@ func _find_interactable(obj: Object) -> Interactable3D:
 
 func _try_interact() -> void:
 	if _focus_it != null and is_instance_valid(_focus_it):
-		if _focus_it.enabled:
-			_focus_it.activate(self)
+		if not _focus_it.enabled:
+			return
+		if _focus_it.has_method("begin_drag"):
+			_drag_it = _focus_it
+			_drag_moved = false
+			_focus_it.begin_drag(self)
+			return
+		_focus_it.activate(self)
 		return
 	# Usa EXATAMENTE o interato que produziu o prompt na tela. Antes o raio era
 	# relido no evento de E: com dois interatos perto (bilhete x nota amarela na

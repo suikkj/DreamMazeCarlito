@@ -1019,6 +1019,17 @@ func has_item(item_id: String) -> bool:
 	return item_id in run.get("inventory", [])
 
 
+func remove_item(item_id: String) -> bool:
+	var inv: Array = run.get("inventory", [])
+	if not (item_id in inv):
+		return false
+	inv.erase(item_id)
+	run["inventory"] = inv
+	save_game(true)
+	progress_changed.emit()
+	return true
+
+
 func set_flag(key: String, value: Variant = true) -> void:
 	var flags: Dictionary = run.get("flags", {})
 	flags[key] = value
