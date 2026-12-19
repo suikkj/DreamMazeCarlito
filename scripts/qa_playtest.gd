@@ -99,6 +99,8 @@ func run() -> bool:
 			await _phase_c3_shaft()
 		"c3_stairs":
 			await _phase_c3_stairs()
+		"c4_crash":
+			await _phase_c4_crash()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -899,6 +901,29 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C4 (início) — queda do elevador principal: ao o gerador ligar, o cabo
+## arrebenta, a cabine fica presa (flag elevator_fallen) e a pista "queda"
+## entra no Diário C1; a porta do elevador de carga abre.
+func _phase_c4_crash() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261310)
+	main._load_location("maquinas", "", false)
+	await _w(0.8)
+	_connect_player()
+	_check("antes do gerador: elevator_fallen é falso", not bool(Game.get_flag("elevator_fallen", false)))
+	main._machine_generator_on()
+	await _w(0.35)
+	_check("gerador liga → elevator_fallen gravado", bool(Game.get_flag("elevator_fallen", false)))
+	_check("porta do elevador de carga abre junto", bool(main.freight_door_open), str(main.freight_door_open))
+	var has_queda := false
+	for c in Game.get_clues("pista"):
+		if str((c as Dictionary).get("id", "")) == "queda":
+			has_queda = true
+	_check("pista queda do elevador principal aparece no Diário C1", has_queda)
+	await _shot("c4_gerador_queda")
 
 
 ## C3 — escada de emergência dos Achados: o elevador recusa o andar 3 por

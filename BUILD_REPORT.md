@@ -2031,3 +2031,9 @@ rodando em seguida (mesmo código).
 - **QA**: `c3_stairs` 4/4 PASS (`c3g`: recusa do elevador no 3, escada existe, leva ao labirinto do 3 com `maze_floor=3`, porta do Arquivo existe); `tape_save` 12/12 PASS; **`story` 83/83 PASS** (`c3h`, completo com a nova rota). Docs do CAP1 e README/BUILD_REPORT atualizados.
 - **C3 está completo**: C4 (poço de carga/perseguição) é o próximo bloco; C5 Lavanderia (andar 8), C6 Quarto em 3 cômodos/Câmara escura, C7 fita em 7 trechos em vídeo.
 
+## C4 (início) — queda do elevador principal ao ligar o gerador (19/12/2026)
+- `_machine_generator_on()` agora grava `elevator_fallen`, dispara `elevator_motor` + `glitch` e notifica “O gerador liga. Lá fora, o elevador principal range, o cabo arrebenta — a cabine fica presa entre os andares.” (uma vez por run, antes de abrir as portas do elevador de carga).
+- Diário C1: nova pista `queda` ligada a `elevator_fallen` — “Quando o gerador ligou, o elevador principal rangeu e o cabo arrebentou: a cabine ficou presa. O caminho agora é o elevador de carga.” (fonte Sala de Máquinas, alvo elevador de carga).
+- **QA `c4_crash` 4/4 PASS** (`c4a`): `elevator_fallen` falso antes do gerador, gravado depois, `freight_door_open` verdadeiro e pista `queda` no diário; captura `c4_gerador_queda.png`.
+- **C4 ainda em aberto**: sala Poço de carga (3 luzes + disjuntor/grade/manivela), perseguição roteirizada do Drifter, queda/descida animada e parada na Lavanderia (C5).
+

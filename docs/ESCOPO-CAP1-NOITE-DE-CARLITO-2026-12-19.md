@@ -148,3 +148,10 @@ Uma composição de objetos por sala, sem nota longa:
 - **Volta ao armário**: o objetivo do Arquivo já mandava “VOLTE AO ESCRITÓRIO E ABRA O ARMÁRIO” depois da caixa 13; QA `c3_elevator` agora cobre isso (9/9).
 - **Escada de emergência dos Achados / corte do elevador 2→3**: o painel do elevador recusa o andar 3 com “SOBRECARGA — o elevador não para no andar 3. A escada de emergência dos Achados desce pelo labirinto.” até `archive_open`; na parede leste dos Achados há a porta/placa `hit_emergency_stairs` (“ESCADA DE EMERGÊNCIA → LABIRINTO · ANDAR 3”) e `emergency_stairs_use()` desce ao labirinto do andar 3 (`floor/elevator_floor/maze_floor = 3`); lá a porta do Arquivo (8 discos) pede PERDICAO sem flag. QA `c3_stairs` 4/4; `tape_save` 12/12 (painel 3 SOBRECARGA em vez de teclado).
 - **C3 concluído** (com `story` 83/83 no commit): C4–C7 continuam conforme §11.
+
+---
+
+## 13. Implementação C4 (em andamento, 19/12/2026)
+- **Queda do elevador principal**: em `_machine_generator_on()` (quando as válvulas C‑A‑B fecham e o gerador liga), o jogo grava `elevator_fallen`, toca `elevator_motor` + `glitch` e notifica “O gerador liga. Lá fora, o elevador principal range, o cabo arrebenta — a cabine fica presa entre os andares.”; a porta do elevador de carga abre em seguida. Nova pista `queda` no Diário C1 (“Quando o gerador ligou... o caminho agora é o elevador de carga.”).
+- **QA `c4_crash` 4/4 PASS**: `elevator_fallen` falso antes, gravado depois do gerador, porta de carga aberta, pista `queda` no diário.
+- **Ainda falta do C4**: a sala/antessala **Poço de carga** com 3 luzes e as 3 etapas (disjuntor segurar 2 s, grade pantográfica, manivela 3 voltas), a perseguição roteirizada do Drifter (~55–70 s), a queda animada da plataforma e a descida até a **Lavanderia (andar 8 — C5)**; cortar o uso do elevador principal após `elevator_fallen` no painel quando o caminho novo existir. C5–C7 idem §11.

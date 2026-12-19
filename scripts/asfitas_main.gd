@@ -3875,6 +3875,13 @@ func _machine_steam_burst() -> void:
 func _machine_generator_on() -> void:
 	for nm: String in ["C", "A", "B"]:
 		WorldState.set_state("maquinas/valve_%s" % nm, {"angle": _valve_turns(nm, machine_valves.get(nm, null)), "done": true})
+	# C4 — quando o gerador liga, o elevador principal tenta subir com carga: o
+	# cabo arrebenta e a cabine fica presa (flag elevator_fallen + pista no C1).
+	if not bool(Game.get_flag("elevator_fallen", false)):
+		Game.set_flag("elevator_fallen", true)
+		Audio.play_sfx("elevator_motor", -10.0)
+		Audio.play_sfx("glitch", -16.0)
+		notify("O gerador liga. Lá fora, o elevador principal range, o cabo arrebenta — a cabine fica presa entre os andares.")
 	if machine_gen_light != null and is_instance_valid(machine_gen_light):
 		var tw := create_tween()
 		tw.tween_property(machine_gen_light, "light_energy", 1.45, 0.8)
