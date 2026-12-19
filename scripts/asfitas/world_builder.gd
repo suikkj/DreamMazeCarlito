@@ -3,6 +3,7 @@ extends Node3D
 
 ## C2 — nós visuais dos 3 fusíveis do labirinto do andar 6 (escondidos ao pegar)
 var _fuse_vis: Dictionary = {}
+var _maze_dark := false
 const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 ## Construtor das salas do Capítulo 1.
 ##
@@ -66,6 +67,7 @@ func build(loc: String, ctx: Node) -> void:
 	room_center = Vector3.ZERO
 	_gen_room_id = ""
 	_gen_door_entry = Vector3.ZERO
+	_maze_dark = false
 	_make_materials()
 	match loc:
 		"corredor":
@@ -1971,11 +1973,18 @@ func _build_maze() -> void:
 					_fuse_vis[fidx] = vis
 					interact("fuse_maze_%d" % fidx, Vector3(fx, 0.62, fz), Vector3(0.80, 0.90, 0.60),
 						fuse_prompts[fi], func() -> void: main.take_maze_fuse(fidx), not bool(Game.get_flag("maze_fuse_%d_taken" % fidx, false)), 0.0)
-		# luzes acesas por célula (sem shadows) para o labirinto gerado não ser breu
-		for lr in range(1, rows, 3):
-			for lc in range(1, cols, 3):
-				_lamp(Vector3(x0 + (lc + 0.5) * cell, 2.7, z0 + (lr + 0.5) * cell),
-					Color(0.56, 0.62, 0.53), 0.5, 5.4, false)
+		# C2/E1: no andar 6, enquanto o painel está morto (sem os 3 fusíveis), o
+		# labirinto fica SEM LUZ — só uma emergência vermelha perto do elevador.
+		_maze_dark = maze_floor == 6 and not bool(Game.get_flag("fuses_inserted", false))
+		if _maze_dark:
+			_lamp(Vector3(x0 + (gen_ecol + 0.5) * cell, 2.6, z0 + d - cell * 1.15),
+				Color(0.55, 0.18, 0.10), 0.35, 4.5, false)
+		else:
+			# luzes acesas por célula (sem shadows) para o labirinto gerado não ser breu
+			for lr in range(1, rows, 3):
+				for lc in range(1, cols, 3):
+					_lamp(Vector3(x0 + (lc + 0.5) * cell, 2.7, z0 + (lr + 0.5) * cell),
+						Color(0.56, 0.62, 0.53), 0.5, 5.4, false)
 		# F8: dressing determinístico por seed — caixinhas encostadas no canto de
 		# células SEM SAÍDA (grau 1) em anéis internos (nunca na borda do
 		# elevador/porta nem em corredor). São props legados via prop_raw, SEM
@@ -3406,6 +3415,34 @@ func _build_machine_room() -> void:
 		box(Vector3(0.12, 2.45, 0.12), Vector3(x, 1.22, 1.6), _mat_dark_metal, true)
 	# painel de fusíveis: armário com porta, bornes, cabos e indicadores
 	_machine_fuse_panel()
+	# C2/E1 — PLANTA DO ANDAR 6 na parede ao lado do painel: placa + 3 marcas
+	# a lápis nas células salvas em Game.run.fuse_cells. Lê pelo interato E.
+	var bp_cells: Array = Game.run.get("fuse_cells", []) if Game.run.get("fuse_cells", []) is Array else []
+	box(Vector3(1.05, 0.72, 0.025), Vector3(4.45, 1.55, -2.185), _mat_dark_metal, false)
+	var bp_lbl := Label3D.new()
+	bp_lbl.text = "PLANTA — ANDAR 6\nCANDELAÇÃO / CALDEIRA"
+	bp_lbl.font_size = 40
+	bp_lbl.pixel_size = 0.0017
+	bp_lbl.modulate = Color(0.78, 0.72, 0.56)
+	bp_lbl.position = Vector3(4.45, 1.82, -2.160)
+	add_child(bp_lbl)
+	var mark_mat := StandardMaterial3D.new()
+	mark_mat.albedo_color = Color(0.62, 0.12, 0.08)
+	mark_mat.emission_enabled = true
+	mark_mat.emission = Color(0.45, 0.08, 0.05)
+	if bp_cells.size() == 3:
+		for bi in range(3):
+			var bc: Variant = bp_cells[bi]
+			if not (bc is Array) or (bc as Array).size() < 2:
+				continue
+			var br := int((bc as Array)[0])
+			var bco := int((bc as Array)[1])
+			var mx := 4.45 - 0.38 + (float(bco) / 34.0) * 0.76
+			var my := 1.76 - (float(br) / 25.0) * 0.52
+			var mk := box(Vector3(0.05, 0.05, 0.012), Vector3(mx, my, -2.165), mark_mat, false)
+			mk.name = "BlueprintMark%d" % (bi + 1)
+	interact("machine_blueprint", Vector3(4.45, 1.55, -2.12), Vector3(1.05, 0.74, 0.30),
+		"LER A PLANTA DO ANDAR 6", func() -> void: main.read_machine_blueprint())
 	# R2: três sockets físicos de fusível na frente do painel (WorldState
 	# maquinas/fuse_slot_0..2 — mesmas chaves da migração das flags antigas).
 	if main != null:

@@ -795,6 +795,7 @@ func _phase_fuses_maze() -> void:
 	var cells: Variant = Game.run.get("fuse_cells", [])
 	_check("fuse_cells sorteadas e salvas (3 células)", cells is Array and (cells as Array).size() == 3, str(cells))
 	_check("hit_fuse_maze_1/2/3 existem no labirinto do andar 6", _area("fuse_maze_1") != null and _area("fuse_maze_2") != null and _area("fuse_maze_3") != null)
+	_check("andar 6 sem energia: labirinto escuro (_maze_dark)", bool(main.world.get("_maze_dark")) == true)
 	# F1: sem chave de fenda não pega
 	var r1 := await _use_id("fuse_maze_1", "CAIXA")
 	await _close_modals()
@@ -849,6 +850,24 @@ func _phase_fuses_maze() -> void:
 	main._load_location("labirinto", "", false)
 	await _w(0.8)
 	_check("fuse_cells persistem iguais ao recarregar o andar 6", str(Game.run.get("fuse_cells", [])) == cells0 and cells0.length() > 0)
+	# com os 3 fusíveis (sem fuses_inserted ainda o painel está morto); ao inserir na Máquinas as luzes voltam
+	Game.set_flag("fuses_inserted", true)
+	main._load_location("labirinto", "", false)
+	await _w(0.8)
+	_check("com fuses_inserted as luzes do labirinto do 6 voltam", bool(main.world.get("_maze_dark")) == false)
+	# planta do andar 6 na parede da Sala de Máquinas (3 marcas + nota)
+	main._load_location("maquinas", "", false)
+	await _w(0.8)
+	_connect_player()
+	var bpa := _area("machine_blueprint")
+	_check("planta do andar 6 existe na parede da Sala de Máquinas (hit_machine_blueprint)", bpa != null)
+	if bpa != null:
+		var bres := await _use_area(bpa, "PLANTA", false, "planta do andar 6")
+		await _w(0.4)
+		_check("E lê a planta e abre a nota", bres == "used" or _note_open(), "uso=%s nota=%s" % [bres, str(_note_open())])
+		await _shot("blueprint_andar6")
+		await _close_modals()
+		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
 
 
 ## C2 — parede riscada do labirinto do andar 3 (PERDICAO antes do cadeado):

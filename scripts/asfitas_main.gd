@@ -3595,6 +3595,35 @@ func take_maze_fuse(index: int) -> void:
 		world.call("mark_fuse_taken", index)
 
 
+## C2/E1 — planta do andar 6 na parede da Sala de Máquinas: lista as 3 marcas
+## a lápis nas mesmas células salvas em Game.run.fuse_cells (F1/F2/F3).
+func _c2_cell_hint(cell_arr: Variant) -> String:
+	if not (cell_arr is Array) or (cell_arr as Array).size() < 2:
+		return "marca apagada"
+	var r := int((cell_arr as Array)[0])
+	var c := int((cell_arr as Array)[1])
+	var ns := "norte" if r < 9 else ("sul (perto do elevador)" if r > 17 else "centro")
+	var wo := "oeste" if c < 12 else ("leste" if c > 23 else "meio")
+	return "%s, %s" % [ns, wo]
+
+
+func read_machine_blueprint() -> void:
+	Game.set_flag("saw_machine_blueprint", true)
+	var cells: Variant = Game.run.get("fuse_cells", [])
+	var lines: Array = []
+	if cells is Array and (cells as Array).size() == 3:
+		lines.append("F1 (caixa de passagem parafusada): " + _c2_cell_hint((cells as Array)[0]))
+		lines.append("F2 (cano escuro — usar a visão noturna): " + _c2_cell_hint((cells as Array)[1]))
+		lines.append("F3 (nicho perto da rota dele — espere escondido): " + _c2_cell_hint((cells as Array)[2]))
+	else:
+		lines.append("As marcas a lápis estão borradas.")
+	_show_note("PLANTA DO ANDAR 6 — SALA DE MÁQUINAS", """Um papel amarelado preso com fita ao lado do painel, com a planta do andar 6 e três marcas a lápis apontando para os corredores:
+
+%s
+
+No canto, a letra apressada de Lynnus: “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar. Marquei na planta.”""" % "\n".join(lines), "SALA DE MÁQUINAS  ·  ANDAR 6")
+
+
 func open_archive_box() -> void:
 	if bool(Game.get_flag("archive_box_open", false)):
 		notify("A caixa 13 está vazia.")
