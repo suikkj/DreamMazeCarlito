@@ -190,8 +190,16 @@ func run() -> bool:
 	main._on_lock_accepted("04")
 	await _w(0.2)
 	await main._chain_close_note()
-	await _w(0.2)
-	await main.goto_location("quarto")
+	await _w(0.3)
+	if main.current_location == "lavanderia":
+		await main.goto_location("corredor_calha")
+	await _w(0.7)
+	_check("calha leva ao corredor do Quarto? (CS13)", main.current_location == "corredor_calha", main.current_location)
+	if main.current_location == "corredor_calha":
+		await main.cs13_door_use()
+	await _w(1.6)
+	if main.current_location != "quarto":
+		await main.goto_location("quarto")
 	await _w(0.9)
 	await _shot("14_quarto")
 	_check("chegou ao quarto", main.current_location == "quarto", main.current_location)

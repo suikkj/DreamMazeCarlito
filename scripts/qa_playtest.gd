@@ -109,6 +109,8 @@ func run() -> bool:
 			await _phase_c45_flow()
 		"c5_drifter":
 			await _phase_c5_drifter()
+		"c5_cs13":
+			await _phase_c5_cs13()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -441,8 +443,17 @@ func _phase_story() -> void:
 		_check("calha aberta com o lençol 04 (calha_open)", bool(Game.get_flag("calha_open", false)))
 		await _close_modals()
 		await _w(0.5)
+		await _wait_location("corredor_calha", 8.0)
+	if not _check("calha leva ao corredor estreito (CS13)", _loc() == "corredor_calha", _loc()):
+		await _bypass("corredor do Quarto?", func() -> void: main.goto_location("corredor_calha"))
+		await _wait_location("corredor_calha", 4.0)
+	if _loc() == "corredor_calha":
+		_connect_player()
+		await _w(0.4)
+		await _use_id("cs13_door", "QUARTO")
+		await _w(0.6)
 		await _wait_location("quarto", 8.0)
-	if not _check("calha leva ao corredor do Quarto?", _loc() == "quarto", _loc()):
+	if not _check("corredor do Quarto? abre no Quarto", _loc() == "quarto", _loc()):
 		await _bypass("quarto", func() -> void: main.goto_location("quarto"))
 		await _wait_location("quarto", 6.0)
 
@@ -948,6 +959,37 @@ func _phase_fuses_maze() -> void:
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
 
 
+## C5/CS13 — corredor de madeira rumo ao Quarto?: placa "QUARTO?" a giz,
+## maçaneta girando por dentro que para quando o jogador chega perto e a porta
+## que abre no Quarto? (flag cs13_seen).
+func _phase_c5_cs13() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261335)
+	main._load_location("corredor_calha", "", false)
+	await _w(0.9)
+	_connect_player()
+	_check("corredor da calha carrega (loc=corredor_calha)", _loc() == "corredor_calha", _loc())
+	var knob: Node3D = main.world.find_child("Cs13Knob", true, false) as Node3D
+	_check("maçaneta girando por dentro existe (Cs13Knob)", knob != null)
+	var chalk_ok := false
+	for n in main.world.find_children("PlacaQuarto", "Label3D", true, false):
+		if str((n as Label3D).text).contains("QUARTO?"):
+			chalk_ok = true
+	_check("placa QUARTO? a giz existe", chalk_ok)
+	_check("antes de chegar perto: maçaneta ainda gira", not bool(main.world.get("_cs13_knob_stopped")))
+	await _shot("c5_cs13_corredor")
+	main.player.global_position = Vector3(0, 0.06, -0.75)
+	await _pframes(10)
+	await _w(0.5)
+	_check("ao chegar perto a maçaneta para", bool(main.world.get("_cs13_knob_stopped")))
+	await _shot("c5_cs13_parada")
+	await _use_id("cs13_door", "QUARTO")
+	await _w(0.6)
+	await _wait_location("quarto", 8.0)
+	_check("porta QUARTO? abre no Quarto (cs13_seen)", _loc() == "quarto" and bool(Game.get_flag("cs13_seen", false)), "%s flag=%s" % [_loc(), str(Game.get_flag("cs13_seen", false))])
+
+
 ## C5/CS12 — Drifter dobrando roupa na Lavanderia: existe de costas atrás do
 ## vão do 04; encará-lo por mais de 2,4 s para o gesto, vira a cabeça, pisca as
 ## luzes e grava drifter_fold_seen (sem morte).
@@ -1021,8 +1063,15 @@ func _phase_c45_flow() -> void:
 	_check("calha aberta com o lençol 04 (calha_open)", bool(Game.get_flag("calha_open", false)))
 	await _close_modals()
 	await _w(0.5)
-	await _wait_location("quarto", 8.0)
-	_check("calha leva ao corredor do Quarto?", _loc() == "quarto", _loc())
+	await _wait_location("corredor_calha", 8.0)
+	_check("calha leva ao corredor estreito (CS13)", _loc() == "corredor_calha", _loc())
+	if _loc() == "corredor_calha":
+		_connect_player()
+		await _w(0.4)
+		await _use_id("cs13_door", "QUARTO")
+		await _w(0.6)
+		await _wait_location("quarto", 8.0)
+	_check("corredor do Quarto? abre no Quarto", _loc() == "quarto", _loc())
 
 
 ## C5 (início) — sala nova LAVANDERIA (andar 8): painel só acende com

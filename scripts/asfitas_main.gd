@@ -3840,6 +3840,29 @@ func _enter_quarto_from_calha() -> void:
 	Game.run["floor"] = 9
 	Game.run["elevator_floor"] = 9
 	Game.run["maze_floor"] = 9
+	goto_location("corredor_calha")
+
+
+## C5/CS13 — ao chegar perto da porta do corredor, a maçaneta que girava por
+## dentro para (chamado pelo world_builder).
+func cs13_knob_stop() -> void:
+	Audio.play_sfx("door_locked", -15.0)
+	notify("A maçaneta para de girar. Do outro lado, alguém solta o puxador.")
+
+
+## C5/CS13 — abre a porta "QUARTO?" a giz no fim do corredor e entra no Quarto?.
+func cs13_door_use() -> void:
+	if current_location != "corredor_calha":
+		return
+	Game.set_flag("cs13_seen", true)
+	Audio.play_sfx("door_creak", -10.0)
+	notify("A porta com \"QUARTO?\" a giz cede. Cheiro de papel de parede velho.")
+	await get_tree().create_timer(0.45).timeout
+	if current_location != "corredor_calha":
+		return
+	Game.run["floor"] = 9
+	Game.run["elevator_floor"] = 9
+	Game.run["maze_floor"] = 9
 	goto_location("quarto")
 
 

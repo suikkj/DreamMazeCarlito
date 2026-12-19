@@ -18,6 +18,9 @@ var _lav_lamps: Array = []
 var _lav_fold_tick := 0.0
 var _lav_fold_stare := 0.0
 var _lav_fold_done := false
+var _cs13_knob: Node3D = null
+var _cs13_knob_stopped := false
+var _cs13_door_pos := Vector3.ZERO
 const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 ## Construtor das salas do Capítulo 1.
 ##
@@ -104,6 +107,8 @@ func build(loc: String, ctx: Node) -> void:
 			_build_poco_carga()
 		"lavanderia":
 			_build_lavanderia()
+		"corredor_calha":
+			_build_corredor_calha()
 		"quarto":
 			_build_quarto()
 		"crisalida":
@@ -1512,6 +1517,14 @@ func _process(delta: float) -> void:
 							main.drifter_fold_look()
 				else:
 					_lav_fold_stare = maxf(0.0, _lav_fold_stare - delta * 0.7)
+	if _cs13_knob != null and is_instance_valid(_cs13_knob):
+		if not _cs13_knob_stopped:
+			_cs13_knob.rotation.z += delta * 2.1
+			if main != null and main.player != null and is_instance_valid(main.player) and main.current_location == "corredor_calha":
+				if main.player.global_position.distance_to(_cs13_door_pos) < 2.45:
+					_cs13_knob_stopped = true
+					if main.has_method("cs13_knob_stop"):
+						main.cs13_knob_stop()
 
 
 # ---------------------------------------------------------------- locais
@@ -3477,6 +3490,68 @@ func _build_nursery() -> void:
 	interact("nursery_shadow", Vector3(5.4, 1.0, -4.4), Vector3(3.0, 2.0, 0.6), "OLHAR PELO VIDRO", func() -> void:
 		main.notify("O vulto está atrás do vidro."))
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+
+
+## C5/CS13 — corredor estreito de madeira (8→9) que termina na porta "QUARTO?":
+## paredes com papel de parede infantil (estrelas), maçaneta girando por dentro
+## (para quando o jogador chega perto — `_cs13_knob_stopped`), luz quente baixa.
+func _build_corredor_calha() -> void:
+	title = "CORREDOR"
+	objective = "SEGUIR ATÉ A PORTA — QUARTO?"
+	var w := 1.9
+	var d := 6.2
+	var h := 2.35
+	_shell(w, d, h, _mat_wood_floor, _mat_wood, _mat_wood, 1.20, 2.05)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.3)
+	spawn_yaw = 0.0
+	_cs13_knob_stopped = false
+	_cs13_door_pos = Vector3(0, 1.05, -d * 0.5 + 0.16)
+	# luz quente de corredor de casa (duas lâmpadas + luminária de teto)
+	_lav_lamps = []
+	_lav_lamps.append(_lamp(Vector3(0, h - 0.22, 1.35), Color(0.99, 0.84, 0.58), 2.7, 7.5, false))
+	_lav_lamps.append(_lamp(Vector3(0, h - 0.38, -1.75), Color(1.0, 0.82, 0.54), 1.6, 4.8, false))
+	_fixture(Vector3(0, h - 0.10, 1.35), Vector3(0.78, 0.04, 0.15), Color(1.0, 0.88, 0.64), null, 2.4)
+	var paper_mat := StandardMaterial3D.new()
+	paper_mat.albedo_color = Color(0.84, 0.84, 0.72)
+	paper_mat.roughness = 0.96
+	# papel de parede infantil nas duas paredes (faixas claras + estrelas)
+	for side in [-1.0, 1.0]:
+		box(Vector3(0.025, 1.55, 3.6), Vector3(side * (w * 0.5 - 0.105), 1.35, 0.55), paper_mat, false)
+		for si in range(4):
+			var star := Label3D.new()
+			star.text = "★"
+			star.font_size = 46
+			star.pixel_size = 0.0016
+			star.modulate = Color(0.80, 0.62, 0.32)
+			star.rotation.y = -PI / 2.0 * side
+			star.position = Vector3(side * (w * 0.5 - 0.18), 1.75 - (si % 2) * 0.42, -1.0 + si * 0.85)
+			add_child(star)
+	# porta no fim do corredor com "QUARTO?" a giz
+	box(Vector3(1.06, 2.02, 0.08), Vector3(0, 1.01, -d * 0.5 + 0.14), _mat_wood, true)
+	var chalk := Label3D.new()
+	chalk.name = "PlacaQuarto"
+	chalk.text = "QUARTO?"
+	chalk.font_size = 72
+	chalk.pixel_size = 0.0024
+	chalk.modulate = Color(0.93, 0.91, 0.82)
+	chalk.position = Vector3(0, 1.88, -d * 0.5 + 0.21)
+	add_child(chalk)
+	# maçaneta: pivô que gira por dentro (visível de frente)
+	_cs13_knob = Node3D.new()
+	_cs13_knob.name = "Cs13Knob"
+	_cs13_knob.position = Vector3(0.38, 1.02, -d * 0.5 + 0.22)
+	add_child(_cs13_knob)
+	var knob_ball := MeshInstance3D.new()
+	var ksm := SphereMesh.new()
+	ksm.radius = 0.070
+	ksm.height = 0.14
+	knob_ball.mesh = ksm
+	knob_ball.material_override = _mat_metal
+	_cs13_knob.add_child(knob_ball)
+	var knob_bar := box(Vector3(0.23, 0.035, 0.035), Vector3(0.0, 0.0, 0.02), _mat_metal, false, _cs13_knob)
+	knob_bar.name = "Barra"
+	interact("cs13_door", Vector3(0, 1.08, -d * 0.5 + 0.62), Vector3(1.15, 1.95, 0.70),
+		"ABRIR A PORTA — QUARTO?", func() -> void: main.cs13_door_use())
 
 
 ## C5 — LAVANDERIA (andar 8): sala nova depois da energia. Lençóis pendurados
