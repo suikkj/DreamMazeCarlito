@@ -1525,10 +1525,15 @@ func _build_corridor() -> void:
 		wm.metallic = 0.2
 		p.material_override = wm
 		add_child(p)
-	# lâmpada industrial pendurada no fim, balançando devagar
-	var wire := box(Vector3(0.018, 0.9, 0.018), Vector3(0, h - 0.45, -7.8), _mat_dark_metal, false)
-	var shade := box(Vector3(0.62, 0.08, 0.62), Vector3(0, h - 0.92, -7.8), _mat_dark_metal, false)
-	var bulb := _fixture(Vector3(0, h - 1.0, -7.8), Vector3(0.16, 0.06, 0.16), Color(1.0, 0.72, 0.38))
+	# lâmpada industrial pendurada no fim, balançando devagar (F1: GLB
+	# mrf_an_swinging_lamp, 2,97 m de altura nativa, topo no teto h=3,2; o
+	# balanço é um tween no holder — rotation.z ±2° em 3,6 s — sem anim do GLB).
+	var lamp_v := AssetLibrary.place(self, "mrf_an_swinging_lamp", Vector3(0, h - 2.97, -7.8), 0.0, {"collide": false})
+	if lamp_v != null:
+		lamp_v.name = "corredor_swinging_lamp"
+		var tw_sw := lamp_v.create_tween().set_loops()
+		tw_sw.tween_property(lamp_v, "rotation:z", 0.035, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw_sw.tween_property(lamp_v, "rotation:z", -0.035, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_lamp(Vector3(0, h - 1.05, -7.8), Color(1.0, 0.66, 0.34), 2.4, 12.0, true)
 	# luz de porta: separa o elevador da parede sem virar lanterna
 	_lamp(Vector3(0, 2.2, -10.8), Color(0.62, 0.70, 0.56), 0.38, 3.0, false)

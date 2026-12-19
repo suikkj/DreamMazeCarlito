@@ -1703,3 +1703,13 @@ rodando em seguida (mesmo código).
   (`bench_x=-1.45, bench_z=-9.1`, ~L1569–1590); `interact("maintenance_door", Vector3(maint_x-0.18,
   1.06, maint_z), Vector3(0.38,2.18,1.16), "PORTA DA MANUTENÇÃO — TRANCADA", …)` (~L1576).
   Nenhum móvel trocado ainda.
+
+- **F1 — troca 1/5 do Corredor: lâmpada pendurada** (`world_builder.gd` ~L1526): removidos fio, cúpula
+  e bulbo procedurais (`box()`×2 + `_fixture`); entrou `AssetLibrary.place(self,
+  "mrf_an_swinging_lamp", Vector3(0, h - 2.97, -7.8), 0.0, {"collide": false})` (altura nativa
+  2,97 m, topo no teto h=3,2) renomeado `corredor_swinging_lamp`, com balanço por tween no holder
+  (`rotation:z` ±0,035 rad ≈ ±2°, 1,8 s por lado, loop; sem depender da animação do GLB). `_lamp`
+  (luz) mantido em `(0, 2,15, -7,8)`. Verificação: `diag` **100/100**, `views` **11/11**, `props`
+  **33/33** PASS (`shots/qa2_new/f8e_*`, `f8f_props`); mosaico dos 4 ângulos do corredor revisado
+  (quadrante 0 mostra o teto/fundo iluminados, sem lâmpada flutuando/gigante/cortada e sem anomalia
+  nova; os outros 3 ângulos olham para paredes próximas).
