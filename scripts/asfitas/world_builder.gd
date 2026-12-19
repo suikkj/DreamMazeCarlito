@@ -2997,22 +2997,18 @@ func _build_nursery() -> void:
 	spawn_yaw = 0.0
 	# camas de ferro e biombos
 	for x in [-7.0, -3.6, 0.0, 3.6]:
-		prop("old_bed_frame", x, -3.2, 0.0, 1.15, 0.0, false)
-		box(Vector3(0.06, 1.35, 1.7), Vector3(x + 1.2, 0.68, -3.2), _mat_glass, false)
-	# berçário ao fundo, 13 berços
+		prop("old_bed_frame", x, -3.2, 0.0, 1.15, 0.0, true)
+		# biombo em GLB (F3): asy_screen_folding nativo 1,461×1,776×0,341 →
+		# 1,5 m de largura × 1,82 m de altura, girado (yaw PI/2) entre os leitos.
+		AssetLibrary.place(self, "asy_screen_folding", Vector3(x + 1.2, 0.0, -3.2), PI / 2.0, {"fit": "width", "size": 1.5, "collide": false})
+	# berçário ao fundo, 13 berços (F3): GLB asy_bed_crib nativo 1,085×1,05×2,071
+	# → fit width 0,98 (largura) = 0,98×0,95×1,87 m ao longo de Z (yaw 0).
+	# A 2ª fileira vai de z=1,6 para z=1,78 para as fileiras não se tocarem
+	# (1,98 m entre centros > 1,87 m de comprimento).
 	for i in range(13):
 		var x := -7.2 + (i % 7) * 2.4
-		var z := -0.2 if i < 7 else 1.6
-		# berço de grade: a antiga "travessa" era uma chapa 0,86 × 0,62 que
-		# tampava o colchão e deixava cada berço com cara de caixa preta
-		box(Vector3(0.86, 0.40, 0.62), Vector3(x, 0.20, z), _mat_metal, true)
-		box(Vector3(0.80, 0.07, 0.56), Vector3(x, 0.435, z), _mat_fabric, false)
-		box(Vector3(0.035, 0.62, 0.62), Vector3(x - 0.43, 0.53, z), _mat_metal, false)
-		box(Vector3(0.035, 0.62, 0.62), Vector3(x + 0.43, 0.53, z), _mat_metal, false)
-		for side in [-1.0, 1.0]:
-			box(Vector3(0.86, 0.03, 0.03), Vector3(x, 0.84, z + side * 0.295), _mat_metal, false)
-			for k in range(5):
-				box(Vector3(0.018, 0.37, 0.018), Vector3(x - 0.30 + k * 0.15, 0.655, z + side * 0.295), _mat_metal, false)
+		var z := -0.2 if i < 7 else 1.78
+		AssetLibrary.place(self, "asy_bed_crib", Vector3(x, 0.0, z), 0.0, {"fit": "width", "size": 0.98, "collide": true})
 	# cortina de observação e vidro escuro
 	box(Vector3(5.4, 2.4, 0.10), Vector3(5.4, 1.2, -d * 0.5 + 0.12), _mat_glass, false)
 	box(Vector3(5.5, 0.12, 0.35), Vector3(5.4, 2.42, -d * 0.5 + 0.20), _mat_dark_metal, false)
@@ -3023,7 +3019,7 @@ func _build_nursery() -> void:
 		var kb := box(Vector3(0.055, 0.025, 0.09), Vector3(6.58 + i * 0.11, 0.96, 1.4), _mat_metal, false)
 	interact("music_box", Vector3(6.8, 0.95, 1.4), Vector3(0.7, 0.5, 0.5), "TOCAR A CAIXA DE MÚSICA", func() -> void: main.nursery_music_box())
 	# ETIQUETA DE BERÇO amarrada na grade do último berço (x 4,8 · z 1,6)
-	doc_wall("etiqueta_berco", Vector3(4.72, 0.74, 1.912), 0.0, Vector3(4.72, 0.74, 2.04), Vector3(0.34, 0.36, 0.26), "LER A ETIQUETA DE BERÇO", true, Vector2(0.17, 0.13))
+	doc_wall("etiqueta_berco", Vector3(4.72, 0.74, 2.72), 0.0, Vector3(4.72, 0.74, 2.84), Vector3(0.34, 0.36, 0.26), "LER A ETIQUETA DE BERÇO", true, Vector2(0.17, 0.13))
 	_lamp(Vector3(4.72, 1.35, 2.30), Color(0.92, 0.86, 0.68), 0.55, 2.6, false)
 	# móbile de berço preso ao berço do canto (x 4,8 · z -0,2): haste de metal
 	# na grade, braço até o centro, cruzeta de madeira, fios e cartões de papel
