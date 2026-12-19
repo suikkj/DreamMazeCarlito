@@ -2922,7 +2922,17 @@ func _build_archive() -> void:
 	box(Vector3(1.3, 0.26, 0.08), Vector3(7.2, 0.55, 0.53), _mat_dark_metal, false)
 	box(Vector3(0.30, 0.045, 0.045), Vector3(7.2, 0.55, 0.59), _gold_material(), false)
 	_sign("GAVETA 03", Vector3(7.2, 0.79, 0.575), Vector2(0.90, 0.16), 0.0, ArchiveTokens.BONE)
-	interact("crypto_drawer", Vector3(7.2, 0.58, 0.62), Vector3(1.2, 0.5, 0.4), "ABRIR A GAVETA 03", func() -> void: main.open_crypto_drawer())
+	# R5: cadeado físico de 7 discos de letras (MINERVA) na frente da gaveta 03;
+	# cada disco gira com E+mouse (A–Z) e um Label3D mostra a letra. Substitui o
+	# interato que abria o teclado de texto (open_crypto_drawer segue p/ QA/bypass).
+	var dwl_script: Script = load("res://scripts/interact/dial_word_lock.gd")
+	var dwl: Node3D = dwl_script.new()
+	dwl.name = "CryptoDialLock"
+	dwl.set("word", "MINERVA")
+	dwl.set("id_prefix", "crypto")
+	add_child(dwl)
+	dwl.position = Vector3(7.2, 0.55, 0.60)
+	dwl.connect("unlocked", func() -> void: main.crypto_wheels_unlocked())
 	# luminária de mesa: a gaveta precisa de luz própria, não só do teto
 	box(Vector3(0.16, 0.035, 0.16), Vector3(6.55, 0.91, 0.35), _mat_metal, false)
 	var desk_stem := MeshInstance3D.new()
@@ -2949,7 +2959,24 @@ func _build_archive() -> void:
 	box(Vector3(2.3, 1.3, 0.9), Vector3(7.25, 0.65, -4.4), _mat_dark_metal, true)
 	prop("television_02", 7.7, -4.4, 0.0, 0.85, 1.30, false)
 	box(Vector3(0.75, 0.22, 0.50), Vector3(6.6, 1.41, -4.4), _mat_dark_metal, false)
-	interact("vhs_player", Vector3(6.6, 1.41, -4.3), Vector3(0.72, 0.46, 0.56), "COLOCAR UMA FITA", func() -> void: main.play_archive_tape())
+	# R5: socket de fita no VCR — aceita qualquer fita com tag fita_vhs; o item
+	# fica no inventário (consume_item=false) para play_archive_tape() escolher a nota.
+	# HitArea e prompt legados ("COLOCAR UMA FITA") preservados para o QA tape_save.
+	var vs_script: Script = load("res://scripts/interact/socket.gd")
+	var vs: Variant = vs_script.new()
+	vs.name = "VhsSocket"
+	vs.set("interact_id", "vhs_player")
+	vs.set("state_key", "arquivo/vcr")
+	vs.set("display_name", "tocador de fitas")
+	vs.set("verb", "examinar")
+	vs.set("custom_prompt", "COLOCAR UMA FITA")
+	vs.set("accept_tag", "fita_vhs")
+	vs.set("consume_item", false)
+	add_child(vs)
+	vs.set("position", Vector3(6.6, 1.41, -4.3))
+	var vs_area: Area3D = vs.call("add_hit_area", Vector3(0.72, 0.46, 0.56), Vector3.ZERO)
+	vs_area.name = "hit_vhs_player"
+	vs.connect("filled", func(_id: String) -> void: main.play_archive_tape())
 	# caixa 13 no fundo, com selo de cera
 	var box13 := Node3D.new()
 	# afastada 0,6 m para a esquerda: a estante de (-6,4, -4,8) atravessava a mesa

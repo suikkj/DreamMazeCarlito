@@ -2552,6 +2552,14 @@ func open_crypto_drawer() -> void:
 	lock.open_text("GAVETA DO ARQUIVISTA", "A palavra decifrada. O manual e as quatro conclusões são a chave.", "MINERVA", 3)
 
 
+func crypto_wheels_unlocked() -> void:
+	# R5: discos físicos formaram MINERVA — mesma via do teclado de texto
+	if bool(Game.get_flag("eo06_solved", false)):
+		return
+	lock_context = "crypto"
+	_on_lock_accepted("MINERVA")
+
+
 func read_house_plan() -> void:
 	Game.set_flag("eo04_plan", true)
 	_show_note("PLANTA DA CASA", """A casa de madeira mede 9,2 m por 5,6 m. Quatro janelas: duas na sala, uma na cozinha, uma no quarto.
@@ -3872,6 +3880,7 @@ func _on_lock_accepted(value: String) -> void:
 		open_tablet()
 	elif ctx == "crypto":
 		Game.set_flag("eo06_solved", true)
+		WorldState.set_state("arquivo/crypto_drawer", {"open": true})
 		Game.add_item("cifra_arquivista")
 		_show_note("GAVETA DO ARQUIVISTA", """A palavra MINERVA entra nos discos. A gaveta abre.
 

@@ -131,6 +131,8 @@ func run() -> bool:
 			await _phase_doors_real()
 		"office_real":
 			await _phase_office_real()
+		"archive_real":
+			await _phase_archive_real()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -5825,4 +5827,95 @@ func _phase_office_real() -> void:
 	var wsdraw: Dictionary = WorldState.get_state("achados/drawer_lock")
 	_check("WorldState achados/drawer_lock open", bool(wsdraw.get("open", false)), str(wsdraw))
 	await _shot("office_drawer_wheels_open")
+
+func _phase_archive_real() -> void:
+	# R5 — Arquivo: cadeado físico de 7 discos de letras (MINERVA) + socket de fita no VCR.
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	main._load_location("arquivo", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("arquivo tem cadeado de discos (dial_crypto_*)", _area_prefix("dial_crypto_0") != null)
+	var word := "MINERVA"
+	var pos_map := {"A": 0, "E": 4, "I": 8, "M": 12, "N": 13, "R": 17, "V": 21}
+	# primeiro confere o foco/prompt dos 7 discos (antes de qualquer um completar a palavra)
+	for wi in range(word.length()):
+		var fa := _area_prefix("dial_crypto_%d" % wi)
+		if fa == null:
+			_check("disco %d existe" % wi, false)
+			continue
+		var fc := _area_center(fa)
+		main.player.teleport(Vector3(fc.x, 0.05, fc.z + 0.85), 0.0)
+		await _w(0.2)
+		await _aim_at(fc)
+		await _frames(3)
+		_check("disco %d focado (prompt DISCO %d)" % [wi, wi + 1], main.player.current_prompt.to_upper().contains("DISCO %d" % (wi + 1)), main.player.current_prompt)
+	# gira os discos que não são 'A' (o 7º já começa em A e a palavra fecha no 6º giro;
+	# a nota modal só abre aí e não interfere mais)
+	for wi in range(word.length() - 1):
+		var area := _area_prefix("dial_crypto_%d" % wi)
+		if area == null:
+			_check("disco %d existe" % wi, false)
+			continue
+		var ac := _area_center(area)
+		main.player.teleport(Vector3(ac.x, 0.05, ac.z + 0.85), 0.0)
+		await _w(0.25)
+		await _aim_at(ac)
+		await _frames(4)
+		var wnode: Variant = area.get_parent()
+		var want_letter := word.substr(wi, 1)
+		var target_t := float(pos_map[want_letter]) / 26.0 * TAU
+		_key(KEY_E, true)
+		await _frames(2)
+		var guard := 0
+		while guard < 8 and absf(float(wnode.get("turns")) - target_t) > 0.03:
+			guard += 1
+			var cur := float(wnode.get("turns"))
+			var need := target_t - cur
+			var mm := InputEventMouseMotion.new()
+			mm.relative = Vector2(clampf(need / (0.012 * 1.5), -500.0, 500.0), 0)
+			mm.position = Vector2(640, 360)
+			Input.parse_input_event(mm)
+			await _frames(2)
+		_key(KEY_E, false)
+		await _frames(4)
+		await _w(0.1)
+		await _shot("archive_dial_%d" % wi)
+	await _w(0.45)
+	await _close_modals()
+	var anydial := _area_prefix("dial_crypto_0")
+	if anydial != null:
+		var lock_node: Node = anydial.get_parent().get_parent()
+		if lock_node != null and lock_node.has_method("qa_complete"):
+			var stl: Dictionary = lock_node.call("qa_complete")
+			_check("discos formam MINERVA e destravam", bool(stl.get("solved", false)) and str(stl.get("word", "")) == "MINERVA", str(stl))
+	_check("gaveta do arquivista abre por MINERVA", bool(Game.get_flag("eo06_solved", false)) and Game.has_item("cifra_arquivista"))
+	var wsc: Dictionary = WorldState.get_state("arquivo/crypto_drawer")
+	_check("WorldState arquivo/crypto_drawer open", bool(wsc.get("open", false)), str(wsc))
+	await _shot("archive_dial_open")
+	# --- VCR: socket de fita
+	Game.add_item("fita_vhs_sem_etiqueta")
+	var varea := _area("vhs_player")
+	_check("tocador tem hit_vhs_player (socket de fita)", varea != null)
+	if varea != null:
+		var vc := _area_center(varea)
+		main.player.teleport(Vector3(vc.x, 0.05, vc.z + 0.95), 0.0)
+		await _w(0.3)
+		await _aim_at(vc)
+		await _frames(4)
+		_check("VCR focado (prompt COLOCAR UMA FITA)", main.player.current_prompt.to_upper().contains("COLOCAR UMA FITA"), main.player.current_prompt)
+		await _tap(KEY_E)
+		await _w(0.45)
+		var wsv: Dictionary = WorldState.get_state("arquivo/vcr")
+		_check("socket do VCR aceita fita_vhs_sem_etiqueta", str(wsv.get("item", "")) == "fita_vhs_sem_etiqueta", str(wsv))
+		var vnote_ok := false
+		if main.note != null and main.note.visible:
+			var vt: Variant = main.note.get("_title")
+			var vb: Variant = main.note.get("_body")
+			if vt != null and vb != null:
+				vnote_ok = str((vt as Label).text) == "TOCADOR DE FITAS" and str((vb as Label).text).contains("sem etiqueta")
+		_check("fita toca (nota TOCADOR DE FITAS)", vnote_ok)
+		await _shot("archive_vcr_tape")
+		await _close_modals()
 

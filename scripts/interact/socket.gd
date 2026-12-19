@@ -9,6 +9,8 @@ signal filled(item_id: String)
 @export var requires_item: String = ""
 @export var accept_tag: String = ""
 @export var slot_size: Vector3 = Vector3(0.16, 0.16, 0.10)
+@export var custom_prompt: String = ""
+@export var consume_item: bool = true
 
 var occupied_item: String = ""
 var holder: Node3D
@@ -71,6 +73,8 @@ func _candidate() -> String:
 
 
 func prompt_text() -> String:
+	if custom_prompt != "":
+		return custom_prompt
 	if occupied_item != "":
 		return "%s · ocupado" % display_name
 	if _candidate() != "":
@@ -85,7 +89,7 @@ func activate(by: Node = null) -> bool:
 	if c == "":
 		return false
 	var g := _game()
-	if g != null and g.has_method("remove_item"):
+	if consume_item and g != null and g.has_method("remove_item"):
 		g.call("remove_item", c)
 	occupied_item = c
 	_refresh_visual()
