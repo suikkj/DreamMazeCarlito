@@ -95,6 +95,8 @@ func run() -> bool:
 			await _phase_c3_elevator()
 		"c3_safe":
 			await _phase_c3_safe()
+		"c3_shaft":
+			await _phase_c3_shaft()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -874,6 +876,31 @@ func _phase_fuses_maze() -> void:
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
 
 
+## C3 — corrente da Enfermaria: porta acorrentada do poço de serviço não mexe
+## sem o cabo de válvula; com o cabo vira alavanca e desce à escada do andar 6.
+func _phase_c3_shaft() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261299)
+	main._load_location("enfermaria", "", false)
+	await _w(0.9)
+	_connect_player()
+	var area := _area("service_shaft")
+	_check("porta acorrentada do poço de serviço existe na Enfermaria", area != null)
+	if area == null:
+		return
+	await _shot("c3_shaft_antes")
+	var r0 := await _use_id("service_shaft", "")
+	await _close_modals()
+	_check("sem cabo: corrente não cede e continua na Enfermaria", _loc() == "enfermaria" and not bool(Game.get_flag("service_shaft_open", false)), "uso=%s loc=%s" % [r0, _loc()])
+	Game.add_item("cabo_valvula")
+	var r1 := await _use_id("service_shaft", "")
+	await _w(0.3)
+	await _wait_location("labirinto", 5.0)
+	_check("com o cabo a corrente cede (service_shaft_open)", bool(Game.get_flag("service_shaft_open", false)))
+	_check("escada de serviço leva ao labirinto do andar 6", _loc() == "labirinto" and Game.current_floor() == 6 and int(Game.run.get("maze_floor", -2)) == 6, "uso=%s loc=%s floor=%d maze=%s" % [r1, _loc(), Game.current_floor(), str(Game.run.get("maze_floor", -2))])
+
+
 ## C3 — Capela como ABRIGO REAL: o Drifter não nasce/é ativado/teleportado aqui
 ## nem quando um evento de roteiro de spawn é disparado; o confessionário grava
 ## chapel_safe_room e registra a pista "abrigo" no Diário C1.
@@ -928,10 +955,14 @@ func _phase_c3_elevator() -> void:
 	main.floor_panel.close()
 	await _w(0.3)
 	Game.add_item("chave_fenda")
+	Game.set_flag("office_note_read", true)
+	Game.set_flag("drawer_open", true)
+	Game.set_flag("laptop_open", true)
 	main.open_archive_box()
 	await _w(0.25)
 	await _close_modals()
 	_check("caixa 13 religa o elevador (elevator_restored)", bool(Game.get_flag("elevator_restored", false)))
+	_check("objetivo manda voltar ao armário do Escritório", Game.current_objective().contains("VOLTE AO ESCRITÓRIO"), Game.current_objective())
 	_check("andares 4/5 deixam de responder SOBRECARGA após o Arquivo", not str(main._floor_gate_reason(4)).contains("SOBRECARGA") and not str(main._floor_gate_reason(5)).contains("SOBRECARGA"), "%s | %s" % [str(main._floor_gate_reason(4)), str(main._floor_gate_reason(5))])
 	main.open_elevator_panel()
 	await _w(0.3)

@@ -3329,6 +3329,24 @@ func _build_nursery() -> void:
 	for i in range(5):
 		var kb := box(Vector3(0.055, 0.025, 0.09), Vector3(6.58 + i * 0.11, 0.96, 1.4), _mat_metal, false)
 	interact("music_box", Vector3(6.8, 0.95, 1.4), Vector3(0.7, 0.5, 0.5), "TOCAR A CAIXA DE MÚSICA", func() -> void: main.nursery_music_box())
+	# C3 — porta acorrentada do POÇO DE SERVIÇO na parede oeste da Enfermaria:
+	# só cede com o cabo de válvula usado como alavanca (leva à escada do andar 6).
+	var sh_x := -w * 0.5 + 0.11
+	var sh_z := 2.6
+	box(Vector3(0.09, 2.10, 1.20), Vector3(sh_x, 1.05, sh_z), _mat_dark_metal, false)
+	box(Vector3(0.04, 0.09, 1.25), Vector3(sh_x + 0.07, 1.28, sh_z), _mat_metal, false, self, 0.18)
+	box(Vector3(0.04, 0.09, 1.25), Vector3(sh_x + 0.07, 0.86, sh_z), _mat_metal, false, self, -0.14)
+	var sh_lbl := Label3D.new()
+	sh_lbl.text = "POÇO DE SERVIÇO\nACORRENTADO"
+	sh_lbl.font_size = 48
+	sh_lbl.pixel_size = 0.0022
+	sh_lbl.modulate = Color(0.78, 0.70, 0.48)
+	sh_lbl.rotation.y = PI / 2.0
+	sh_lbl.position = Vector3(sh_x + 0.12, 2.35, sh_z)
+	add_child(sh_lbl)
+	var sh_prompt := "FORÇAR A CORRENTE COM O CABO" if Game.has_item("cabo_valvula") else "PORTA ACORRENTADA — EXAMINAR"
+	interact("service_shaft", Vector3(sh_x + 0.30, 1.10, sh_z), Vector3(0.55, 1.95, 1.35),
+		sh_prompt, func() -> void: main.service_shaft_use())
 	# R6: 5 teclas físicas de pressão da caixa de música no frontal da mesa
 	# (y 0,68 / z 1,80, abaixo da hit_music_box; o teclado de texto legado continua
 	# para o story). Sequência 3-1-4-2-5 → unlocked; tecla errada zera.

@@ -3633,6 +3633,49 @@ func read_machine_blueprint() -> void:
 No canto, a letra apressada de Lynnus: “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar. Marquei na planta.”""" % "\n".join(lines), "SALA DE MÁQUINAS  ·  ANDAR 6")
 
 
+## C3 — porta acorrentada do poço de serviço da Enfermaria: sem o cabo de
+## válvula ela nem mexe; com o cabo, vira alavanca (flag service_shaft_open) e
+## a escada de serviço desce até o labirinto do andar 6.
+func service_shaft_use() -> void:
+	if not Game.has_item("cabo_valvula"):
+		Audio.play_sfx("door_locked", -12.0)
+		notify("A corrente é grossa demais para a mão. Algo de ferro, comprido, serviria de alavanca.")
+		return
+	if not bool(Game.get_flag("service_shaft_open", false)):
+		Game.set_flag("service_shaft_open", true)
+		Audio.play_sfx("door_creak", -10.0)
+		notify("Você enfia o cabo na corrente e força. Os elos cedem com um estalo.")
+		await get_tree().create_timer(0.7).timeout
+	_service_shaft_descend()
+
+
+func _service_shaft_descend() -> void:
+	if _traveling or mode != "game":
+		return
+	_traveling = true
+	_set_modal(false)
+	if hud != null:
+		hud.visible = false
+	if player != null:
+		player.set_cinematic(true)
+	_fade_to(1.0, 0.35)
+	await get_tree().create_timer(0.55).timeout
+	Game.run["floor"] = 6
+	Game.run["elevator_floor"] = 6
+	Game.run["maze_floor"] = 6
+	_load_location("labirinto", "", true)
+	if player != null:
+		player.set_cinematic(true)
+	await get_tree().create_timer(0.65).timeout
+	_fade_to(0.0, 0.45)
+	if player != null:
+		player.set_cinematic(false)
+	if hud != null:
+		hud.visible = mode == "game"
+	Input.mouse_mode = Game.capture_mode() if mode == "game" else Input.MOUSE_MODE_VISIBLE
+	_traveling = false
+
+
 func open_archive_box() -> void:
 	if bool(Game.get_flag("archive_box_open", false)):
 		notify("A caixa 13 está vazia.")

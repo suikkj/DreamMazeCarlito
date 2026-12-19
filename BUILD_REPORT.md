@@ -2018,3 +2018,9 @@ rodando em seguida (mesmo código).
 - **QA `c3_safe` 5/5 PASS** (`c3d`): Capela carrega sem Drifter, eventos `enemy_spawn`/`enemy_teleport` ignorados, confessionário grava `chapel_safe_room` e pista `abrigo` aparece no diário; `journal` 13/13 continua verde.
 - **C3 ainda em aberto**: obrigar o labirinto do 3 na prática (cortar o elevador entre 2 e 3), volta ao armário como passo explícito e corrente da Enfermaria (cabo como alavanca).
 
+## C3 (continuação) — corrente da Enfermaria (cabo como alavanca) + objetivo de volta ao armário (19/12/2026)
+- **Poço de serviço acorrentado na Enfermaria** (`_build_nursery`, parede oeste em x ≈ −9,89, z 2,6): porta metálica visual + duas faixas de corrente + `Label3D` “POÇO DE SERVIÇO / ACORRENTADO” e interato `hit_service_shaft` (prompt “PORTA ACORRENTADA — EXAMINAR” ou “FORÇAR A CORRENTE COM O CABO” conforme `cabo_valvula`).
+- **`service_shaft_use()`/`_service_shaft_descend()`** (`asfitas_main.gd`): sem `cabo_valvula` → som `door_locked` + “A corrente é grossa demais para a mão. Algo de ferro, comprido, serviria de alavanca.” e nada muda; com o cabo → grava `service_shaft_open`, `door_creak`, “Você enfia o cabo na corrente e força. Os elos cedem com um estalo.”, fade e descida para o **labirinto do andar 6** (`floor/elevator_floor/maze_floor = 6`, `_load_location("labirinto","",true)`, fade de volta, controle e HUD restaurados).
+- **QA nova `c3_shaft` 4/4 PASS** (`c3e`): área existe, recusa sem cabo (continua na Enfermaria, flag falsa), com cabo grava `service_shaft_open` e chega ao labirinto do andar 6 (`floor=6`, `maze_floor=6`). `c3_elevator` agora **9/9** (inclui “objetivo manda voltar ao armário do Escritório” logo após a caixa 13); `nursery_real` 14/14 continua verde.
+- **C3 ainda em aberto**: cortar o elevador entre 2 e 3 na prática (placa “ESCADA DE EMERGÊNCIA → LABIRINTO” nos Achados e subida ao labirinto do 3 sem o painel). C4–C7 idem.
+
