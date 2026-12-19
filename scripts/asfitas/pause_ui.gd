@@ -1,14 +1,15 @@
 class_name AsFitasPause
 extends CanvasLayer
-## Tela 06 — pausa VCR found-footage v3 (doc DIRECAO-ARTE-UI-FOUND-FOOTAGE §4.6).
-##
-## Fotograma congelado (o mundo já pausa; só um véu leve), `❚❚ PAUSE` gigante
-## piscando 1 Hz no topo esquerdo, contador `0:mm:ss` + `SP` + data no topo
-## direito, etiqueta de fita (`FITA 01 — CARLITO PASCOAL`) no rodapé esquerdo e
-## a lista `CONTINUAR` / `OPÇÕES` / `FECHAR A FITA` em VCR OSD com seleção em
-## bloco invertido. `OPÇÕES` abre a tela convencional `AsFitasOptions` (tela azul
-## de VCR). API/sinais preservados: `open()`, `resume()`, `set_time(text)`,
-## `open_settings()`, `resumed`, `quit_to_desktop`.
+## Tela 06 — pausa GUI v5 "a TV na sala escura" (docs/DIRECAO-ARTE-UI-v5.md;
+## mockup 06-pausa): SEM caixa/painel. Cena congelada + vinheta + degradê
+## lateral; título `pausado` em Cinzel 54; metadado `fita 01 · sala · 0:00:00`
+## em Plex Mono 15 (36 %); lista de opções em Cormorant Garamond 44 (não
+## selecionada 36 %, selecionada tinta cheia + traço `—  ` vermelho-sangue);
+## frase de canto `ele não pausa.` (14 %); `● REC` vermelho (VCR OSD 22) no
+## topo direito. API/sinais preservados: `open()`, `resume()`, `set_time()`,
+## `open_settings()`, `options_open()`, `close_options()`, `resumed`,
+## `quit_to_desktop`, `_margin`, `_resume_button`, `_settings_button`,
+## `_quit_button`, `_options`, `_rewind_button`.
 
 signal resumed
 signal quit_to_desktop
@@ -16,17 +17,26 @@ signal quit_to_desktop
 var _active := false
 var _root: Control
 var _margin: MarginContainer
-var _time: Label
-var _date: Label
-var _sp: Label
 var _pause_lbl: Label
+var _meta: Label
+var _corner_lbl: Label
+var _osd_rec: Label
 var _resume_button: Button
 var _settings_button: Button
+var _rewind_button: Button
 var _quit_button: Button
 var _options: AsFitasOptions
 var _quit_armed := false
 var _quit_token := 0
+var _time_text := "0:00:00"
 var _t := 0.0
+
+const ROOM_NAMES := {
+	"corredor": "corredor", "escritorio": "escritório", "achados": "achados e perdidos",
+	"arquivo": "arquivo", "enfermaria": "enfermaria", "capela": "capela",
+	"maquinas": "sala de máquinas", "quarto": "quarto", "crisalida": "crisálida",
+	"labirinto": "labirinto", "elevador": "elevador",
+}
 
 
 func _ready() -> void:
@@ -45,12 +55,19 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 
-	# Fotograma congelado: o mundo pausado continua visível, só escurecido de leve.
+	# escuridão: a cena pausada aparece escurecida, vinheta radial + degradê
+	# lateral (mockup .bg.dark/.vig/.side/.grain; o grão fino é do VHS overlay).
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(FoundFootageUI.TAPE_BLACK, 0.40)
+	dim.color = Color(0, 0, 0, 0.78)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
+	var vig := HorrorUI.vignette(Vector2(0.60, 0.50))
+	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(vig)
+	var side := HorrorUI.side_gradient()
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(side)
 
 	_margin = MarginContainer.new()
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -62,89 +79,94 @@ func _build() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_col_ignore(col)
 	_margin.add_child(col)
 
-	# ---- topo: ❚❚ PAUSE (96 px, pisca 1 Hz) … contador + SP + data
+	# topo: ● REC no canto direito (VCR OSD Mono 22, sangue)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 24)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_col_ignore(top)
 	col.add_child(top)
-	_pause_lbl = FoundFootageUI.osd_label("❚❚ PAUSE", 96, FoundFootageUI.OSD_WHITE)
-	top.add_child(_pause_lbl)
-	var top_space := Control.new()
-	top_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(top_space)
-	var tr := VBoxContainer.new()
-	tr.add_theme_constant_override("separation", 2)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(tr)
-	_time = FoundFootageUI.osd_label("0:00:00", 34, FoundFootageUI.OSD_WHITE)
-	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tr.add_child(_time)
-	_sp = FoundFootageUI.osd_label("SP", 22, FoundFootageUI.LCD_OSD)
-	_sp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tr.add_child(_sp)
-	_date = FoundFootageUI.osd_label("17/12/5912  03:13", 22, FoundFootageUI.DATE_AMBER)
-	_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tr.add_child(_date)
+	var top_sp := Control.new()
+	top_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(top_sp)
+	_osd_rec = HorrorUI.rec("● REC")
+	top.add_child(_osd_rec)
 
 	var up_gap := Control.new()
 	up_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	up_gap.size_flags_stretch_ratio = 0.95
 	up_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(up_gap)
 
-	# ---- lista VCR: CONTINUAR / OPÇÕES / FECHAR A FITA
-	var block := VBoxContainer.new()
-	block.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	block.add_theme_constant_override("separation", 6)
-	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(block)
+	_pause_lbl = HorrorUI.title("pausado", 54)
+	_pause_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(_pause_lbl)
 
-	_resume_button = _make_row("CONTINUAR", resume)
-	block.add_child(_resume_button)
-	_settings_button = _make_row("OPÇÕES", _open_options)
-	block.add_child(_settings_button)
-	_quit_button = _make_row("FECHAR A FITA", _request_close)
-	block.add_child(_quit_button)
+	var g1 := Control.new()
+	g1.custom_minimum_size.y = 10
+	g1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(g1)
+	_meta = HorrorUI.mono("fita 01 · corredor · 0:00:00", 15, HorrorUI.DIM)
+	_meta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(_meta)
+
+	var g2 := Control.new()
+	g2.custom_minimum_size.y = 44
+	g2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(g2)
+
+	var opts := VBoxContainer.new()
+	opts.add_theme_constant_override("separation", 6)
+	opts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	opts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(opts)
+
+	_resume_button = _make_option("continuar", resume)
+	opts.add_child(_resume_button)
+	_settings_button = _make_option("opções", _open_options)
+	opts.add_child(_settings_button)
+	# "voltar ao último ponto" está no mockup, mas o menu não tinha rebobinar:
+	# fica indisponível (13 %) até o autor aprovar ligar ao rebobinar do jogo
+	# (que é fluxo/gameplay — prompt manda parar e perguntar antes).
+	_rewind_button = _make_option("voltar ao último ponto", Callable())
+	_rewind_button.disabled = true
+	_rewind_button.focus_mode = Control.FOCUS_NONE
+	_rewind_button.add_theme_color_override("font_disabled_color", HorrorUI.OFF)
+	opts.add_child(_rewind_button)
+	_quit_button = _make_option("sair para o menu", _request_close)
+	opts.add_child(_quit_button)
 
 	var down_gap := Control.new()
 	down_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	down_gap.size_flags_stretch_ratio = 0.80
 	down_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(down_gap)
 
-	# ---- rodapé: etiqueta de fita (esq.) … dicas (dir.)
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 18)
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_col_ignore(foot)
 	col.add_child(foot)
-	var tag := FoundFootageUI.tape_label("FITA 01 — CARLITO PASCOAL", 30, -1.2)
-	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(tag)
-	var foot_space := Control.new()
-	foot_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot.add_child(foot_space)
-	var hint := FoundFootageUI.osd_label("▲▼ SELECIONAR   ENTER CONFIRMAR   ESC VOLTAR", 20, FoundFootageUI.LCD_OSD)
-	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(hint)
+	_corner_lbl = HorrorUI.mono("ele não pausa.", 15, HorrorUI.FAINT)
+	foot.add_child(_corner_lbl)
 
-	# Tela de opções (convencional, azul de VCR) por cima desta camada.
 	_options = AsFitasOptions.new()
 	_options.closed.connect(_on_options_closed)
 	add_child(_options)
 
 
-func _make_row(text: String, action: Callable) -> Button:
+func _col_ignore(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _make_option(text_: String, action: Callable) -> Button:
 	var b := Button.new()
-	b.text = text
-	FoundFootageUI.apply_vcr_row(b)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 46)
-	b.custom_minimum_size = Vector2(640, 62)
+	b.text = text_
+	HorrorUI.style_button(b, 44)
+	b.custom_minimum_size = Vector2(0, 56)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	b.pressed.connect(action)
+	b.set_meta("label", text_)
+	if action.is_valid():
+		b.pressed.connect(action)
 	return b
 
 
@@ -153,11 +175,23 @@ func _apply_margins() -> void:
 		return
 	var s := clampf(float(Game.get_setting("osd_scale", 1.0)), 0.75, 2.0)
 	var mx := int(96.0 * s)
-	var my := int(54.0 * s)
 	_margin.add_theme_constant_override("margin_left", mx)
 	_margin.add_theme_constant_override("margin_right", mx)
-	_margin.add_theme_constant_override("margin_top", my)
-	_margin.add_theme_constant_override("margin_bottom", my)
+	_margin.add_theme_constant_override("margin_top", int(62.0 * s))
+	_margin.add_theme_constant_override("margin_bottom", int(92.0 * s))
+
+
+func _room_name() -> String:
+	var loc := ""
+	var par := get_parent()
+	if par != null and par.get("current_location") != null:
+		loc = str(par.get("current_location"))
+	return str(ROOM_NAMES.get(loc, "corredor"))
+
+
+func _refresh_meta() -> void:
+	if _meta != null:
+		_meta.text = "fita 01 · %s · %s" % [_room_name(), _time_text]
 
 
 func _wire_focus() -> void:
@@ -176,16 +210,6 @@ func _open_options() -> void:
 		_options.open()
 
 
-func _on_options_closed() -> void:
-	# O Main lê Esc por polling (Input.is_key_pressed em _process). O mesmo
-	# apertar que fechou as Opções em _input não pode ser visto como um NOVO
-	# Esc no _process do mesmo quadro (isso retomava o jogo). Marca a tecla como
-	# já vista; a soltura zera de novo.
-	var par := get_parent()
-	if par != null and par.get("_esc_down") != null:
-		par.set("_esc_down", true)
-
-
 ## Usados pelo AsFitasMain no Esc: fecha primeiro a tela de Opções (se aberta)
 ## e só então a pausa — independente da ordem de entrega do input.
 func options_open() -> bool:
@@ -197,13 +221,24 @@ func close_options() -> void:
 		_options.close()
 
 
+func _on_options_closed() -> void:
+	# O Main lê Esc por polling (Input.is_key_pressed em _process). O mesmo
+	# apertar que fechou as Opções em _input não pode ser visto como um NOVO
+	# Esc no _process do mesmo quadro (isso retomava o jogo). Marca a tecla como
+	# já vista; a soltura zera de novo.
+	var par := get_parent()
+	if par != null and par.get("_esc_down") != null:
+		par.set("_esc_down", true)
+
+
 func open() -> void:
 	visible = true
 	_active = true
 	_quit_armed = false
 	_quit_token += 1
 	if _quit_button != null:
-		_quit_button.text = "FECHAR A FITA"
+		HorrorUI.remap_label(_quit_button, "sair para o menu")
+	_refresh_meta()
 	if _options != null and _options.visible:
 		_options.close()
 	_wire_focus()
@@ -220,11 +255,11 @@ func _request_close() -> void:
 	_quit_token += 1
 	var token: int = _quit_token
 	if _quit_button != null:
-		_quit_button.text = "CONFIRMAR?"
+		HorrorUI.remap_label(_quit_button, "confirmar?")
 	await get_tree().create_timer(3.0).timeout
 	if token == _quit_token and _quit_button != null:
 		_quit_armed = false
-		_quit_button.text = "FECHAR A FITA"
+		HorrorUI.remap_label(_quit_button, "sair para o menu")
 
 
 func resume() -> void:
@@ -235,21 +270,17 @@ func resume() -> void:
 	_quit_token += 1
 	_quit_armed = false
 	if _quit_button != null:
-		_quit_button.text = "FECHAR A FITA"
+		HorrorUI.remap_label(_quit_button, "sair para o menu")
 	if _options != null and _options.visible:
 		_options.close()
 	resumed.emit()
 
 
-## `set_time("00:13")` ou "0:00:13": mostra no contador do topo direito.
+## `set_time("00:13")` ou "0:00:13": entra no metadado do topo.
 func set_time(text: String) -> void:
-	if _time == null:
-		return
 	var t := str(text)
-	if t.length() <= 5:
-		_time.text = "0:" + t
-	else:
-		_time.text = t
+	_time_text = ("0:" + t) if t.length() <= 5 else t
+	_refresh_meta()
 
 
 func open_settings() -> void:
@@ -263,12 +294,6 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_t += delta
-	# PAUSE pisca 1 Hz (50% duty), como o ponto REC.
-	if _pause_lbl != null:
-		_pause_lbl.modulate.a = 1.0 if FoundFootageUI.blink() else 0.30
-
-
-func _input(_event: InputEvent) -> void:
-	# ESC da pausa é do AsFitasMain (dono do toggle); a tela de opções trata o
-	# próprio ESC antes de chegar aqui.
-	pass
+	# ● REC pisca a 1 Hz (meio período aceso), como no HUD.
+	if _osd_rec != null:
+		_osd_rec.modulate.a = 1.0 if fmod(_t, 1.0) < 0.5 else 0.35

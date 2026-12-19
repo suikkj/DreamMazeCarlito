@@ -1,22 +1,21 @@
 class_name AsFitasOptions
 extends CanvasLayer
-## Tela de OPÇÕES — a única tela "convencional" (não-diegética) do jogo
-## (doc DIRECAO-ARTE-UI-FOUND-FOOTAGE: PESQUISA §10 / plano U6).
-##
-## Tela azul de VCR + OSD: lista legível com foco em bloco invertido. Ajusta e
-## persiste em `user://dreammaze_settings.json` via `Game.set_setting()`, que
-## emite `settings_changed` (overlay VHS, HUD, pausa e moldura 4:3 reagem na
-## hora). Teclado: ↑↓ seleciona, ←→ ajusta, Enter alterna, Esc volta à pausa.
-## Mouse: clique seleciona; clique de novo avança o valor.
+## Opções — GUI v5 "a TV na sala escura" (mesma linguagem do menu v7/pausa):
+## fundo preto + vinheta + degradê lateral, título `opções` em Cinzel 54,
+## linhas em Cormorant Garamond 32 (selecionada = tinta + `—  ` vermelho; não
+## selecionada 36 %) e o valor ao lado em Plex Mono 15 (36 %). Sem caixa,
+## painel, moldura ou tela azul. Persiste em `dreammaze_settings.json` via
+## `Game.set_setting()` (emite `settings_changed`). Teclado: ↑↓ seleciona,
+## ←→ ajusta, Enter alterna, Esc volta à pausa. Mouse: clique seleciona;
+## clique de novo avança. API/QA: `_rows`, `_values`, `_descs`, `_selected`,
+## `_margin`, `_style()`, `_adjust()`, `open()`, `close()`, `closed`.
 
 signal closed
-
-const ROW_W := 980.0
-const ROW_H := 48.0
 
 var _root: Control
 var _margin: MarginContainer
 var _rows: Array[Button] = []
+var _values: Array[Label] = []
 var _selected := 0
 var _descs: Array[Dictionary] = []
 
@@ -25,16 +24,16 @@ func _ready() -> void:
 	layer = 150
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_descs = [
-		{"key": "master", "kind": "bar", "label": "VOLUME GERAL"},
-		{"key": "music", "kind": "bar", "label": "MÚSICA"},
-		{"key": "sfx", "kind": "bar", "label": "SFX"},
-		{"key": "sensitivity", "kind": "range", "label": "SENSIBILIDADE DO MOUSE", "min": 0.2, "max": 2.5, "step": 0.1},
-		{"key": "osd_scale", "kind": "choice", "label": "ESCALA DE OSD", "choices": [1.0, 1.25, 1.5], "names": ["100%", "125%", "150%"]},
-		{"key": "legendas", "kind": "toggle", "label": "LEGENDAS"},
-		{"key": "osd_legivel", "kind": "toggle", "label": "OSD LEGÍVEL"},
-		{"key": "fotossensibilidade", "kind": "toggle", "label": "FOTOSSENSIBILIDADE"},
-		{"key": "reduzir_vhs", "kind": "toggle", "label": "REDUZIR VHS"},
-		{"key": "moldura_43", "kind": "toggle", "label": "MOLDURA 4:3 ORIGINAL"},
+		{"key": "master", "kind": "bar", "label": "volume geral"},
+		{"key": "music", "kind": "bar", "label": "música"},
+		{"key": "sfx", "kind": "bar", "label": "sfx"},
+		{"key": "sensitivity", "kind": "range", "label": "sensibilidade do mouse", "min": 0.2, "max": 2.5, "step": 0.1},
+		{"key": "osd_scale", "kind": "choice", "label": "escala de osd", "choices": [1.0, 1.25, 1.5], "names": ["100%", "125%", "150%"]},
+		{"key": "legendas", "kind": "toggle", "label": "legendas"},
+		{"key": "osd_legivel", "kind": "toggle", "label": "osd legível"},
+		{"key": "fotossensibilidade", "kind": "toggle", "label": "fotossensibilidade"},
+		{"key": "reduzir_vhs", "kind": "toggle", "label": "reduzir vhs"},
+		{"key": "moldura_43", "kind": "toggle", "label": "moldura 4:3 original"},
 	]
 	_build()
 	visible = false
@@ -48,11 +47,10 @@ func _apply_margins() -> void:
 		return
 	var s := clampf(float(Game.get_setting("osd_scale", 1.0)), 0.75, 2.0)
 	var mx := int(96.0 * s)
-	var my := int(54.0 * s)
 	_margin.add_theme_constant_override("margin_left", mx)
 	_margin.add_theme_constant_override("margin_right", mx)
-	_margin.add_theme_constant_override("margin_top", my)
-	_margin.add_theme_constant_override("margin_bottom", my)
+	_margin.add_theme_constant_override("margin_top", int(56.0 * s))
+	_margin.add_theme_constant_override("margin_bottom", int(60.0 * s))
 
 
 func _build() -> void:
@@ -61,11 +59,18 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 
+	# mockup: fundo escuro + vinheta + degradê lateral; nada de cor de tela azul.
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = FoundFootageUI.VCR_BLUE
+	bg.color = Color(0.012, 0.011, 0.010, 1.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
+	var vig := HorrorUI.vignette(Vector2(0.60, 0.50))
+	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(vig)
+	var side := HorrorUI.side_gradient()
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(side)
 
 	_margin = MarginContainer.new()
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -84,64 +89,67 @@ func _build() -> void:
 	top.add_theme_constant_override("separation", 22)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
-	top.add_child(FoundFootageUI.osd_label("OPÇÕES", 48, FoundFootageUI.OSD_WHITE))
+	var ttl := HorrorUI.title("opções", 54)
+	ttl.name = "TituloOpcoesV5"
+	top.add_child(ttl)
 	var top_space := Control.new()
 	top_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(top_space)
-	var tag := FoundFootageUI.osd_label("FITA 01  ·  AJUSTES", 22, FoundFootageUI.LCD_OSD)
+	var tag := HorrorUI.mono("fita 01 · ajustes", 15, HorrorUI.DIM)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(tag)
 
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 26
+	gap.custom_minimum_size.y = 40
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
 
 	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 6)
+	list.add_theme_constant_override("separation", 10)
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(list)
 	for i in _descs.size():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 20)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		list.add_child(row)
 		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(ROW_W, ROW_H)
+		b.text = str(_descs[i]["label"])
+		b.focus_mode = Control.FOCUS_ALL
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		b.add_theme_font_override("font", FoundFootageUI.font_osd())
-		b.add_theme_font_size_override("font_size", 30)
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.custom_minimum_size = Vector2(0, 44)
+		b.set_meta("label", str(_descs[i]["label"]))
+		HorrorUI.style_button(b, 32)
+		b.focus_entered.connect(_on_row_focus.bind(i))
 		b.pressed.connect(_on_row_pressed.bind(i))
-		list.add_child(b)
+		row.add_child(b)
 		_rows.append(b)
+		var v := HorrorUI.mono("", 15, HorrorUI.DIM)
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(v)
+		_values.append(v)
 
 	var bot_space := Control.new()
 	bot_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bot_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(bot_space)
 
-	col.add_child(FoundFootageUI.osd_label("↑↓ SELECIONAR   ←→ AJUSTAR   ENTER ALTERNAR   ESC VOLTAR", 20, FoundFootageUI.OSD_WHITE))
+	var hints := HorrorUI.key_hints(["↑↓", "selecionar", "←→", "ajustar", "enter", "alternar", "esc", "voltar"])
+	col.add_child(hints)
 
 
-func _pad(s: String, n: int) -> String:
-	if s.length() >= n:
-		return s
-	return s + " ".repeat(n - s.length())
-
-
-func _row_text(i: int) -> String:
+func _value_text(i: int) -> String:
 	var d: Dictionary = _descs[i]
 	var key := str(d["key"])
-	var label := _pad(str(d["label"]), 26)
 	match str(d["kind"]):
 		"bar":
 			var v := clampf(float(Game.get_setting(key, 0.85)), 0.0, 1.0)
 			var n := int(round(v * 5.0))
-			var bar := "[" + "#".repeat(n) + "-".repeat(5 - n) + "]"
-			return "%s  %s  %3d%%" % [label, bar, int(round(v * 100.0))]
+			return "[" + "#".repeat(n) + "-".repeat(5 - n) + "]  %d%%" % int(round(v * 100.0))
 		"range":
-			var v2 := float(Game.get_setting(key, 1.0))
-			return "%s  [ %.1fx ]" % [label, v2]
+			return "%.1f×" % float(Game.get_setting(key, 1.0))
 		"choice":
 			var choices: Array = d["choices"]
 			var names: Array = d["names"]
@@ -150,27 +158,14 @@ func _row_text(i: int) -> String:
 			for j in choices.size():
 				if absf(float(choices[j]) - cur) < 0.001:
 					idx = j
-			return "%s  [ %s ]" % [label, str(names[idx])]
+			return str(names[idx])
 		_:
-			var on := bool(Game.get_setting(key, false))
-			return "%s  [ %s ]" % [label, "ON" if on else "OFF"]
+			return "ligado" if bool(Game.get_setting(key, false)) else "desligado"
 
 
 func _style() -> void:
 	for i in _rows.size():
-		var b := _rows[i]
-		var sel := i == _selected
-		b.text = (" > " if sel else "   ") + _row_text(i)
-		if sel:
-			b.add_theme_stylebox_override("normal", FoundFootageUI.invert_stylebox(10, 2))
-			b.add_theme_color_override("font_color", FoundFootageUI.TAPE_BLACK)
-			b.add_theme_color_override("font_hover_color", FoundFootageUI.TAPE_BLACK)
-			b.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
-		else:
-			b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-			b.add_theme_color_override("font_color", FoundFootageUI.OSD_WHITE)
-			b.add_theme_color_override("font_hover_color", FoundFootageUI.OSD_WHITE)
-			b.add_theme_color_override("font_shadow_color", FoundFootageUI.OSD_SHADOW)
+		_values[i].text = _value_text(i)
 
 
 func _refresh() -> void:
@@ -184,6 +179,8 @@ func open() -> void:
 	_selected = 0
 	visible = true
 	_refresh()
+	if _rows.size() > 0:
+		_rows[0].grab_focus()
 	Audio.play_sfx("ui_clunk", -14.0)
 
 
@@ -195,12 +192,17 @@ func close() -> void:
 	Audio.play_sfx("ui_clunk", -16.0)
 
 
+func _on_row_focus(i: int) -> void:
+	_selected = clampi(i, 0, _rows.size() - 1)
+
+
 func _on_row_pressed(i: int) -> void:
 	if i == _selected:
 		_adjust(i, 1)
 		return
 	_selected = clampi(i, 0, _rows.size() - 1)
-	_style()
+	if _selected < _rows.size():
+		_rows[_selected].grab_focus()
 
 
 func _adjust(i: int, dir: int) -> void:
@@ -241,12 +243,14 @@ func _input(event: InputEvent) -> void:
 		var k := (event as InputEventKey).keycode
 		match k:
 			KEY_UP, KEY_W:
-				_selected = (maxi(0, _selected - 1))
-				_style()
+				_selected = maxi(0, _selected - 1)
+				if _selected < _rows.size():
+					_rows[_selected].grab_focus()
 				get_viewport().set_input_as_handled()
 			KEY_DOWN, KEY_S:
-				_selected = (mini(_rows.size() - 1, _selected + 1))
-				_style()
+				_selected = mini(_rows.size() - 1, _selected + 1)
+				if _selected < _rows.size():
+					_rows[_selected].grab_focus()
 				get_viewport().set_input_as_handled()
 			KEY_LEFT, KEY_A:
 				_adjust(_selected, -1)

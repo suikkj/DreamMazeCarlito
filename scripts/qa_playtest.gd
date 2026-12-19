@@ -4474,10 +4474,10 @@ func _phase_ui_menu() -> void:
 	var names := ["1  NOVO JOGO", "2  CONTINUAR", "3  OPÇÕES", "4  CRÉDITOS", "5  SAIR"]
 	var got: Array = []
 	for b in t._buttons:
-		got.append((b as Button).text)
+		got.append(str((b as Button).get_meta("menu_id", (b as Button).text)))
 	_check("5 itens VCR na ordem do doc", got == names, str(got))
 	var f0: Font = (t._buttons[0] as Button).get_theme_font("font")
-	_check("itens usam VCR OSD Mono", f0 != null and f0.resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(f0.resource_path if f0 != null else "nil"))
+	_check("itens usam serifa (Cormorant, menu v6)", f0 != null and f0.resource_path.ends_with("CormorantGaramond.ttf"), str(f0.resource_path if f0 != null else "nil"))
 	var fsz := (t._buttons[0] as Button).get_theme_font_size("font_size")
 	_check("itens em 44 px (doc §4.1)", fsz == 44, "size=%d" % fsz)
 	var focus_top := get_viewport().gui_get_focus_owner()
@@ -4487,14 +4487,38 @@ func _phase_ui_menu() -> void:
 	var tag_ok := false
 	for n in t.find_children("*", "Label", true, false):
 		var l := n as Label
-		if l.text == "DREAMMAZE — FITA 01":
+		if l.text == "FITA 01 — CARLITO PASCOAL":
 			var par := l.get_parent()
 			var fp: Font = l.get_theme_font("font")
 			var sb: StyleBox = (par as PanelContainer).get_theme_stylebox("panel") if par is PanelContainer else null
 			var paper: bool = sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.LABEL_PAPER)
 			tag_ok = fp != null and fp.resource_path.ends_with("SpecialElite-Regular.ttf") and paper
-	_check("etiqueta de fita física (papel + Special Elite)", tag_ok, "")
+	_check("sem a frase de subtítulo", t.find_child("TapeLine", true, false) == null, "")
+	var bdf: MenuBackdrop = main.backdrop
+	bdf.flash_now()
+	var vis0: bool = bdf._flash.visible
+	await _shot("ui_menu_drifter_flash")
+	await _frames(3)
+	_check("Drifter pisca por 1 quadro e some", vis0 and not bdf._flash.visible and bdf.flash_count >= 1, "v0=%s v=%s" % [vis0, bdf._flash.visible])
+	_check("item focado ganha o traço", (t._buttons[0] as Button).text.begins_with("—"), (t._buttons[0] as Button).text)
+	_check("logo DreamMaze no menu", t.find_child("LogoText", true, false) != null, "")
 	await _shot("ui_menu_title")
+	# Regra do Ele: menu parado -> ele se aproxima; input (filmar) -> recua.
+	var bd: MenuBackdrop = main.backdrop
+	if bd != null:
+		var z0: float = bd.fig_z
+		bd.idle_t = MenuBackdrop.IDLE_GRACE + 1.0
+		await _w(2.5)
+		var z1: float = bd.fig_z
+		_check("Ele se aproxima com o menu parado", z1 > z0 + 0.2, "z0=%.2f z1=%.2f" % [z0, z1])
+		bd.idle_t = 60.0
+		bd.fig_z = MenuBackdrop.FIG_NEAR
+		await _w(0.4)
+		await _shot("ui_menu_ele_perto")
+		await _tap(KEY_UP)
+		await _tap(KEY_DOWN)
+		await _w(3.0)
+		_check("Ele recua quando há input", bd.fig_z < MenuBackdrop.FIG_FAR + 0.3, "z=%.2f" % bd.fig_z)
 	# navegação por setas (com save presente: 1→2→3→2)
 	await _tap(KEY_DOWN)
 	await _frames(2)
@@ -4887,68 +4911,68 @@ func _phase_ui_pauseopts() -> void:
 	_check("ESC abre a pausa (árvore pausada)", p != null and p.visible and get_tree().paused, "")
 	if p == null or not p.visible:
 		return
-	_check("pausa: '❚❚ PAUSE' 96 px em VCR OSD Mono", str(p._pause_lbl.text) == "❚❚ PAUSE" and p._pause_lbl.get_theme_font_size("font_size") == 96 and p._pause_lbl.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), str(p._pause_lbl.text))
-	_check("pausa: contador + SP + data âmbar no topo direito", str(p._time.text).begins_with("0:") and str(p._sp.text) == "SP" and str(p._date.text) == "17/12/5912  03:13", "%s | %s" % [p._time.text, p._date.text])
-	var tag_ok := false
-	for n in p.find_children("*", "Label", true, false):
-		var l := n as Label
-		if l.text == "FITA 01 — CARLITO PASCOAL":
-			tag_ok = l.get_theme_font("font").resource_path.ends_with("SpecialElite-Regular.ttf")
-	_check("pausa: etiqueta de fita 'FITA 01 — CARLITO PASCOAL' (Special Elite)", tag_ok, "")
-	_check("pausa: lista CONTINUAR / OPÇÕES / FECHAR A FITA em OSD", str(p._resume_button.text) == "CONTINUAR" and str(p._settings_button.text) == "OPÇÕES" and str(p._quit_button.text) == "FECHAR A FITA", "")
-	_check("pausa: foco inicial em CONTINUAR", p._resume_button.has_focus(), "")
+	_check("pausa v5: 'pausado' em Cinzel 54 (título, sem caixa)", str(p._pause_lbl.text) == "pausado" and p._pause_lbl.get_theme_font_size("font_size") == 54 and ((p._pause_lbl.get_theme_font("font") is FontVariation and (p._pause_lbl.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf"))), str(p._pause_lbl.text))
+	_check("pausa v5: metadado 'fita 01 · sala · 0:00:0x' em Plex Mono 15 a 36%", str(p._meta.text).begins_with("fita 01 · ") and str(p._meta.text).contains("· 0:") and p._meta.get_theme_font_size("font_size") == 15 and p._meta.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and p._meta.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Regular.ttf"), str(p._meta.text))
+	_check("pausa v5: frase de canto 'ele não pausa.' (14%) e '● REC' vermelho em VCR OSD", str(p._corner_lbl.text) == "ele não pausa." and p._corner_lbl.get_theme_color("font_color").is_equal_approx(HorrorUI.FAINT) and str(p._osd_rec.text) == "● REC" and p._osd_rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and p._osd_rec.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), "")
+	_check("pausa v5: lista continuar / opções / sair para o menu (voltar ao último ponto indisponível)", str(p._resume_button.get_meta("label")) == "continuar" and str(p._settings_button.get_meta("label")) == "opções" and str(p._quit_button.get_meta("label")) == "sair para o menu" and p._rewind_button.disabled, "")
+	_check("pausa v5: opções em Cormorant Garamond 44 e foco inicial em continuar", p._resume_button.has_focus() and p._resume_button.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf") and p._resume_button.get_theme_font_size("font_size") == 44, "")
 	var lo := 1.0
 	var hi := 0.0
 	for i in 24:
 		await _w(0.05)
-		lo = minf(lo, p._pause_lbl.modulate.a)
-		hi = maxf(hi, p._pause_lbl.modulate.a)
-	_check("PAUSE pisca 1 Hz", lo < 0.5 and hi > 0.9, "lo=%.2f hi=%.2f" % [lo, hi])
+		lo = minf(lo, p._osd_rec.modulate.a)
+		hi = maxf(hi, p._osd_rec.modulate.a)
+	_check("● REC da pausa pisca a 1 Hz", lo < 0.5 and hi > 0.9, "lo=%.2f hi=%.2f" % [lo, hi])
 	await _shot("ui_pause")
 	# OPÇÕES: seta até o 2º item e Enter
 	await _tap(KEY_DOWN)
 	await _frames(2)
-	_check("seta para baixo leva o foco a OPÇÕES", p._settings_button.has_focus(), "")
+	_check("seta para baixo leva o foco a opções", p._settings_button.has_focus(), "")
 	await _tap(KEY_ENTER)
 	await _w(0.4)
 	var o: AsFitasOptions = p._options
-	_check("Enter em OPÇÕES abre a tela azul de VCR", o != null and o.visible, "")
+	_check("Enter em opções abre a tela v5 (escura, sem azul de VCR)", o != null and o.visible, "")
 	if o == null or not o.visible:
 		return
-	var bg_ok := false
+	var title_ok := false
+	var bg_v5 := false
 	for c in o._root.get_children():
-		if c is ColorRect and (c as ColorRect).color.is_equal_approx(FoundFootageUI.VCR_BLUE):
-			bg_ok = true
-	_check("Opções: fundo azul VCR + 10 linhas OSD", bg_ok and o._rows.size() == 10, "rows=%d" % o._rows.size())
-	_check("Opções: 1ª linha selecionada em bloco invertido e com valor", str(o._rows[0].text).begins_with(" > VOLUME GERAL") and (o._rows[0].get_theme_stylebox("normal") is StyleBoxFlat), str(o._rows[0].text))
+		if c is ColorRect and (c as ColorRect).color.a >= 0.99 and (c as ColorRect).color.v < 0.05:
+			bg_v5 = true
+	for n in o._root.find_children("*", "Label", true, false):
+		var l := n as Label
+		if l.text == "opções" and l.get_theme_font("font") is FontVariation and (l.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf") and l.get_theme_font_size("font_size") == 54:
+			title_ok = true
+	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + 10 linhas", bg_v5 and title_ok and o._rows.size() == 10, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
+	_check("Opções v5: 1ª linha focada = '—  volume geral' em Cormorant 32 + valor em mono", o._rows[0].has_focus() and str(o._rows[0].text).begins_with("—  volume geral") and o._rows[0].get_theme_font_size("font_size") == 32 and o._rows[0].get_theme_stylebox("normal") is StyleBoxEmpty and str(o._values[0].text).contains("%"), str(o._rows[0].text))
 	await _shot("ui_options")
 	# ajustar volume geral (←→) persiste em Game.settings
 	var m0: float = float(Game.get_setting("master", 0.85))
 	await _tap(KEY_RIGHT)
 	await _w(0.2)
 	var m1: float = float(Game.get_setting("master", 0.85))
-	_check("←→ ajusta VOLUME GERAL e persiste em Game.settings", absf(m1 - clampf(m0 + 0.1, 0.0, 1.0)) < 0.001 and str(o._rows[0].text).contains("%"), "%.2f→%.2f" % [m0, m1])
+	_check("←→ ajusta volume geral e persiste em Game.settings", absf(m1 - clampf(m0 + 0.1, 0.0, 1.0)) < 0.001 and str(o._values[0].text).contains("%"), "%.2f→%.2f" % [m0, m1])
 	# escala de OSD (linha 4): 100% → 125% e margem da pausa 96→120
 	o._selected = 4
 	o._style()
 	await _frames(1)
 	await _tap(KEY_RIGHT)
 	await _w(0.25)
-	_check("ESCALA DE OSD 100% → 125% (osd_scale 1.25, margem 120)", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.25) < 0.001 and int(p._margin.get_theme_constant("margin_left")) == 120 and str(o._rows[4].text).contains("125%"), "scale=%.2f ml=%d" % [float(Game.get_setting("osd_scale", 1.0)), int(p._margin.get_theme_constant("margin_left"))])
+	_check("escala de osd 100% → 125% (osd_scale 1.25, margem 120)", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.25) < 0.001 and int(p._margin.get_theme_constant("margin_left")) == 120 and str(o._values[4].text) == "125%", "scale=%.2f ml=%d" % [float(Game.get_setting("osd_scale", 1.0)), int(p._margin.get_theme_constant("margin_left"))])
 	# legendas (linha 5): alterna ON→OFF espelhando subtitles
 	o._selected = 5
 	o._style()
 	await _frames(1)
 	await _tap(KEY_ENTER)
 	await _w(0.2)
-	_check("LEGENDAS alterna e espelha subtitles", bool(Game.get_setting("legendas", true)) == false and bool(Game.get_setting("subtitles", true)) == false and str(o._rows[5].text).contains("OFF"), str(o._rows[5].text))
+	_check("legendas alterna e espelha subtitles", bool(Game.get_setting("legendas", true)) == false and bool(Game.get_setting("subtitles", true)) == false and str(o._values[5].text) == "desligado", str(o._values[5].text))
 	# OSD legível (linha 6) e fotossensibilidade (linha 7)
 	o._selected = 6
 	o._style()
 	await _frames(1)
 	await _tap(KEY_ENTER)
 	await _w(0.2)
-	_check("OSD LEGÍVEL liga (osd_legivel) e reduz o grão do VHS", bool(Game.get_setting("osd_legivel", false)) == true and absf(float(main.vhs_overlay.mat.get_shader_parameter("grain")) - 0.015) < 0.002, "grain=%.3f" % float(main.vhs_overlay.mat.get_shader_parameter("grain")))
+	_check("osd legível liga e reduz o grão do VHS", bool(Game.get_setting("osd_legivel", false)) == true and absf(float(main.vhs_overlay.mat.get_shader_parameter("grain")) - 0.015) < 0.002 and str(o._values[6].text) == "ligado", "grain=%.3f" % float(main.vhs_overlay.mat.get_shader_parameter("grain")))
 	o._selected = 7
 	o._style()
 	await _frames(1)

@@ -40,6 +40,23 @@ var _modal_action := Callable()
 var _modal_origin: Button
 var _has_save := false
 
+# Acervo (as três fitas do laptop da Kali) e OSD vivo.
+var _tapes_box: VBoxContainer
+var _tape_status: Array[Label] = []
+var _tape_panels: Array[PanelContainer] = []
+var _rec_dot: Label
+var _bat_lbl: Label
+var _counter_lbl: Label
+var _logo_ghost: Label
+var _open_t := 0.0
+var _fita02_open := false
+
+const TAPES := [
+	{"n": "FITA 01", "who": "CARLITO PASCOAL", "id": "C-13"},
+	{"n": "FITA 02", "who": "ORIBELA NARCISO", "id": "C-12"},
+	{"n": "FITA 03", "who": "KALI MINERVA", "id": "—"},
+]
+
 
 func _ready() -> void:
 	layer = 80
@@ -51,18 +68,47 @@ func _ready() -> void:
 		Game.settings_changed.connect(_apply_safe_area)
 
 
+## Menu v6 — "a TV na sala escura". Composição de terror moderno (Mouthwashing, Iron Lung,
+## Outlast, Signalis): uma imagem forte em 3D e quase nada de interface. Título serifado
+## enorme, itens em texto puro (sem caixas), o selecionado ganha um traço e fica branco.
+const INK := Color(0.86, 0.84, 0.78)
+const DIM := Color(0.86, 0.84, 0.78, 0.34)
+const BLOOD := Color(0.72, 0.08, 0.06)
+
+
 func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 
-	# O corredor 3D congelado continua visível atrás; só um véu escuro leve.
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(FoundFootageUI.TAPE_BLACK, 0.26)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(dim)
+	# vinheta: escurece as bordas, a TV fica no centro de luz
+	var vig := TextureRect.new()
+	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.62, 0.5)
+	g.fill_to = Vector2(1.25, 1.05)
+	var gr := Gradient.new()
+	gr.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.92)])
+	g.gradient = gr
+	vig.texture = g
+	vig.stretch_mode = TextureRect.STRETCH_SCALE
+	_root.add_child(vig)
+	# faixa escura à esquerda para o texto
+	var side := TextureRect.new()
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g2 := GradientTexture2D.new()
+	g2.fill_from = Vector2(0, 0)
+	g2.fill_to = Vector2(0.55, 0)
+	var gr2 := Gradient.new()
+	gr2.colors = PackedColorArray([Color(0, 0, 0, 0.85), Color(0, 0, 0, 0)])
+	g2.gradient = gr2
+	side.texture = g2
+	side.stretch_mode = TextureRect.STRETCH_SCALE
+	_root.add_child(side)
 
 	_margin = MarginContainer.new()
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -70,105 +116,203 @@ func _build() -> void:
 	_root.add_child(_margin)
 
 	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_margin.add_child(col)
 
-	# ---- topo: ❚❚ PAUSE (pisca devagar) … data âmbar (":" pisca 1 Hz)
+	# topo direito: só o REC da câmera que ninguém desligou
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 24)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
-	_pause_lbl = FoundFootageUI.osd_label("❚❚ PAUSE", 28, FoundFootageUI.OSD_WHITE)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(sp)
+	_pause_lbl = FoundFootageUI.osd_label("● REC", 22, FoundFootageUI.REC_RED)
 	top.add_child(_pause_lbl)
-	var top_space := Control.new()
-	top_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(top_space)
-	_date_lbl = FoundFootageUI.osd_label("17. DEZ. 5912  03:13", 28, FoundFootageUI.DATE_AMBER)
-	top.add_child(_date_lbl)
 
-	var up_gap := Control.new()
-	up_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	up_gap.custom_minimum_size.y = 48
-	up_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(up_gap)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap)
 
-	# ---- bloco esquerdo: etiqueta de fita + linha OSD + lista VCR
-	var block := VBoxContainer.new()
-	block.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	block.add_theme_constant_override("separation", 0)
-	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(block)
+	col.add_child(_build_logo())
 
-	var tag := FoundFootageUI.tape_label("DREAMMAZE — FITA 01", 56, -1.8)
-	tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	block.add_child(tag)
-
-	var tag_gap := Control.new()
-	tag_gap.custom_minimum_size.y = 12
-	tag_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	block.add_child(tag_gap)
-
-	var sub := Label.new()
-	sub.text = "FITA 01 — CARLITO PASCOAL   SP   0:00:00"
-	FoundFootageUI.subtitle_style(sub, 22)
-	sub.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	block.add_child(sub)
-
-	var menu_gap := Control.new()
-	menu_gap.custom_minimum_size.y = 26
-	menu_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	block.add_child(menu_gap)
+	var mg := Control.new()
+	mg.custom_minimum_size.y = 46
+	mg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(mg)
 
 	_menu = VBoxContainer.new()
-	_menu.custom_minimum_size.x = 780
-	_menu.add_theme_constant_override("separation", 4)
+	_menu.add_theme_constant_override("separation", 2)
 	_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	block.add_child(_menu)
-
+	col.add_child(_menu)
 	var new_game := _add_action("1  NOVO JOGO", _show_warning)
 	new_game.name = "NewGameAction"
 	_continue_button = _add_action("2  CONTINUAR", _on_continue)
 	_continue_button.name = "ContinueAction"
-	_continue_meta = FoundFootageUI.osd_label("", 20, FoundFootageUI.LCD_OSD)
+	_continue_meta = Label.new()
+	_continue_meta.add_theme_font_override("font", FoundFootageUI.font_mono())
+	_continue_meta.add_theme_font_size_override("font_size", 16)
+	_continue_meta.add_theme_color_override("font_color", Color(INK, 0.4))
 	_continue_meta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_continue_button.get_parent().add_child(_continue_meta)
 	_add_action("3  OPÇÕES", _show_options).name = "OptionsAction"
 	_add_action("4  CRÉDITOS", _show_credits).name = "CreditsAction"
 	_add_action("5  SAIR", _confirm_quit).name = "QuitAction"
 
-	var down_gap := Control.new()
-	down_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	down_gap.custom_minimum_size.y = 36
-	down_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(down_gap)
-
-	# ---- rodapé: dicas OSD … SP · contador
+	var bg := Control.new()
+	bg.custom_minimum_size.y = 40
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(bg)
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 18)
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
-	foot.add_child(FoundFootageUI.osd_label("▲▼ SELECIONAR   ENTER CONFIRMAR   ESC VOLTAR", 20, FoundFootageUI.OSD_WHITE))
-	var foot_space := Control.new()
-	foot_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot.add_child(foot_space)
-	foot.add_child(FoundFootageUI.osd_label("SP  ·  0:00:00", 20, FoundFootageUI.LCD_OSD))
+	var hint := Label.new()
+	hint.text = "não fique parado na frente da tela."
+	hint.add_theme_font_override("font", FoundFootageUI.font_mono())
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_color_override("font_color", Color(INK, 0.28))
+	foot.add_child(hint)
+	var fs := Control.new()
+	fs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_child(fs)
+	_counter_lbl = FoundFootageUI.osd_label("0:00:00", 18, Color(INK, 0.35))
+	foot.add_child(_counter_lbl)
 
 	_build_intro()
 	_build_modal()
-
-	# A camada VHS v3 cobre a tela toda do menu (layer 85 > 80).
 	_vhs = AsFitasVHSOverlay.new()
 	_vhs.layer_override = 85
 	add_child(_vhs)
-
 	_apply_focus_modes()
 	_rewire_focus()
 	_apply_safe_area()
+
+
+static func _horror_button(b: Button, font_size: int) -> void:
+	# v5: estilo vem do helper compartilhado (HorrorUI); o traço `—  ` aqui só
+	# marca botões com meta "menu_id" (comportamento do menu v7 inalterado).
+	HorrorUI.style_button(b, font_size, false)
+	b.focus_entered.connect(func() -> void: _mark(b, true))
+	b.focus_exited.connect(func() -> void: _mark(b, false))
+	b.mouse_entered.connect(func() -> void:
+		if b.focus_mode != Control.FOCUS_NONE and not b.disabled:
+			b.grab_focus())
+
+
+static func _mark(b: Button, on: bool) -> void:
+	if not b.has_meta("menu_id"):
+		return
+	# o item selecionado ganha um traço vermelho à esquerda
+	var base := str(b.get_meta("label", b.text))
+	b.set_meta("label", base)
+	b.text = ("—  " + base) if on else base
+
+
+func _build_logo() -> Control:
+	var wrap := Control.new()
+	wrap.name = "Logo"
+	wrap.custom_minimum_size = Vector2(900, 150)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f: Font = load("res://assets/fonts/Cinzel.ttf")
+	_logo_ghost = Label.new()
+	_logo_ghost.text = "DREAMMAZE"
+	_logo_ghost.add_theme_font_override("font", f)
+	_logo_ghost.add_theme_font_size_override("font_size", 128)
+	_logo_ghost.add_theme_color_override("font_color", Color(BLOOD, 0.0))
+	_logo_ghost.position = Vector2(4, 0)
+	wrap.add_child(_logo_ghost)
+	var main_lbl := Label.new()
+	main_lbl.name = "LogoText"
+	main_lbl.text = "DREAMMAZE"
+	main_lbl.add_theme_font_override("font", f)
+	main_lbl.add_theme_font_size_override("font_size", 128)
+	main_lbl.add_theme_color_override("font_color", INK)
+	main_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	main_lbl.add_theme_constant_override("shadow_offset_y", 0)
+	main_lbl.add_theme_constant_override("shadow_outline_size", 28)
+	main_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	wrap.add_child(main_lbl)
+	return wrap
+
+
+func _build_tapes() -> VBoxContainer:
+	# O acervo: três lombadas de fita com etiqueta de papel escrita à máquina.
+	var box := VBoxContainer.new()
+	box.name = "Acervo"
+	box.add_theme_constant_override("separation", 14)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head := FoundFootageUI.osd_label("ACERVO  ·  3 ARQUIVOS", 20, FoundFootageUI.LCD_OSD)
+	box.add_child(head)
+	for i in range(TAPES.size()):
+		var t: Dictionary = TAPES[i]
+		var spine := PanelContainer.new()
+		spine.name = "Fita%02d" % (i + 1)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.055, 0.055, 0.05, 0.92)  # plástico preto da fita
+		sb.border_color = Color(0.2, 0.2, 0.19)
+		sb.set_border_width_all(1)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
+		spine.add_theme_stylebox_override("panel", sb)
+		spine.custom_minimum_size = Vector2(580, 0)
+		spine.rotation_degrees = [-0.6, 0.4, -0.3][i]
+		spine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(spine)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		spine.add_child(row)
+		# etiqueta de papel
+		var paper := PanelContainer.new()
+		var ps := StyleBoxFlat.new()
+		ps.bg_color = FoundFootageUI.LABEL_PAPER
+		ps.content_margin_left = 10
+		ps.content_margin_right = 10
+		ps.content_margin_top = 3
+		ps.content_margin_bottom = 3
+		paper.add_theme_stylebox_override("panel", ps)
+		paper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(paper)
+		var lab := Label.new()
+		lab.text = "%s — %s" % [t["n"], t["who"]]
+		lab.add_theme_font_override("font", FoundFootageUI.font_label())
+		lab.add_theme_font_size_override("font_size", 27)
+		lab.add_theme_color_override("font_color", FoundFootageUI.LABEL_INK)
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		paper.add_child(lab)
+		var st := FoundFootageUI.osd_label("", 18, FoundFootageUI.LCD_OSD)
+		st.custom_minimum_size.x = 150
+		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(st)
+		_tape_status.append(st)
+		_tape_panels.append(spine)
+	return box
+
+
+func _refresh_tapes(summary: String) -> void:
+	if _tape_status.size() < 3:
+		return
+	_tape_status[0].text = "C-13 · " + ("EM CURSO" if _has_save else "NOVA")
+	_tape_status[0].add_theme_color_override("font_color", FoundFootageUI.OSD_WHITE)
+	_tape_panels[0].modulate = Color(1, 1, 1, 1)
+	if _fita02_open:
+		_tape_status[1].text = "C-12 · LIBERADA"
+		_tape_panels[1].modulate = Color(1, 1, 1, 1)
+	else:
+		_tape_status[1].text = "C-12 · LACRADA"
+		_tape_panels[1].modulate = Color(1, 1, 1, 0.55)
+	_tape_status[2].text = "● GRAVANDO"
+	_tape_status[2].add_theme_color_override("font_color", FoundFootageUI.REC_RED)
+	_tape_panels[2].modulate = Color(1, 1, 1, 0.62)
+	if _counter_lbl != null and summary != "":
+		_counter_lbl.text = "SP  ·  " + summary
 
 
 func _build_intro() -> void:
@@ -192,20 +336,20 @@ func _build_intro() -> void:
 func _action_button(text: String, font_size: int, expand: bool) -> Button:
 	var b := Button.new()
 	b.text = text
-	FoundFootageUI.apply_vcr_row(b)
+	_horror_button(b, font_size)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", font_size)
-	b.custom_minimum_size = Vector2(640, 60)
+	b.custom_minimum_size = Vector2(0, 56)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if expand else Control.SIZE_SHRINK_BEGIN
 	return b
 
 
 func _add_action(text: String, action: Callable) -> Button:
-	var b := _action_button(text, 44, false)
+	var b := _action_button(text.substr(3) if text.length() > 3 and text[1] == " " else text, 44, false)
+	b.set_meta("menu_id", text)
 	b.pressed.connect(action)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
-	row.custom_minimum_size = Vector2(780, 60)
+	row.custom_minimum_size = Vector2(780, 56)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_menu.add_child(row)
 	row.add_child(b)
@@ -317,6 +461,7 @@ func open(has_save: bool) -> void:
 	_close_modal()
 	_refresh_save()
 	_intro_t = INTRO_TIME
+	_open_t = 0.0
 	_intro_bg.color = FoundFootageUI.VCR_BLUE
 	_intro_wrap.visible = true
 	_focus_first()
@@ -335,6 +480,8 @@ func _refresh_save() -> void:
 	var has := FileAccess.file_exists(SAVE_PATH)
 	_has_save = has
 	_continue_button.disabled = not has
+	_fita02_open = false
+	_refresh_tapes("")
 	if not has:
 		_continue_meta.text = "SEM GRAVAÇÃO"
 		_apply_focus_modes()
@@ -349,12 +496,14 @@ func _refresh_save() -> void:
 		if typeof(parsed) == TYPE_DICTIONARY:
 			var d: Dictionary = parsed
 			var flags: Dictionary = d.get("flags", {})
+			_fita02_open = flags.has("ending_look")
 			var loc := str(flags.get("location", ""))
 			var total := int(float(d.get("playtime", 0.0)))
 			var mm := int(float(total) / 60.0)
 			var ss := total % 60
 			summary = "FITA 01 · %s · %02d:%02d" % [loc.to_upper() if loc != "" else "ARQUIVO", mm, ss]
 	_continue_meta.text = summary
+	_refresh_tapes("")
 	_apply_focus_modes()
 	call_deferred("_rewire_focus")
 
@@ -495,9 +644,21 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	# `❚❚ PAUSE` pisca devagar; `:` da data pisca 1 Hz.
 	if _pause_lbl != null:
-		_pause_lbl.modulate.a = 1.0 if fmod(now * 0.7, 1.0) < 0.58 else 0.12
+		_pause_lbl.modulate.a = 1.0 if fmod(now, 1.0) < 0.55 else 0.0
 	if _date_lbl != null:
 		_date_lbl.text = "17. DEZ. 5912  03%s13" % (":" if fmod(now, 1.0) < 0.5 else " ")
+	_open_t += delta
+	# FITA 03 ainda está gravando: o ponto vermelho pisca 1 Hz.
+	if _tape_status.size() >= 3:
+		_tape_status[2].modulate.a = 1.0 if fmod(now, 1.0) < 0.6 else 0.25
+	if _counter_lbl != null:
+		var secs := int(_open_t)
+		_counter_lbl.text = "SP  ·  %d:%02d:%02d" % [secs / 3600, (secs / 60) % 60, secs % 60]
+	# fantasma de chroma do logo treme de vez em quando (tracking ruim)
+	if _logo_ghost != null:
+		var glitch := fmod(now * 0.37, 1.0) > 0.965
+		_logo_ghost.position = Vector2(4 + (randf_range(-18, 18) if glitch else 0.0), 0)
+		_logo_ghost.add_theme_color_override("font_color", Color(BLOOD, 0.75 if glitch else 0.0))
 	if _intro_t > 0.0:
 		_intro_t -= delta
 		var el := INTRO_TIME - _intro_t
