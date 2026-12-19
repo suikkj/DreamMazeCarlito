@@ -237,7 +237,9 @@ def ui_tokens() -> None:
     """
     screens = sorted((ROOT / "scripts" / "asfitas").glob("*.gd")) + [ROOT / "scripts" / "hud.gd"]
     banned_literal = ["6FD3C0", "6fd3c0", "4FC3B5", "Color(0.62, 0.86, 0.90)", "0.62, 0.86, 0.90"]
-    banned_fonts = ["Cinzel", "Cormorant", "Oswald"]
+    # v5 ("a TV na sala escura"): Cinzel (títulos) e Cormorant Garamond
+    # (texto/opções) são a tipografia oficial; Oswald (fallback antigo) sai.
+    banned_fonts = ["Oswald"]
     ok = 0
     for f in screens:
         if not f.exists():
@@ -252,8 +254,9 @@ def ui_tokens() -> None:
             for ff in banned_fonts:
                 if f"{ff}.ttf" in txt or f"{ff}-" in txt:
                     problems.append(f"ui_tokens: {name} carrega fonte banida '{ff}'")
-        if "GradientTexture2D" in txt or "Gradient.new(" in txt:
-            problems.append(f"ui_tokens: {name} usa gradiente decorativo (banido no v3)")
+        v5_grad_ok = ("horror_ui.gd", "title_ui.gd")   # vinheta radial / degradê lateral v5
+        if ("GradientTexture2D" in txt or "Gradient.new(" in txt) and name not in v5_grad_ok:
+            problems.append(f"ui_tokens: {name} usa gradiente decorativo (banido na UI)")
         if "VHS_Overlay" in txt:
             pass
     info(f"ui_tokens: {ok} telas varridas")

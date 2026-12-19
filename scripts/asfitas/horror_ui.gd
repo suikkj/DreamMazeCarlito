@@ -77,6 +77,7 @@ static func text(text_: String, size := 30, color := INK) -> Label:
 	l.add_theme_font_override("font", font_text())
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
+	_shadow(l)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -95,6 +96,9 @@ static func mono(text_: String, size := 15, color := DIM) -> Label:
 	l.add_theme_font_override("font", font_mono())
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("shadow_offset_x", 1)
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -106,6 +110,8 @@ static func rec(text_: String = "● REC") -> Label:
 	l.add_theme_font_override("font", font_osd())
 	l.add_theme_font_size_override("font_size", 22)
 	l.add_theme_color_override("font_color", BLOOD)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", 4)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -117,6 +123,8 @@ static func timecode(text_: String = "0:00:00") -> Label:
 	l.add_theme_font_override("font", font_osd())
 	l.add_theme_font_size_override("font_size", 22)
 	l.add_theme_color_override("font_color", INK)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("outline_size", 4)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
