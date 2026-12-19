@@ -99,6 +99,7 @@ var machine_steam_bursts := 0
 var machine_gen_light: OmniLight3D
 var freight_doors: Array = []
 var freight_door_open := false
+var memory_sockets: Array = []
 var chapel_candle_flames: Dictionary = {}
 var chapel_candle_lights: Dictionary = {}
 var _music_state := ""
@@ -3676,6 +3677,25 @@ func open_freight_doors(instant := false) -> void:
 			tw.tween_property(l3, "position:x", target_x, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
+func memory_socket_filled(_slot: int) -> void:
+	# R6: os 3 sockets físicos no tampo da bancada (foto / recibo / grampo)
+	if bool(Game.get_flag("memory_done", false)):
+		return
+	for sk: Variant in memory_sockets:
+		if sk == null or not is_instance_valid(sk) or str(sk.get("occupied_item")) == "":
+			return
+	Game.set_flag("memory_done", true)
+	WorldState.set_state("quarto/memory", {"slots": ["foto_polaroid", "recibo_jerico", "grampo_oribela"], "done": true})
+	_show_note("BANCADA DE REVELAÇÃO", """Três slots gravados na madeira: MEU, DELES, O QUE NÃO É MEU.
+
+A câmera pertence a Carlito.
+A foto pertence a Jericó e Oribela.
+O recibo e o grampo não pertencem a ele.
+
+Quando a combinação se encaixa, a parede atrás da bancada se abre.""", "QUARTO?  ·  ESTÚDIO")
+	notify("A parede se abre. O corredor de metal e ouro espera.")
+
+
 func open_quarto_memory() -> void:
 	var missing: Array[String] = []
 	for required in ["foto_polaroid", "recibo_jerico", "grampo_oribela"]:
@@ -3692,6 +3712,7 @@ O recibo e o grampo não pertencem a ele.
 
 Quando a combinação se encaixa, a parede atrás da bancada se abre.""", "QUARTO?  ·  ESTÚDIO")
 	Game.set_flag("memory_done", true)
+	WorldState.set_state("quarto/memory", {"slots": ["foto_polaroid", "recibo_jerico", "grampo_oribela"], "done": true})
 	notify("A parede se abre. O corredor de metal e ouro espera.")
 
 

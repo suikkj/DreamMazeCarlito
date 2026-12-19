@@ -137,6 +137,8 @@ func run() -> bool:
 			await _phase_chapel_real()
 		"nursery_real":
 			await _phase_nursery_real()
+		"quarto_real":
+			await _phase_quarto_real()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -6046,4 +6048,59 @@ func _door_area_enabled(area: Area3D, fallback: bool) -> bool:
 		if e is bool:
 			return bool(e)
 	return fallback
+
+func _phase_quarto_real() -> void:
+	# R6 — Quarto?: 3 sockets físicos na bancada (foto / recibo / grampo) + parede que desliza.
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	main._load_location("quarto", "", false)
+	await _w(1.2)
+	_connect_player()
+	_check("quarto tem 3 sockets na bancada (memory_slot_0..2)", _area_prefix("memory_slot_0") != null and _area_prefix("memory_slot_2") != null)
+	var req := {0: "foto_polaroid", 1: "recibo_jerico", 2: "grampo_oribela"}
+	for si in range(3):
+		var area := _area_prefix("memory_slot_%d" % si)
+		if area == null:
+			_check("slot %d existe" % si, false)
+			continue
+		Game.add_item(req[si])
+		await _w(0.15)
+		var ac := _area_center(area)
+		main.player.teleport(Vector3(ac.x, 0.05, ac.z + 0.80), 0.0)
+		await _w(0.25)
+		await _aim_at(ac)
+		await _frames(4)
+		_check("slot %d focado (prompt SLOT %d)" % [si, si + 1], main.player.current_prompt.to_upper().contains("SLOT %d" % (si + 1)), main.player.current_prompt)
+		await _tap(KEY_E)
+		await _w(0.28)
+		var wss: Dictionary = WorldState.get_state("quarto/memory_slot_%d" % si)
+		_check("slot %d encaixou %s" % [si, req[si]], str(wss.get("item", "")) == str(req[si]) and not Game.has_item(req[si]), str(wss))
+		if si == 2:
+			await _w(0.35)
+			await _shot("quarto_memory_note")
+			await _close_modals()
+	_check("3 sockets → memory_done", bool(Game.get_flag("memory_done", false)))
+	var wsm: Dictionary = WorldState.get_state("quarto/memory")
+	_check("WorldState quarto/memory done", bool(wsm.get("done", false)), str(wsm))
+	# parede secreta: desliza (tween 0,9 s) e só então transiciona para a Crisálida
+	# (o gate de goto_location exige o mapa retirado, que o story já pegou antes)
+	Game.set_flag("map_taken", true)
+	Game.story_bypass = true
+	var sarea := _area("secret_wall")
+	_check("hit_secret_wall presente", sarea != null)
+	if sarea != null:
+		var sc := _area_center(sarea)
+		main.player.teleport(Vector3(0.0, 0.05, -2.98), 0.0)
+		await _w(0.25)
+		await _aim_at(sc)
+		await _frames(4)
+		_check("parede focada (prompt contém PAREDE)", main.player.current_prompt.to_upper().contains("PAREDE"), main.player.current_prompt)
+		await _tap(KEY_E)
+		await _w(0.30)
+		await _shot("quarto_panel_slide")
+		var sw_state: Dictionary = WorldState.get_state("quarto/secret_wall")
+		_check("WorldState quarto/secret_wall open", bool(sw_state.get("open", false)), str(sw_state))
+		await _wait_location("crisalida", 8.0)
+		_check("parede leva à Crisálida", _loc() == "crisalida", _loc())
 

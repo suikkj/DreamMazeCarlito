@@ -9,6 +9,7 @@ const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 
 var main: Node
 var _door_leaves: Dictionary = {}
+var _secret_wall_opening := false
 var location := ""
 var spawn_position := Vector3(0, 0.05, 3.0)
 var spawn_yaw := 0.0
@@ -3582,6 +3583,31 @@ func _machine_fuse_panel() -> void:
 	_sign("FUSÍVEIS", Vector3(7.5, 2.60, -2.50), Vector2(0.90, 0.18), 0.0, ArchiveTokens.AMBER)
 
 
+## R6: parede secreta desliza para dentro e para o lado (0,9 s) antes de entrar
+## na Crisálida; WorldState quarto/secret_wall {open: true}.
+func _open_secret_wall(panel: Node3D) -> void:
+	if _secret_wall_opening:
+		return
+	_secret_wall_opening = true
+	WorldState.set_state("quarto/secret_wall", {"open": true})
+	if main != null:
+		main.notify("A parede desliza para dentro e para o lado. O corredor de metal e ouro se abre.")
+	if panel != null:
+		var tw := panel.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(panel, "position:z", panel.position.z - 0.38, 0.50).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(panel, "position:x", panel.position.x + 1.9, 0.90).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# a entrada na Crisálida é agendada por timer (o callback encadeado do tween
+	# em modo paralelo não disparava em jogo)
+	get_tree().create_timer(0.95).timeout.connect(_finish_secret_wall)
+
+
+func _finish_secret_wall() -> void:
+	_secret_wall_opening = false
+	if main != null:
+		main.enter_chrysalis()
+
+
 func _build_quarto() -> void:
 	title = "QUARTO?"
 	objective = "SEPARE O QUE É SEU"
@@ -3623,7 +3649,26 @@ func _build_quarto() -> void:
 	box(Vector3(3.5, 0.06, 0.85), Vector3(0.0, 0.93, -2.5), _mat_dark_metal, false)
 	for i in range(3):
 		box(Vector3(0.6, 0.15, 0.45), Vector3(-0.8 + i * 0.8, 1.00, -2.5), _mat_dark_metal, false)
-	interact("memory_bench", Vector3(-0.25, 1.0, -2.0), Vector3(2.8, 0.6, 0.9), "EXAMINAR A BANCADA", func() -> void: main.open_quarto_memory())
+	# R6: a hit area legada ("EXAMINAR A BANCADA", para story/bypass) desceu para
+	# o frontal da bancada (y 0,62; z −2,10; 2,6×0,35×0,20) para não bloquear os
+	# 3 sockets físicos no tampo (y 1,10; z −2,50), sobre as 3 bandejas.
+	interact("memory_bench", Vector3(-0.25, 0.62, -2.10), Vector3(2.6, 0.35, 0.20), "EXAMINAR A BANCADA", func() -> void: main.open_quarto_memory())
+	for si in range(3):
+		var msk_script: Script = load("res://scripts/interact/socket.gd")
+		var msk: Variant = msk_script.new()
+		msk.name = "MemorySlot%d" % si
+		msk.set("interact_id", "memory_slot_%d" % si)
+		msk.set("state_key", "quarto/memory_slot_%d" % si)
+		msk.set("display_name", "slot %d" % (si + 1))
+		msk.set("verb", "examinar")
+		msk.set("requires_item", ["foto_polaroid", "recibo_jerico", "grampo_oribela"][si])
+		add_child(msk)
+		msk.set("position", Vector3(-0.8 + si * 0.8, 1.10, -2.50))
+		var msk_area: Area3D = msk.call("add_hit_area", Vector3(0.34, 0.30, 0.30), Vector3.ZERO)
+		msk_area.name = "hit_memory_slot_%d" % si
+		main.memory_sockets.append(msk)
+		var s_idx := si
+		msk.connect("filled", func(_id: String) -> void: main.memory_socket_filled(s_idx))
 	# RECIBO DE CONSERTO — JERICÓ na ponta direita da bancada
 	doc_flat("recibo_jerico", Vector3(1.42, 0.9625, -2.35), -0.12, Vector3(1.42, 1.00, -2.30), Vector3(0.38, 0.18, 0.38), "LER O RECIBO DE CONSERTO", true, Vector2(0.20, 0.28))
 	_lamp(Vector3(1.25, 1.70, -2.20), Color(0.94, 0.40, 0.18), 0.55, 2.4, false)
@@ -3730,7 +3775,7 @@ func _build_quarto() -> void:
 	box(Vector3(0.035, 1.75, 0.02), Vector3(-1.06, 1.1, -3.81), _mat_dark_metal, false)
 	box(Vector3(0.035, 1.75, 0.02), Vector3(1.06, 1.1, -3.81), _mat_dark_metal, false)
 	box(Vector3(2.1, 0.035, 0.02), Vector3(0, 1.92, -3.81), _mat_dark_metal, false)
-	interact("secret_wall", Vector3(0, 1.1, -3.5), Vector3(2.6, 2.2, 0.5), "ATRAVESSAR A PAREDE", func() -> void: main.enter_chrysalis())
+	interact("secret_wall", Vector3(0, 1.1, -3.5), Vector3(2.6, 2.2, 0.5), "ATRAVESSAR A PAREDE", func() -> void: _open_secret_wall(secret))
 	# fotos na parede
 	for i in range(4):
 		box(Vector3(0.38, 0.28, 0.012), Vector3(-1.4 + i * 0.46, 1.75, -4.0), _mat_paper, false)
