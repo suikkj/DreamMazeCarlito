@@ -19,6 +19,11 @@ var _holder: Control
 var _fit_seq := 0
 var _fit_pending := false
 var _osd: Dictionary = {}
+var _transcript: Label
+var _meta_line: Label
+var _rec: Label
+var _hints: HBoxContainer
+var _t := 0.0
 
 
 func _ready() -> void:
@@ -26,6 +31,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	visible = false
+
+
+func _ign(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _build() -> void:
@@ -36,17 +45,31 @@ func _build() -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.0, 0.0, 0.0, 0.86)
+	dim.color = Color(0.012, 0.011, 0.010, 0.93)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
+	var vig := HorrorUI.vignette(Vector2(0.60, 0.50))
+	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(vig)
+	var side := HorrorUI.side_gradient()
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(side)
 
-	var page := CenterContainer.new()
+	# v5: a folha fica à ESQUERDA, inclinada -2,2° e escurecida (mockup:
+	# brightness .42 sepia .25) — e a transcrição legível vai na coluna direita.
+	var page := Control.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(page)
 
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(980, 820)
+	holder.custom_minimum_size = Vector2(760, 900)
+	holder.anchor_left = 0.21875
+	holder.anchor_top = 0.10
+	holder.anchor_right = 0.6125
+	holder.anchor_bottom = 0.90
+	holder.rotation_degrees = -2.2
+	holder.modulate = Color(0.58, 0.50, 0.38, 1.0)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(holder)
 	_holder = holder
@@ -131,10 +154,57 @@ func _build() -> void:
 	_hint.add_theme_color_override("font_color", Color(0.34, 0.28, 0.18))
 	col.add_child(_hint)
 
-	_osd = FoundFootageUI.doc_frame(_root, {
-		"bracket_target": _holder,
-		"hint": "[E] / [ESC] FECHAR",
-	})
+	_osd = {}
+
+	# coluna direita: metadado mono 15, transcrição em itálico 34 (diminui até
+	# caber), dicas no rodapé (mockup: left 1240, top 170, width 560).
+	var rm := MarginContainer.new()
+	rm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rm.add_theme_constant_override("margin_left", 1240)
+	rm.add_theme_constant_override("margin_right", 96)
+	rm.add_theme_constant_override("margin_top", 170)
+	rm.add_theme_constant_override("margin_bottom", 92)
+	rm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(rm)
+	var rcol := VBoxContainer.new()
+	rcol.add_theme_constant_override("separation", 0)
+	rcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rm.add_child(rcol)
+	_meta_line = HorrorUI.mono("", 15, HorrorUI.DIM)
+	rcol.add_child(_meta_line)
+	var rg1 := Control.new()
+	rg1.custom_minimum_size.y = 26
+	rg1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rcol.add_child(rg1)
+	_transcript = HorrorUI.italic("", 34, Color(HorrorUI.INK, 0.88))
+	_transcript.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_transcript.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_transcript.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_transcript.add_theme_constant_override("line_spacing", 12)
+	rcol.add_child(_transcript)
+	var rg2 := Control.new()
+	rg2.custom_minimum_size.y = 18
+	rg2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rcol.add_child(rg2)
+	_hints = HorrorUI.key_hints(["ESC", "soltar", "A / D", "página"])
+	rcol.add_child(_hints)
+
+	var tm := MarginContainer.new()
+	tm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tm.add_theme_constant_override("margin_right", 96)
+	tm.add_theme_constant_override("margin_top", 62)
+	_ign(tm)
+	tm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(tm)
+	var tro := HBoxContainer.new()
+	_ign(tro)
+	tm.add_child(tro)
+	var tsp := Control.new()
+	tsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ign(tsp)
+	tro.add_child(tsp)
+	_rec = HorrorUI.rec("● REC")
+	tro.add_child(_rec)
 
 	_root.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
@@ -152,16 +222,16 @@ func open(title: String, body: String, meta := "ARQUIVO CONFIDENCIAL  ·  T.U.R.
 	# linhas no mínimo 14) precisa de ~677 px de área — a 820 só caberia com a
 	# máquina de escrever escondendo linhas (visible_ratio), o que era um falso
 	# positivo do body_fits(). Em 1920×1124 de canvas cabem 900 sem tocar o OSD.
-	_holder.custom_minimum_size = Vector2(minf(980.0, vs.x - 80.0), minf(900.0, vs.y - 48.0))
+	_holder.custom_minimum_size = Vector2(minf(760.0, vs.x * 0.42), minf(900.0, vs.y - 96.0))
+	_meta_line.text = meta.to_lower()
+	_transcript.add_theme_font_size_override("font_size", 34)
+	_transcript.text = "“" + body + "”"
 	_body.add_theme_font_size_override("font_size", 26)
 	_body.text = body
 	# mede com o texto INTEIRO visível: get_line_count() só conta as linhas já
 	# reveladas (visible_ratio), e durante o reveal o texto parecia caber no 26.
 	_body.visible_ratio = 1.0
 	_hint.modulate.a = 1.0
-	if _osd.has("pause"):
-		var t := Game.playtime_text()
-		(_osd["pause"] as Label).text = "❚❚ PAUSA  " + (("0:" + t) if t.length() <= 5 else t)
 	visible = true
 	_active = true
 	_fit_seq += 1
@@ -176,8 +246,27 @@ func _fit_and_reveal(_body_text: String, seq: int) -> void:
 	await _fit_step(26, seq)
 	if not _active or seq != _fit_seq:
 		return
-	_fit_pending = false
 	_body.visible_ratio = 1.0
+	await _fit_transcript_stack(seq)
+	if not _active or seq != _fit_seq:
+		return
+	_fit_pending = false
+
+
+## Reduz a transcrição (34 → 16 px) até o texto inteiro caber na coluna.
+func _fit_transcript_stack(seq: int) -> void:
+	var sz := 34
+	while sz >= 16:
+		if not _active or seq != _fit_seq:
+			return
+		_transcript.add_theme_font_size_override("font_size", sz)
+		await get_tree().process_frame
+		if not _active or seq != _fit_seq:
+			return
+		var needed := float(_transcript.get_line_count()) * float(_transcript.get_line_height()) + 4.0
+		if needed <= _transcript.size.y + 2.0 or sz == 16:
+			return
+		sz -= 1
 
 
 func fit_pending() -> bool:
@@ -218,6 +307,14 @@ func close() -> void:
 	visible = false
 	closed.emit()
 	Audio.play_sfx("paper", -14.0)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_t += delta
+	if _rec != null:
+		_rec.modulate.a = 1.0 if fmod(_t, 1.0) < 0.5 else 0.35
 
 
 func _input(event: InputEvent) -> void:

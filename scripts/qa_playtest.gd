@@ -4867,10 +4867,10 @@ func _phase_ui_docosd() -> void:
 		if not bool(n.call("fit_pending")):
 			break
 		await _w(0.1)
-	var no: Dictionary = n.get("_osd")
-	_check("leitor abre com moldura OSD e colchetes na folha", n.visible and not no.is_empty() and no.get("brackets") != null and no["brackets"].target == n._holder, "")
-	_check("leitor: dica na moldura e trecho FITA 01", str((no.get("hint") as Label).text) == "[E] / [ESC] FECHAR" and str((no.get("trecho") as Label).text) == "FITA 01", "")
-	_check("leitura direta (sem typewriter): visible_ratio 1.0 e corpo cabe", is_equal_approx(n._body.visible_ratio, 1.0) and bool(n.call("body_fits")), "vr=%.2f" % n._body.visible_ratio)
+	_check("leitor v5: folha à esquerda inclinada -2,2° (escurecida) + transcrição itálica 34 à direita", n.visible and absf(n._holder.rotation_degrees + 2.2) < 0.05 and n._holder.modulate.r < 0.7 and n._transcript.visible and str(n._transcript.text).contains("Um corpo curto de teste.") and n._transcript.get_theme_font("font").resource_path.ends_with("CormorantGaramond-Italic.ttf") and n._transcript.get_theme_font_size("font_size") <= 34 and str(n._meta_line.text) == "meta de teste" and n._meta_line.get_theme_font_size("font_size") == 15, "rot=%.1f fs=%d meta='%s'" % [n._holder.rotation_degrees, n._transcript.get_theme_font_size("font_size"), n._meta_line.text])
+	_check("leitor v5: sem moldura de papel filmado; '● REC' + dicas ESC soltar / A/D página", (n.get("_osd") as Dictionary).is_empty() and str(n._rec.text) == "● REC" and n._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and n._hints != null and n._hints.get_child_count() >= 4, "")
+	var tr_fit := float(n._transcript.get_line_count()) * float(n._transcript.get_line_height()) + 4.0 <= n._transcript.size.y + 3.0
+	_check("leitura direta: visible_ratio 1.0, corpo cabe e transcrição cabe na coluna", is_equal_approx(n._body.visible_ratio, 1.0) and bool(n.call("body_fits")) and tr_fit, "vr=%.2f tr=%.0f/%.0f" % [n._body.visible_ratio, float(n._transcript.get_line_count()) * float(n._transcript.get_line_height()) + 4.0, n._transcript.size.y])
 	await _frames(2)
 	await _shot("ui_doc_note")
 	await _tap(KEY_ESCAPE)
