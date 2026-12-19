@@ -2681,10 +2681,23 @@ func _build_office() -> void:
 	# Não sobrescrever os materiais PBR do asset com uma cor chapada.
 	prop("desk_lamp_arm_01", 0.65, -0.55, -0.7, 0.62, 0.792)
 	prop_raw("wall_clock", Vector3(-4.18, 2.02, -1.40), -PI / 2.0, 1.35)
-	# F5: laptop em GLB (classic_laptop nativo 0,652×0,543×0,486 → fit width
-	# 0,50: 0,50×0,416×0,372 m), base no tampo (y 0,786), tela voltada ao jogador.
-	AssetLibrary.place(self, "classic_laptop", Vector3(-0.15, 0.786, -0.32), 0.0, {"fit": "width", "size": 0.50, "collide": false})
-	interact("laptop", Vector3(-0.15, 1.02, -0.35), Vector3(0.65, 0.5, 0.5), "USAR O LAPTOP", func() -> void: main.open_laptop())
+	# R4b: laptop físico com tampa de dobradiça (grab_lid.gd) no lugar do GLB
+	# aberto; o componente é criado mais abaixo, junto do antigo interato.
+	# R4b: tampa do laptop (grab_lid: fechada 0° → aberta 105°, arrasto vertical;
+	# toque curto abre e chama main.open_laptop). HitArea hit_laptop preservada.
+	var lid_script: Script = load("res://scripts/interact/grab_lid.gd")
+	var lid: Variant = lid_script.new()
+	lid.name = "LaptopLid"
+	lid.set("interact_id", "laptop")
+	lid.set("state_key", "escritorio/laptop_lid")
+	lid.set("display_name", "LAPTOP")
+	lid.set("verb", "abrir")
+	lid.set("max_angle", deg_to_rad(105.0))
+	lid.set("on_activate", func() -> void: main.open_laptop())
+	add_child(lid)
+	lid.set("position", Vector3(-0.15, 0.786, -0.30))
+	var lid_area: Area3D = lid.call("add_hit_area", Vector3(0.55, 0.70, 0.55), Vector3(0.0, 0.30, 0.02))
+	lid_area.name = "hit_laptop"
 	# almofada de couro escura na mesa: reduz o tampo branco e dá escala aos papéis
 	var desk_pad_mat := StandardMaterial3D.new()
 	desk_pad_mat.albedo_color = Color(0.09, 0.11, 0.08)
@@ -2842,6 +2855,25 @@ func _build_office() -> void:
 	dial.material_override = _mat_metal
 	dial.position = Vector3(1.75, 0.856, 1.345)
 	add_child(dial)
+	# R4b: disco giratório físico do telefone (roda de furo; arrastar com E+mouse)
+	var pd_script: Script = load("res://scripts/interact/grab_rotary.gd")
+	var pd: Variant = pd_script.new()
+	pd.name = "PhoneDial"
+	pd.set("interact_id", "phone_dial")
+	pd.set("state_key", "escritorio/phone_dial")
+	pd.set("display_name", "disco do telefone")
+	pd.set("verb", "girar")
+	pd.set("flat", true)
+	pd.set("wheel_radius", 0.062)
+	pd.set("wheel_thickness", 0.014)
+	pd.set("wheel_color", Color(0.10, 0.08, 0.06))
+	pd.set("drag_gain", 0.012)
+	add_child(pd)
+	pd.set("position", Vector3(1.75, 0.865, 1.345))
+	# hit area alongada para a frente: passa na frente da área legada do telefone
+	# (hit_phone) só na altura do disco; o prompt "ATENDER / DISCAR" segue acima.
+	var pd_area: Area3D = pd.call("add_hit_area", Vector3(0.16, 0.14, 0.50), Vector3(0.0, 0.0, -0.28))
+	pd_area.name = "hit_phone_dial"
 	interact("phone", Vector3(1.75, 0.96, 1.30), Vector3(0.45, 0.4, 0.42), "ATENDER / DISCAR", func() -> void: main.use_phone())
 	# LISTA DE RAMAIS na mesa do telefone, à esquerda do aparelho
 	doc_flat("ramais", Vector3(1.375, 0.7725, 1.30), PI / 2.0, Vector3(1.39, 0.82, 1.30), Vector3(0.20, 0.14, 0.32), "LER A LISTA DE RAMAIS", true, Vector2(0.20, 0.28))
