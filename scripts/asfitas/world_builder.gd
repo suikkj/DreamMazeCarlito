@@ -438,10 +438,19 @@ func _build_floor7() -> void:
 	_sign("034", Vector3(cx, 0.68, -1.255), Vector2(0.58, 0.19), 0.0, ArchiveTokens.AMBER)
 	interact("parcel_034", Vector3(cx, 0.72, -1.30), Vector3(1.45, 1.15, 1.10), "ABRIR A CAIXA 034", func() -> void: main.open_box_034())
 	# Mesa de apoio e caixas de arquivo, para o lugar não ser um cubo vazio.
-	box(Vector3(1.65, 0.78, 0.68), Vector3(2.7, 0.39, -1.5), _mat_metal, true)
-	box(Vector3(1.70, 0.06, 0.74), Vector3(2.7, 0.80, -1.5), _mat_wood, false)
+	# F8: mesa em GLB — mrf_lab_bench_2m nativo 2,02×1,364×0,77 → fit width
+	# 1,65: 1,65×1,114×0,629 m (a WoodenTable_01/cold_steel_table do plano não
+	# existe no AssetLibrary; esta bancada de laboratório é a mesa real do pack),
+	# com colisão, no mesmo ponto da mesa antiga; tampo metálico+madera saíram.
+	AssetLibrary.place(self, "mrf_lab_bench_2m", Vector3(2.7, 0.0, -1.5), 0.0, {"fit": "width", "size": 1.65, "collide": true})
 	prop("cardboard_box_01", -3.3, 1.3, 0.3, 0.72, 0.0, true)
 	prop("wooden_crate", 3.0, 2.8, -0.2, 0.55, 0.0, true)
+	# F8: mais dois volumes de depósito nos cantos livres (os nomes SM_Prop_*,
+	# mrf_mil_ration_crates e WoodenTable_01 do plano não existem no AssetLibrary;
+	# usa-se o que há de verdade: wooden_crate e cardboard_box_01).
+	prop("wooden_crate", 3.85, 0.95, 0.32, 0.42, 0.0, true)
+	prop("cardboard_box_01", 4.05, 2.00, -0.25, 0.58, 0.0, true)
+	prop("cardboard_box_01", -3.85, -0.95, 0.18, 0.60, 0.0, true)
 	_lamp(Vector3(0.0, h - 0.25, -0.5), Color(0.96, 0.76, 0.42), 0.95, 6.5, true)
 	_lamp(Vector3(2.7, 1.55, -2.4), Color(1.0, 0.62, 0.28), 0.55, 3.4, false)
 	_lamp(Vector3(-2.2, 2.15, 0.4), Color(0.92, 0.76, 0.48), 0.75, 5.0, false)
@@ -1735,6 +1744,41 @@ func _build_maze() -> void:
 			for lc in range(1, cols, 3):
 				_lamp(Vector3(x0 + (lc + 0.5) * cell, 2.7, z0 + (lr + 0.5) * cell),
 					Color(0.56, 0.62, 0.53), 0.5, 5.4, false)
+		# F8: dressing determinístico por seed — caixinhas encostadas no canto de
+		# células SEM SAÍDA (grau 1) em anéis internos (nunca na borda do
+		# elevador/porta nem em corredor). São props legados via prop_raw, SEM
+		# colisão: não alteram nav/walk/mazegrid. Nada de mrf_an_* (regra §6).
+		for dr in range(1, rows - 1):
+			for dc in range(1, cols - 1):
+				var db := int(walls[dr][dc])
+				var opens := 0
+				if (db & 1) == 0:
+					opens += 1
+				if (db & 4) == 0:
+					opens += 1
+				if (db & 8) == 0:
+					opens += 1
+				if (db & 2) == 0:
+					opens += 1
+				if opens != 1:
+					continue
+				var dh := absi((dc * 73856093) ^ (dr * 19349663) ^ ((gen_seed + 17) * 83492791))
+				if dh % 3 != 0:
+					continue
+				# canto formado por duas paredes fechadas (oposto à abertura)
+				var sx := 1.0 if (db & 2) != 0 else -1.0
+				if (db & 2) != 0 and (db & 8) != 0:
+					sx = 1.0 if (dh & 2) != 0 else -1.0
+				var sz := 1.0 if (db & 4) != 0 else -1.0
+				if (db & 4) != 0 and (db & 1) != 0:
+					sz = 1.0 if (dh & 4) != 0 else -1.0
+				var px := x0 + (dc + 0.5) * cell + sx * (cell * 0.5 - 0.46)
+				var pz := z0 + (dr + 0.5) * cell + sz * (cell * 0.5 - 0.46)
+				var pyaw := float(dh % 31) * 0.2
+				if dh % 2 == 0:
+					prop_raw("cardboard_box_01", Vector3(px, 0.0, pz), pyaw, 0.34 + float(dh % 3) * 0.04)
+				else:
+					prop_raw("wooden_crate", Vector3(px, 0.0, pz), pyaw, 0.24 + float(dh % 2) * 0.04)
 	# Portas de sala no ponto exato do JSON. O vão já foi aberto no bit da borda.
 	# No labirinto gerado a entrada já foi montada acima (nada de 2º elevador).
 	var door_defs: Array = []
