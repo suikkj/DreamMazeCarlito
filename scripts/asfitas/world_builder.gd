@@ -4608,6 +4608,41 @@ func _build_quarto() -> void:
 		tape.add_child(reel)
 	box(Vector3(0.30, 0.012, 0.08), Vector3(0, 0.083, 0.14), _gold_material(), false, tape)
 	interact("reverse_tape", Vector3(2.85, 0.99, 1.05), Vector3(0.58, 0.3, 0.44), "OUVIR A FITA REVERSA", func() -> void: main.play_reverse_tape(), bool(Game.get_flag("eo04_solved", false)))
+	# C6/P3 — VITROLA na parede oeste do Quarto? (sem agulha até desmontar o
+	# cassete de Oribela na mochila; depois toca o disco ao contrário).
+	box(Vector3(1.05, 0.72, 0.62), Vector3(-3.35, 0.36, 1.2), _mat_wood, true)
+	box(Vector3(1.10, 0.05, 0.68), Vector3(-3.35, 0.745, 1.2), _mat_dark_metal, false)
+	box(Vector3(0.86, 0.16, 0.56), Vector3(-3.35, 0.86, 1.2), _mat_dark_metal, false)
+	var vt_platter := MeshInstance3D.new()
+	var vt_cm := CylinderMesh.new()
+	vt_cm.top_radius = 0.25
+	vt_cm.bottom_radius = 0.25
+	vt_cm.height = 0.025
+	vt_platter.mesh = vt_cm
+	vt_platter.material_override = _mat_metal
+	vt_platter.position = Vector3(-3.5, 0.955, 1.2)
+	add_child(vt_platter)
+	var vt_disc := MeshInstance3D.new()
+	var vt_dm := CylinderMesh.new()
+	vt_dm.top_radius = 0.22
+	vt_dm.bottom_radius = 0.22
+	vt_dm.height = 0.012
+	vt_disc.mesh = vt_dm
+	vt_disc.material_override = _mat_dark_metal
+	vt_disc.position = Vector3(-3.5, 0.975, 1.2)
+	add_child(vt_disc)
+	var vt_arm := box(Vector3(0.035, 0.03, 0.42), Vector3(-3.02, 1.02, 1.05), _mat_metal, false)
+	vt_arm.rotation_degrees.y = 24.0
+	var vt_lbl := Label3D.new()
+	vt_lbl.text = "VITROLA"
+	vt_lbl.font_size = 34
+	vt_lbl.pixel_size = 0.0016
+	vt_lbl.modulate = Color(0.80, 0.74, 0.58)
+	vt_lbl.rotation.y = PI / 2.0
+	vt_lbl.position = Vector3(-3.28, 1.16, 1.2)
+	add_child(vt_lbl)
+	interact("vitrola", Vector3(-3.20, 1.02, 1.2), Vector3(0.80, 0.42, 0.72),
+		"EXAMINAR A VITROLA", func() -> void: main.vitrola_use())
 	# luminária de mesa sobre a maquete
 	box(Vector3(0.14, 0.03, 0.14), Vector3(2.0, 0.84, 0.65), _mat_metal, false)
 	var stem := MeshInstance3D.new()

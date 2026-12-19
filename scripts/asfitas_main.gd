@@ -4165,8 +4165,9 @@ func memory_socket_filled(_slot: int) -> void:
 	# R6: os 3 sockets físicos no tampo da bancada (foto / recibo / grampo)
 	if bool(Game.get_flag("memory_done", false)):
 		return
-	if not bool(Game.get_flag("camara_revelada", false)):
-		notify("A bancada não fecha sem a foto revelada. A Câmara Escura ao lado ainda está às escuras.")
+	var pend := _quarto_missing_requirements()
+	if not pend.is_empty():
+		notify("A bancada não fecha: faltam " + ", ".join(pend) + ".")
 		return
 	for sk: Variant in memory_sockets:
 		if sk == null or not is_instance_valid(sk) or str(sk.get("occupied_item")) == "":
@@ -4183,9 +4184,47 @@ Quando a combinação se encaixa, a parede atrás da bancada se abre.""", "QUART
 	notify("A parede se abre. O corredor de metal e ouro espera.")
 
 
-func open_quarto_memory() -> void:
+func _quarto_missing_requirements() -> Array[String]:
+	var req: Array[String] = []
 	if not bool(Game.get_flag("camara_revelada", false)):
-		notify("A bancada não fecha sem a foto revelada. A Câmara Escura ao lado ainda está às escuras.")
+		req.append("a polaroid revelada na Câmara Escura")
+	if not bool(Game.get_flag("eo04_solved", false)):
+		req.append("a maquete medida contra a planta")
+	if not bool(Game.get_flag("vitrola_played", false)):
+		req.append("a vitrola tocada ao contrário")
+	return req
+
+
+func vitrola_use() -> void:
+	if mode != "game":
+		return
+	if bool(Game.get_flag("vitrola_played", false)):
+		notify("O disco gira ao contrário em silêncio. A agulha já disse o que tinha para dizer.")
+		return
+	if not bool(Game.get_flag("agulha_vitrola", false)):
+		if not Game.has_item("fita_cassete_oribela"):
+			Audio.play_sfx("door_locked", -12.0)
+			notify("A vitrola está sem agulha. O cassete de Oribela, na mochila, guarda uma.")
+			return
+		Game.set_flag("agulha_vitrola", true)
+		Audio.play_sfx("box_open", -12.0)
+		notify("Você desmonta o cassete de Oribela com cuidado. Presa no carretel: uma agulha de vitrola.")
+		return
+	Game.set_flag("vitrola_played", true)
+	Audio.play_sfx("box_open", -14.0)
+	Audio.play_sfx("glitch", -20.0)
+	_show_note("VITROLA — LADO B", """A agulha desce no disco. O prato gira ao contrário, lento demais.
+
+A voz de Carlito, rouca, sai do sulco: “o meu... o deles... o que não é meu.”
+
+O disco para. A agulha continua lá.""", "QUARTO?  ·  VITROLA")
+	notify("A vitrola disse a ordem: o meu... o deles... o que não é meu.")
+
+
+func open_quarto_memory() -> void:
+	var pend := _quarto_missing_requirements()
+	if not pend.is_empty():
+		notify("A bancada não fecha: faltam " + ", ".join(pend) + ".")
 		return
 	var missing: Array[String] = []
 	for required in ["foto_polaroid", "recibo_jerico", "grampo_oribela"]:

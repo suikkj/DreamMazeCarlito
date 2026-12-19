@@ -117,6 +117,8 @@ func run() -> bool:
 			await _phase_c5_cs11()
 		"c6_camara":
 			await _phase_c6_camara()
+		"c6_vitrola":
+			await _phase_c6_vitrola()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -483,6 +485,18 @@ func _phase_story() -> void:
 		await _close_modals()
 		await _use_id("camara_exit", "QUARTO")
 		await _wait_location("quarto", 6.0)
+	# --- P1 (planta × maquete) e P3 (vitrola: agulha no cassete + disco ao contrário).
+	await _use_id("house_plan", "PLANTA")
+	await _close_modals()
+	await _use_id("maquete", "MAQUETE")
+	await _close_modals()
+	_check("maquete medida contra a planta (eo04_solved)", bool(Game.get_flag("eo04_solved", false)))
+	await _use_id("vitrola", "VITROLA")
+	await _close_modals()
+	await _use_id("vitrola", "VITROLA")
+	await _w(0.3)
+	_check("vitrola toca ao contrário com a agulha do cassete (vitrola_played)", bool(Game.get_flag("vitrola_played", false)))
+	await _close_modals()
 	# --- Quarto? -> Crisálida.
 	await _use_id("memory_bench", "BANCADA")
 	await _close_modals()
@@ -983,6 +997,42 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C6/P3 — Vitrola do Quarto?: sem agulha até desmontar o cassete de Oribela;
+## depois o disco toca ao contrário ("o meu... o deles... o que não é meu").
+## A bancada só fecha com P1+P2+P3 (eo04_solved + camara_revelada + vitrola_played).
+func _phase_c6_vitrola() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261355)
+	main._load_location("quarto", "", false)
+	await _w(0.9)
+	_connect_player()
+	_check("Quarto? tem a vitrola (hit_vitrola)", _area("vitrola") != null)
+	main.vitrola_use()
+	await _w(0.2)
+	_check("sem o cassete de Oribela a vitrola fica sem agulha", not bool(Game.get_flag("agulha_vitrola", false)) and not bool(Game.get_flag("vitrola_played", false)))
+	Game.add_item("fita_cassete_oribela")
+	main.vitrola_use()
+	await _w(0.2)
+	_check("desmontar o cassete dá a agulha (agulha_vitrola)", bool(Game.get_flag("agulha_vitrola", false)) and not bool(Game.get_flag("vitrola_played", false)))
+	await _use_id("vitrola", "VITROLA")
+	await _w(0.3)
+	_check("segunda interação toca o disco ao contrário (vitrola_played)", bool(Game.get_flag("vitrola_played", false)))
+	await _close_modals()
+	for it in ["foto_polaroid", "recibo_jerico", "grampo_oribela"]:
+		if not Game.has_item(it):
+			Game.add_item(it)
+	main.open_quarto_memory()
+	await _w(0.2)
+	_check("bancada ainda recusa sem P1/P2 (memory_done falso)", not bool(Game.get_flag("memory_done", false)))
+	Game.set_flag("camara_revelada", true)
+	Game.set_flag("eo04_solved", true)
+	main.open_quarto_memory()
+	await _w(0.25)
+	_check("com P1+P2+P3 a bancada fecha (memory_done)", bool(Game.get_flag("memory_done", false)))
+	await _close_modals()
 
 
 ## C6/P2 — Câmara Escura do Quarto?: porta na parede leste, luz vermelha,
@@ -6861,6 +6911,8 @@ func _phase_quarto_real() -> void:
 	await _w(1.2)
 	_connect_player()
 	Game.set_flag("camara_revelada", true)
+	Game.set_flag("eo04_solved", true)
+	Game.set_flag("vitrola_played", true)
 	_check("quarto tem 3 sockets na bancada (memory_slot_0..2)", _area_prefix("memory_slot_0") != null and _area_prefix("memory_slot_2") != null)
 	var req := {0: "foto_polaroid", 1: "recibo_jerico", 2: "grampo_oribela"}
 	for si in range(3):
