@@ -19,6 +19,13 @@ var _player_floor := 0
 var _player_pos := Vector3.ZERO
 var _player_yaw := 0.0
 var _osd: Dictionary = {}
+var _title_lbl: Label
+var _sub_lbl: Label
+var _floors_box: VBoxContainer
+var _floor_buttons := {}
+var _rec: Label
+var _hint_keys: HBoxContainer
+var _t := 0.0
 
 
 func _ready() -> void:
@@ -35,9 +42,15 @@ func _build() -> void:
 	add_child(_root)
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0, 0, 0, 0.72)
+	dim.color = Color(0.012, 0.011, 0.010, 0.92)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
+	var vig := HorrorUI.vignette(Vector2(0.60, 0.50))
+	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(vig)
+	var side := HorrorUI.side_gradient()
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(side)
 
 	_layer_label = Label.new()
 	_layer_label.z_index = 10
@@ -56,6 +69,8 @@ func _build() -> void:
 	_drawing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_drawing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drawing.set("map_view", self)
+	# v5: papel à direita, inclinado 1,6° e escurecido (brightness .38 sepia .3)
+	_drawing.modulate = Color(0.62, 0.54, 0.42, 1.0)
 	_root.add_child(_drawing)
 
 	var hint_margin := MarginContainer.new()
@@ -77,15 +92,88 @@ func _build() -> void:
 	_hint.add_theme_color_override("font_color", Color(0.95, 0.88, 0.66))
 	hint_margin.add_child(_hint)
 
-	# U5: moldura OSD de "papel filmado" (doc v3 §4.7) — cantos na página do
-	# mapa (48,26)–(size-96,82) e rótulos nas bordas da tela; a dica visível
-	# passa a ser a da moldura (o Label antigo fica vazio, reservando o espaço).
-	_osd = FoundFootageUI.doc_frame(_root, {
-		"page_mode": true,
-		"trecho": "FITA 01",
-		"hint": "[TAB] FECHAR   ·   ← → ANDAR",
-	})
-	_hint = _osd["hint"]
+	_hint.visible = false
+	_osd = {}
+
+	# coluna esquerda: título do andar (Cinzel 42), sala (mono 15) e a lista de
+	# andares em Cormorant 32 (atual em tinta + `—  `, resto 36 %) — mockup 07.
+	var lm := MarginContainer.new()
+	lm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lm.add_theme_constant_override("margin_left", 96)
+	lm.add_theme_constant_override("margin_right", 1400)
+	lm.add_theme_constant_override("margin_top", 96)
+	lm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(lm)
+	var lcol := VBoxContainer.new()
+	lcol.add_theme_constant_override("separation", 0)
+	lcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lm.add_child(lcol)
+	_title_lbl = HorrorUI.title("andar 0", 42)
+	_title_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	lcol.add_child(_title_lbl)
+	var lg1 := Control.new()
+	lg1.custom_minimum_size.y = 8
+	lg1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lcol.add_child(lg1)
+	_sub_lbl = HorrorUI.mono("", 15, HorrorUI.DIM)
+	_sub_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	lcol.add_child(_sub_lbl)
+	var lg2 := Control.new()
+	lg2.custom_minimum_size.y = 50
+	lg2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lcol.add_child(lg2)
+	_floors_box = VBoxContainer.new()
+	_floors_box.add_theme_constant_override("separation", 4)
+	_floors_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_floors_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lcol.add_child(_floors_box)
+	var fl_rev: Array = floors_list()
+	fl_rev.reverse()
+	for f in fl_rev:
+		var b := Button.new()
+		b.text = Game.floor_label(int(f))
+		b.focus_mode = Control.FOCUS_NONE
+		HorrorUI.style_button(b, 32, false)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		b.custom_minimum_size = Vector2(0, 44)
+		b.add_theme_color_override("font_color", HorrorUI.DIM)
+		b.add_theme_color_override("font_hover_color", HorrorUI.INK)
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.pressed.connect(_select_floor.bind(int(f)))
+		_floors_box.add_child(b)
+		_floor_buttons[int(f)] = b
+
+	# dicas no rodapé esquerdo (M fechar · W/S andar)
+	var hm := MarginContainer.new()
+	hm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hm.add_theme_constant_override("margin_left", 96)
+	hm.add_theme_constant_override("margin_bottom", 78)
+	hm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(hm)
+	var hwrap := HBoxContainer.new()
+	hwrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hm.add_child(hwrap)
+	_hint_keys = HorrorUI.key_hints(["M", "fechar", "W / S", "andar"])
+	_hint_keys.size_flags_vertical = Control.SIZE_SHRINK_END
+	hwrap.add_child(_hint_keys)
+
+	# ● REC no topo direito (62 / 96)
+	var tm := MarginContainer.new()
+	tm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tm.add_theme_constant_override("margin_right", 96)
+	tm.add_theme_constant_override("margin_top", 62)
+	tm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(tm)
+	var tro := HBoxContainer.new()
+	tro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tm.add_child(tro)
+	var tsp := Control.new()
+	tsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tsp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tro.add_child(tsp)
+	_rec = HorrorUI.rec("● REC")
+	_rec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tro.add_child(_rec)
 
 
 func open(location: String, visited: Array[String], objective := "") -> void:
@@ -102,9 +190,7 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	objective_floor = Game.floor_for_location(obj_room) if obj_room != "" else -99
 	_update_layer_label()
 	_set_drawing_pose()
-	if _osd.has("pause"):
-		var t := Game.playtime_text()
-		(_osd["pause"] as Label).text = "❚❚ PAUSA  " + (("0:" + t) if t.length() <= 5 else t)
+	call_deferred("_apply_paper_pose")
 	visible = true
 	_active = true
 	_drawing.queue_redraw()
@@ -137,8 +223,7 @@ func _update_layer_label() -> void:
 	var rooms: Array = rooms_for(_layer_floor)
 	var room_text := "LABIRINTO" if _layer_floor == -2 else ("SEM SALAS MAPEADAS" if rooms.is_empty() else ", ".join(rooms))
 	_layer_label.text = "ANDAR %s  ·  %s" % [Game.floor_label(_layer_floor), room_text]
-	if _osd.has("trecho"):
-		(_osd["trecho"] as Label).text = "FITA 01 — SETOR %s" % Game.floor_label(_layer_floor)
+	_refresh_left()
 
 
 func cycle_layer(step: int) -> void:
@@ -174,9 +259,65 @@ func _input(event: InputEvent) -> void:
 			return
 		# TAB é do AsFitasMain (dono do toggle); fechar aqui também
 		# consumia o mesmo evento e podia reabrir no frame seguinte.
+		if k == KEY_M:
+			close()
+			get_viewport().set_input_as_handled()
+			return
+		if k == KEY_W or k == KEY_UP:
+			cycle_layer(-1)
+			get_viewport().set_input_as_handled()
+			return
+		if k == KEY_S or k == KEY_DOWN:
+			cycle_layer(1)
+			get_viewport().set_input_as_handled()
+			return
 		if k == KEY_ESCAPE:
 			close()
 			get_viewport().set_input_as_handled()
+
+
+## v5: papel à direita, escalado 0,76 e girado 1,6° (mockup: left 520, top 90,
+## height 900, rotate 1.6deg), escurecido por `modulate` em _build.
+func _apply_paper_pose() -> void:
+	if _drawing == null:
+		return
+	var vs := get_viewport().get_visible_rect().size
+	_drawing.pivot_offset = vs * 0.5
+	_drawing.scale = Vector2(0.76, 0.76)
+	_drawing.rotation_degrees = 1.6
+	_drawing.position = Vector2(220, 6)
+
+
+func _refresh_left() -> void:
+	if _title_lbl == null:
+		return
+	_title_lbl.text = "andar " + Game.floor_label(_layer_floor)
+	if _sub_lbl != null:
+		var rooms: Array = rooms_for(_layer_floor)
+		_sub_lbl.text = ("labirinto" if _layer_floor == -2 else ("sem salas mapeadas" if rooms.is_empty() else ", ".join(rooms).to_lower()))
+	for f in _floor_buttons.keys():
+		var b: Button = _floor_buttons[f]
+		var base := Game.floor_label(int(f))
+		var sel: bool = int(f) == _layer_floor
+		b.text = ("—  " + base) if sel else base
+		b.add_theme_color_override("font_color", HorrorUI.INK if sel else HorrorUI.DIM)
+
+
+func _select_floor(f: int) -> void:
+	if f == _layer_floor:
+		return
+	_layer_floor = f
+	_update_layer_label()
+	_set_drawing_pose()
+	Audio.play_sfx("paper", -24.0)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_t += delta
+	if _rec != null:
+		_rec.modulate.a = 1.0 if fmod(_t, 1.0) < 0.5 else 0.35
 
 
 class MapPaper extends Control:
