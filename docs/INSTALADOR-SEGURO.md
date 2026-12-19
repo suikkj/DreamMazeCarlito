@@ -103,3 +103,6 @@ certutil -user -delstore My 55ACA4DBAA90C5340F2D5C4674E9EAAE1E81CE97
 ```powershell
 Get-AuthenticodeSignature build\DreamMaze.exe, build\installer\DreamMaze_Setup.exe
 ```
+
+## Teste silencioso 19/12/2026 — versão 2.0 (aprovado)
+`build\installer\DreamMaze_Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` → rc=0; instalou em `%LOCALAPPDATA%\Programs\DreamMaze` (`DreamMaze.exe` 957.604.056 B, `Get-AuthenticodeSignature` = Valid, `CN=DreamMaze`); o executável instalado passou `--qa-playtest --qa-phase=facing` **4/4 PASS**; `unins000.exe /VERYSILENT` → rc=0 e a pasta foi removida sem resíduo.

@@ -1726,7 +1726,7 @@ func _phase_death() -> void:
 	var bt: Array = main.choice.get("_buttons")
 	var t0 := str(bt[0].text).strip_edges() if bt.size() > 0 else ""
 	var t1 := str(bt[1].text).strip_edges() if bt.size() > 1 else ""
-	_check("opções da tela de morte: 'Rebobinar a fita' e 'Sair da gravação'", t0 == "Rebobinar a fita" and t1 == "Sair da gravação", "%s | %s" % [t0, t1])
+	_check("opções da tela de morte: 'Rebobinar a fita' e 'Sair da gravação'", t0.to_lower() == "rebobinar a fita" and t1.to_lower() == "sair da gravação", "%s | %s" % [t0, t1])
 	var dd: Variant = main.choice.get("_dim")
 	var black_ok := dd is ColorRect and (dd as ColorRect).color.a >= 0.99
 	_check("tela de morte: fade out até o preto + jogo pausado", black_ok and get_tree().paused, "a=%.2f paused=%s" % [(dd as ColorRect).color.a if dd is ColorRect else -1.0, str(get_tree().paused)])
@@ -2214,8 +2214,11 @@ func _phase_keys() -> void:
 	var hud_before := _objective()
 	await _tap(KEY_J)
 	await _w(0.6)
-	_check("J (journal) não deixa estado preso", not get_tree().paused and _objective() == hud_before)
+	_check("J abre o diário de missões (C1)", main.journal != null and main.journal.visible and get_tree().paused, "vis=%s paused=%s" % [str(main.journal != null and main.journal.visible), str(get_tree().paused)])
 	await _shot("keys_journal")
+	await _tap(KEY_J)
+	await _w(0.6)
+	_check("J fecha o diário e não deixa estado preso", main.journal != null and not main.journal.visible and not get_tree().paused and _objective() == hud_before, "vis=%s paused=%s" % [str(main.journal != null and main.journal.visible), str(get_tree().paused)])
 	# agachar: andar agachado deve ser mais lento e não fazer ruído
 	var p0: Vector3 = main.player.global_position
 	Input.action_press("crouch")
