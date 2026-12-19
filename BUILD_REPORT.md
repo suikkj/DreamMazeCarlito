@@ -2121,3 +2121,10 @@ rodando em seguida (mesmo código).
 - **QA nova `c6_knock` 5/5 PASS** (`c6l`): sem erros no início; 1º `open_quarto_memory()` → `quarto_bench_errors=1` e `drifter_door_try` falso; 2º → 2 e falso; 3º → 3 e `drifter_door_try` verdadeiro; `memory_done` continua falso (sem morte). Captura `c6_batidas_porta.png`. **`c6_vitrola` 6/6** e **`c6_camara` 11/11** seguem verdes; `story` 94/94 (`c6m`).
 - **C6/C7 ainda em aberto**: Quarto? em 3 cômodos separados, CS14/CS15, régua 3D real no P1, fita em 7 trechos (C7) e ajuste de ritmo da perseguição.
 
+## Build 2.2 — consolidação C1–C6 assinada (19/12/2026)
+- `installer/dreammaze.iss`: `MyAppVersion` **2.2**, `VersionInfoVersion` **2.2.0.0**; `README.md` atualizado para versão 2.2; `docs/INSTALADOR-SEGURO.md` com seção do build 2.2.
+- **Build Windows/Linux**: `DM_SIGN_THUMBPRINT=55ACA4DBAA90C5340F2D5C4674E9EAAE1E81CE97 bash tools/build_instalador.sh` e `bash tools/build_linux_installer.sh` concluíram; `build/DreamMaze.exe` **957.731.984 B** (20:37), `build/linux/DreamMaze.x86_64` **922.110.200 B** (20:37), `build/installer/DreamMaze_Setup.exe` **634.119.208 B** (20:39), `build/installer/DreamMaze_Setup_Linux.sh` **850.115.447 B** (20:39).
+- **Assinatura**: `Get-AuthenticodeSignature` em `DreamMaze_Setup.exe` e `DreamMaze.exe` → **Valid | CN=DreamMaze, O=DreamMaze, C=BR**.
+- **Conteúdo**: áudio v2 + C1 (Diário), C2 (parede PERDICAO + fusíveis no labirinto 6), C3 (Capela abrigo, poço/corrente, escada de emergência e corte do elevador 2→3), C4/C5 (Poço de Carga, CS11 mão na grade, CS10 perseguição, Lavanderia, FITA 02 no tambor 02, calha 04, corredor CS13, painel QUEDA), C6 (Câmara Escura/P2, P1 maquete + P3 vitrola + P2 na bancada, erro/batidas na bancada) e CS12 (Drifter dobrando roupa).
+- **Pendências conhecidas**: C6 em 3 cômodos separados, CS14/CS15 como cutscenes, régua 3D real do P1, C7 (fita em 7 trechos, ajuste de ritmo da perseguição) — o build 2.2 já é instalável e jogável de ponta a ponta com o `story` 94/94 e demais fases verdes.
+

@@ -106,3 +106,10 @@ Get-AuthenticodeSignature build\DreamMaze.exe, build\installer\DreamMaze_Setup.e
 
 ## Teste silencioso 19/12/2026 — versão 2.0 (aprovado)
 `build\installer\DreamMaze_Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` → rc=0; instalou em `%LOCALAPPDATA%\Programs\DreamMaze` (`DreamMaze.exe` 957.604.056 B, `Get-AuthenticodeSignature` = Valid, `CN=DreamMaze`); o executável instalado passou `--qa-playtest --qa-phase=facing` **4/4 PASS**; `unins000.exe /VERYSILENT` → rc=0 e a pasta foi removida sem resíduo.
+
+## Build 2.2 (19/12/2026) — consolidação C1–C6 assinada
+- `installer/dreammaze.iss`: `MyAppVersion` 2.0 → **2.2**, `VersionInfoVersion` 2.0.0.0 → **2.2.0.0**.
+- `bash tools/build_instalador.sh` (DM_SIGN_THUMBPRINT=55ACA4DBAA90C5340F2D5C4674E9EAAE1E81CE97) + `bash tools/build_linux_installer.sh` executados com sucesso; `DreamMaze_Setup.exe` e `DreamMaze.exe` verificados por `Get-AuthenticodeSignature`: **Valid | CN=DreamMaze, O=DreamMaze, C=BR**.
+- Tamanhos (bytes): `build/DreamMaze.exe` **957.731.984** (20:37); `build/linux/DreamMaze.x86_64` **922.110.200** (20:37); `build/installer/DreamMaze_Setup.exe` **634.119.208** (20:39); `build/installer/DreamMaze_Setup_Linux.sh` **850.115.447** (20:39).
+- Inclui todo o trabalho desde a 2.0: áudio v2, C1 (Diário), C2 (parede PERDICAO + fusíveis no labirinto 6), C3 (Capela abrigo, poço/corrente, escada de emergência e corte do elevador 2→3), C4/C5 (Poço de Carga, mão do Drifter/CS11, perseguição CS10, Lavanderia, FITA 02 no tambor 02, calha 04, corredor CS13, painel QUEDA pós-`elevator_fallen`), C6 (Câmara Escura/P2, P1+P2+P3 na bancada, vitrola/P3, erro/batidas na bancada) e o CS12 (Drifter dobrando roupa na Lavanderia).
+

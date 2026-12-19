@@ -3,7 +3,7 @@
 ; Gera build\installer\DreamMaze_Setup.exe (payload = build\DreamMaze.exe)
 
 #define MyAppName "DreamMaze"
-#define MyAppVersion "2.0"
+#define MyAppVersion "2.2"
 #define MyAppExeName "DreamMaze.exe"
 
 [Setup]
@@ -15,7 +15,7 @@ AppPublisher=DreamMaze
 AppPublisherURL=https://github.com/suikkj/DreamMazeCarlito
 AppSupportURL=https://github.com/suikkj/DreamMazeCarlito
 AppUpdatesURL=https://github.com/suikkj/DreamMazeCarlito
-VersionInfoVersion=2.0.0.0
+VersionInfoVersion=2.2.0.0
 VersionInfoCompany=DreamMaze
 VersionInfoDescription=Instalador do DreamMaze (jogo found-footage, Godot 4.7)
 VersionInfoProductName=DreamMaze
