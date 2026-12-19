@@ -2200,43 +2200,46 @@ func _build_lost_found() -> void:
 	if not Game.has_item("doc_mochila_diario"):
 		interact("doc_mochila_diario", Vector3(5.22, 2.38, -0.84), Vector3(0.44, 0.46, 0.42), "ABRIR A MOCHILA — LER O DIÁRIO", func() -> void: main.read_doc("mochila_diario"), tag_read)
 	_lamp(Vector3(5.05, 2.95, -0.50), Color(0.86, 0.78, 0.58), 0.60, 3.4, false)
-	# balcão de atendimento e sino
-	box(Vector3(4.2, 0.95, 0.72), Vector3(0.0, 0.475, 4.4), _mat_wood, true)
-	box(Vector3(4.3, 0.08, 0.86), Vector3(0.0, 0.99, 4.4), _mat_dark_metal, false)
+	# balcão de atendimento em GLB (F1): lab_reception_desk nativo 4,1×1,2×1,88 →
+	# 4,2 m de largura (escala 1,024): topo ≈ y 1,229, frente z 3,44 / fundo 5,36.
+	# Tudo que ficava no balcão antigo (topo 1,03) subiu +0,20 m.
+	AssetLibrary.place(self, "lab_reception_desk", Vector3(0.0, 0.0, 4.4), 0.0, {"fit": "width", "size": 4.2, "collide": true})
 	var bell := MeshInstance3D.new()
 	var bm := SphereMesh.new()
 	bm.radius = 0.09
 	bm.height = 0.14
 	bell.mesh = bm
 	bell.material_override = _mat_metal
-	bell.position = Vector3(1.35, 1.04, 4.4)
+	bell.position = Vector3(1.35, 1.30, 4.4)
 	add_child(bell)
-	interact("bell", Vector3(1.35, 1.0, 4.4), Vector3(0.3, 0.3, 0.3), "TOCAR O SINO", func() -> void:
+	interact("bell", Vector3(1.35, 1.26, 4.4), Vector3(0.3, 0.3, 0.3), "TOCAR O SINO", func() -> void:
 		main.notify("O sino toca sozinho. A luz pisca. Alguma coisa parou na porta.")
 		Audio.play_sfx("stinger_low", -10.0)
 		Game.set_flag("bell_rang", true))
 	# caderno de registro no balcão
-	_desk_paper(-0.6, 1.032, 4.3, 0.2)
-	interact("ledger", Vector3(-0.6, 1.05, 4.3), Vector3(0.45, 0.18, 0.4), "LER O CADERNO", func() -> void: main.read_ledger())
+	_desk_paper(-0.6, 1.232, 4.3, 0.2)
+	interact("ledger", Vector3(-0.6, 1.25, 4.3), Vector3(0.45, 0.18, 0.4), "LER O CADERNO", func() -> void: main.read_ledger())
 	# AVISO DAS PRATELEIRAS no balcão, à esquerda do caderno
-	doc_flat("prateleiras", Vector3(-1.55, 1.0325, 4.4), 0.2, Vector3(-1.55, 1.07, 4.4), Vector3(0.34, 0.16, 0.34), "LER O AVISO DAS PRATELEIRAS", true, Vector2(0.26, 0.34))
+	doc_flat("prateleiras", Vector3(-1.55, 1.2325, 4.4), 0.2, Vector3(-1.55, 1.27, 4.4), Vector3(0.34, 0.16, 0.34), "LER O AVISO DAS PRATELEIRAS", true, Vector2(0.26, 0.34))
 	# lanterna de mesa: o verso do tíquete só aparece contra a luz
-	box(Vector3(0.24, 0.05, 0.24), Vector3(0.55, 1.12, 4.3), _mat_dark_metal, false)
-	box(Vector3(0.035, 0.38, 0.035), Vector3(0.55, 1.33, 4.3), _mat_metal, false)
-	_lamp(Vector3(0.55, 1.55, 4.3), Color(1.0, 0.78, 0.44), 0.65, 3.0, false)
-	interact("ticket_lamp", Vector3(0.55, 1.16, 4.3), Vector3(0.36, 0.35, 0.36), "ACENDER A LANTERNA", func() -> void: main.use_ticket_lamp())
+	box(Vector3(0.24, 0.05, 0.24), Vector3(0.55, 1.32, 4.3), _mat_dark_metal, false)
+	box(Vector3(0.035, 0.38, 0.035), Vector3(0.55, 1.53, 4.3), _mat_metal, false)
+	_lamp(Vector3(0.55, 1.75, 4.3), Color(1.0, 0.78, 0.44), 0.65, 3.0, false)
+	interact("ticket_lamp", Vector3(0.55, 1.36, 4.3), Vector3(0.36, 0.35, 0.36), "ACENDER A LANTERNA", func() -> void: main.use_ticket_lamp())
 	# gaveta com cadeado 0712
-	box(Vector3(0.9, 0.22, 0.62), Vector3(2.1, 1.12, 4.1), _mat_metal, false)
-	box(Vector3(0.12, 0.04, 0.02), Vector3(2.1, 1.15, 3.77), _mat_dark_metal, false)
-	interact("drawer", Vector3(2.1, 1.05, 3.98), Vector3(0.9, 0.5, 0.4), "ABRIR A GAVETA", func() -> void: main.open_drawer())
+	box(Vector3(0.9, 0.22, 0.62), Vector3(2.1, 1.32, 4.1), _mat_metal, false)
+	box(Vector3(0.12, 0.04, 0.02), Vector3(2.1, 1.35, 3.77), _mat_dark_metal, false)
+	interact("drawer", Vector3(2.1, 1.25, 3.98), Vector3(0.9, 0.5, 0.4), "ABRIR A GAVETA", func() -> void: main.open_drawer())
 	# portas: voltar ao labirinto; a antiga porta do Arquivo Morto foi removida
 	# da Achados e Perdidos (o Arquivo continua acessível pelo labirinto).
 	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(-4.4, 0, d * 0.5), PI)
 	box(Vector3(1.32, 2.32, 0.18), Vector3(4.4, 1.16, d * 0.5), _mat_concrete, true)
 	# roupas penduradas, caixas, urso e objetos perdidos: cena, não loot
-	for i in range(4):
-		box(Vector3(1.3, 0.04, 0.04), Vector3(-7.2 + i * 0.62, 1.9, -4.8), _mat_dark_metal, false)
-		box(Vector3(0.45, 0.8, 0.04), Vector3(-7.2 + i * 0.62, 1.45, -4.8), _mat_wood, false)
+	# arara com roupas em GLB (F1): asy_gown_rail nativo 1,29×1,677×0,625 →
+	# 1,46 m de largura (altura ≈1,90 m), encostada na parede do fundo.
+	# x = -6,8: livre da estante de aço em x=-5,2 (que ia até ≈-5,75) e da parede
+	# esquerda (w/2=9); profundidade 0,625 → z -4,91..-4,29, na frente da parede.
+	AssetLibrary.place(self, "asy_gown_rail", Vector3(-6.8, 0.0, -4.60), 0.0, {"fit": "width", "size": 1.46, "collide": true})
 	prop("cardboard_box_01", 7.0, 3.8, 0.3, 0.7)
 	prop("cardboard_box_01", 6.4, 3.6, -0.2, 0.5)
 	interact("teddy", Vector3(4.2, 0.35, -4.8), Vector3(0.55, 0.6, 0.45), "EXAMINAR O URSO", func() -> void:
