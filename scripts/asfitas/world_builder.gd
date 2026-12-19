@@ -1276,68 +1276,17 @@ func seal_elevator() -> void:
 
 
 func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
-	# Arquivo de aço alto (1,86 m), não a caixa baixa de quatro tábuas.
+	# F5: armário de arquivo em GLB (vintage_cabinet nativo 2,022×2,235×0,670 →
+	# fit height 1,86: 1,68×1,86×0,557 m), substituindo as ~35 caixas do
+	# armário de aço procedural. O interato `cabinet` (caixa 1,25×2,0×0,95 em
+	# x,z) e a plaqueta do rótulo continuam nos mesmos lugares.
 	var root := Node3D.new()
 	root.position = Vector3(x, 0, z)
 	root.rotation.y = yaw
 	add_child(root)
-	# Aço com a textura real: sem isso o armário virava um bloco chapado e
-	# quase preto no canto sem luz.
-	var steel := _pbr("res://assets/textures/2k/metal_color.jpg", "res://assets/textures/2k/metal_normal.jpg", Color(0.44, 0.45, 0.41), 0.55, 0.18, 0.85, "res://assets/textures/2k/metal_rough.jpg", "res://assets/textures/2k/metal_metal.jpg")
-	var door_mat := _pbr("res://assets/textures/2k/metal_color.jpg", "res://assets/textures/2k/metal_normal.jpg", Color(0.50, 0.51, 0.46), 0.60, 0.14, 0.95, "res://assets/textures/2k/metal_rough.jpg", "res://assets/textures/2k/metal_metal.jpg")
-	var inset_mat := StandardMaterial3D.new()
-	inset_mat.albedo_color = Color(0.26, 0.27, 0.24)
-	inset_mat.metallic = 0.22
-	inset_mat.roughness = 0.64
-	var trim := _mat_dark_metal
-	var chrome := _mat_metal
-	# rodapé recuado: lê como sombra de contato sem um retângulo preto no chão
-	box(Vector3(0.96, 0.10, 0.44), Vector3(0, 0.06, 0), _mat_dark_metal, false, root)
-	for sx in [-0.43, 0.43]:
-		for sz in [-0.19, 0.19]:
-			box(Vector3(0.075, 0.07, 0.075), Vector3(sx, 0.035, sz), trim, false, root)
-	# corpo e topo com borda
-	box(Vector3(1.02, 1.76, 0.50), Vector3(0, 0.98, 0), steel, true, root)
-	box(Vector3(1.06, 0.05, 0.56), Vector3(0, 1.885, 0), trim, false, root)
-	box(Vector3(1.03, 0.018, 0.52), Vector3(0, 1.855, 0), chrome, false, root)
-	for sx in [-0.50, 0.50]:
-		box(Vector3(0.04, 1.76, 0.04), Vector3(sx, 0.98, 0.25), trim, false, root)
-	# duas portas com folga central, painel rebaixado e venezianas
-	for sx: float in [-1.0, 1.0]:
-		var cx: float = sx * 0.25
-		box(Vector3(0.47, 1.66, 0.035), Vector3(cx, 0.98, 0.27), door_mat, false, root)
-		# moldura em relevo: quatro tiras finas em volta do painel rebaixado
-		box(Vector3(0.42, 1.55, 0.010), Vector3(cx, 0.98, 0.286), inset_mat, false, root)
-		box(Vector3(0.40, 1.50, 0.014), Vector3(cx, 0.98, 0.290), door_mat, false, root)
-		box(Vector3(0.39, 1.51, 0.012), Vector3(cx, 0.98, 0.295), inset_mat, false, root)
-		box(Vector3(0.47, 0.028, 0.045), Vector3(cx, 0.17, 0.292), trim, false, root)
-		box(Vector3(0.47, 0.028, 0.045), Vector3(cx, 1.79, 0.292), trim, false, root)
-		for vy in [0.30, 0.34, 0.38, 1.62, 1.66, 1.70]:
-			box(Vector3(0.28, 0.012, 0.009), Vector3(cx, vy, 0.302), trim, false, root)
-		# dobradiças na borda externa
-		for hy in [0.32, 0.98, 1.64]:
-			var hinge := MeshInstance3D.new()
-			var hm := CylinderMesh.new()
-			hm.top_radius = 0.020
-			hm.bottom_radius = 0.020
-			hm.height = 0.13
-			hinge.mesh = hm
-			hinge.material_override = chrome
-			hinge.position = Vector3(sx * 0.475, hy, 0.300)
-			root.add_child(hinge)
-		# puxador em barra, afastado da folha como numa peça real
-		box(Vector3(0.030, 0.22, 0.030), Vector3(sx * 0.075, 1.02, 0.322), chrome, false, root)
-		for hy in [0.94, 1.10]:
-			box(Vector3(0.055, 0.026, 0.055), Vector3(sx * 0.075, hy, 0.300), chrome, false, root)
-	# fresta central e fechadura
-	box(Vector3(0.020, 1.66, 0.038), Vector3(0, 0.98, 0.292), trim, false, root)
-	box(Vector3(0.13, 0.17, 0.018), Vector3(0, 1.02, 0.306), chrome, false, root)
-	box(Vector3(0.026, 0.060, 0.014), Vector3(0, 1.02, 0.318), trim, false, root)
-	# suporte de etiqueta na altura dos olhos, na porta esquerda
-	box(Vector3(0.60, 0.20, 0.012), Vector3(-0.24, 1.52, 0.302), trim, false, root)
-	_plaque(label, Vector3(-0.24, 1.52, 0.316), Vector2(0.54, 0.15), 0.0, ArchiveTokens.AMBER, &"label_holder", root)
+	AssetLibrary.place(root, "vintage_cabinet", Vector3.ZERO, 0.0, {"fit": "height", "size": 1.86, "collide": true})
+	_plaque(label, Vector3(0, 1.54, 0.30), Vector2(0.54, 0.15), 0.0, ArchiveTokens.AMBER, &"label_holder", root)
 	interact("cabinet", Vector3(x, 1.10, z), Vector3(1.25, 2.0, 0.95), "EXAMINAR — " + label, func() -> void: main.open_cabinet())
-
 
 func _papers_on_floor(x: float, z: float, count := 3) -> void:
 	for i in range(count):
@@ -2597,25 +2546,9 @@ func _build_office() -> void:
 	# Não sobrescrever os materiais PBR do asset com uma cor chapada.
 	prop("desk_lamp_arm_01", 0.65, -0.55, -0.7, 0.62, 0.792)
 	prop_raw("wall_clock", Vector3(-4.18, 2.02, -1.40), -PI / 2.0, 1.35)
-	# laptop cenográfico + interação
-	box(Vector3(0.52, 0.035, 0.36), Vector3(-0.15, 0.80, -0.32), _mat_dark_metal, false)
-	# teclado e moldura da tampa: sem isso a tela parecia um retângulo solto
-	box(Vector3(0.44, 0.014, 0.20), Vector3(-0.15, 0.818, -0.29), _mat_metal, false)
-	box(Vector3(0.54, 0.36, 0.022), Vector3(-0.15, 0.98, -0.49), _mat_dark_metal, false)
-	var screen := box(Vector3(0.52, 0.34, 0.025), Vector3(-0.15, 0.98, -0.48), _mat_dark_metal, false)
-	var scr := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.46, 0.28)
-	scr.mesh = qm
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.07, 0.12, 0.14)
-	sm.emission_enabled = true
-	sm.emission = Color(0.18, 0.42, 0.40)
-	sm.emission_energy_multiplier = 0.7
-	scr.material_override = sm
-	scr.position = Vector3(-0.15, 0.98, -0.466)
-	scr.rotation.y = 0.0
-	add_child(scr)
+	# F5: laptop em GLB (classic_laptop nativo 0,652×0,543×0,486 → fit width
+	# 0,50: 0,50×0,416×0,372 m), base no tampo (y 0,786), tela voltada ao jogador.
+	AssetLibrary.place(self, "classic_laptop", Vector3(-0.15, 0.786, -0.32), 0.0, {"fit": "width", "size": 0.50, "collide": false})
 	interact("laptop", Vector3(-0.15, 1.02, -0.35), Vector3(0.65, 0.5, 0.5), "USAR O LAPTOP", func() -> void: main.open_laptop())
 	# almofada de couro escura na mesa: reduz o tampo branco e dá escala aos papéis
 	var desk_pad_mat := StandardMaterial3D.new()
@@ -2745,6 +2678,9 @@ func _build_office() -> void:
 			box(Vector3(0.07, 0.72, 0.07), Vector3(1.75 + lx, 0.36, 1.30 + lz), _mat_dark_metal, true)
 	box(Vector3(0.84, 0.035, 0.52), Vector3(1.75, 0.43, 1.30), _mat_wood, false)
 	# telefone de mesa de bakelite, modelado no lugar do rádio transceptor
+	# (F5: o GLB oxygen_Telephone não foi usado — a extração do nó do pack
+	# Backrooms devolve AABB deslocada e o mesh caía fora da sala em
+	# (-0.27, 0.85, 8.38), acusado pelo diag; o custom fica no lugar).
 	var phone_mat := StandardMaterial3D.new()
 	phone_mat.albedo_color = Color(0.055, 0.045, 0.035)
 	phone_mat.roughness = 0.38
@@ -3140,7 +3076,19 @@ func _build_machine_room() -> void:
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(randf_range(0.4, 1.3), randf_range(0.4, 1.0))
 		p.mesh = pm
-		p.position = Vector3(randf_range(-6, 6), 0.012, randf_range(-4, 5))
+		# não nascer sob a pegada das caldeiras (colisão 2,2×2,0 em z -3,8):
+		# poça sob o corpo sólido faz o QA planes acusar altura inválida
+		var px := randf_range(-6.0, 6.0)
+		var pz := randf_range(-4.0, 5.0)
+		var tries := 0
+		while tries < 16:
+			var near_bx := absf(px + 6.0) < 1.45 or absf(px + 2.8) < 1.45 or absf(px - 5.4) < 1.45
+			if not (near_bx and absf(pz + 3.8) < 1.35):
+				break
+			px = randf_range(-6.0, 6.0)
+			pz = randf_range(-4.0, 5.0)
+			tries += 1
+		p.position = Vector3(px, 0.012, pz)
 		var steam := StandardMaterial3D.new()
 		steam.albedo_color = Color(0.30, 0.37, 0.35, 0.25)
 		steam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
