@@ -182,6 +182,10 @@ func run() -> bool:
 	main.poco_descend_use()
 	await _w(1.8)
 	_check("plataforma leva à Lavanderia (andar 8)", main.current_location == "lavanderia", main.current_location)
+	main.open_washer()
+	await _w(0.2)
+	await main._chain_close_note()
+	_check("FITA 02 sai do tambor 02 na Lavanderia", Game.has_item("fita_02"))
 	main.lock_context = "calha"
 	main._on_lock_accepted("04")
 	await _w(0.2)

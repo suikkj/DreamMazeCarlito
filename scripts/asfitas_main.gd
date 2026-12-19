@@ -3113,6 +3113,10 @@ func _on_floor_selected(floor_num: int) -> void:
 	if floor_num == 11:
 		notify("O 11 está sem carga. O elevador recusa o destino.")
 		return
+	if bool(Game.get_flag("elevator_fallen", false)):
+		notify("QUEDA — o elevador principal está fora de serviço. O caminho é o elevador de carga na Sala de Máquinas.")
+		Audio.play_sfx("door_locked", -10.0)
+		return
 	if current_location == "corredor" and bool(Game.get_flag("map_taken", false)):
 		# O primeiro uso do painel no corredor conta como entrar no elevador;
 		# sem isto o andar 1 ficaria bloqueado pelo próprio portão da história.
@@ -4320,7 +4324,6 @@ O Doutor não assina. O nome está carimbado na madeira, como se alguém o tives
 		WorldState.set_state("achados/drawer_lock", {"open": true})
 		Game.add_item("caderno_achados")
 		Game.add_item("grampo_oribela")
-		Game.add_item("fita_02")
 		# A [PROPOSTA] do Lote 2 visita o Arquivo antes da Capela. A chave de
 		# fenda e a palavra da oração vão para os Achados para a caixa 13 e a
 		# porta do Arquivo serem abríveis nessa ordem; o missal da Capela
@@ -4333,7 +4336,7 @@ O Doutor não assina. O nome está carimbado na madeira, como se alguém o tives
 
 No fim do caderno, a oração está copiada à mão; a terceira palavra, PERDICAO, está sublinhada.
 
-Também: uma chave de fenda pequena, ainda com graxa; um grampo de cabelo da Oribela e uma fita VHS: FITA 02 — ORIBELA NARCISO — NÃO REPRODUZIR.""", "ACHADOS E PERDIDOS  ·  GAVETA")
+Também: uma chave de fenda pequena, ainda com graxa; e um grampo de cabelo da Oribela.""", "ACHADOS E PERDIDOS  ·  GAVETA")
 	elif ctx == "archive_floor":
 		# Painel do andar 3 (cada sala é um andar): só libera o andar, sem
 		# teleportar — a viagem é pelo elevador.

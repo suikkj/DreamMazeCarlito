@@ -192,11 +192,14 @@ func _refresh() -> void:
 		var refused := n == 11
 		var locked := n == MAP_FLOOR and not _has_map
 		var current := n == _current_floor
+		var fallen := bool(Game.get_flag("elevator_fallen", false))
 		b.text = _floor_label(n)
-		b.disabled = dead or locked or current
+		b.disabled = dead or locked or current or fallen
 		var tip := "ANDAR %d" % n
 		var sobrecarga := (n == 3 and not bool(Game.get_flag("archive_open", false))) or (n in [4, 5] and not bool(Game.get_flag("archive_box_open", false)))
-		if n == 8:
+		if fallen and not current:
+			tip = "QUEDA — elevador principal fora de serviço"
+		elif n == 8:
 			tip = "LAVANDERIA — SEM CARGA (religue a energia)" if not bool(Game.get_flag("valves_done", false)) else "ANDAR 8 — LAVANDERIA"
 		elif n == 9:
 			tip = "CARGA — Quarto? só pelo elevador de carga"

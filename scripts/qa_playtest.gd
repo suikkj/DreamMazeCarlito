@@ -426,6 +426,10 @@ func _phase_story() -> void:
 	if _loc() == "lavanderia":
 		_connect_player()
 		await _w(0.4)
+		await _use_id("washer", "MÁQUINA")
+		await _w(0.3)
+		_check("máquina de lavar da Lavanderia entrega a FITA 02", Game.has_item("fita_02"))
+		await _close_modals()
 		await _use_id("calha", "CALHA")
 		await _w(0.4)
 		if _lock_open():
@@ -977,6 +981,10 @@ func _phase_c45_flow() -> void:
 	_connect_player()
 	await _w(0.4)
 	_check("calha de roupa existe na Lavanderia (hit_calha)", _area("calha") != null)
+	await _use_id("washer", "MÁQUINA")
+	await _w(0.3)
+	_check("máquina de lavar entrega a FITA 02 (C5)", Game.has_item("fita_02") and bool(Game.get_flag("washer_done", false)))
+	await _close_modals()
 	await _use_id("calha", "CALHA")
 	await _w(0.4)
 	_check("calha pede 2 dígitos (ctx calha)", _lock_open() and str(main.lock_context) == "calha", "ctx=%s" % str(main.lock_context))
@@ -1077,6 +1085,16 @@ func _phase_c4_crash() -> void:
 		if str((c as Dictionary).get("id", "")) == "queda":
 			has_queda = true
 	_check("pista queda do elevador principal aparece no Diário C1", has_queda)
+	main._on_floor_selected(1)
+	await _w(0.3)
+	_check("após a queda o painel recusa viajar (continua nas Máquinas)", _loc() == "maquinas", _loc())
+	main.floor_panel.open(0, true)
+	await _w(0.3)
+	var fb: Array = main.floor_panel.get("_buttons")
+	var f1 := Game.FLOOR_ORDER.find(1)
+	_check("painel após queda: botão 01 desabilitado com QUEDA", f1 >= 0 and bool(fb[f1].disabled) and str(fb[f1].tooltip_text).contains("QUEDA"), str(fb[f1].tooltip_text) if f1 >= 0 else "sem botao")
+	main.floor_panel.close()
+	await _w(0.2)
 	await _shot("c4_gerador_queda")
 
 
