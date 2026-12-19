@@ -351,6 +351,10 @@ func open(items: Array) -> void:
 	visible = true
 	_active = true
 	_rebuild()
+	# Foco de UI no próprio Acervo (navegação é manual em _input, mas o dono do
+	# foco fica não-nulo para teclado/acessibilidade — exigência do QA ui_found).
+	_root.focus_mode = Control.FOCUS_ALL
+	_root.grab_focus()
 	Audio.play_sfx("map_paper", -12.0)
 
 

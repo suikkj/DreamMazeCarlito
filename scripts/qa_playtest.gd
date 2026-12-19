@@ -173,6 +173,8 @@ func run() -> bool:
 			await _phase_ui_choice()
 		"ui_sizes":
 			await _phase_ui_sizes()
+		"ui_found":
+			await _phase_ui_found()
 		"navdbg":
 			await _phase_navdbg()
 		"ending":
@@ -5169,3 +5171,115 @@ func _phase_ui_sizes() -> void:
 	Game.settings_changed.emit()
 	await _frames(2)
 	_check("escala de OSD restaurada para 100%", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.0) < 0.001, "")
+
+
+## U7: varredura de telas reais (foco, Label visível, nada fora do viewport, sem teal,
+## PAUSE×PLAY coerentes) + prints para revisão visual.
+func _ui_found_audit(tag: String, node: Node, vp: Vector2, need_focus := false) -> void:
+	var n_lbl := 0
+	var has_pause := false
+	var has_play := false
+	for n in node.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree():
+			continue
+		if c is Label or c is Button:
+			var t := str(c.get("text"))
+			if c is Label and t.length() > 0:
+				n_lbl += 1
+				var up := t.to_upper()
+				if up.contains("PAUSE"):
+					has_pause = true
+				if up.begins_with("PLAY") or up.contains("PLAY ▶"):
+					has_play = true
+	var bad := _ui_rects_outside(node, vp)
+	var fo := get_viewport().gui_get_focus_owner()
+	_check("%s: Label visível, tudo dentro do viewport, sem teal" % tag, n_lbl >= 1 and bad.is_empty() and not _ui_has_teal(node), "labels=%d bad=%s teal=%s" % [n_lbl, str(bad.slice(0, 2)), str(_ui_has_teal(node))])
+	_check("%s: PAUSE e PLAY não coexistem" % tag, not (has_pause and has_play), "")
+	if need_focus:
+		_check("%s: foco de UI não nulo" % tag, fo != null, "focus=%s" % str(fo))
+
+
+func _phase_ui_found() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261231)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	var vp := get_viewport().get_visible_rect().size
+	# 1) pausa + opções
+	var p: AsFitasPause = main.pause
+	p.open()
+	await _w(0.4)
+	_ui_found_audit("pausa", p, vp, true)
+	await _shot("found_pause")
+	p.open_settings()
+	await _w(0.4)
+	_ui_found_audit("opções", p.get("_options"), vp, false)
+	await _shot("found_options")
+	(p.get("_options") as AsFitasOptions).close()
+	p.resume()
+	await _w(0.3)
+	# 2) acervo
+	main.inventory.open(["mapa", "fusivel_1", "recado_cozinha", "doc_ramais"])
+	await _w(0.4)
+	_ui_found_audit("acervo", main.inventory, vp, true)
+	await _shot("found_acervo")
+	main.inventory.close()
+	await _w(0.3)
+	# 3) mapa
+	Game.add_item("mapa")
+	main.toggle_map()
+	await _w(0.5)
+	_ui_found_audit("mapa", main.map, vp, false)
+	await _shot("found_map")
+	main.map.close()
+	await _w(0.3)
+	# 4) zoom de design + leitor de papel
+	main.read_doc("ramais")
+	await _w(0.5)
+	_ui_found_audit("zoom", main.zoom, vp, false)
+	await _shot("found_zoom")
+	main.zoom.close()
+	await _w(0.3)
+	main._show_note("TÍTULO DE TESTE", "Um corpo curto de teste.\nSegunda linha do mesmo papel.", "META")
+	await _w(0.4)
+	for i in 30:
+		if not bool(main.note.call("fit_pending")):
+			break
+		await _w(0.1)
+	_ui_found_audit("leitor", main.note, vp, false)
+	await _shot("found_note")
+	main.note.close()
+	await _w(0.3)
+	# 5) morte (SINAL PERDIDO)
+	var ch: AsFitasChoice = main.choice
+	var opts: Array[String] = ["Rebobinar a fita", "Sair da gravação"]
+	ch.open("SINAL PERDIDO", "A fita corrompeu. Ele chegou perto demais.", opts, true, 0)
+	await _w(0.4)
+	_ui_found_audit("morte", ch, vp, true)
+	await _shot("found_death")
+	ch._pick(0)
+	await _w(0.2)
+	main.hud.visible = true
+	# 6) cadeado
+	var lk: AsFitasLock = main.lock
+	lk.open_keypad("GAVETA", "CÓDIGO DA GAVETA", "1234", 3, 4)
+	await _w(0.4)
+	_ui_found_audit("cadeado", lk, vp, false)
+	await _shot("found_lock")
+	lk.cancel()
+	await _w(0.3)
+	# 7) desktop (FITAS)
+	main._to_desktop()
+	await _w(0.8)
+	_ui_found_audit("desktop", main.desktop, vp, false)
+	await _shot("found_desktop")
+	main.desktop.visible = false
+	main.desktop.set_process(false)
+	# 8) título
+	main._show_title()
+	await _w(0.7)
+	_ui_found_audit("título", main.title, vp, true)
+	await _shot("found_title")

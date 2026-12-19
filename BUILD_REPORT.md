@@ -1589,3 +1589,25 @@ rodando em seguida (mesmo código).
   (`boot_sequence`, `desktop_ui`, `floor_panel`, `lock_ui`, `tablet_ui`) — sem teal/gradiente hoje
   (o check passa), mas ainda não usam só os tokens v3 —, escala OSD nas telas restantes e
   `docs/TEXTOS-DO-JOGO.md` (seção UI).
+
+
+## S2/U7 (parte 2) — QA `ui_found`: varredura das telas reais (18/12/2026)
+
+- QA nova fase **`ui_found`** (24 checks) PASS 24/24: abre cada tela por método real e audita
+  (Label visível ≥ 1, nada fora do viewport, sem teal em StyleBox, `PAUSE`×`PLAY` não coexistem,
+  foco de UI não nulo onde há navegação por foco) + print: **pausa** (foco), **opções**,
+  **acervo** (foco), **mapa**, **zoom** de design, **leitor** de papel, **morte/SINAL PERDIDO**
+  (foco), **cadeado**, **desktop FITAS**, **título** (foco). Prints em
+  `shots/qa2_new/f7d_ui_found/found_*.png`.
+- **Bug de acessibilidade/foco achado pelo `ui_found`**: o Acervo (navegação manual via `_input`)
+  deixava `gui_get_focus_owner() == null` → `inventory_ui.open()` agora põe `focus_mode = ALL` no
+  `_root` e dá `grab_focus()` (dono de foco não-nulo, sem mudar a navegação). `ui_acervo` 16/16
+  continua PASS.
+- Print do título revisado: fundo é o corredor congelado (não mais o lavado cinza-claro), etiqueta
+  de papel, lista `1 NOVO JOGO / 2 CONTINUAR / 3 OPÇÕES / 4 CRÉDITOS / 5 SAIR` em OSD com o
+  selecionado invertido, `II PAUSE` discreto, data âmbar e dicas no rodapé.
+- **Falta no U7**: `osd_scale` nas telas restantes (`title_ui`, `map_ui`, `note_reader`,
+  `zoom_view`, `desktop_ui`, `lock_ui`); conversão fina de `boot_sequence`, `desktop_ui`,
+  `floor_panel`, `lock_ui`, `tablet_ui` (ainda com `ArchiveTheme`/`ArchiveTokens`, mas sem
+  teal/gradiente — `ui_tokens()` já passa); prints 1920×1080 (fase roda em 1280×720; canvas é
+  1920×1124 por stretch); `docs/TEXTOS-DO-JOGO.md` seção UI.
