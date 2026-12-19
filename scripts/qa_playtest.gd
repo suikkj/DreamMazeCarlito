@@ -103,6 +103,8 @@ func run() -> bool:
 			await _phase_c4_crash()
 		"c4_poco":
 			await _phase_c4_poco()
+		"c5_lavanderia":
+			await _phase_c5_lavanderia()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -903,6 +905,37 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C5 (início) — sala nova LAVANDERIA (andar 8): painel só acende com
+## energia, varal numerado 01–05 com o 04 faltando, máquinas, macacões JERICÓ
+## e a máquina de lavar que entrega a FITA 02.
+func _phase_c5_lavanderia() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261320)
+	_check("andar 8 sem energia: gate responde SEM CARGA", str(main._floor_gate_reason(8)).contains("SEM CARGA"), str(main._floor_gate_reason(8)))
+	main._load_location("lavanderia", "", false)
+	await _w(0.9)
+	_connect_player()
+	_check("sala Lavanderia carrega (loc=lavanderia)", _loc() == "lavanderia", _loc())
+	_check("máquina de lavar existe (hit_washer)", _area("washer") != null)
+	_check("porta de volta ao labirinto existe", _area_prefix("door_labirinto_") != null)
+	await _shot("c5_lavanderia_antes")
+	await _use_id("washer", "MÁQUINA")
+	await _w(0.3)
+	_check("máquina abre e grava washer_done", bool(Game.get_flag("washer_done", false)))
+	_check("máquina entrega a FITA 02", Game.has_item("fita_02"))
+	await _shot("c5_lavanderia_nota")
+	await _close_modals()
+	Game.set_flag("valves_done", true)
+	_check("com energia o andar 8 acende (gate vazio)", str(main._floor_gate_reason(8)) == "", str(main._floor_gate_reason(8)))
+	Game.run["floor"] = 8
+	Game.run["maze_floor"] = 8
+	main._load_location("labirinto", "", false)
+	await _w(0.9)
+	_check("labirinto do andar 8 tem a porta da Lavanderia", _area_prefix("door_lavanderia_") != null)
+	await _shot("c5_lab8")
 
 
 ## C4 — Poço de Carga: porta na Sala de Máquinas, 3 etapas reais (disjuntor,

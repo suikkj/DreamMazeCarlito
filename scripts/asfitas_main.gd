@@ -3083,6 +3083,8 @@ func open_elevator_panel() -> void:
 func _floor_gate_reason(floor_num: int) -> String:
 	if floor_num in [4, 5] and not bool(Game.get_flag("archive_box_open", false)):
 		return "SOBRECARGA — religue o painel no Arquivo Morto primeiro."
+	if floor_num == 8 and not bool(Game.get_flag("valves_done", false)):
+		return "SEM CARGA — o andar 8 só acende com a energia religada."
 	match floor_num:
 		3:
 			if not bool(Game.get_flag("archive_open", false)):
@@ -3756,6 +3758,23 @@ func poco_step(step: int) -> void:
 			notify("A plataforma despenca 1 m, segura — e começa a descer pelo poço.")
 	if world != null and world.has_method("poco_apply_state"):
 		world.call("poco_apply_state")
+
+
+## C5 — máquina de lavar da Lavanderia (andar 8): abre o tambor 02 e entrega a
+## FITA 02 — O. NARCISO (se ainda não estiver no inventário).
+func open_washer() -> void:
+	if bool(Game.get_flag("washer_done", false)):
+		notify("O tambor 02 já está vazio.")
+		return
+	Game.set_flag("washer_done", true)
+	Audio.play_sfx("box_open", -10.0)
+	var got := ""
+	if not Game.has_item("fita_02"):
+		Game.add_item("fita_02")
+		got = "\n\nDentro do tambor: uma fita VHS com a etiqueta ORIGINAL — O. NARCISO. NÃO REPRODUZIR."
+	_show_note("MÁQUINA DE LAVAR — TAMBOR 02", """O tambor pinga água escura. Um lençol enrolado, manchado, ainda morno.
+
+Na borda do tambor, um fio de cabelo comprido e o cheiro de sabão barato.%s""" % got, "LAVANDERIA  ·  ANDAR 8")
 
 
 func open_archive_box() -> void:

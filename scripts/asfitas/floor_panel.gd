@@ -8,7 +8,7 @@ signal floor_selected(floor_num: int)
 signal closed
 
 var _floors: Array = []
-const DEAD_FLOORS := [-3, -1, 8]
+const DEAD_FLOORS := [-3, -1]
 const MAP_FLOOR := 7
 
 var _active := false
@@ -147,7 +147,7 @@ func _build() -> void:
 	actions.add_child(close_button)
 
 	var note := Label.new()
-	note.text = "-3/-1/8: SEM ACESSO  ·  11: RECUSA"
+	note.text = "-3/-1: SEM ACESSO  ·  8: LAVANDERIA (ENERGIA)  ·  11: RECUSA"
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	note.add_theme_font_override("font", UiFonts.mono())
@@ -188,7 +188,7 @@ func _refresh() -> void:
 	for i in range(_floors.size()):
 		var n: int = _floors[i]
 		var b: Button = _buttons[i]
-		var dead := n in DEAD_FLOORS
+		var dead := n in DEAD_FLOORS or (n == 8 and not bool(Game.get_flag("valves_done", false)))
 		var refused := n == 11
 		var locked := n == MAP_FLOOR and not _has_map
 		var current := n == _current_floor
@@ -197,7 +197,7 @@ func _refresh() -> void:
 		var tip := "ANDAR %d" % n
 		var sobrecarga := (n == 3 and not bool(Game.get_flag("archive_open", false))) or (n in [4, 5] and not bool(Game.get_flag("archive_box_open", false)))
 		if n == 8:
-			tip = "INTERDITADO — SEM CARGA"
+			tip = "LAVANDERIA — SEM CARGA (religue a energia)" if not bool(Game.get_flag("valves_done", false)) else "ANDAR 8 — LAVANDERIA"
 		elif n == 9:
 			tip = "CARGA — Quarto? só pelo elevador de carga"
 		elif refused:
@@ -235,7 +235,7 @@ func _floor_label(n: int) -> String:
 func _choose(n: int) -> void:
 	if not _active:
 		return
-	if n in DEAD_FLOORS or (n == MAP_FLOOR and not _has_map) or n == _current_floor:
+	if n in DEAD_FLOORS or (n == 8 and not bool(Game.get_flag("valves_done", false))) or (n == MAP_FLOOR and not _has_map) or n == _current_floor:
 		return
 	Audio.play_sfx("keypad_beep", -12.0)
 	floor_selected.emit(n)

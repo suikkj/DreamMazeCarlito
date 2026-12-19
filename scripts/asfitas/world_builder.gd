@@ -93,6 +93,8 @@ func build(loc: String, ctx: Node) -> void:
 			_build_machine_room()
 		"poco_carga":
 			_build_poco_carga()
+		"lavanderia":
+			_build_lavanderia()
 		"quarto":
 			_build_quarto()
 		"crisalida":
@@ -3424,6 +3426,95 @@ func _build_nursery() -> void:
 	interact("nursery_shadow", Vector3(5.4, 1.0, -4.4), Vector3(3.0, 2.0, 0.6), "OLHAR PELO VIDRO", func() -> void:
 		main.notify("O vulto está atrás do vidro."))
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
+
+
+## C5 — LAVANDERIA (andar 8): sala nova depois da energia. Lençóis pendurados
+## numerados 01–05 (falta o 04), máquinas de lavar na parede norte, macacões
+## com "JERICÓ" e a máquina com a FITA 02 (interato hit_washer).
+func _build_lavanderia() -> void:
+	title = "LAVANDERIA"
+	objective = "PROCURAR O QUE FALTA NO VARAL"
+	var w := 16.0
+	var d := 11.0
+	var h := 3.4
+	_shell(w, d, h, _mat_tile, _mat_concrete, _mat_concrete)
+	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.4)
+	spawn_yaw = 0.0
+	# luz fria de lavanderia + uma quente no varal
+	_lamp(Vector3(0, h - 0.35, 0.8), Color(0.74, 0.80, 0.78), 1.9, 10.5, true)
+	_lamp(Vector3(-4.5, 2.4, -3.6), Color(0.96, 0.80, 0.50), 1.0, 5.5, false)
+	_fixture(Vector3(0, h - 0.12, 0.8), Vector3(1.10, 0.04, 0.16), Color(0.80, 0.86, 0.82), null, 1.6)
+	var cloth_mat := StandardMaterial3D.new()
+	cloth_mat.albedo_color = Color(0.76, 0.76, 0.70)
+	cloth_mat.roughness = 0.95
+	var machine_mat := StandardMaterial3D.new()
+	machine_mat.albedo_color = Color(0.42, 0.45, 0.44)
+	machine_mat.roughness = 0.55
+	# varal central: 5 lugares, o 04 está vazio (lençol que falta)
+	box(Vector3(w - 2.4, 0.03, 0.03), Vector3(0, 2.65, 0.0), _mat_metal, false)
+	var sheet_names := ["01", "02", "03", "", "05"]
+	for si in range(5):
+		var sx := -4.4 + si * 2.2
+		if si == 3:
+			var gap_lbl := Label3D.new()
+			gap_lbl.text = "04 — FALTA"
+			gap_lbl.font_size = 44
+			gap_lbl.pixel_size = 0.0018
+			gap_lbl.modulate = Color(0.72, 0.30, 0.20)
+			gap_lbl.position = Vector3(sx, 2.0, 0.08)
+			add_child(gap_lbl)
+			continue
+		box(Vector3(1.35, 1.55, 0.035), Vector3(sx, 1.86, 0.0), cloth_mat, false)
+		var nl := Label3D.new()
+		nl.text = sheet_names[si]
+		nl.font_size = 56
+		nl.pixel_size = 0.0022
+		nl.modulate = Color(0.18, 0.16, 0.14)
+		nl.position = Vector3(sx, 2.35, 0.05)
+		add_child(nl)
+	# máquinas de lavar na parede norte
+	for mi in range(3):
+		var mx := -5.2 + mi * 1.55
+		box(Vector3(1.15, 1.25, 0.85), Vector3(mx, 0.63, -d * 0.5 + 0.55), machine_mat, true)
+		var door := MeshInstance3D.new()
+		var dm := CylinderMesh.new()
+		dm.top_radius = 0.28
+		dm.bottom_radius = 0.28
+		dm.height = 0.06
+		door.mesh = dm
+		door.material_override = _mat_metal
+		door.rotation_degrees = Vector3(90, 0, 0)
+		door.position = Vector3(mx, 0.72, -d * 0.5 + 1.00)
+		add_child(door)
+	var wlbl := Label3D.new()
+	wlbl.text = "LAVAR — TAMBOR 02"
+	wlbl.font_size = 42
+	wlbl.pixel_size = 0.0018
+	wlbl.modulate = Color(0.80, 0.72, 0.52)
+	wlbl.position = Vector3(-5.2, 1.48, -d * 0.5 + 0.98)
+	add_child(wlbl)
+	interact("washer", Vector3(-5.2, 0.85, -d * 0.5 + 1.22), Vector3(1.10, 1.20, 0.46),
+		"ABRIR A MÁQUINA DE LAVAR", func() -> void: main.open_washer())
+	# macacões pendurados com JERICÓ (paredes leste)
+	for ji in range(2):
+		var jz := -2.2 + ji * 2.6
+		box(Vector3(0.05, 1.45, 0.85), Vector3(w * 0.5 - 0.35, 1.75, jz), _mat_fabric, false)
+		var jl := Label3D.new()
+		jl.text = "JERICÓ"
+		jl.font_size = 44
+		jl.pixel_size = 0.0017
+		jl.modulate = Color(0.55, 0.12, 0.10)
+		jl.rotation.y = -PI / 2.0
+		jl.position = Vector3(w * 0.5 - 0.44, 2.02, jz)
+		add_child(jl)
+	var glbl := Label3D.new()
+	glbl.text = "LAVANDERIA\nANDAR 8"
+	glbl.font_size = 54
+	glbl.pixel_size = 0.0020
+	glbl.modulate = Color(0.80, 0.74, 0.58)
+	glbl.position = Vector3(0, 2.9, -d * 0.5 + 0.12)
+	add_child(glbl)
+	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 
 
 ## C4 — POÇO DE CARGA: antessala da Sala de Máquinas (andar 6) com 3 luzes de

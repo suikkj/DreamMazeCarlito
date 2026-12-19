@@ -175,6 +175,7 @@ const FLOOR_LOCATIONS := {
 	5: "capela",
 	6: "maquinas",
 	7: "floor_7",
+	8: "lavanderia",
 	9: "quarto",
 	10: "crisalida",
 }
@@ -189,6 +190,7 @@ const ROOM_NAMES := {
 	"maquinas": "SALA DE MÁQUINAS",
 	"poco_carga": "POÇO DE CARGA",
 	"floor_7": "ANDAR 7",
+	"lavanderia": "LAVANDERIA",
 	"quarto": "QUARTO?",
 	"crisalida": "CRISÁLIDA",
 }
@@ -220,6 +222,7 @@ func floor_for_location(loc: String) -> int:
 		"maquinas": return 6
 		"poco_carga": return 6
 		"floor_7": return 7
+		"lavanderia": return 8
 		"quarto": return 9
 		"crisalida": return 10
 		"manutencao": return 0
