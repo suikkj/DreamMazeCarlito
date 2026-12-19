@@ -139,6 +139,8 @@ func run() -> bool:
 			await _phase_nursery_real()
 		"quarto_real":
 			await _phase_quarto_real()
+		"perf":
+			await _phase_perf()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -6103,4 +6105,29 @@ func _phase_quarto_real() -> void:
 		_check("WorldState quarto/secret_wall open", bool(sw_state.get("open", false)), str(sw_state))
 		await _wait_location("crisalida", 8.0)
 		_check("parede leva à Crisálida", _loc() == "crisalida", _loc())
+
+func _phase_perf() -> void:
+	# R7 — medição real de FPS por sala (janela offscreen, render GPU normal)
+	Game.story_bypass = true
+	main.debug_noai = true
+	var rooms := ["escritorio", "enfermaria", "capela", "maquinas", "arquivo", "quarto", "crisalida", "labirinto"]
+	var worst := 9999.0
+	for loc in rooms:
+		Game.new_run(20261216)
+		Game.story_bypass = true
+		main._load_location(loc, "", false)
+		await _w(1.4)
+		_connect_player()
+		var acc := 0.0
+		var n := 0
+		for i in range(45):
+			await _frames(1)
+			acc += Engine.get_frames_per_second()
+			n += 1
+		var avg := acc / float(maxi(n, 1))
+		worst = minf(worst, avg)
+		print("[PERF] %s fps=%.1f" % [loc, avg])
+		_check("FPS médio em %s >= 30" % loc, avg >= 30.0, "%.1f fps" % avg)
+	print("[PERF] pior sala=%.1f fps" % worst)
+	_check("FPS pior sala >= 45 (meta 60 em 1080p na GPU do Lucas)", worst >= 45.0, "%.1f fps" % worst)
 
