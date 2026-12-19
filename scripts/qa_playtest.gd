@@ -103,6 +103,8 @@ func run() -> bool:
 			await _phase_c4_crash()
 		"c4_poco":
 			await _phase_c4_poco()
+		"c4_chase":
+			await _phase_c4_chase()
 		"c5_lavanderia":
 			await _phase_c5_lavanderia()
 		"c45_flow":
@@ -1135,6 +1137,38 @@ func _phase_c5_lavanderia() -> void:
 	await _w(0.9)
 	_check("labirinto do andar 8 tem a porta da Lavanderia", _area_prefix("door_lavanderia_") != null)
 	await _shot("c5_lab8")
+
+
+## C4/CS10 (parcial) — perseguição roteirizada no Poço de Carga: ao tocar no
+## disjuntor (poco_step 1) a figura "Perseguidor" aparece no fundo/sul do poço,
+## a música de caça entra e ela anda devagar; ao completar as 3 etapas a figura
+## para e some (sem morte durante o puzzle).
+func _phase_c4_chase() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261345)
+	main._load_location("poco_carga", "", false)
+	await _w(0.9)
+	_connect_player()
+	var chaser: Node3D = main.world.find_child("Perseguidor", true, false) as Node3D
+	_check("figura Perseguidor existe no Poço de Carga", chaser != null)
+	_check("antes do disjuntor a figura está escondida", chaser != null and not chaser.visible)
+	main.player.global_position = Vector3(0.0, 0.06, 1.15)
+	await _pframes(8)
+	await _aim_at(Vector3(0.0, 1.30, 3.75))
+	main.poco_step(1)
+	await _w(0.35)
+	_check("ao tocar no disjuntor a perseguição começa (poco_chase_started)", bool(Game.get_flag("poco_chase_started", false)))
+	_check("a figura aparece no fundo do poço", chaser != null and chaser.visible)
+	var z0 := chaser.position.z if chaser != null else 0.0
+	await _w(1.2)
+	_check("a figura anda em direção à plataforma", chaser != null and chaser.position.z < z0 - 0.01, "z0=%.2f z=%.2f" % [z0, chaser.position.z if chaser != null else 0.0])
+	await _shot("c4_perseguidor_poco")
+	main.poco_step(2)
+	for ci in range(3):
+		main.poco_step(3)
+	await _w(0.35)
+	_check("com as 3 etapas a figura para e some (poco_carga_done)", bool(Game.get_flag("poco_carga_done", false)) and chaser != null and not chaser.visible)
 
 
 ## C4 — Poço de Carga: porta na Sala de Máquinas, 3 etapas reais (disjuntor,

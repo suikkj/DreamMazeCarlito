@@ -3736,6 +3736,7 @@ func poco_step(step: int) -> void:
 			Game.set_flag("poco_breaker_done", true)
 			Audio.play_sfx("switch", -12.0)
 			notify("O disjuntor pesa, range... e abaixa. Primeira luz acesa.")
+			_poco_start_chase()
 		2:
 			if bool(Game.get_flag("poco_gate_done", false)):
 				notify("A grade pantográfica já está fechada.")
@@ -3760,6 +3761,8 @@ func poco_step(step: int) -> void:
 			Game.set_flag("poco_carga_done", true)
 			Audio.play_sfx("elevator_motor", -10.0)
 			notify("A plataforma despenca 1 m, segura — e começa a descer pelo poço.")
+			if world != null and world.has_method("poco_stop_chase"):
+				world.call("poco_stop_chase")
 	if world != null and world.has_method("poco_apply_state"):
 		world.call("poco_apply_state")
 
@@ -3789,6 +3792,26 @@ func open_washer() -> void:
 Na borda do tambor, um fio de cabelo comprido e o cheiro de sabão barato.%s""" % got, "LAVANDERIA  ·  ANDAR 8")
 
 
+## C4/CS10 — início da perseguição roteirizada no poço (ao tocar no disjuntor):
+## música de caça, anúncio e figura que passa a andar devagar até a plataforma.
+func _poco_start_chase() -> void:
+	if bool(Game.get_flag("poco_chase_started", false)):
+		return
+	Game.set_flag("poco_chase_started", true)
+	Audio.play_sfx("glitch", -16.0)
+	Music.play("chase", 1.0)
+	notify("No fim do corredor, uma figura começa a andar — devagar, mas sem parar.")
+	if world != null and world.has_method("poco_start_chase"):
+		world.call("poco_start_chase")
+
+
+## C4/CS10 — a figura chegou à plataforma antes de as 3 etapas serem cumpridas:
+## susto sem morte injusta (a luz pisca, o som corta, aviso).
+func poco_chase_close() -> void:
+	Audio.play_sfx("glitch", -6.0)
+	notify("A figura está perto demais. Ela para — por enquanto — mas o tempo acabou.")
+
+
 ## C4→C5 — desce na plataforma do Poço de Carga até a Lavanderia (andar 8).
 func poco_descend_use() -> void:
 	if not bool(Game.get_flag("poco_carga_done", false)):
@@ -3808,6 +3831,8 @@ func poco_descend_use() -> void:
 	Audio.play_sfx("freight_elevator", -10.0)
 	Audio.play_sfx("elevator_motor", -12.0)
 	notify("A plataforma despenca 1 m, segura — e começa a descer pelo poço.")
+	if world != null and world.has_method("poco_stop_chase"):
+		world.call("poco_stop_chase")
 	if world != null and world.has_method("cs11_show_hand"):
 		world.call("cs11_show_hand")
 	await get_tree().create_timer(0.75).timeout

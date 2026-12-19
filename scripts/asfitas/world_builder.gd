@@ -10,6 +10,10 @@ var _poco_gate_node: Variant = null
 var _poco_crank_node: Variant = null
 var _poco_platform: Variant = null
 var _cs11_hand: Node3D = null
+var _poco_chaser: Node3D = null
+var _poco_chase_active := false
+var _poco_chase_t := 0.0
+var _poco_chase_warned := false
 var _lav_fold: Node3D = null
 var _lav_fold_head: Node3D = null
 var _lav_fold_arm_l: Node3D = null
@@ -1518,6 +1522,15 @@ func _process(delta: float) -> void:
 							main.drifter_fold_look()
 				else:
 					_lav_fold_stare = maxf(0.0, _lav_fold_stare - delta * 0.7)
+	if _poco_chaser != null and is_instance_valid(_poco_chaser) and _poco_chase_active:
+		_poco_chase_t += delta
+		var pace := clampf(_poco_chase_t / 60.0, 0.0, 1.0)
+		_poco_chaser.position.z = lerpf(3.85, 1.55, pace)
+		_poco_chaser.position.y = absf(sin(_poco_chase_t * 5.2)) * 0.035
+		if pace >= 1.0 and not _poco_chase_warned and not bool(Game.get_flag("poco_carga_done", false)):
+			_poco_chase_warned = true
+			if main.has_method("poco_chase_close"):
+				main.poco_chase_close()
 	if _cs13_knob != null and is_instance_valid(_cs13_knob):
 		if not _cs13_knob_stopped:
 			_cs13_knob.rotation.z += delta * 2.1
@@ -3815,7 +3828,61 @@ func _build_poco_carga() -> void:
 	box(Vector3(1.20, 2.10, 0.10), Vector3(0.0, 1.05, d * 0.5 - 0.15), _mat_dark_metal, false)
 	interact("poco_exit", Vector3(0.0, 1.10, d * 0.5 - 0.45), Vector3(1.30, 1.90, 0.50),
 		"VOLTAR À SALA DE MÁQUINAS", func() -> void: main.exit_poco_carga())
+	# C4/CS10 — perseguidor roteirizado (Drifter procedural) no fundo/sul do
+	# poço: escondido até a primeira etapa (disjuntor); anda devagar até a
+	# plataforma durante ~60 s; para quando a plataforma é destravada.
+	var ch_dark := StandardMaterial3D.new()
+	ch_dark.albedo_color = Color(0.022, 0.022, 0.026)
+	ch_dark.roughness = 1.0
+	_poco_chaser = Node3D.new()
+	_poco_chaser.name = "Perseguidor"
+	_poco_chaser.position = Vector3(0.0, 0.0, d * 0.5 - 0.15)
+	_poco_chaser.visible = false
+	add_child(_poco_chaser)
+	box(Vector3(0.24, 0.95, 0.26), Vector3(-0.18, 0.48, 0.0), ch_dark, false, _poco_chaser)
+	box(Vector3(0.24, 0.95, 0.26), Vector3(0.18, 0.48, 0.0), ch_dark, false, _poco_chaser)
+	box(Vector3(0.68, 1.18, 0.36), Vector3(0.0, 1.12, 0.0), ch_dark, false, _poco_chaser)
+	box(Vector3(0.18, 0.78, 0.20), Vector3(-0.46, 1.22, 0.0), ch_dark, false, _poco_chaser)
+	box(Vector3(0.18, 0.78, 0.20), Vector3(0.46, 1.22, 0.0), ch_dark, false, _poco_chaser)
+	var ch_head := MeshInstance3D.new()
+	var ch_sm := SphereMesh.new()	
+	ch_sm.radius = 0.17
+	ch_sm.height = 0.34
+	ch_head.mesh = ch_sm
+	ch_head.material_override = ch_dark
+	ch_head.position = Vector3(0.0, 1.86, 0.0)
+	_poco_chaser.add_child(ch_head)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color(0.85, 0.78, 0.60)
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(0.70, 0.62, 0.42)
+	eye_mat.emission_energy_multiplier = 1.4
+	for ex in [-0.065, 0.065]:
+		var eye := MeshInstance3D.new()
+		var esm := SphereMesh.new()
+		esm.radius = 0.028
+		esm.height = 0.056
+		eye.mesh = esm
+		eye.material_override = eye_mat
+		eye.position = Vector3(ex, 1.88, -0.16)
+		_poco_chaser.add_child(eye)
 	poco_apply_state()
+
+
+## C4/CS10 — inicia a perseguição roteirizada no poço (chamado ao 1º disjuntor).
+func poco_start_chase() -> void:
+	if _poco_chaser != null and is_instance_valid(_poco_chaser):
+		_poco_chaser.visible = true
+	_poco_chase_active = true
+	_poco_chase_t = 0.0
+	_poco_chase_warned = false
+
+
+## C4/CS10 — a figura para quando a plataforma é destravada/descida começa.
+func poco_stop_chase() -> void:
+	_poco_chase_active = false
+	if _poco_chaser != null and is_instance_valid(_poco_chaser):
+		_poco_chaser.visible = false
 
 
 ## C4/CS11 — mostra/esconde a mão escura agarrando a grade da plataforma.
