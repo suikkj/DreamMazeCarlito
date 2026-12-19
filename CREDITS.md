@@ -204,3 +204,7 @@ Detalhes: `docs/PESQUISA-ASSETS-HORROR-LOTE2-2026-12-18.md`. Manifesto:
 - `.gdignore` em `shots/`, `build/`, diretórios `Blender/FBX/OBJ` dos packs: impede o
   Godot de tentar importar capturas de QA e fontes que exigem Blender/FBX2glTF
   (o importador de `.blend` sem Blender abortava a fila de import inteira).
+
+
+## Música (áudio v2)
+- Samples: **VSCO-2 Community Edition** — Versilian Studios / Sam Gossner, **CC0 1.0** (https://github.com/sgossner/VSCO-2-CE). Renderizado no SoundCraft 0.21.

@@ -89,3 +89,115 @@ vazamento, pichação, bueiro, marca de pneu). Licença: uso pessoal e comercial
 ilimitado, edição permitida, **proibido revender/redistribuir as texturas
 isoladas ou como pack**. Crédito opcional: "Textures by the_Atr0city".
 Baixado de <https://the-atr0city.itch.io/psx-surfaces-decals-free-sampler>.
+
+---
+
+## Pesquisa de 18/12/2026 — novos candidatos (nada integrado ao jogo ainda)
+
+Relatório: `docs/PESQUISA-ASSETS-HORROR-2026-12-18.md`. Manifesto
+(URL/origem/licença/bytes): `_manifest_research_2026-12-18.json`.
+Verificação: 198 GLBs importados/carregados no Godot 4.7.2; renders em
+`docs/img/pesquisa-assets-cameras-mesas.png` e `docs/img/pesquisa-assets-portas.png`.
+
+### Poly Haven — CC0 1.0 (glTF 1K + texturas)
+
+- `polyhaven/vintage_video_camera/` — filmadora vintage (18.682 tris) — <https://polyhaven.com/a/vintage_video_camera>
+- `polyhaven/Camera_01/` — câmera fotográfica vintage (26.987 tris) — <https://polyhaven.com/a/Camera_01>
+- `polyhaven/WoodenTable_01/` — mesa rústica 1,80 m (952 tris) — <https://polyhaven.com/a/WoodenTable_01>
+- `polyhaven/WoodenTable_02/` — mesinha redonda (1.514 tris) — <https://polyhaven.com/a/WoodenTable_02>
+- `polyhaven/SchoolDesk_01/` — carteira escolar (4.162 tris) — <https://polyhaven.com/a/SchoolDesk_01>
+- `polyhaven/rollershutter_door/` — porta de enrolar 3,08 × 2,40 m, 2 variantes (1.104 tris) — <https://polyhaven.com/a/rollershutter_door>
+- `polyhaven/cassette_player/` — toca-fitas (4.830 tris) — <https://polyhaven.com/a/cassette_player>
+- `polyhaven/classic_laptop/` — laptop bege aberto (14.450 tris) — <https://polyhaven.com/a/classic_laptop>
+- `polyhaven/vintage_flashlight/` — lanterna retrô (10.562 tris) — <https://polyhaven.com/a/vintage_flashlight>
+- `polyhaven/wheelchair_01/` — cadeira de rodas (40.252 tris) — <https://polyhaven.com/a/wheelchair_01>
+
+### Isberg Labs — "Free": uso comercial ok, sem crédito; NÃO revender/redistribuir os arquivos
+
+- `isberg_labs/psx_labs_pack/PSX_Labs_Pack/` — PSX Labs Pack (Blackpine Research Station):
+  335 GLBs + projeto Godot 4.7 — <https://isberg.itch.io/psx-labs-pack>
+- `isberg_labs/psx_police_station_pack/PSX_Police_Station_Pack/` — PSX Police Station Pack:
+  144 GLBs (portas, mesas de detetive/chefe, câmera de segurança, CFTV, arquivos) —
+  <https://isberg.itch.io/psx-police-station-pack>
+
+Licença em `LICENSE.txt` de cada pack: "Free. Use the assets in free and commercial
+games... no credit required (credit is appreciated). Please don't resell, re-upload
+or share the assets themselves...".
+
+### Cordatix — licença Cordatix: uso livre comercial/pessoal, sem crédito; NÃO revender/redistribuir
+
+- `cordatix/liminal_psx_office_props_free/` — <https://cordatix.itch.io/liminal-psx-office-props-free>
+- `cordatix/liminal_psx_office_kit_free/` — <https://cordatix.itch.io/liminal-psx-office-kit-free>
+- `cordatix/_zips/cordatix_psx_horror_v2.2_models.zip` (138 GLBs),
+  `cordatix_psx_facility_v1.0_models.zip` (56 GLBs), `cordatix_psx_horror_v2.2_godot.zip`
+  — <https://cordatix.itch.io/cordatix-sampler-box>
+
+> "Use in unlimited personal and commercial projects. Edit freely. Do not resell or
+> redistribute the assets themselves. Credit appreciated but not required."
+
+### Oxygen3D — CC0 1.0
+
+- `oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb` — 68 props (mesa de escritório,
+  mesa quebrada, 3 portas, arquivo) — <https://oxygen3d.itch.io/game-ready-backrooms-asset-pack-vol-2>
+
+### Lowbit Lab — CC0 1.0
+
+- `lowbitlab/psx_90s_house_free_sample/` — 5 GLBs (CRT TV, telefone rotativo, cereal box,
+  lata, urso) — <https://lowbitlab.itch.io/free-psx-90s-house-sampler>
+
+### Vuena — CC0 1.0 (GitHub)
+
+- `vuena/apartment_props_cc0/` — 14 móveis PBR — <https://github.com/Vuena/free-apartment-props-cc0>
+- `vuena/mega_starter_cc0_psx_horror/` — 10 GLBs PSX-Horror (fita VHS, vela, cadeira,
+  caixote, itens de mão) — <https://github.com/Vuena/free-game-assets-mega-starter-cc0>
+
+
+---
+
+## Lote 2 — 18/12/2026 (Isberg Labs grátis + Cordatix Sampler Box restante)
+
+Relatório: `docs/PESQUISA-ASSETS-HORROR-LOTE2-2026-12-18.md`. Manifesto atualizado
+(33 entradas, +614,2 MB). Verificação Godot 4.7.2: `CHECK_OK 52/52` amostras novas.
+
+### Isberg Labs — "Free": uso comercial ok, sem crédito; NÃO revender/redistribuir os arquivos
+
+- `isberg_labs/psx_asylum_pack/PSX_Asylum_Pack/` — 140 GLBs (asilo Ashgrove County: celas,
+  portas de ferro/acolchoadas, necrotério, cadeira de contenção, capela) + `.gdshader` parallax —
+  <https://isberg.itch.io/psx-asylum-pack> (zip 110,3 MB)
+- `isberg_labs/psx_military_base_pack/PSX_Military_Base_Pack/` — 500 GLBs (HALVERN Army Research
+  Station: laboratório, portas/blast door, armários, mesas, anomalias) + `gameplay.json` —
+  <https://isberg.itch.io/psx-military-base-pack> (zip 231,6 MB)
+- `isberg_labs/ashveil_ps2_fog_town_pack/Ashveil_PS2_Fog_Town_Pack/` — 50 GLBs PS2 (Ashveil: 20
+  módulos 4 m + 30 props, hospital, CRT, armários) — <https://isberg.itch.io/ashveil-ps2-fog-town-pack>
+  (zip 186,4 MB)
+- `isberg_labs/ps2_arcade_pack/PS2_Arcade_Pack/` — 100 `.gltf` + 100 `.bin` + 217 PNG de textura
+  (Nova Zone: fliperama PS2, 13 cabinets, lanchonete, placas) — <https://isberg.itch.io/ps2-arcade-pack>
+  (zip 235,3 MB)
+- `isberg_labs/psx_weapons_pack/PSX_Weapons_Pack/` — 23 GLBs (armas 1ª pessoa: pistolas,
+  espingardas, rifles, facas, isqueiro) — <https://isberg.itch.io/psx-weapons-pack> (zip 7,3 MB)
+
+> Bloqueados: 23 packs pagos (psx-bunker, psx-horror, psx-survival-horror-kit, psx-underground,
+> psx-prison, psx-gas-station, psx-mall-kit, psx-island-labs, psx-offshore, psx-skyscraper,
+> thornwick-labyrinth, illicit-spaces, ps2-casino etc.) e 4 grátis que exigem claim/login
+> (psx-woods-pack, psx-jungle-pack, psx-coast-pack, psx-orbiton-pack).
+
+### Cordatix — licença Cordatix: uso livre comercial/pessoal, sem crédito; NÃO revender/redistribuir
+
+- `cordatix/_zips/cordatix_psx_horror_sfx_v1.0.zip` — PSX Horror Sound Library Free Sampler v1.0
+  (158 WAV + 158 OGG, 24 tipos; licença própria: sem crédito obrigatório, proibido redistribuir
+  os sons ou usar para treinar IA) — upload 21513868
+- `cordatix/_zips/cordatix_psx_facility_v1.0_godot.zip` — PSX Facility v1.0 - Godot (upload 21423043)
+- `cordatix/_zips/cordatix_liminal_psx_anomalies_v1.1.zip` — Liminal PSX Anomalies v1.1 (35 GLBs; upload 20069191)
+- `cordatix/_zips/cordatix_liminal_psx_parking_anomalies_v1.1.zip` — Liminal PSX Parking Anomalies v1.1 (57 GLBs; upload 20075114)
+- `cordatix/_zips/cordatix_liminal_psx_textures_v1.1.zip` — Liminal PSX Textures v1.1 (12 texturas; upload 19952433)
+- `cordatix/_zips/cordatix_psx_bystanders_v1.1_godot.zip` — PSX Bystanders NPC v1.1 - Godot (upload 20403307)
+- `cordatix/_zips/cordatix_psx_bystanders_v1.1_models.zip` — PSX Bystanders NPC v1.1 - Models (4 GLBs; upload 20403309)
+
+Todos de <https://cordatix.itch.io/cordatix-sampler-box>. `cordatix_psx_horror_v2.2_godot.zip` já existia.
+
+### Bloqueado por login (não baixado)
+
+- **Sketchfab** — CC BY, exige conta: Panasonic M5 VHS Camcorder, Sony Handycam Scan, VHS-C
+  Camcorder, PSX VHS (DEMO), Old Wooden Desk, Antique Desk, Old White Wooden Door, Old door
+  (Aartee) — URLs em `docs/PESQUISA-ASSETS-HORROR-LOTE2-2026-12-18.md` §4.3.
+- **Fab / Quixel Megascans** — exige conta Epic; não tentado.

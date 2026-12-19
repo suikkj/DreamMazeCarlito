@@ -57,3 +57,12 @@ prompts `[ E ]`, e na tela de morte `FITA CORROMPIDA // REBOBINANDO`.
 Se o projeto algum dia for distribuído, os arquivos dos jogos acima não podem ir junto. Para uso
 estritamente pessoal, a referência visual acima é o que foi feito; para publicar, o caminho é
 substituir qualquer aproximação restante por arte original ou licenciada.
+
+## Direção de GUI found footage (2026-12-18)
+
+A pesquisa e os conceitos de interface da v2 (OSD de camcorder/VCR, artefatos de fita, Desktop
+KALI-OS, Biblioteca de Fitas) estão em `docs/PESQUISA-GUI-FOUND-FOOTAGE-2026-12-18.md`; os
+mockups (HTML/CSS → PNG 1920×1080, **não** UI implementada) em `docs/img/gui-conceito/` e
+`docs/gui-conceito-html/`. A direção teal anterior foi arquivada em `docs/img/gui-conceito-v1-generico/`.
+Fontes externas de UI/OSD citadas ali (Game UI Database, Interface In Game, manuais Sony Handycam,
+Godot Docs/Shaders, packs itch.io) são referência de linguagem; nada foi copiado para `assets/`.
