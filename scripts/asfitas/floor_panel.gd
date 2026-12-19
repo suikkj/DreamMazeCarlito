@@ -71,14 +71,14 @@ func _build() -> void:
 	top.text = "T.U.R. // ELEVADOR DE SERVIÇO"
 	top.add_theme_font_override("font", UiFonts.mono())
 	top.add_theme_font_size_override("font_size", 13)
-	top.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	top.add_theme_color_override("font_color", HorrorUI.DIM)
 	col.add_child(top)
 
 	var title := Label.new()
 	title.text = "SELETOR DE ANDAR"
 	title.add_theme_font_override("font", UiFonts.mono())
 	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	title.add_theme_color_override("font_color", HorrorUI.INK)
 	col.add_child(title)
 
 	var rule := ColorRect.new()
@@ -91,7 +91,7 @@ func _build() -> void:
 	sub.text = "15 PARADAS  ·  -3 A 11  ·  O MAPA LIBERA O ACESSO"
 	sub.add_theme_font_override("font", UiFonts.mono())
 	sub.add_theme_font_size_override("font_size", 12)
-	sub.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	sub.add_theme_color_override("font_color", HorrorUI.DIM)
 	col.add_child(sub)
 
 	var spacer := Control.new()
@@ -112,7 +112,7 @@ func _build() -> void:
 		b.focus_mode = Control.FOCUS_ALL
 		b.add_theme_font_override("font", UiFonts.mono())
 		b.add_theme_font_size_override("font_size", 14)
-		b.add_theme_color_override("font_color", ArchiveTokens.BONE)
+		b.add_theme_color_override("font_color", HorrorUI.INK)
 		b.add_theme_color_override("font_disabled_color", Color(0.27, 0.31, 0.27))
 		b.pressed.connect(_choose.bind(n))
 		_grid.add_child(b)
@@ -126,7 +126,7 @@ func _build() -> void:
 	_status = Label.new()
 	_status.add_theme_font_override("font", UiFonts.mono())
 	_status.add_theme_font_size_override("font_size", 13)
-	_status.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	_status.add_theme_color_override("font_color", HorrorUI.DIM)
 	col.add_child(_status)
 
 	var fill := Control.new()
@@ -152,7 +152,7 @@ func _build() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	note.add_theme_font_override("font", UiFonts.mono())
 	note.add_theme_font_size_override("font_size", 11)
-	note.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	note.add_theme_color_override("font_color", HorrorUI.DIM)
 	actions.add_child(note)
 
 

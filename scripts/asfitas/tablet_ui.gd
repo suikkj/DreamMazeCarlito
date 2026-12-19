@@ -74,7 +74,7 @@ func _build() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", UiFonts.mono())
 	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", ArchiveTokens.BONE)
+	title.add_theme_color_override("font_color", HorrorUI.INK)
 	header.add_child(title)
 
 	var close := Button.new()
@@ -104,7 +104,7 @@ func _build() -> void:
 	_fallback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_fallback.add_theme_font_override("font", UiFonts.mono())
 	_fallback.add_theme_font_size_override("font_size", 16)
-	_fallback.add_theme_color_override("font_color", ArchiveTokens.MUTED)
+	_fallback.add_theme_color_override("font_color", HorrorUI.DIM)
 	video_box.add_child(_fallback)
 
 	var line := Label.new()
@@ -112,7 +112,7 @@ func _build() -> void:
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_theme_font_override("font", UiFonts.mono())
 	line.add_theme_font_size_override("font_size", 14)
-	line.add_theme_color_override("font_color", ArchiveTokens.AMBER)
+	line.add_theme_color_override("font_color", HorrorUI.DIM)
 	col.add_child(line)
 
 	var actions := HBoxContainer.new()
