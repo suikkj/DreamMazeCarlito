@@ -578,6 +578,8 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"doors": {},          # door_id -> true quando a sala já foi visitada
 		"answers": {},        # question_id -> resposta correta dada
 		"notes": [],          # ids de notas encontradas
+		"clues": [],          # C1: pistas/suspeitas descobertas {id,layer,text,source,target}
+		"objective_log": [],  # C1: histórico do objetivo corrente por passo
 		"inventory": [],      # ids de itens
 		"flags": {},          # flags narrativas
 		"checkpoint": {},      # {door: id} ou {spawn: true}
@@ -999,6 +1001,7 @@ func add_note(note_id: String) -> bool:
 		return false
 	notes.append(note_id)
 	run["notes"] = notes
+	sync_clues()
 	save_game(true)
 	progress_changed.emit()
 	return true
@@ -1034,6 +1037,7 @@ func set_flag(key: String, value: Variant = true) -> void:
 	var flags: Dictionary = run.get("flags", {})
 	flags[key] = value
 	run["flags"] = flags
+	sync_clues()
 	save_game(true)
 	progress_changed.emit()
 
@@ -1062,3 +1066,109 @@ func playtime_text() -> String:
 	var m := int(t / 60.0)
 	var s := int(t) % 60
 	return "%02d:%02d" % [m, s]
+
+## ---------------------------------------------------------------------------
+## C1 (Capítulo 1 "A Noite de Carlito") — missões por descoberta.
+## O objetivo legado (current_objective) continua igual para story/mission-test;
+## em cima dele este sistema registra a PERGUNTA (gancho), as PISTAS achadas no
+## mundo por flag e as SUSPEITAS derivadas. Tudo mora em run["clues"], então
+## acompanha save, rebobinar e reset. Aberto pelo jogador em [J].
+## ---------------------------------------------------------------------------
+const MAIN_QUESTION := "O QUE ACONTECEU COM CARLITO NA NOITE DE 13 DE DEZEMBRO?"
+
+const CLUE_DEFS := [
+	{"id": "mapa", "flag": "map_taken", "text": "O mapa do prédio marca o Escritório de Lynnus no andar 1.", "source": "planta do corredor", "target": "Escritório (1)"},
+	{"id": "bilhete_glados", "flag": "office_note_read", "text": "O bilhete de Glados guarda o login do laptop de Lynnus e a palavra PIEDADE2004.", "source": "bilhete de Glados", "target": "laptop de Lynnus"},
+	{"id": "laptop", "flag": "laptop_open", "text": "Um e-mail de Lynnus: a caldeira do andar 6 vai matar alguém. O diagrama das válvulas está no laptop.", "source": "laptop do Escritório", "target": "Sala de Máquinas (6)"},
+	{"id": "calendario", "flag": "saw_calendar", "text": "O calendário do Escritório está marcado em 12/07 — o mesmo par de dígitos da gaveta dos Achados.", "source": "calendário", "target": "Achados e Perdidos (2)"},
+	{"id": "gaveta", "flag": "drawer_open", "text": "A gaveta 0712 guardava a chave de fenda e um caderno: a chave do armário está no Arquivo, caixa 13.", "source": "gaveta 0712", "target": "Arquivo Morto (3)"},
+	{"id": "arquivo", "flag": "archive_box_open", "text": "A caixa 13 contém uma fita VHS sem etiqueta; as gavetas C-01 a C-13 estão quase todas vazias.", "source": "caixa 13", "target": "VCR do Arquivo"},
+	{"id": "perdicao", "flag": "knows_perdicao", "text": "A palavra PERDICAO está escrita à mão: é a senha do painel/porta do Arquivo e da gaveta 03.", "source": "paredes do Arquivo", "target": "Arquivo Morto"},
+	{"id": "armario", "flag": "cabinet_open", "text": "O armário do Dr. Linus escondia um fusível, o grampo da Oribela e o resto do caminho.", "source": "armário do Escritório", "target": "Enfermaria (4)"},
+	{"id": "caixa_musica", "flag": "music_box_open", "text": "A caixa de música da Enfermaria toca cinco notas na ordem 3-1-4-2-5.", "source": "caixa de música", "target": "Capela (5)"},
+	{"id": "foto", "flag": "saw_photo_year", "text": "A Polaroid é de cinco pessoas; Oribela está no canto, sorrindo, e o verso traz uma data.", "source": "foto Polaroid", "target": "bancada do Quarto?"},
+	{"id": "velas", "flag": "candles_done", "text": "As velas da Capela obedecem à ordem AGALEON → PIEDADE → PERDIÇÃO.", "source": "altar da Capela", "target": "confessionário"},
+	{"id": "cabo", "flag": "cabo_taken", "text": "O cabo de válvula estava atrás do altar da Capela.", "source": "Capela", "target": "Sala de Máquinas (6)"},
+	{"id": "fusivel", "flag": "fuses_inserted", "text": "Os três fusíveis de porcelana voltaram ao painel da Sala de Máquinas.", "source": "labirinto do 6", "target": "alavanca das máquinas"},
+	{"id": "energia", "flag": "valves_done", "text": "As válvulas na ordem C → A → B religaram a energia do prédio.", "source": "Sala de Máquinas", "target": "elevador de carga"},
+	{"id": "fita02", "flag": "tape02_unlocked", "text": "A FITA 02 — O. NARCISO estava dentro da máquina de lavar: lençóis com sangue e macacões com o nome Jericó.", "source": "Lavanderia (8)", "target": "Quarto? (9)"},
+	{"id": "memoria", "flag": "memory_done", "text": "Os três encaixes da bancada do Quarto? revelaram a memória — a parede deslizou para a Crisálida.", "source": "bancada do Quarto?", "target": "Crisálida (10)"},
+	{"id": "crisalida", "flag": "tape01_done", "text": "A Crisálida se abriu: o que restou de Carlito estava lá dentro desde aquela noite.", "source": "Crisálida", "target": "final"},
+]
+
+const SUSPICION_DEFS := [
+	{"id": "sus_lynnus", "needs": ["bilhete_glados", "laptop"], "text": "Lynnus sabia que a caldeira era um perigo — e sumiu antes de consertá-la."},
+	{"id": "sus_carlito", "needs": ["mapa", "calendario"], "text": "Carlito passou pelo Escritório e pelos Achados pouco antes da meia-noite."},
+	{"id": "sus_oribela", "needs": ["foto", "fita02"], "text": "Oribela gravou a fita 02 dentro da Lavanderia; ela estava perto naquela noite."},
+	{"id": "sus_arquivo", "needs": ["arquivo", "perdicao"], "text": "Alguém escondeu uma fita sem etiqueta na caixa 13 e ainda escreveu a senha nas paredes."},
+	{"id": "sus_safe", "needs": ["velas", "cabo"], "text": "A Capela foi usada como esconderijo: velas apagadas em ordem e um cabo atrás do altar."},
+	{"id": "sus_energia", "needs": ["fusivel", "energia"], "text": "A falta de energia não foi acidente: os fusíveis foram retirados do labirinto do 6."},
+	{"id": "sus_quarto", "needs": ["fita02", "memoria"], "text": "O caminho até o Quarto? só aparece depois da Lavanderia e da fita 02."},
+]
+
+
+func main_question() -> String:
+	return MAIN_QUESTION
+
+
+func get_clues(layer := "") -> Array:
+	var out: Array = []
+	for c in run.get("clues", []):
+		if typeof(c) != TYPE_DICTIONARY:
+			continue
+		if layer == "" or str(c.get("layer", "")) == layer:
+			out.append(c)
+	return out
+
+
+func get_objectives() -> Array:
+	return run.get("objective_log", []) if run.get("objective_log", []) is Array else []
+
+
+## Atualiza pistas (flags) e suspeitas (combinações) sem duplicar. Idempotente;
+## chamado por set_flag/add_note e ao abrir o diário. Não grava save sozinho.
+func sync_clues() -> int:
+	if run.is_empty():
+		return 0
+	var clues: Array = run.get("clues", [])
+	if not (clues is Array):
+		clues = []
+	var have := {}
+	for c in clues:
+		if typeof(c) == TYPE_DICTIONARY:
+			have[str(c.get("id", ""))] = true
+	var added := 0
+	for d in CLUE_DEFS:
+		var id := str(d.get("id", ""))
+		if id == "" or have.has(id):
+			continue
+		if not bool(get_flag(str(d.get("flag", "")), false)):
+			continue
+		clues.append({"id": id, "layer": "pista", "text": str(d.get("text", "")), "source": str(d.get("source", "")), "target": str(d.get("target", ""))})
+		have[id] = true
+		added += 1
+	for d in SUSPICION_DEFS:
+		var id2 := str(d.get("id", ""))
+		if id2 == "" or have.has(id2):
+			continue
+		var ok := true
+		for need in d.get("needs", []):
+			if not have.has(str(need)):
+				ok = false
+				break
+		if not ok:
+			continue
+		clues.append({"id": id2, "layer": "suspeita", "text": str(d.get("text", "")), "source": "dedução", "target": ""})
+		have[id2] = true
+		added += 1
+	run["clues"] = clues
+	if not story_bypass:
+		var obj := current_objective()
+		if obj != "":
+			var log: Array = get_objectives()
+			if log.is_empty() or str((log[log.size() - 1] as Dictionary).get("objective", "")) != obj:
+				log.append({"step": story_step(), "objective": obj, "room": str(get_flag("location", ""))})
+				while log.size() > 40:
+					log.pop_front()
+				run["objective_log"] = log
+	return added

@@ -87,6 +87,8 @@ func run() -> bool:
 			await _phase_elevator_lab()
 		"continue":
 			await _phase_continue()
+		"journal":
+			await _phase_journal()
 		"hide":
 			await _phase_hide()
 		"keys":
@@ -683,6 +685,55 @@ func _phase_tablet() -> void:
 	await _shot("tablet_video_b")
 	main.tablet.close()
 	await _w(0.4)
+
+
+## C1 — Diário de missões (J): pergunta, pistas por flag, suspeita derivada,
+## objetivo/histórico, e fechar devolve mouse/HUD (mesmo fluxo de _modal).
+func _phase_journal() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261260)
+	main._load_location("escritorio", "", false)
+	await _w(0.8)
+	_connect_player()
+	Game.story_bypass = false  # para o histórico de objetivos registrar o passo real
+	var j: Variant = main.journal
+	_check("journal existe na cena (J)", j != null and is_instance_valid(j))
+	if j == null:
+		return
+	_check("diário fechado no início", not bool(j.visible))
+	await _tap(KEY_J)
+	await _w(0.4)
+	_check("J abre o diário de missões (modal + pausa)", bool(j.visible) and bool(main._modal) and get_tree().paused, "vis=%s modal=%s paused=%s" % [str(j.visible), str(main._modal), str(get_tree().paused)])
+	_check("diário mostra a PERGUNTA do capítulo", "CARLITO" in str(j._question.text) and "13 DE DEZEMBRO" in str(j._question.text), str(j._question.text))
+	_check("sem pistas no início (texto de vazio)", "PISTAS 0" in str(j._counts.text), str(j._counts.text))
+	await _shot("journal_inicio")
+	await _tap(KEY_J)
+	await _w(0.4)
+	_check("J fecha o diário e devolve modal/HUD/mouse", not bool(j.visible) and not bool(main._modal) and not get_tree().paused and main.hud.visible, "vis=%s modal=%s paused=%s hud=%s" % [str(j.visible), str(main._modal), str(get_tree().paused), str(main.hud.visible)])
+	# descobre pistas por flags do mundo (mesmo caminho dos puzzles)
+	Game.set_flag("map_taken", true)
+	Game.set_flag("office_note_read", true)
+	Game.set_flag("laptop_open", true)
+	Game.set_flag("drawer_open", true)
+	await _tap(KEY_J)
+	await _w(0.4)
+	var pistas := Game.get_clues("pista")
+	var sus := Game.get_clues("suspeita")
+	_check("pistas por descoberta registradas (mapa, bilhete, laptop, gaveta)", pistas.size() >= 4, "n=%d" % pistas.size())
+	_check("suspeita derivada de bilhete+laptop", sus.size() >= 1 and str((sus[0] as Dictionary).get("id", "")) == "sus_lynnus", "n=%d" % sus.size())
+	_check("objetivo atual continua vindo do fluxo legado (compatível com story/mission-test)", Game.current_objective() != "" and Game.current_objective() in Game.STORY_OBJECTIVES.values(), Game.current_objective())
+	_check("histórico de objetivos registra o passo corrente", Game.get_objectives().size() >= 1, "n=%d" % Game.get_objectives().size())
+	_check("contadores do diário batem com as listas", ("PISTAS %d" % pistas.size()) in str(j._counts.text) and ("SUSPEITAS %d" % sus.size()) in str(j._counts.text), str(j._counts.text))
+	var joined := ""
+	for c in j._content.get_children():
+		if c is Label:
+			joined += str((c as Label).text) + "\n"
+	_check("texto da pista do laptop aparece na tela", "caldeira do andar 6" in joined, joined.substr(0, 120))
+	await _shot("journal_pistas")
+	await _tap(KEY_ESCAPE)
+	await _w(0.4)
+	_check("Esc fecha o diário", not bool(j.visible) and not bool(main._modal), "vis=%s modal=%s" % [str(j.visible), str(main._modal)])
 
 
 ## Captura a partitura na estante do Escritório de perto, com câmera livre.

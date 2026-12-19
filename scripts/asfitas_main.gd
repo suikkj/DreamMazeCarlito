@@ -20,6 +20,7 @@ const MIC_SCRIPT := preload("res://scripts/asfitas/mic_monitor.gd")
 const STORY_SCRIPT := preload("res://scripts/asfitas/story_events.gd")
 const DISCORD_SCRIPT := preload("res://scripts/asfitas/discord_presence.gd")
 const INVENTORY_SCRIPT := preload("res://scripts/asfitas/inventory_ui.gd")
+const JOURNAL_SCRIPT := preload("res://scripts/asfitas/journal_ui.gd")
 const TABLET_SCRIPT := preload("res://scripts/asfitas/tablet_ui.gd")
 const FLOOR_PANEL_SCRIPT := preload("res://scripts/asfitas/floor_panel.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
@@ -37,6 +38,7 @@ var lock: AsFitasLock
 var pause: AsFitasPause
 var map: AsFitasMap
 var inventory: AsFitasInventory
+var journal: Variant = null
 var tablet: AsFitasTablet
 var floor_panel: AsFitasFloorPanel
 var choice: AsFitasChoice
@@ -198,6 +200,9 @@ func _ready() -> void:
 	inventory = INVENTORY_SCRIPT.new()
 	add_child(inventory)
 	inventory.closed.connect(_on_map_closed)
+	journal = JOURNAL_SCRIPT.new()
+	add_child(journal)
+	journal.closed.connect(_on_map_closed)
 	if inventory.has_signal("item_used"):
 		inventory.connect("item_used", _on_inventory_item_used)
 	tablet = TABLET_SCRIPT.new()
@@ -1025,6 +1030,8 @@ func _has_visible_modal() -> bool:
 	if map != null and map.visible:
 		return true
 	if inventory != null and inventory.visible:
+		return true
+	if journal != null and journal.visible:
 		return true
 	if tablet != null and tablet.visible:
 		return true
@@ -2440,6 +2447,29 @@ func toggle_inventory() -> void:
 	_set_modal(true)
 	hud.visible = false
 	inventory.open(Game.run.get("inventory", []))
+
+
+## C1 — Diário de missões (J): pergunta, pistas e suspeitas por descoberta.
+## Pode abrir durante o jogo e de dentro de outro modal (fecha o modal antes).
+func toggle_journal() -> void:
+	if mode != "game" or _ending_cutscene_on or _death_choice_open:
+		return
+	if choice != null and choice.visible:
+		return
+	if journal != null and journal.visible:
+		journal.close()
+		return
+	if inventory != null and inventory.visible:
+		inventory.close()
+	if map != null and map.is_active():
+		map.close()
+	if tablet != null and tablet.visible:
+		tablet.close()
+	if _modal:
+		_close_gameplay_modals()
+	_set_modal(true)
+	hud.visible = false
+	journal.open()
 
 
 ## Item usado dentro do inventário ([E]/botão): cada item interagível resolve
@@ -4065,7 +4095,7 @@ func _on_nv_changed(on: bool) -> void:
 func _close_gameplay_modals() -> void:
 	if lock != null and is_instance_valid(lock) and lock.visible:
 		lock.cancel()
-	for ui in [floor_panel, map, inventory, tablet, note, zoom]:
+	for ui in [floor_panel, map, inventory, journal, tablet, note, zoom]:
 		if ui == null or not is_instance_valid(ui) or not ui.visible:
 			continue
 		if ui.has_method("close"):
@@ -4308,11 +4338,20 @@ func _input(event: InputEvent) -> void:
 			# Consome SEMPRE no jogo (antes do foco da UI): Tab não navega
 			# controles, nem quando outro modal está aberto.
 			if mode == "game":
-				if map != null and map.is_active():
+				if journal != null and journal.is_active():
+					journal.close()
+				elif map != null and map.is_active():
 					map.close()
 				elif not _modal:
 					toggle_map()
 			get_viewport().set_input_as_handled()
+		elif k == KEY_J:
+			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
+				if journal != null and journal.is_active():
+					journal.close()
+				else:
+					toggle_journal()
+				get_viewport().set_input_as_handled()
 		elif k == KEY_I:
 			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (inventory != null and inventory.visible) and not (choice != null and choice.visible):
 				toggle_inventory()
