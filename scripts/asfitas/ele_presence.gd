@@ -1023,7 +1023,15 @@ func _physics_process(delta: float) -> void:
 			_do_patrol(delta)
 			_scan()
 		State.STALK:
-			_move_to(last_noise, float(config.get("stalk_speed", 1.65)), delta)
+			# Não atravessa o corpo do jogador: com o jogador OCULTO (esconderijo,
+			# elevador) o gatilho de proximidade acima não roda e ele caminhava até
+			# o ponto exato onde o jogador está (QA elevator_lab: STALK a 0,10 m).
+			# Também segura a 0,45 m em qualquer caso, por segurança.
+			var pd_st := _flat_distance(player.global_position)
+			if pd_st < 0.45 or (player.hidden and pd_st < float(config.get("catch_distance", 0.9)) + 0.5):
+				_face_player(delta)
+			else:
+				_move_to(last_noise, float(config.get("stalk_speed", 1.65)), delta)
 			if _flat_distance(last_noise) < 0.5 or state_time > 8.0:
 				_set_state(State.INVESTIGATE)
 			_scan()
