@@ -173,7 +173,22 @@ func run() -> bool:
 	_check("objetivo elevador de carga", _objective().contains("CARGA"), _objective())
 
 	main.freight_elevator()
-	await _w(1.6)
+	await _w(1.5)
+	_check("elevador de carga leva ao Poço de Carga", main.current_location == "poco_carga", main.current_location)
+	for step in [1, 2, 3, 3, 3]:
+		main.poco_step(step)
+	await _w(0.2)
+	_check("poço de carga completo", bool(Game.get_flag("poco_carga_done", false)))
+	main.poco_descend_use()
+	await _w(1.8)
+	_check("plataforma leva à Lavanderia (andar 8)", main.current_location == "lavanderia", main.current_location)
+	main.lock_context = "calha"
+	main._on_lock_accepted("04")
+	await _w(0.2)
+	await main._chain_close_note()
+	await _w(0.2)
+	await main.goto_location("quarto")
+	await _w(0.9)
 	await _shot("14_quarto")
 	_check("chegou ao quarto", main.current_location == "quarto", main.current_location)
 	_check("música de tensão no quarto", _music("tension"), Music.state)

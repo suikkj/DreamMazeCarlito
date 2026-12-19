@@ -3777,6 +3777,60 @@ func open_washer() -> void:
 Na borda do tambor, um fio de cabelo comprido e o cheiro de sabão barato.%s""" % got, "LAVANDERIA  ·  ANDAR 8")
 
 
+## C4→C5 — desce na plataforma do Poço de Carga até a Lavanderia (andar 8).
+func poco_descend_use() -> void:
+	if not bool(Game.get_flag("poco_carga_done", false)):
+		notify("A plataforma ainda está morta. As três etapas do poço precisam ser cumpridas.")
+		Audio.play_sfx("door_locked", -12.0)
+		return
+	if _traveling or mode != "game":
+		return
+	_traveling = true
+	_set_modal(false)
+	if hud != null:
+		hud.visible = false
+	if player != null:
+		player.set_cinematic(true)
+	Audio.play_sfx("freight_elevator", -10.0)
+	_fade_to(1.0, 0.45)
+	await get_tree().create_timer(0.60).timeout
+	Game.run["floor"] = 8
+	Game.run["elevator_floor"] = 8
+	Game.run["maze_floor"] = 8
+	_load_location("lavanderia", "", true)
+	if player != null:
+		player.set_cinematic(true)
+	await get_tree().create_timer(0.65).timeout
+	_fade_to(0.0, 0.45)
+	if player != null:
+		player.set_cinematic(false)
+	if hud != null:
+		hud.visible = mode == "game"
+	Input.mouse_mode = Game.capture_mode() if mode == "game" else Input.MOUSE_MODE_VISIBLE
+	_traveling = false
+
+
+## C5 — calha de roupa: grade com cadeado de 2 dígitos (04); aberta, o corredor
+## estreito leva ao Quarto? (andar 9).
+func open_calha_lock() -> void:
+	if bool(Game.get_flag("calha_open", false)):
+		notify("A calha já está aberta.")
+		return
+	lock_context = "calha"
+	_set_modal(true)
+	hud.visible = false
+	lock.open_text("CALHA DE ROUPA — 2 DÍGITOS", "O número do lençol que falta no varal abre a grade.", "04", 2)
+
+
+func _enter_quarto_from_calha() -> void:
+	if current_location != "lavanderia" and current_location != "labirinto":
+		return
+	Game.run["floor"] = 9
+	Game.run["elevator_floor"] = 9
+	Game.run["maze_floor"] = 9
+	goto_location("quarto")
+
+
 func open_archive_box() -> void:
 	if bool(Game.get_flag("archive_box_open", false)):
 		notify("A caixa 13 está vazia.")
@@ -4030,7 +4084,9 @@ func freight_elevator() -> void:
 	Audio.play_sfx("freight_elevator", -12.0)
 	if not was_open:
 		await get_tree().create_timer(0.35).timeout
-	goto_location("quarto")
+	# C4/C5: o elevador de carga entra primeiro no Poço de Carga; a descida até a
+	# Lavanderia acontece na plataforma depois das 3 etapas.
+	goto_location("poco_carga")
 
 
 func enter_chrysalis() -> void:
@@ -4294,6 +4350,13 @@ A porta cede com um clique hidráulico. O corredor de estantes se abre no escuro
 		# jogador ficava parado na porta e precisava apertar E de novo).
 		if current_location == "labirinto" and not _chain and not _mission_test and not _qa_autoplay:
 			note.closed.connect(_enter_archive_after_note, CONNECT_ONE_SHOT)
+	elif ctx == "calha":
+		Game.set_flag("calha_open", true)
+		_show_note("CALHA DE ROUPA", """A grade de 2 dígitos cede no 04 — o número do lençol que faltava.
+
+Lá dentro, um corredor estreito de metal desce até o andar 9. No fim, uma porta de madeira com uma placa torta: "QUARTO?".""", "LAVANDERIA  ·  ANDAR 8  ·  CALHA")
+		if current_location == "lavanderia" and not _chain and not _mission_test and not _qa_autoplay:
+			note.closed.connect(_enter_quarto_from_calha, CONNECT_ONE_SHOT)
 	elif ctx == "musicbox":
 		Game.set_flag("music_box_open", true)
 		WorldState.set_state("enfermaria/music_box", {"seq": [3, 1, 4, 2, 5], "open": true})

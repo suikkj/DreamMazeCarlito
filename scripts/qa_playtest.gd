@@ -105,6 +105,8 @@ func run() -> bool:
 			await _phase_c4_poco()
 		"c5_lavanderia":
 			await _phase_c5_lavanderia()
+		"c45_flow":
+			await _phase_c45_flow()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -399,10 +401,43 @@ func _phase_story() -> void:
 		await _bypass("válvulas", func() -> void:
 			for v2 in ["C", "A", "B"]:
 				main.valve_step(v2))
+	# --- C4/C5: elevador de carga → Poço de Carga (3 etapas) → Lavanderia → calha (04) → Quarto?.
 	await _use_id("freight", "CARGA")
-	await _wait_location("quarto", 6.0)
-	if not _check("elevador de carga leva ao Quarto?", _loc() == "quarto", _loc()):
-		await _bypass("quarto", func() -> void: main.freight_elevator())
+	await _w(0.7)
+	await _wait_location("poco_carga", 6.0)
+	if not _check("elevador de carga leva ao Poço de Carga", _loc() == "poco_carga", _loc()):
+		await _bypass("poço de carga", func() -> void: main.enter_poco_carga())
+		await _wait_location("poco_carga", 4.0)
+	if _loc() == "poco_carga":
+		_connect_player()
+		await _w(0.4)
+		await _use_id("poco_breaker", "DISJUNTOR")
+		await _close_modals()
+		await _use_id("poco_gate", "GRADE")
+		await _close_modals()
+		for pi in range(3):
+			await _use_id("poco_crank", "MANIVELA")
+			await _close_modals()
+		_check("poço de carga completo (3 etapas)", bool(Game.get_flag("poco_carga_done", false)))
+		await _use_id("poco_platform_action", "DESCER")
+		await _w(0.6)
+		await _wait_location("lavanderia", 8.0)
+	_check("plataforma do poço para na Lavanderia (andar 8)", _loc() == "lavanderia", _loc())
+	if _loc() == "lavanderia":
+		_connect_player()
+		await _w(0.4)
+		await _use_id("calha", "CALHA")
+		await _w(0.4)
+		if _lock_open():
+			_check("calha de roupa pede 2 dígitos (ctx calha)", str(main.lock_context) == "calha", "ctx=%s" % str(main.lock_context))
+			await _type("04")
+			await _w(0.5)
+		_check("calha aberta com o lençol 04 (calha_open)", bool(Game.get_flag("calha_open", false)))
+		await _close_modals()
+		await _w(0.5)
+		await _wait_location("quarto", 8.0)
+	if not _check("calha leva ao corredor do Quarto?", _loc() == "quarto", _loc()):
+		await _bypass("quarto", func() -> void: main.goto_location("quarto"))
 		await _wait_location("quarto", 6.0)
 
 	# --- Quarto? -> Crisálida.
@@ -905,6 +940,53 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C4→C5 — fluxo encadeado: elevador de carga → Poço de Carga (3 etapas) →
+## plataforma → Lavanderia → calha de roupa (cadeado de 2 dígitos 04) → Quarto?.
+func _phase_c45_flow() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261325)
+	Game.set_flag("valves_done", true)
+	main._load_location("maquinas", "", false)
+	await _w(0.9)
+	_connect_player()
+	await _use_id("freight", "CARGA")
+	await _w(0.7)
+	await _wait_location("poco_carga", 6.0)
+	_check("elevador de carga leva ao Poço de Carga", _loc() == "poco_carga", _loc())
+	if _loc() != "poco_carga":
+		return
+	_connect_player()
+	await _w(0.4)
+	await _use_id("poco_breaker", "DISJUNTOR")
+	await _close_modals()
+	await _use_id("poco_gate", "GRADE")
+	await _close_modals()
+	for pi in range(3):
+		await _use_id("poco_crank", "MANIVELA")
+		await _close_modals()
+	_check("poço de carga completo (3 etapas)", bool(Game.get_flag("poco_carga_done", false)))
+	await _use_id("poco_platform_action", "DESCER")
+	await _w(0.6)
+	await _wait_location("lavanderia", 8.0)
+	_check("plataforma do poço para na Lavanderia (andar 8)", _loc() == "lavanderia", _loc())
+	if _loc() != "lavanderia":
+		return
+	_connect_player()
+	await _w(0.4)
+	_check("calha de roupa existe na Lavanderia (hit_calha)", _area("calha") != null)
+	await _use_id("calha", "CALHA")
+	await _w(0.4)
+	_check("calha pede 2 dígitos (ctx calha)", _lock_open() and str(main.lock_context) == "calha", "ctx=%s" % str(main.lock_context))
+	await _type("04")
+	await _w(0.5)
+	_check("calha aberta com o lençol 04 (calha_open)", bool(Game.get_flag("calha_open", false)))
+	await _close_modals()
+	await _w(0.5)
+	await _wait_location("quarto", 8.0)
+	_check("calha leva ao corredor do Quarto?", _loc() == "quarto", _loc())
 
 
 ## C5 (início) — sala nova LAVANDERIA (andar 8): painel só acende com

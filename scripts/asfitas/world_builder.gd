@@ -3514,6 +3514,23 @@ func _build_lavanderia() -> void:
 	glbl.modulate = Color(0.80, 0.74, 0.58)
 	glbl.position = Vector3(0, 2.9, -d * 0.5 + 0.12)
 	add_child(glbl)
+	# C5 — CALHA DE ROUPA na parede oeste: grade com cadeado de 2 dígitos (04,
+## o número do lençol que falta no varal); aberta, desce ao corredor do 9.
+	var cal_x := -w * 0.5 + 0.14
+	var cal_z := -1.4
+	box(Vector3(0.10, 1.70, 1.15), Vector3(cal_x, 1.02, cal_z), _mat_dark_metal, false)
+	box(Vector3(0.04, 0.08, 1.18), Vector3(cal_x + 0.07, 1.35, cal_z), _mat_metal, false, self, 0.12)
+	box(Vector3(0.04, 0.08, 1.18), Vector3(cal_x + 0.07, 0.78, cal_z), _mat_metal, false, self, -0.10)
+	var cal_lbl := Label3D.new()
+	cal_lbl.text = "CALHA DE ROUPA\n2 DÍGITOS"
+	cal_lbl.font_size = 46
+	cal_lbl.pixel_size = 0.0020
+	cal_lbl.modulate = Color(0.82, 0.72, 0.44)
+	cal_lbl.rotation.y = PI / 2.0
+	cal_lbl.position = Vector3(cal_x + 0.12, 2.08, cal_z)
+	add_child(cal_lbl)
+	interact("calha", Vector3(cal_x + 0.34, 1.02, cal_z), Vector3(0.55, 1.70, 1.30),
+		"ABRIR A CALHA DE ROUPA", func() -> void: main.open_calha_lock())
 	_door("labirinto", "LABIRINTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 
 
@@ -3599,6 +3616,8 @@ func _build_poco_carga() -> void:
 		nl.modulate = Color(0.72, 0.66, 0.52)
 		nl.position = Vector3(lx, 2.30, -d * 0.5 + 0.20)
 		add_child(nl)
+	interact("poco_platform_action", Vector3(0.0, 0.85, 0.6), Vector3(2.6, 1.0, 2.6),
+		"DESCER NA PLATAFORMA", func() -> void: main.poco_descend_use())
 	# saída de volta à Sala de Máquinas
 	box(Vector3(1.20, 2.10, 0.10), Vector3(0.0, 1.05, d * 0.5 - 0.15), _mat_dark_metal, false)
 	interact("poco_exit", Vector3(0.0, 1.10, d * 0.5 - 0.45), Vector3(1.30, 1.90, 0.50),
