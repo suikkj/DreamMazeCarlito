@@ -89,6 +89,10 @@ var _empty_list: Label
 var _stage: Control
 var _monitor_tex: TextureRect
 var _monitor_empty: Label
+var _stage_vpc: SubViewportContainer
+var _stage_vp: SubViewport
+var _stage_slot: Node3D
+var _stage_model_id := ""
 var _name_label: Label
 var _desc_label: Label
 var _action_label: Button
@@ -243,6 +247,46 @@ func _build() -> void:
 	_monitor_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_monitor_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(_monitor_tex)
+	# Decisão 6-A: palco 3D (SubViewport world 3D próprio) para os modelos
+	# low-poly dos itens — luz fria da TV (#9DB4E8) + preenchimento quente.
+	_stage_vpc = SubViewportContainer.new()
+	_stage_vpc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage_vpc.stretch = true
+	_stage_vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage_vpc.visible = false
+	_stage.add_child(_stage_vpc)
+	_stage_vp = SubViewport.new()
+	_stage_vp.own_world_3d = true
+	_stage_vp.transparent_bg = true
+	_stage_vp.size = Vector2i(680, 560)
+	_stage_vp.msaa_3d = Viewport.MSAA_4X
+	_stage_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	_stage_vpc.add_child(_stage_vp)
+	var scam := Camera3D.new()
+	scam.position = Vector3(0.0, 0.13, 0.80)
+	scam.rotation_degrees = Vector3(-9.5, 0.0, 0.0)
+	scam.fov = 30.0
+	scam.current = true
+	_stage_vp.add_child(scam)
+	var skey := DirectionalLight3D.new()
+	skey.rotation_degrees = Vector3(-28.0, 22.0, 0.0)
+	skey.light_color = Color(0.62, 0.71, 0.91)   # #9DB4E8 frio da TV
+	skey.light_energy = 2.6
+	_stage_vp.add_child(skey)
+	var srim := DirectionalLight3D.new()
+	srim.rotation_degrees = Vector3(-18.0, 165.0, 0.0)
+	srim.light_color = Color(1.0, 0.74, 0.52)
+	srim.light_energy = 0.8
+	_stage_vp.add_child(srim)
+	var sfilling := DirectionalLight3D.new()
+	sfilling.rotation_degrees = Vector3(10.0, -60.0, 0.0)
+	sfilling.light_color = Color(0.42, 0.44, 0.5)
+	sfilling.light_energy = 0.65
+	_stage_vp.add_child(sfilling)
+	_stage_slot = Node3D.new()
+	_stage_slot.rotation_degrees = Vector3(0.0, -24.0, 0.0)
+	_stage_slot.scale = Vector3(1.35, 1.35, 1.35)
+	_stage_vp.add_child(_stage_slot)
 	_monitor_empty = HorrorUI.italic("sem registro", 30, HorrorUI.FAINT)
 	_monitor_empty.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_monitor_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -483,6 +527,7 @@ func _refresh_info() -> void:
 		_monitor_tex.visible = false
 		_monitor_tex.texture = null
 		_monitor_empty.visible = true
+		_show_stage_model("")
 		_counter.text = ""
 		for b in [_btn_usar, _btn_examinar, _btn_combinar]:
 			b.visible = false
@@ -500,10 +545,18 @@ func _refresh_info() -> void:
 		_monitor_tex.texture = load(design_path)
 		_monitor_tex.visible = true
 		_monitor_empty.visible = false
+		_show_stage_model("")
+	elif not id.begins_with("doc_"):
+		# item de inventário: modelo 3D low-poly no palco (decisão 6-A)
+		_monitor_tex.texture = null
+		_monitor_tex.visible = false
+		_monitor_empty.visible = false
+		_show_stage_model(id)
 	else:
 		_monitor_tex.texture = null
 		_monitor_tex.visible = false
 		_monitor_empty.visible = true
+		_show_stage_model("")
 	for b in [_btn_usar, _btn_examinar, _btn_combinar]:
 		b.visible = true
 	var act := _hint_for(id)
@@ -511,6 +564,23 @@ func _refresh_info() -> void:
 	_btn_usar.text = act.to_lower()
 	_btn_examinar.visible = false
 	_btn_combinar.visible = true
+
+
+## Mostra (ou limpa) o modelo 3D do item no palco central.
+func _show_stage_model(id: String) -> void:
+	if _stage_vpc == null or _stage_slot == null:
+		return
+	if id == _stage_model_id:
+		_stage_vpc.visible = id != ""
+		return
+	_stage_model_id = id
+	for c in _stage_slot.get_children():
+		c.queue_free()
+	if id == "":
+		_stage_vpc.visible = false
+		return
+	_stage_slot.add_child(ItemModels.build(id))
+	_stage_vpc.visible = true
 
 
 func _on_row_pressed(real_idx: int) -> void:
@@ -606,4 +676,4 @@ class _TvGlow extends Control:
 		var r0 := minf(size.x * 0.22, size.y * 0.34)
 		for i in 6:
 			var k := 1.0 - float(i) / 6.0
-			draw_circle(c, r0 * k, Color(HorrorUI.TV, 0.028 * k))
+			draw_circle(c, r0 * k, Color(HorrorUI.TV, 0.05 * k))

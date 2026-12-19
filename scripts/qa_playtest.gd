@@ -4794,13 +4794,21 @@ func _phase_ui_acervo() -> void:
 	await _shot("ui_acervo_escritos")
 	await _tap(KEY_F1)
 	await _w(0.3)
-	# item sem arte → 'sem registro'
+	# v5 (decisão 6-A): item de inventário mostra modelo 3D low-poly no palco
 	inv.set("_selected", items.find("mapa"))
 	inv.call("_style_slots")
 	inv.call("_refresh_info")
 	await _frames(3)
-	_check("v5: item sem arte mostra 'sem registro' no palco (sem monitor 4:3)", inv._monitor_empty.visible and str(inv._monitor_empty.text) == "sem registro" and not inv._monitor_tex.visible, "")
+	var mdl: Node3D = inv._stage_slot.get_child(0) if inv._stage_slot.get_child_count() > 0 else null
+	_check("v5: item 'mapa' mostra modelo 3D low-poly no palco (SubViewport próprio, luz fria) e esconde 'sem registro'", inv._stage_vpc.visible and mdl != null and mdl.get_child_count() >= 3 and not inv._monitor_empty.visible and not inv._monitor_tex.visible, "filhos=%s" % str(mdl.get_child_count() if mdl != null else -1))
+	await _shot("ui_acervo_item3d")
+	# papel sem design continua 'sem registro'
+	inv.open(["doc_sem_arte"])
+	await _frames(3)
+	_check("v5: papel sem design mostra 'sem registro' (palco 3D limpo)", inv._monitor_empty.visible and str(inv._monitor_empty.text) == "sem registro" and not inv._monitor_tex.visible and not inv._stage_vpc.visible, "")
 	await _shot("ui_acervo_sem_registro")
+	inv.open(["mapa", "doc_ramais"])
+	await _frames(2)
 	# usar o papel: fecha e abre o design no zoom; selo novo some
 	inv.set("_selected", items.find("doc_ramais"))
 	inv.call("_style_slots")
