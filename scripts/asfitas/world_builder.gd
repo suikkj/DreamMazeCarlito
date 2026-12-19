@@ -2243,21 +2243,18 @@ func _build_lost_found() -> void:
 	prop("binder_notebook", -6.55, 3.55, 0.55, 0.014, 0.0, false)
 	prop("wooden_chair", 2.9, 4.2, PI, 0.88, 0.0, true)
 	# --- mochila da Oribela (etiqueta 5874) no topo da estante da prateleira 4
-	var pack_mat := StandardMaterial3D.new()
-	pack_mat.albedo_color = Color(0.19, 0.21, 0.15)
-	pack_mat.roughness = 0.94
 	var pack := Node3D.new()
 	pack.position = Vector3(5.22, 2.205, -1.15)
 	pack.rotation.y = -0.12
 	add_child(pack)
-	box(Vector3(0.36, 0.36, 0.26), Vector3(0, 0.18, 0), pack_mat, false, pack)
-	box(Vector3(0.38, 0.08, 0.28), Vector3(0, 0.38, 0), pack_mat, false, pack)
-	box(Vector3(0.26, 0.16, 0.08), Vector3(0, 0.14, 0.16), pack_mat, false, pack)
-	# alça de mão no topo, tiras dos ombros penduradas e zíper dourado
-	box(Vector3(0.12, 0.045, 0.035), Vector3(0, 0.445, -0.02), pack_mat, false, pack)
-	for sx: float in [-0.11, 0.11]:
-		box(Vector3(0.045, 0.34, 0.022), Vector3(sx, 0.21, 0.135), _mat_dark_metal, false, pack)
-	box(Vector3(0.30, 0.014, 0.012), Vector3(0, 0.345, 0.135), _gold_material(), false, pack)
+	# Modelos Blender: mochila da Oribela (mochila.glb — corpo com bolso, tiras,
+	# alça e zíper dourado; origem no chão, frente +Z)
+	var pack_model := _load_model("res://assets/models/blender/mochila.glb")
+	if pack_model != null:
+		pack.add_child(pack_model)
+	else:
+		box(Vector3(0.36, 0.36, 0.26), Vector3(0, 0.18, 0), _mat_fabric, false, pack)
+		box(Vector3(0.26, 0.16, 0.08), Vector3(0, 0.14, 0.16), _mat_fabric, false, pack)
 	# etiqueta de papel pendurada por um barbante na frente da mochila
 	box(Vector3(0.010, 0.09, 0.010), Vector3(-0.13, 0.32, 0.14), _mat_fabric, false, pack)
 	var tag_sheet := MeshInstance3D.new()
@@ -2377,22 +2374,21 @@ func _build_chapel() -> void:
 	var st := Node3D.new()
 	st.position = Vector3(0, 0, -3.5)
 	add_child(st)
-	box(Vector3(0.75, 1.7, 0.55), Vector3(0, 0.85, 0), _mat_stone, false, st)
-	var head := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.22
-	sph.height = 0.44
-	head.mesh = sph
-	head.material_override = _mat_stone
-	head.position = Vector3(0, 1.92, 0)
-	st.add_child(head)
-	var tri := MeshInstance3D.new()
-	var pm := PrismMesh.new()
-	pm.size = Vector3(0.42, 0.54, 0.06)
-	tri.mesh = pm
-	tri.material_override = _gold_material()
-	tri.position = Vector3(0, 1.12, 0.32)
-	st.add_child(tri)
+	# Modelos Blender: estátua de Agaleon (estatua_agaleon.glb — pedestal, manto
+	# com dobras, capuz, olhos fechados, orbe e triângulo dourado; altura ~2,2 m)
+	var st_model := _load_model("res://assets/models/blender/estatua_agaleon.glb")
+	if st_model != null:
+		st_model.scale = Vector3(0.95, 0.95, 0.95)
+		st.add_child(st_model)
+	else:
+		box(Vector3(0.75, 1.7, 0.55), Vector3(0, 0.85, 0), _mat_stone, false, st)
+		var tri := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(0.42, 0.54, 0.06)
+		tri.mesh = pm
+		tri.material_override = _gold_material()
+		tri.position = Vector3(0, 1.12, 0.32)
+		st.add_child(tri)
 	# volume só no tronco/cabeça da estátua, atrás das velas: o volume antigo
 	# (1,2 × 2 × 0,7 m na frente do altar) engolia a vela do meio e o missal
 	interact("agaleon", Vector3(0, 1.78, -3.5), Vector3(0.8, 0.85, 0.6), "EXAMINAR AGALEON", func() -> void:
@@ -2453,47 +2449,38 @@ func _build_chapel() -> void:
 		interact("candle_" + candle_name, Vector3(x, 1.10, -3.02), Vector3(0.42, 0.50, 0.42), "ACENDER " + candle_name.to_upper(), func() -> void: main.candle_step(candle_name))
 	# sino na parede: suporte de madeira, corrente e sino de bronze (antes só
 	# existia a área "TOCAR O SINO" — não havia sino nenhum para ver)
-	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color(0.44, 0.31, 0.12)
-	bronze.metallic = 0.82
-	bronze.roughness = 0.42
 	box(Vector3(1.30, 0.08, 0.12), Vector3(5.32, 2.60, 3.70), _mat_wood, false)
 	box(Vector3(0.10, 0.34, 0.10), Vector3(5.94, 2.44, 3.70), _mat_wood, false)
 	var bell_chain := MeshInstance3D.new()
 	var bcm := CylinderMesh.new()
 	bcm.top_radius = 0.020
 	bcm.bottom_radius = 0.020
-	bcm.height = 0.26
+	bcm.height = 0.34
 	bell_chain.mesh = bcm
 	bell_chain.material_override = _mat_dark_metal
-	bell_chain.position = Vector3(4.70, 2.42, 3.70)
+	bell_chain.position = Vector3(4.70, 2.38, 3.70)
 	add_child(bell_chain)
-	var bell := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.075
-	bm.bottom_radius = 0.175
-	bm.height = 0.30
-	bell.mesh = bm
-	bell.material_override = bronze
-	bell.position = Vector3(4.70, 2.10, 3.70)
-	add_child(bell)
-	var bell_lip := MeshInstance3D.new()
-	var blm := CylinderMesh.new()
-	blm.top_radius = 0.19
-	blm.bottom_radius = 0.19
-	blm.height = 0.035
-	bell_lip.mesh = blm
-	bell_lip.material_override = bronze
-	bell_lip.position = Vector3(4.70, 1.94, 3.70)
-	add_child(bell_lip)
-	var clapper := MeshInstance3D.new()
-	var clm := SphereMesh.new()
-	clm.radius = 0.045
-	clm.height = 0.09
-	clapper.mesh = clm
-	clapper.material_override = _mat_dark_metal
-	clapper.position = Vector3(4.70, 1.86, 3.70)
-	add_child(clapper)
+	# Modelos Blender: sino de bronze (sino.glb — corpo cônico, ombro, coroa,
+	# badalo e frisos; escala 0,72 → ~0,43 m de altura)
+	var bell_model := _load_model("res://assets/models/blender/sino.glb")
+	if bell_model != null:
+		bell_model.position = Vector3(4.70, 1.99, 3.70)
+		bell_model.scale = Vector3(0.72, 0.72, 0.72)
+		add_child(bell_model)
+	else:
+		var bronze := StandardMaterial3D.new()
+		bronze.albedo_color = Color(0.44, 0.31, 0.12)
+		bronze.metallic = 0.82
+		bronze.roughness = 0.42
+		var bell := MeshInstance3D.new()
+		var bm := CylinderMesh.new()
+		bm.top_radius = 0.075
+		bm.bottom_radius = 0.175
+		bm.height = 0.30
+		bell.mesh = bm
+		bell.material_override = bronze
+		bell.position = Vector3(4.70, 2.10, 3.70)
+		add_child(bell)
 	box(Vector3(0.018, 0.78, 0.018), Vector3(4.86, 1.52, 3.74), _mat_fabric, false)
 	interact("chapel_bell", Vector3(4.72, 2.0, 3.7), Vector3(0.5, 0.8, 0.4), "TOCAR O SINO", func() -> void:
 		main.notify("O sino ecoa por toda a estação."))
