@@ -8,6 +8,7 @@ const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 ## classe não guarda progresso — só geometria, luz e pontos de interação.
 
 var main: Node
+var _door_leaves: Dictionary = {}
 var location := ""
 var spawn_position := Vector3(0, 0.05, 3.0)
 var spawn_yaw := 0.0
@@ -477,13 +478,27 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 	box(Vector3(0.12, 2.36, 0.20), Vector3(0.70, 1.18, 0.0), frame, true, panel)
 	box(Vector3(1.52, 0.14, 0.20), Vector3(0, 2.36, 0.0), frame, true, panel)
 	box(Vector3(1.52, 0.045, 0.22), Vector3(0, 0.025, 0.0), frame, false, panel)
-	# folha da porta, recuada 7 cm na moldura
-	box(Vector3(1.16, 2.22, 0.065), Vector3(0, 1.11, -0.075), door_mat, true, panel)
-	# almofadas e chapa de pé: a folha deixa de ser um retângulo liso
-	box(Vector3(0.42, 0.62, 0.012), Vector3(-0.25, 1.55, -0.112), _mat_dark_metal, false, panel)
-	box(Vector3(0.42, 0.62, 0.012), Vector3(0.25, 1.55, -0.112), _mat_dark_metal, false, panel)
-	box(Vector3(0.92, 0.22, 0.014), Vector3(0, 0.18, -0.114), _mat_dark_metal, false, panel)
-	# dobradiças aparentes
+	# R3: folha numa dobradiça real (pivô em x -0,58) e vestíbulo escuro atrás.
+	# A folha gira até ~35° (arrasto com E+mouse ou toque curto) e revela um
+	# retângulo preto recuado antes do fade curto de main.goto_location().
+	var vest_mat := StandardMaterial3D.new()
+	vest_mat.albedo_color = Color(0.012, 0.011, 0.010)
+	vest_mat.roughness = 1.0
+	box(Vector3(1.30, 2.26, 0.04), Vector3(0, 1.14, -0.135), vest_mat, false, panel)
+	box(Vector3(0.06, 2.28, 0.26), Vector3(-0.64, 1.14, -0.22), vest_mat, false, panel)
+	box(Vector3(0.06, 2.28, 0.26), Vector3(0.64, 1.14, -0.22), vest_mat, false, panel)
+	box(Vector3(1.34, 0.06, 0.26), Vector3(0, 2.27, -0.22), vest_mat, false, panel)
+	var leaf := Node3D.new()
+	leaf.name = "DoorLeaf"
+	leaf.position = Vector3(-0.58, 0.0, -0.075)
+	panel.add_child(leaf)
+	# folha 1,16×2,22×0,065 (filha do pivô; x local 0,58 = centro da folha)
+	box(Vector3(1.16, 2.22, 0.065), Vector3(0.58, 1.11, 0.0), door_mat, true, leaf)
+	# almofadas e chapa de pé (antes em z -0,112/-0,114 no painel → +0,075)
+	box(Vector3(0.42, 0.62, 0.012), Vector3(0.33, 1.55, -0.037), _mat_dark_metal, false, leaf)
+	box(Vector3(0.42, 0.62, 0.012), Vector3(0.83, 1.55, -0.037), _mat_dark_metal, false, leaf)
+	box(Vector3(0.92, 0.22, 0.014), Vector3(0.58, 0.18, -0.039), _mat_dark_metal, false, leaf)
+	# dobradiças aparentes (no batente fixo)
 	for hy in [0.48, 1.14, 1.80]:
 		var hinge := MeshInstance3D.new()
 		var hm := CylinderMesh.new()
@@ -494,23 +509,23 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 		hinge.material_override = _mat_dark_metal
 		hinge.position = Vector3(-0.585, hy, -0.115)
 		panel.add_child(hinge)
-	# puxador tipo alavanca, não um cilindro solto
-	box(Vector3(0.24, 0.035, 0.035), Vector3(0.37, 1.02, -0.145), _mat_metal, false, panel)
-	box(Vector3(0.035, 0.10, 0.035), Vector3(0.48, 1.02, -0.125), _mat_metal, false, panel)
-	# arco/guarnição na face da sala
+	# puxador tipo alavanca (na folha)
+	box(Vector3(0.24, 0.035, 0.035), Vector3(0.95, 1.02, -0.070), _mat_metal, false, leaf)
+	box(Vector3(0.035, 0.10, 0.035), Vector3(1.06, 1.02, -0.050), _mat_metal, false, leaf)
+	# arco/guarnição na face da sala (no batente fixo)
 	box(Vector3(0.10, 2.48, 0.10), Vector3(-0.82, 1.24, 0.06), frame, false, panel)
 	box(Vector3(0.10, 2.48, 0.10), Vector3(0.82, 1.24, 0.06), frame, false, panel)
 	box(Vector3(1.74, 0.10, 0.10), Vector3(0, 2.48, 0.06), frame, false, panel)
 	var handle := MeshInstance3D.new()
-	var hm := CylinderMesh.new()
-	hm.top_radius = 0.035
-	hm.bottom_radius = 0.035
-	hm.height = 0.12
-	handle.mesh = hm
+	var hm2 := CylinderMesh.new()
+	hm2.top_radius = 0.035
+	hm2.bottom_radius = 0.035
+	hm2.height = 0.12
+	handle.mesh = hm2
 	handle.material_override = _mat_metal
 	handle.rotation.x = PI / 2.0
-	handle.position = Vector3(0.42, 1.02, -0.12)
-	panel.add_child(handle)
+	handle.position = Vector3(1.0, 1.02, -0.045)
+	leaf.add_child(handle)
 	# placa/label acima da porta, no plano da parede, deslocada para dentro
 	if label != "":
 		var inward := Vector3(0, 0, 0.12).rotated(Vector3.UP, yaw)
@@ -525,7 +540,22 @@ func _door(target: String, label: String, prompt := "", locked := false, key_ite
 	var cb := func() -> void: _door_use(target, label, locked, key_item)
 	var inward_area := Vector3(0, 0, 0.24).rotated(Vector3.UP, yaw)
 	var area_pos := at + Vector3(0, 1.12, 0) + inward_area
-	interact("door_" + target + "_" + label, area_pos, Vector3(1.32, 2.1, 0.5), use_prompt, cb)
+	_door_leaves[target + "|" + label] = leaf
+	var dh_script: Script = load("res://scripts/interact/door_hinge.gd")
+	var dh: Variant = dh_script.new()
+	dh.name = "DoorHinge_" + target + "_" + label
+	dh.set("interact_id", "door_" + target + "_" + label)
+	dh.set("display_name", label)
+	dh.set("custom_prompt", use_prompt)
+	dh.set("leaf", leaf)
+	dh.set("locked", locked)
+	dh.set("max_angle", deg_to_rad(35.0))
+	dh.set("on_activate", cb)
+	dh.set("on_drag_open", func() -> void: _door_use(target, label, locked, key_item, true))
+	add_child(dh)
+	dh.set("position", area_pos)
+	var dh_area: Area3D = dh.call("add_hit_area", Vector3(1.32, 2.1, 0.5), Vector3.ZERO)
+	dh_area.name = "hit_door_" + target + "_" + label
 
 
 ## ---- Helpers de assets v2 (F0) -------------------------------------------
@@ -586,26 +616,53 @@ func _label_tag(text: String, pos: Vector3, yaw: float, pixel := 0.0016, color :
 	return l
 
 
-func _door_use(target: String, label: String, locked: bool, key_item: String) -> void:
+func _door_leaf_for(target: String, label: String) -> Node3D:
+	var n: Variant = _door_leaves.get(target + "|" + label, null)
+	if n != null and is_instance_valid(n):
+		return n as Node3D
+	return null
+
+
+func _door_shake(target: String, label: String) -> void:
+	# porta trancada/barrada: a folha balança no batente e volta ao lugar
+	var leaf := _door_leaf_for(target, label)
+	if leaf == null or leaf.has_meta("shaking"):
+		return
+	leaf.set_meta("shaking", true)
+	var tw := leaf.create_tween()
+	tw.tween_property(leaf, "rotation:y", 0.075, 0.055)
+	tw.tween_property(leaf, "rotation:y", -0.062, 0.075)
+	tw.tween_property(leaf, "rotation:y", 0.048, 0.065)
+	tw.tween_property(leaf, "rotation:y", -0.030, 0.065)
+	tw.tween_property(leaf, "rotation:y", 0.0, 0.06)
+	tw.tween_callback(func() -> void: leaf.remove_meta("shaking"))
+
+
+func _door_use(target: String, label: String, locked: bool, key_item: String, from_drag := false) -> void:
 	var gate := Game.room_gate_reason(target)
 	if gate != "":
 		main.notify(gate)
 		Audio.play_sfx("door_locked", -10.0)
+		_door_shake(target, label)
 		return
 	# A porta do Arquivo abre com a palavra (o caderno da gaveta diz isso). A
 	# antiga porta pelos Achados saiu; agora o cadeado fica na porta do
 	# labirinto — antes ela abria direto e o enigma PERDICAO era pulado.
 	if target == "arquivo" and location != "arquivo" and not bool(Game.get_flag("archive_open", false)):
+		_door_shake(target, label)
 		main.open_archive_lock()
 		return
 	if target == "maquinas" and location == "enfermaria" and not bool(Game.get_flag("music_box_open", false)):
 		main.notify("A porta está emperrada. A caixa de música ainda não foi aberta.")
+		_door_shake(target, label)
 		return
 	if target == "quarto" and location == "maquinas" and not bool(Game.get_flag("valves_done", false)):
 		main.notify("O elevador de carga não responde. Feche a válvula principal primeiro.")
+		_door_shake(target, label)
 		return
 	if target == "crisalida" and location == "quarto" and not bool(Game.get_flag("memory_done", false)):
 		main.notify("A parede está fechada.")
+		_door_shake(target, label)
 		return
 	if locked:
 		if key_item != "" and main.has_item(key_item):
@@ -614,8 +671,17 @@ func _door_use(target: String, label: String, locked: bool, key_item: String) ->
 			return
 		main.notify("Trancada. " + ("A chave não está aqui." if key_item != "" else "Não cede."))
 		Audio.play_sfx("door_locked", -10.0)
+		_door_shake(target, label)
 		return
 	Audio.play_sfx("door_creak", -12.0)
+	# opção A (R3): a folha abre ~35° e só então o fade curto carrega o mundo
+	var leaf := _door_leaf_for(target, label)
+	if leaf != null and not from_drag:
+		var tw := leaf.create_tween()
+		tw.tween_property(leaf, "rotation:y", -0.61, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await get_tree().create_timer(0.18).timeout
+	elif leaf != null and from_drag:
+		await get_tree().create_timer(0.10).timeout
 	main.goto_location(target)
 
 

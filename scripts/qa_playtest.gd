@@ -127,6 +127,8 @@ func run() -> bool:
 			await _phase_interact_lab()
 		"machine_real":
 			await _phase_machine_real()
+		"doors_real":
+			await _phase_doors_real()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -5610,3 +5612,73 @@ func _phase_machine_real() -> void:
 	_check("ao voltar: porta pantográfica reabre", main.freight_door_open and (main.freight_doors[0] as Node3D).position.x < -1.2, str((main.freight_doors[0] as Node3D).position.x))
 	await _w(0.5)
 	await _shot("machine_real_return")
+
+func _phase_doors_real() -> void:
+	# R3 — portas com dobradiça física (opção A): meia-abertura em 3 salas + barrada balança.
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	for loc in ["escritorio", "capela", "quarto"]:
+		main._load_location(loc, "", false)
+		await _w(1.1)
+		_connect_player()
+		var area := _area_prefix("door_labirinto_")
+		_check("%s tem porta com hit_door_*" % loc, area != null)
+		if area == null:
+			continue
+		var cands := _stand_points(area)
+		_check("%s tem ponto de apoio para a porta" % loc, not cands.is_empty())
+		if cands.is_empty():
+			continue
+		main.player.teleport(cands[0], 0.0)
+		await _w(0.3)
+		await _aim_at(_area_center(area))
+		await _frames(4)
+		_check("%s foca a porta (prompt contém LABIRINTO)" % loc, main.player.current_prompt.to_upper().contains("LABIRINTO"), main.player.current_prompt)
+		# no Quarto? (luz vermelha de darkroom) a captura usa a visão noturna do
+		# camcorder para a folha entreaberta ficar legível no print
+		var use_nv: bool = str(loc) == "quarto"
+		if use_nv:
+			main.player.set_night_vision(true)
+			await _w(0.35)
+		_key(KEY_E, true)
+		await _frames(2)
+		for k in range(1):
+			var mm := InputEventMouseMotion.new()
+			mm.relative = Vector2(45, 0)
+			mm.position = Vector2(640, 360)
+			Input.parse_input_event(mm)
+			await _frames(2)
+		await _frames(3)
+		var hinge: Variant = area.get_parent()
+		var ang: float = float(hinge.get("angle")) if hinge != null else 0.0
+		_check("%s: porta entreaberta pelo arrasto (%.1f°)" % [loc, rad_to_deg(ang)], ang > 0.10 and ang < deg_to_rad(35.0), "angle=%.3f" % ang)
+		_check("%s: continua na sala durante o arrasto" % loc, _loc() == loc, _loc())
+		await _shot("door_half_%s" % loc)
+		_key(KEY_E, false)
+		await _w(0.5)
+		if use_nv:
+			main.player.set_night_vision(false)
+		var ang2: float = float(hinge.get("angle")) if hinge != null and is_instance_valid(hinge) else -1.0
+		_check("%s: soltar antes de 97%% fecha a porta" % loc, ang2 >= 0.0 and ang2 < 0.05, "angle=%.3f" % ang2)
+	# porta barrada balança: chama o _door_shake do construtor (mesmo caminho
+	# dos bloqueios de _door_use) e confere a folha deslocando no batente
+	main._load_location("escritorio", "", false)
+	await _w(1.0)
+	_connect_player()
+	var barred := _area_prefix("door_labirinto_")
+	_check("escritorio tem porta para o teste de balanço", barred != null, str(barred))
+	if barred != null:
+		var hb: Variant = barred.get_parent()
+		var leaf: Variant = hb.get("leaf") if hb != null else null
+		if leaf != null and is_instance_valid(leaf):
+			var rot_peak := 0.0
+			main.world.call("_door_shake", "labirinto", "ESCRITÓRIO")
+			for k in range(10):
+				await _frames(1)
+				rot_peak = maxf(rot_peak, absf((leaf as Node3D).rotation.y))
+			_check("porta barrada balança (folha desloca no batente)", rot_peak > 0.012, "pico=%.3f" % rot_peak)
+			await _w(0.5)
+			_check("balanço termina com a folha fechada", absf((leaf as Node3D).rotation.y) < 0.01, "rot=%.3f" % (leaf as Node3D).rotation.y)
+	await _shot("door_barred_check")
+
