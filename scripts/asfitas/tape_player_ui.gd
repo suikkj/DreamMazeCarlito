@@ -1,0 +1,200 @@
+class_name AsFitasTapePlayer
+extends CanvasLayer
+## C7 — reprodução da FITA 01 picotada (7 trechos) no VCR/filmadora: tela
+## found-footage com OSD de PLAY/REC, trecho gravado ou ▒▒▒▒▒▒▒ "SEM GRAVAÇÃO",
+## navegação A/D (ou setas) e saída por Esc/E/J/Tab. Fechar emite `closed`.
+
+signal closed
+
+const F_CINZEL := preload("res://assets/fonts/Cinzel.ttf")
+const F_CORMORANT := preload("res://assets/fonts/CormorantGaramond.ttf")
+const F_CORMORANT_I := preload("res://assets/fonts/CormorantGaramond-Italic.ttf")
+const F_MONO := preload("res://assets/fonts/IBMPlexMono-Regular.ttf")
+const PAPER := Color(0.90, 0.86, 0.75)
+const MUTED := Color(0.58, 0.54, 0.47)
+const REC := Color(0.90, 0.15, 0.10)
+const AMBER := Color(0.96, 0.74, 0.34)
+
+var _active := false
+var _index := 0
+var _root: Control
+var _trecho: Label
+var _title: Label
+var _status: Label
+var _footer: Label
+var _clock: Label
+
+
+func _ready() -> void:
+	layer = 125
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build()
+	visible = false
+
+
+func _mk_label(text: String, font: Font, size: int, color: Color, wrap := false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root)
+	var bg := ColorRect.new()
+	bg.color = Color(0.010, 0.012, 0.014, 0.97)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(bg)
+	# linhas de varredura VHS
+	for i in range(0, 48):
+		var line := ColorRect.new()
+		line.color = Color(1, 1, 1, 0.035 if i % 2 == 0 else 0.015)
+		line.anchor_left = 0.0
+		line.anchor_right = 1.0
+		line.anchor_top = i / 48.0
+		line.anchor_bottom = i / 48.0
+		line.offset_top = 0.0
+		line.offset_bottom = 3.0
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(line)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 90)
+	margin.add_theme_constant_override("margin_right", 90)
+	margin.add_theme_constant_override("margin_top", 54)
+	margin.add_theme_constant_override("margin_bottom", 54)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(margin)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 10)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(col)
+	var top := HBoxContainer.new()
+	col.add_child(top)
+	_title = _mk_label("▶ PLAY  ·  FITA 01 — TRECHO 1/7", F_MONO, 17, AMBER)
+	top.add_child(_title)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(sp)
+	_clock = _mk_label("● REC  0:00:07", F_MONO, 16, REC)
+	top.add_child(_clock)
+	col.add_child(_mk_label("A NOITE DE CARLITO  ·  13 DE DEZEMBRO  ·  FITA PICOTADA EM 7 TRECHOS", F_MONO, 13, MUTED))
+	var sep := ColorRect.new()
+	sep.color = Color(0.56, 0.14, 0.11, 0.65)
+	sep.custom_minimum_size = Vector2(0, 1)
+	col.add_child(sep)
+	var mid := VBoxContainer.new()
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.add_theme_constant_override("separation", 18)
+	col.add_child(mid)
+	_status = _mk_label("GRAVADO", F_MONO, 16, AMBER)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(_status)
+	_trecho = _mk_label("", F_CORMORANT_I, 40, PAPER, true)
+	_trecho.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(_trecho)
+	var footsep := ColorRect.new()
+	footsep.color = Color(1, 1, 1, 0.08)
+	footsep.custom_minimum_size = Vector2(0, 1)
+	col.add_child(footsep)
+	_footer = _mk_label("", F_MONO, 15, MUTED)
+	col.add_child(_footer)
+	col.add_child(_mk_label("[A]/[←] anterior   ·   [D]/[→] próximo   ·   [Esc]/[E]/[J] sair   ·   FITA 01 — VCR / FILMADORA", F_MONO, 14, MUTED))
+
+
+func open() -> void:
+	if _active:
+		return
+	_active = true
+	_index = 0
+	visible = true
+	_render()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Audio.play_sfx("vhs_insert", -20.0)
+
+
+func close() -> void:
+	if not _active:
+		return
+	_active = false
+	visible = false
+	Audio.play_sfx("inventory_close", -14.0)
+	closed.emit()
+
+
+func is_active() -> bool:
+	return _active
+
+
+func current_index() -> int:
+	return _index
+
+
+func current_text() -> String:
+	return _trecho.text if _trecho != null else ""
+
+
+func next() -> void:
+	if not _active:
+		return
+	_index = (_index + 1) % Game.FITA01_TRECHOS.size()
+	_render()
+
+
+func prev() -> void:
+	if not _active:
+		return
+	_index = (_index - 1 + Game.FITA01_TRECHOS.size()) % Game.FITA01_TRECHOS.size()
+	_render()
+
+
+func _render() -> void:
+	if _trecho == null:
+		return
+	var tr: Dictionary = Game.FITA01_TRECHOS[_index]
+	var n := int(tr.get("n", _index + 1))
+	var opened := Game.fita01_trecho_open(_index)
+	_title.text = "▶ PLAY  ·  FITA 01 — TRECHO %d/7" % n
+	_clock.text = "● REC  0:0%d:0%d" % [n, (n * 3) % 10]
+	if opened:
+		_status.text = "GRAVADO  ·  ▶"
+		_status.add_theme_color_override("font_color", AMBER)
+		_trecho.text = str(tr.get("text", ""))
+		_trecho.add_theme_color_override("font_color", PAPER)
+	else:
+		_status.text = "▒▒▒▒▒▒▒"
+		_status.add_theme_color_override("font_color", REC)
+		_trecho.text = "SEM GRAVAÇÃO  ·  ▒▒▒▒▒▒▒"
+		_trecho.add_theme_color_override("font_color", Color(0.50, 0.46, 0.40))
+	_footer.text = "TRECHO %d / 7   ·   GRAVADOS %d/7   ·   %s" % [n, Game.fita01_unlocked_count(), "OK" if opened else "SEM GRAVAÇÃO"]
+	if _trecho != null:
+		_trecho.modulate.a = 0.25
+		var tw := create_tween()
+		tw.tween_property(_trecho, "modulate:a", 1.0, 0.22)
+
+
+func _input(event: InputEvent) -> void:
+	if not _active:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := (event as InputEventKey).keycode
+		if k == KEY_A or k == KEY_LEFT:
+			prev()
+			get_viewport().set_input_as_handled()
+		elif k == KEY_D or k == KEY_RIGHT:
+			next()
+			get_viewport().set_input_as_handled()
+		elif k == KEY_ESCAPE or k == KEY_BACKSPACE or k == KEY_TAB or k == KEY_J or k == KEY_E:
+			close()
+			get_viewport().set_input_as_handled()

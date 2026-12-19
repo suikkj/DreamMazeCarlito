@@ -125,6 +125,8 @@ func run() -> bool:
 			await _phase_c7_fita()
 		"c6_measure":
 			await _phase_c6_measure()
+		"c7_vcr":
+			await _phase_c7_vcr()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -1003,6 +1005,42 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C7 — VCR do Arquivo reproduz a FITA 01 picotada: interato abre o player
+## (AsFitasTapePlayer), trechos gravados mostram texto, bloqueados mostram
+## ▒▒▒▒▒▒▒ / SEM GRAVAÇÃO, A/D navegam e fechar devolve o jogo.
+func _phase_c7_vcr() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261380)
+	for f in ["drawer_open", "archive_box_open", "valves_done", "memory_done"]:
+		Game.set_flag(f, true)
+	main._load_location("arquivo", "", false)
+	await _w(0.9)
+	_connect_player()
+	_check("Arquivo tem o interato do VCR para a FITA 01 (hit_fita01_vcr)", _area("fita01_vcr") != null)
+	await _use_id("fita01_vcr", "FITA 01")
+	await _w(0.4)
+	var tp: Variant = main.tape_player
+	_check("VCR abre o player da FITA 01 (tape_player ativo)", tp != null and tp.is_active())
+	if tp == null or not tp.is_active():
+		return
+	_check("começa no trecho 1/7 gravado (filmadora no labirinto)", tp.current_index() == 0 and tp.current_text().contains("filmadora"))
+	tp.next()
+	await _w(0.25)
+	_check("trecho 2/7 bloqueado mostra SEM GRAVAÇÃO / ▒▒▒▒▒▒▒", tp.current_text().contains("SEM GRAVAÇÃO"))
+	await _shot("c7_vcr_trecho2")
+	tp.next()
+	await _w(0.25)
+	_check("trecho 3/7 gravado aparece (gaveta 0712 / Achados)", tp.current_text().contains("0712"))
+	await _shot("c7_vcr_trecho3")
+	tp.prev()
+	await _w(0.15)
+	_check("A/anterior volta ao trecho 2/7", tp.current_index() == 1)
+	tp.close()
+	await _w(0.25)
+	_check("fechar o player devolve o jogo (não modal, no Arquivo)", not tp.is_active() and _loc() == "arquivo" and not bool(main.get("_modal")))
 
 
 ## C6/P1 — régua 3D sobre a maquete: ler a planta, medir a maquete e ver a

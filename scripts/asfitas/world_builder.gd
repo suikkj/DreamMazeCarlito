@@ -3266,6 +3266,9 @@ func _build_archive() -> void:
 	var vs_area: Area3D = vs.call("add_hit_area", Vector3(0.72, 0.46, 0.56), Vector3.ZERO)
 	vs_area.name = "hit_vhs_player"
 	vs.connect("filled", func(_id: String) -> void: main.play_archive_tape())
+	# C7 — FITA 01 picotada: replay dos 7 trechos no VCR/TV do Arquivo.
+	interact("fita01_vcr", Vector3(7.55, 1.15, -4.02), Vector3(0.88, 0.74, 0.38),
+		"FITA 01 — REPRODUZIR NO VCR (7 TRECHOS)", func() -> void: main.open_fita01_player())
 	# caixa 13 no fundo, com selo de cera
 	var box13 := Node3D.new()
 	# afastada 0,6 m para a esquerda: a estante de (-6,4, -4,8) atravessava a mesa
