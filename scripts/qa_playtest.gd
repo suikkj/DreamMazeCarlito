@@ -119,6 +119,8 @@ func run() -> bool:
 			await _phase_c6_camara()
 		"c6_vitrola":
 			await _phase_c6_vitrola()
+		"c6_knock":
+			await _phase_c6_knock()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -997,6 +999,30 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C6 — erro na bancada: tentar fechar sem P1+P2+P3 faz os objetos caírem e o
+## Drifter bater na porta (1ª/2ª vez); na 3ª a maçaneta gira por dentro e para
+## (flag drifter_door_try) — sem morte injusta.
+func _phase_c6_knock() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261360)
+	main._load_location("quarto", "", false)
+	await _w(0.9)
+	_connect_player()
+	_check("antes: sem erros de bancada", int(Game.get_flag("quarto_bench_errors", 0)) == 0)
+	main.open_quarto_memory()
+	await _w(0.2)
+	_check("1º erro: objetos caem e o Drifter bate (quarto_bench_errors=1)", int(Game.get_flag("quarto_bench_errors", 0)) == 1 and not bool(Game.get_flag("drifter_door_try", false)))
+	main.open_quarto_memory()
+	await _w(0.2)
+	_check("2º erro: batidas mais perto (quarto_bench_errors=2)", int(Game.get_flag("quarto_bench_errors", 0)) == 2 and not bool(Game.get_flag("drifter_door_try", false)))
+	main.open_quarto_memory()
+	await _w(0.2)
+	_check("3º erro: o Drifter tenta abrir a porta (drifter_door_try)", int(Game.get_flag("quarto_bench_errors", 0)) == 3 and bool(Game.get_flag("drifter_door_try", false)))
+	_check("erro na bancada não mata nem fecha a memória", not bool(Game.get_flag("memory_done", false)))
+	await _shot("c6_batidas_porta")
 
 
 ## C6/P3 — Vitrola do Quarto?: sem agulha até desmontar o cassete de Oribela;

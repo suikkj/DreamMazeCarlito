@@ -4167,7 +4167,7 @@ func memory_socket_filled(_slot: int) -> void:
 		return
 	var pend := _quarto_missing_requirements()
 	if not pend.is_empty():
-		notify("A bancada não fecha: faltam " + ", ".join(pend) + ".")
+		_quarto_bench_error(pend)
 		return
 	for sk: Variant in memory_sockets:
 		if sk == null or not is_instance_valid(sk) or str(sk.get("occupied_item")) == "":
@@ -4221,10 +4221,29 @@ O disco para. A agulha continua lá.""", "QUARTO?  ·  VITROLA")
 	notify("A vitrola disse a ordem: o meu... o deles... o que não é meu.")
 
 
+## C6 — erro na bancada: os objetos caem; o Drifter bate na porta do Quarto?
+## (1ª e 2ª vez: batidas; 3ª vez: tenta abrir — tensão sem morte injusta).
+func _quarto_bench_error(pend: Array[String]) -> void:
+	var n := int(Game.get_flag("quarto_bench_errors", 0)) + 1
+	Game.set_flag("quarto_bench_errors", n)
+	notify("A bancada não fecha: faltam " + ", ".join(pend) + ".")
+	if n == 1:
+		Audio.play_sfx("door_creak", -14.0)
+		notify("Os objetos escorregam da bancada e caem no chão. Três batidas secas na porta do Quarto?.")
+	elif n == 2:
+		Audio.play_sfx("door_locked", -12.0)
+		notify("As batidas voltam, mais perto. A porta range — mas não abre.")
+	else:
+		if not bool(Game.get_flag("drifter_door_try", false)):
+			Game.set_flag("drifter_door_try", true)
+			Audio.play_sfx("glitch", -12.0)
+		notify("A maçaneta gira por dentro e para. Ele está do outro lado — e não entra.")
+
+
 func open_quarto_memory() -> void:
 	var pend := _quarto_missing_requirements()
 	if not pend.is_empty():
-		notify("A bancada não fecha: faltam " + ", ".join(pend) + ".")
+		_quarto_bench_error(pend)
 		return
 	var missing: Array[String] = []
 	for required in ["foto_polaroid", "recibo_jerico", "grampo_oribela"]:
