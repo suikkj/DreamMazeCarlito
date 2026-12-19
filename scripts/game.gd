@@ -187,6 +187,7 @@ const ROOM_NAMES := {
 	"enfermaria": "ENFERMARIA",
 	"capela": "CAPELA",
 	"maquinas": "SALA DE MÁQUINAS",
+	"poco_carga": "POÇO DE CARGA",
 	"floor_7": "ANDAR 7",
 	"quarto": "QUARTO?",
 	"crisalida": "CRISÁLIDA",
@@ -217,6 +218,7 @@ func floor_for_location(loc: String) -> int:
 		"enfermaria": return 4
 		"capela": return 5
 		"maquinas": return 6
+		"poco_carga": return 6
 		"floor_7": return 7
 		"quarto": return 9
 		"crisalida": return 10
@@ -1093,6 +1095,7 @@ const CLUE_DEFS := [
 	{"id": "abrigo", "flag": "chapel_safe_room", "text": "A nota de Linus no confessionário: a Capela é o único lugar onde ele não entra — abrigo seguro.", "source": "confessionário da Capela", "target": "Capela (5)"},
 	{"id": "fusivel", "flag": "fuses_inserted", "text": "Os três fusíveis foram achados no labirinto do andar 6 — F1 na caixa de passagem parafusada, F2 no cano escuro (só com visão noturna), F3 no nicho da rota do Drifter — e voltaram ao painel da Sala de Máquinas.", "source": "labirinto do andar 6", "target": "alavanca das máquinas"},
 	{"id": "energia", "flag": "valves_done", "text": "As válvulas na ordem C → A → B religaram a energia do prédio.", "source": "Sala de Máquinas", "target": "elevador de carga"},
+	{"id": "poco", "flag": "poco_carga_done", "text": "As três etapas do poço de carga destravaram a plataforma do elevador de carga.", "source": "Poço de carga", "target": "plataforma de descida"},
 	{"id": "queda", "flag": "elevator_fallen", "text": "Quando o gerador ligou, o elevador principal rangeu e o cabo arrebentou: a cabine ficou presa. O caminho agora é o elevador de carga.", "source": "Sala de Máquinas", "target": "elevador de carga"},
 	{"id": "fita02", "flag": "tape02_unlocked", "text": "A FITA 02 — O. NARCISO estava dentro da máquina de lavar: lençóis com sangue e macacões com o nome Jericó.", "source": "Lavanderia (8)", "target": "Quarto? (9)"},
 	{"id": "memoria", "flag": "memory_done", "text": "Os três encaixes da bancada do Quarto? revelaram a memória — a parede deslizou para a Crisálida.", "source": "bancada do Quarto?", "target": "Crisálida (10)"},

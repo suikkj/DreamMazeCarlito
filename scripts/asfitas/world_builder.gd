@@ -4,6 +4,11 @@ extends Node3D
 ## C2 — nós visuais dos 3 fusíveis do labirinto do andar 6 (escondidos ao pegar)
 var _fuse_vis: Dictionary = {}
 var _maze_dark := false
+var _poco_lights: Array = []
+var _poco_breaker_arm: Variant = null
+var _poco_gate_node: Variant = null
+var _poco_crank_node: Variant = null
+var _poco_platform: Variant = null
 const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 ## Construtor das salas do Capítulo 1.
 ##
@@ -86,6 +91,8 @@ func build(loc: String, ctx: Node) -> void:
 			_build_nursery()
 		"maquinas":
 			_build_machine_room()
+		"poco_carga":
+			_build_poco_carga()
 		"quarto":
 			_build_quarto()
 		"crisalida":
@@ -3419,6 +3426,121 @@ func _build_nursery() -> void:
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
 
 
+## C4 — POÇO DE CARGA: antessala da Sala de Máquinas (andar 6) com 3 luzes de
+## etapa apagadas e as três etapas do elevador de carga: disjuntor (alavanca),
+## grade pantográfica (fechar) e manivela de partida (3 voltas). Ao completar,
+## a plataforma despenca 1 m e segura (flag poco_carga_done).
+func _build_poco_carga() -> void:
+	title = "POÇO DE CARGA"
+	objective = "DESTRAVAR A PLATAFORMA DE CARGA"
+	var w := 10.0
+	var d := 8.0
+	var h := 3.4
+	_shell(w, d, h, _mat_concrete_floor, _mat_concrete, _mat_concrete)
+	spawn_position = Vector3(0, 0.05, 2.6)
+	spawn_yaw = 0.0
+	# iluminação industrial fria do poço (duas lâmpadas sem shadow) para o
+	# jogador ver a plataforma, a grade, o disjuntor e a manivela
+	_lamp(Vector3(-1.8, 2.95, 0.8), Color(0.58, 0.66, 0.60), 0.85, 7.5, true)
+	_lamp(Vector3(1.8, 2.95, -0.6), Color(0.62, 0.58, 0.48), 0.70, 7.0, false)
+	# plataforma (piso de metal) no centro-sul
+	_poco_platform = Node3D.new()
+	_poco_platform.name = "PocoPlatform"
+	add_child(_poco_platform)
+	box(Vector3(3.4, 0.12, 3.0), Vector3(0, 0.06, 0.6), _mat_dark_metal, false, _poco_platform)
+	box(Vector3(0.90, 0.22, 2.90), Vector3(-1.35, 0.22, 0.6), _mat_metal, false, _poco_platform)
+	box(Vector3(0.90, 0.22, 2.90), Vector3(1.35, 0.22, 0.6), _mat_metal, false, _poco_platform)
+	# parede norte: 3 luzes de etapa + caixa do disjuntor + grade + manivela
+	box(Vector3(0.66, 0.86, 0.16), Vector3(-2.6, 1.25, -d * 0.5 + 0.18), _mat_dark_metal, false)
+	_poco_breaker_arm = box(Vector3(0.10, 0.42, 0.10), Vector3(-2.6, 1.25, -d * 0.5 + 0.30), _mat_metal, false)
+	interact("poco_breaker", Vector3(-2.6, 1.25, -d * 0.5 + 0.55), Vector3(0.62, 0.86, 0.42),
+		"ABAIXAR O DISJUNTOR", func() -> void: main.poco_step(1))
+	# grade pantográfica
+	_poco_gate_node = Node3D.new()
+	_poco_gate_node.name = "PocoGate"
+	_poco_gate_node.position = Vector3(0.0, 1.05, -d * 0.5 + 0.22)
+	add_child(_poco_gate_node)
+	box(Vector3(1.30, 1.65, 0.10), Vector3(0, 0, 0), _mat_dark_metal, false, _poco_gate_node)
+	for gx in [-0.42, 0.0, 0.42]:
+		box(Vector3(0.06, 1.55, 0.05), Vector3(gx, 0, 0.08), _mat_metal, false, _poco_gate_node)
+	interact("poco_gate", Vector3(0.0, 1.05, -d * 0.5 + 0.62), Vector3(1.30, 1.70, 0.45),
+		"FECHAR A GRADE PANTOGRÁFICA", func() -> void: main.poco_step(2))
+	# manivela de partida (3 voltas)
+	_poco_crank_node = Node3D.new()
+	_poco_crank_node.name = "PocoCrank"
+	_poco_crank_node.position = Vector3(2.6, 1.20, -d * 0.5 + 0.24)
+	add_child(_poco_crank_node)
+	var crank_wheel := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.30
+	cm.bottom_radius = 0.30
+	cm.height = 0.10
+	crank_wheel.mesh = cm
+	crank_wheel.material_override = _mat_metal
+	crank_wheel.rotation_degrees = Vector3(90, 0, 0)
+	_poco_crank_node.add_child(crank_wheel)
+	var crank_arm := box(Vector3(0.08, 0.54, 0.08), Vector3(0, 0.18, 0.12), _mat_dark_metal, false, _poco_crank_node)
+	crank_arm.rotation.z = 0.0
+	interact("poco_crank", Vector3(2.6, 1.20, -d * 0.5 + 0.62), Vector3(0.72, 0.90, 0.42),
+		"GIRAR A MANIVELA (3 VOLTAS)", func() -> void: main.poco_step(3))
+	# 3 luzes de etapa (apagadas até cada etapa)
+	_poco_lights = []
+	var lamp_names := ["ETAPA 1\nDISJUNTOR", "ETAPA 2\nGRADE", "ETAPA 3\nMANIVELA"]
+	for li in range(3):
+		var lx := -0.9 + li * 0.9
+		var sph := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.09
+		sm.height = 0.18
+		sph.mesh = sm
+		var lmat := StandardMaterial3D.new()
+		lmat.albedo_color = Color(0.16, 0.06, 0.05)
+		lmat.emission_enabled = true
+		lmat.emission = Color(0, 0, 0)
+		sph.material_override = lmat
+		sph.position = Vector3(lx, 2.62, -d * 0.5 + 0.16)
+		add_child(sph)
+		_poco_lights.append(sph)
+		var nl := Label3D.new()
+		nl.text = lamp_names[li]
+		nl.font_size = 34
+		nl.pixel_size = 0.0017
+		nl.modulate = Color(0.72, 0.66, 0.52)
+		nl.position = Vector3(lx, 2.30, -d * 0.5 + 0.20)
+		add_child(nl)
+	# saída de volta à Sala de Máquinas
+	box(Vector3(1.20, 2.10, 0.10), Vector3(0.0, 1.05, d * 0.5 - 0.15), _mat_dark_metal, false)
+	interact("poco_exit", Vector3(0.0, 1.10, d * 0.5 - 0.45), Vector3(1.30, 1.90, 0.50),
+		"VOLTAR À SALA DE MÁQUINAS", func() -> void: main.exit_poco_carga())
+	poco_apply_state()
+
+
+## Atualiza as luzes/etapas (chamado ao montar e depois de cada etapa).
+func poco_apply_state() -> void:
+	var stages := [bool(Game.get_flag("poco_breaker_done", false)), bool(Game.get_flag("poco_gate_done", false)), int(Game.get_flag("poco_crank_steps", 0)) >= 3]
+	for i in range(_poco_lights.size()):
+		var sph: MeshInstance3D = _poco_lights[i]
+		if sph == null or not is_instance_valid(sph):
+			continue
+		var mat := sph.material_override as StandardMaterial3D
+		if mat != null:
+			if stages[i]:
+				mat.albedo_color = Color(0.45, 0.95, 0.55)
+				mat.emission = Color(0.25, 0.80, 0.40)
+			else:
+				mat.albedo_color = Color(0.16, 0.06, 0.05)
+				mat.emission = Color(0, 0, 0)
+	if _poco_breaker_arm != null and is_instance_valid(_poco_breaker_arm) and stages[0]:
+		(_poco_breaker_arm as Node3D).rotation.x = deg_to_rad(-55.0)
+	if _poco_gate_node != null and is_instance_valid(_poco_gate_node) and stages[1]:
+		(_poco_gate_node as Node3D).position.y = 2.05
+	if _poco_crank_node != null and is_instance_valid(_poco_crank_node):
+		var st := clampi(int(Game.get_flag("poco_crank_steps", 0)), 0, 3)
+		(_poco_crank_node as Node3D).rotation.z = deg_to_rad(float(st) * 120.0)
+	if _poco_platform != null and is_instance_valid(_poco_platform) and stages[0] and stages[1] and stages[2]:
+		(_poco_platform as Node3D).position.y = -1.0
+
+
 func _build_machine_room() -> void:
 	title = "SALA DE MÁQUINAS"
 	objective = "RESTAURE A ENERGIA"
@@ -3600,6 +3722,18 @@ func _build_machine_room() -> void:
 	box(Vector3(2.2, 0.10, 0.035), Vector3(0, 0.18, ez + 0.10), gate_hazard, false)
 	_sign("CARGA", Vector3(0, 2.64, ez + 0.18), Vector2(0.82, 0.18), 0.0, ArchiveTokens.AMBER)
 	interact("freight", Vector3(0, 1.2, ez + 0.4), Vector3(2.2, 2.2, 0.8), "ENTRAR NO ELEVADOR DE CARGA", func() -> void: main.freight_elevator())
+	# C4 — porta do POÇO DE CARGA (antessala nova da Sala de Máquinas) na parede oeste
+	box(Vector3(0.10, 2.15, 1.25), Vector3(-w * 0.5 + 0.12, 1.08, 3.6), _mat_dark_metal, false)
+	var pc_lbl := Label3D.new()
+	pc_lbl.text = "POÇO DE CARGA"
+	pc_lbl.font_size = 52
+	pc_lbl.pixel_size = 0.0022
+	pc_lbl.modulate = Color(0.82, 0.72, 0.44)
+	pc_lbl.rotation.y = PI / 2.0
+	pc_lbl.position = Vector3(-w * 0.5 + 0.20, 2.35, 3.6)
+	add_child(pc_lbl)
+	interact("poco_carga_door", Vector3(-w * 0.5 + 0.42, 1.12, 3.6), Vector3(0.55, 1.95, 1.35),
+		"ENTRAR NO POÇO DE CARGA", func() -> void: main.enter_poco_carga())
 	# chão/fosso e vapor
 	for i in range(4):
 		var p := MeshInstance3D.new()

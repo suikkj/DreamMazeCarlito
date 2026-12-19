@@ -101,6 +101,8 @@ func run() -> bool:
 			await _phase_c3_stairs()
 		"c4_crash":
 			await _phase_c4_crash()
+		"c4_poco":
+			await _phase_c4_poco()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -901,6 +903,43 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C4 — Poço de Carga: porta na Sala de Máquinas, 3 etapas reais (disjuntor,
+## grade pantográfica, manivela 3 voltas), luzes/plataforma e volta às Máquinas.
+func _phase_c4_poco() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261315)
+	main._load_location("maquinas", "", false)
+	await _w(0.9)
+	_connect_player()
+	_check("Sala de Máquinas tem a porta do Poço de Carga", _area("poco_carga_door") != null)
+	await _shot("c4_poco_porta")
+	await _use_id("poco_carga_door", "POÇO")
+	await _wait_location("poco_carga", 4.0)
+	_check("entra no Poço de Carga", _loc() == "poco_carga", _loc())
+	if _loc() != "poco_carga":
+		return
+	_connect_player()
+	await _w(0.6)
+	_check("poço tem os 3 interatos (disjuntor, grade, manivela)", _area("poco_breaker") != null and _area("poco_gate") != null and _area("poco_crank") != null)
+	await _shot("c4_poco_antes")
+	await _use_id("poco_breaker", "DISJUNTOR")
+	await _close_modals()
+	_check("etapa 1: disjuntor abaixado (poco_breaker_done)", bool(Game.get_flag("poco_breaker_done", false)))
+	await _use_id("poco_gate", "GRADE")
+	await _close_modals()
+	_check("etapa 2: grade pantográfica fechada (poco_gate_done)", bool(Game.get_flag("poco_gate_done", false)))
+	for i in 3:
+		await _use_id("poco_crank", "MANIVELA")
+		await _close_modals()
+	_check("etapa 3: manivela 3 voltas (poco_crank_steps)", int(Game.get_flag("poco_crank_steps", 0)) == 3)
+	_check("poço completo → poco_carga_done", bool(Game.get_flag("poco_carga_done", false)))
+	await _shot("c4_poco_depois")
+	await _use_id("poco_exit", "SALA")
+	await _wait_location("maquinas", 4.0)
+	_check("saída do poço volta às Máquinas", _loc() == "maquinas", _loc())
 
 
 ## C4 (início) — queda do elevador principal: ao o gerador ligar, o cabo

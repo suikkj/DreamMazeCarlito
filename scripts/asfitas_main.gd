@@ -3703,6 +3703,61 @@ func emergency_stairs_use() -> void:
 	_traveling = false
 
 
+## C4 — Poço de Carga (antessala da Sala de Máquinas): entrada/saída diretas
+## e as 3 etapas (disjuntor → grade pantográfica → manivela de 3 voltas).
+func enter_poco_carga() -> void:
+	if mode != "game" or _traveling:
+		return
+	Audio.play_sfx("door_creak", -14.0)
+	_load_location("poco_carga", "", false)
+
+
+func exit_poco_carga() -> void:
+	if mode != "game" or _traveling:
+		return
+	Audio.play_sfx("door_creak", -14.0)
+	_load_location("maquinas", "", false)
+
+
+func poco_step(step: int) -> void:
+	if mode != "game":
+		return
+	match step:
+		1:
+			if bool(Game.get_flag("poco_breaker_done", false)):
+				notify("O disjuntor já está abaixado.")
+				return
+			Game.set_flag("poco_breaker_done", true)
+			Audio.play_sfx("switch", -12.0)
+			notify("O disjuntor pesa, range... e abaixa. Primeira luz acesa.")
+		2:
+			if bool(Game.get_flag("poco_gate_done", false)):
+				notify("A grade pantográfica já está fechada.")
+				return
+			Game.set_flag("poco_gate_done", true)
+			Audio.play_sfx("door_creak", -14.0)
+			notify("A grade pantográfica desce e trava. Segunda luz acesa.")
+		3:
+			var st := int(Game.get_flag("poco_crank_steps", 0))
+			if st >= 3:
+				notify("A manivela já deu as três voltas.")
+				return
+			st += 1
+			Game.set_flag("poco_crank_steps", st)
+			Audio.play_sfx("valve_turn", -14.0)
+			if st >= 3:
+				notify("Três voltas. A terceira luz acende.")
+			else:
+				notify("Manivela: volta %d de 3." % st)
+	if not bool(Game.get_flag("poco_carga_done", false)):
+		if bool(Game.get_flag("poco_breaker_done", false)) and bool(Game.get_flag("poco_gate_done", false)) and int(Game.get_flag("poco_crank_steps", 0)) >= 3:
+			Game.set_flag("poco_carga_done", true)
+			Audio.play_sfx("elevator_motor", -10.0)
+			notify("A plataforma despenca 1 m, segura — e começa a descer pelo poço.")
+	if world != null and world.has_method("poco_apply_state"):
+		world.call("poco_apply_state")
+
+
 func open_archive_box() -> void:
 	if bool(Game.get_flag("archive_box_open", false)):
 		notify("A caixa 13 está vazia.")
