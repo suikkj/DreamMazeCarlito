@@ -2799,10 +2799,11 @@ func _build_archive() -> void:
 		box(Vector3(0.36, 0.52, 0.012), Vector3(1.2 + i * 0.38, 1.62, -d * 0.5 + 0.16), _mat_paper, false)
 	interact("archive_docs", Vector3(2.0, 1.55, -6.64), Vector3(2.2, 1.4, 0.44), "LER OS DOCUMENTOS", func() -> void: main.read_archive_docs())
 	# fichas C-11 (Jericó) e C-01 (o primeiro guia) em suportes próprios
-	box(Vector3(0.8, 0.05, 0.55), Vector3(1.35, 1.45, -4.8), _mat_dark_metal, false)
-	doc_flat("ficha_c11", Vector3(1.35, 1.4765, -4.8), 0.06, Vector3(1.35, 1.5, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-11")
-	box(Vector3(0.8, 0.05, 0.55), Vector3(-3.6, 1.45, -4.8), _mat_dark_metal, false)
-	doc_flat("ficha_c01", Vector3(-3.6, 1.4765, -4.8), -0.05, Vector3(-3.6, 1.5, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-01")
+	# F6: suporte de ficha em GLB (asy_card_index nativo 0,82×1,277×0,554, no piso)
+	AssetLibrary.place(self, "asy_card_index", Vector3(1.35, 0.0, -4.8), 0.0, {"collide": true})
+	doc_flat("ficha_c11", Vector3(1.35, 1.2785, -4.8), 0.06, Vector3(1.35, 1.30, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-11")
+	AssetLibrary.place(self, "asy_card_index", Vector3(-3.6, 0.0, -4.8), 0.0, {"collide": true})
+	doc_flat("ficha_c01", Vector3(-3.6, 1.2785, -4.8), -0.05, Vector3(-3.6, 1.30, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-01")
 	# LOG DO LYNNUS e ANÁLISE DO EXTERIOR — JERICÓ na mesa de leitura
 	doc_flat("log_lynnus", Vector3(6.35, 0.8925, -0.30), 0.10, Vector3(6.35, 0.95, -0.28), Vector3(0.42, 0.16, 0.40), "LER O LOG DO LYNNUS")
 	doc_flat("analise_jerico", Vector3(6.35, 0.8925, 0.30), -0.08, Vector3(6.35, 0.95, 0.30), Vector3(0.42, 0.16, 0.40), "LER A ANÁLISE DO EXTERIOR")
@@ -2813,10 +2814,11 @@ func _build_archive() -> void:
 	doc_flat("diario_carlito", Vector3(-5.15, 0.353, -5.3), 0.12, Vector3(-5.15, 0.40, -5.22), Vector3(0.52, 0.40, 0.46), "LER A CAIXA DE EFEITOS PESSOAIS", true, Vector2(0.22, 0.30))
 	_lamp(Vector3(-5.15, 1.25, -4.85), Color(0.74, 0.86, 0.74), 0.65, 2.8, false)
 	# ficha C-13 e C-12 em suportes separados
-	box(Vector3(0.8, 0.05, 0.55), Vector3(5.8, 1.45, -4.8), _mat_dark_metal, false)
-	interact("ficha_c13", Vector3(5.78, 1.5, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-13", func() -> void: main.read_subject_file("C-13"))
-	box(Vector3(0.8, 0.05, 0.55), Vector3(3.5, 1.45, -4.8), _mat_dark_metal, false)
-	interact("ficha_c12", Vector3(3.5, 1.5, -4.8), Vector3(0.9, 0.4, 0.6), "LER A FICHA C-12", func() -> void: main.read_subject_file("C-12"))
+	AssetLibrary.place(self, "asy_card_index", Vector3(5.8, 0.0, -4.8), 0.0, {"collide": true})
+	interact("ficha_c13", Vector3(5.78, 1.30, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-13", func() -> void: main.read_subject_file("C-13"))
+	# x 2,95 (era 3,5): livre da estante de aço em x=4,4 (que vai até ≈3,75)
+	AssetLibrary.place(self, "asy_card_index", Vector3(2.95, 0.0, -4.8), 0.0, {"collide": true})
+	interact("ficha_c12", Vector3(2.95, 1.30, -4.8), Vector3(0.9, 0.4, 0.6), "LER A FICHA C-12", func() -> void: main.read_subject_file("C-12"))
 	# porta de saída: mesmas molduras do resto da estação
 	_door("labirinto", "ARQUIVO MORTO", "VOLTAR AO LABIRINTO", false, "", Vector3(0, 0, d * 0.5), PI)
 	# iluminação fluorescente com uma fileira queimada
