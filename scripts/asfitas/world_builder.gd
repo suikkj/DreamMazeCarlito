@@ -3081,7 +3081,14 @@ func _build_machine_room() -> void:
 		var bx: float = boiler_x[i]
 		_machine_tank(bx, -3.8, boiler_tints[i], boiler_names[i])
 	# passarela
-	box(Vector3(13.0, 0.12, 1.6), Vector3(-1.0, 2.45, 1.6), _mat_metal, true)
+	# F4: passarela em GLB (mrf_st_catwalk_4m nativo 4,0×1,322×1,306, deck +
+	# guarda-corpo) em 3 módulos de 4 m; a caixa 13×0,12×1,6 continua invisível
+	# como piso de colisão. mrf_st_railing_4m não é necessário (o catwalk já
+	# traz o guarda-corpo na própria altura de 1,322 m).
+	var cw_mesh := box(Vector3(13.0, 0.12, 1.6), Vector3(-1.0, 2.45, 1.6), _mat_metal, true)
+	cw_mesh.visible = false
+	for cx in [-5.0, -1.0, 3.0]:
+		AssetLibrary.place(self, "mrf_st_catwalk_4m", Vector3(cx, 2.39, 1.6), 0.0, {"collide": false})
 	for x in [-7.0, -3.5, 0.0, 3.5, 6.5]:
 		# postes, não paredes de 1,6 m: os antigos blocos ocultavam as válvulas
 		box(Vector3(0.12, 2.45, 0.12), Vector3(x, 1.22, 1.6), _mat_dark_metal, true)
@@ -3273,22 +3280,9 @@ func _dress_machine_shell(w: float, d: float, h: float) -> void:
 
 
 func _machine_tank(x: float, z: float, tint: Color, label: String) -> void:
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = tint
-	steel.metallic = 0.42
-	steel.roughness = 0.58
-	var band := StandardMaterial3D.new()
-	band.albedo_color = Color(0.10, 0.11, 0.10)
-	band.metallic = 0.55
-	band.roughness = 0.46
-	var gauge := StandardMaterial3D.new()
-	gauge.albedo_color = Color(0.035, 0.045, 0.040)
-	gauge.metallic = 0.30
-	gauge.roughness = 0.32
-	gauge.emission_enabled = true
-	gauge.emission = Color(0.54, 0.34, 0.08)
-	gauge.emission_energy_multiplier = 0.35
-	# colisão invisível com a mesma pegada da caldeira antiga
+	# F4: caldeira em GLB. Mantém o StaticBody3D invisível 2,2×2,6×2,0 da
+	# caldeira antiga; mrf_lab_containment_tank nativo 1,595×2,847×1,987 →
+	# fit height 2,6 (escala 0,913): 1,46×2,60×1,81 m, base no piso.
 	var col := StaticBody3D.new()
 	col.name = "BoilerCollision_" + label
 	col.position = Vector3(x, 1.30, z)
@@ -3298,47 +3292,9 @@ func _machine_tank(x: float, z: float, tint: Color, label: String) -> void:
 	var hit := CollisionShape3D.new()
 	hit.shape = shape
 	col.add_child(hit)
-	# base, corpo e cintas
-	box(Vector3(2.35, 0.16, 2.35), Vector3(x, 0.08, z), _mat_concrete, true)
-	_machine_cyl(0.95, 2.60, Vector3(x, 1.55, z), steel, null, Vector3.ZERO, 28)
-	for ry in [0.30, 0.80, 1.45, 2.10, 2.75]:
-		_machine_cyl(1.01, 0.065, Vector3(x, ry, z), band, null, Vector3.ZERO, 28)
-	_machine_cyl(1.04, 0.12, Vector3(x, 0.25, z), _mat_metal, null, Vector3.ZERO, 28)
-	_machine_cyl(0.78, 0.10, Vector3(x, 2.91, z), _mat_metal, null, Vector3.ZERO, 24)
-	# ombro cônico e tampo abaulado: evita a leitura de barril
-	var shoulder := CylinderMesh.new()
-	shoulder.top_radius = 0.26
-	shoulder.bottom_radius = 0.78
-	shoulder.height = 0.34
-	shoulder.radial_segments = 28
-	var shoulder_mi := MeshInstance3D.new()
-	shoulder_mi.mesh = shoulder
-	shoulder_mi.material_override = steel
-	shoulder_mi.position = Vector3(x, 3.02, z)
-	add_child(shoulder_mi)
-	var dome := SphereMesh.new()
-	dome.radius = 0.78
-	dome.height = 0.42
-	var dome_mi := MeshInstance3D.new()
-	dome_mi.mesh = dome
-	dome_mi.material_override = steel
-	dome_mi.position = Vector3(x, 3.13, z)
-	dome_mi.scale = Vector3(1.0, 0.45, 1.0)
-	add_child(dome_mi)
-	# chaminé: topo em 3,83 m; tubos em z=-6,5, viga em z=-4,7, caldeira em z=-3,8.
-	# A vista frontal sugere contato; não há captura lateral conclusiva da folga.
-	_machine_cyl(0.19, 0.82, Vector3(x + 0.50, 3.42, z), _mat_metal)
-	_machine_cyl(0.28, 0.08, Vector3(x + 0.50, 3.85, z), band)
-	# porta de inspeção e fecho
-	box(Vector3(0.48, 0.62, 0.06), Vector3(x, 0.90, z + 0.94), _mat_dark_metal, false)
-	box(Vector3(0.58, 0.06, 0.05), Vector3(x, 1.22, z + 0.95), _mat_metal, false)
-	box(Vector3(0.08, 0.08, 0.05), Vector3(x + 0.22, 0.94, z + 0.97), _mat_metal, false)
-	# manômetro frontal, maior para leitura a 4 m
-	_machine_cyl(0.26, 0.06, Vector3(x + 0.42, 1.90, z + 0.94), _mat_metal, null, Vector3(PI / 2.0, 0, 0), 24)
-	_machine_cyl(0.215, 0.015, Vector3(x + 0.42, 1.90, z + 0.975), gauge, null, Vector3(PI / 2.0, 0, 0), 24)
-	box(Vector3(0.028, 0.18, 0.012), Vector3(x + 0.42, 1.96, z + 0.990), _mat_dark_metal, false)
-	# placa física com o nome da caldeira
-	_sign(label, Vector3(x, 2.47, z + 1.02), Vector2(0.64, 0.16), 0.0, ArchiveTokens.BONE)
+	AssetLibrary.place(self, "mrf_lab_containment_tank", Vector3(x, 0.0, z), 0.0, {"fit": "height", "size": 2.6, "collide": false})
+	# placa física com o nome da caldeira, rente à frente do tanque (z+1,02 → +0,93)
+	_sign(label, Vector3(x, 2.12, z + 0.93), Vector2(0.64, 0.16), 0.0, ArchiveTokens.BONE)
 
 
 func _machine_valve(x: float, z: float, nm: String, col: Color) -> void:
@@ -3356,26 +3312,21 @@ func _machine_valve(x: float, z: float, nm: String, col: Color) -> void:
 	wmat.albedo_color = col
 	wmat.metallic = 0.60
 	wmat.roughness = 0.38
-	var wheel_root := Node3D.new()
-	wheel_root.position = Vector3(x, 1.45, z + 0.38)
-	wheel_root.rotation.x = PI / 2.0
-	add_child(wheel_root)
-	var wm := TorusMesh.new()
-	wm.inner_radius = 0.22
-	wm.outer_radius = 0.36
-	wm.rings = 24
-	var wheel := MeshInstance3D.new()
-	wheel.mesh = wm
-	wheel.material_override = wmat
-	wheel_root.add_child(wheel)
-	for i in range(3):
-		var spoke := MeshInstance3D.new()
-		var sm := BoxMesh.new()
-		sm.size = Vector3(0.56, 0.035, 0.035)
-		spoke.mesh = sm
-		spoke.material_override = wmat
-		spoke.rotation.z = i * PI / 3.0
-		wheel_root.add_child(spoke)
+	# F4: volante em GLB (mrf_gp_valve_wheel nativo 1,5×1,04×0,46 → fit
+	# height 0,72: 1,04×0,72×0,32) tingido com a cor da válvula (C/A/B);
+	# o pedestal, o tubo, a etiqueta e a área de interação continuam os antigos.
+	var vw: Node3D = AssetLibrary.place(self, "mrf_gp_valve_wheel", Vector3(x, 1.09, z + 0.38), 0.0, {"fit": "height", "size": 0.72, "collide": false})
+	if vw != null:
+		var wmat_glb := StandardMaterial3D.new()
+		wmat_glb.albedo_color = col
+		wmat_glb.metallic = 0.20
+		wmat_glb.roughness = 0.50
+		# leve emissão: a cor C/A/B precisa ler no escuro da sala
+		wmat_glb.emission_enabled = true
+		wmat_glb.emission = col
+		wmat_glb.emission_energy_multiplier = 0.28
+		for wm_i in vw.find_children("*", "MeshInstance3D", true, false):
+			(wm_i as MeshInstance3D).material_override = wmat_glb
 	_machine_cyl(0.105, 0.10, Vector3(x, 1.45, z + 0.40), metal, null, Vector3(PI / 2.0, 0, 0))
 	# tubo de derivação atrás do pedestal
 	_machine_cyl(0.09, 0.80, Vector3(x, 1.10, z - 0.68), metal, null, Vector3(PI / 2.0, 0, 0))
@@ -3384,55 +3335,16 @@ func _machine_valve(x: float, z: float, nm: String, col: Color) -> void:
 
 
 func _machine_fuse_panel() -> void:
-	var px := 7.5
-	var pz := -2.6
-	# armário e moldura, na posição antiga
-	box(Vector3(2.0, 1.6, 0.22), Vector3(px, 1.55, pz), _mat_dark_metal, true)
-	box(Vector3(2.16, 0.08, 0.30), Vector3(px, 2.38, pz), _mat_metal, false)
-	box(Vector3(2.16, 0.08, 0.30), Vector3(px, 0.72, pz), _mat_metal, false)
-	for sx in [-1.0, 1.0]:
-		box(Vector3(0.08, 1.72, 0.30), Vector3(px + sx * 0.96, 1.55, pz), _mat_metal, false)
-	# porta aberta rente à lateral esquerda, sem cobrir os bornes
-	var door_root := Node3D.new()
-	door_root.position = Vector3(px - 1.02, 1.55, pz + 0.16)
-	door_root.rotation.y = -PI / 2.0
-	add_child(door_root)
-	box(Vector3(0.90, 1.40, 0.04), Vector3(0.45, 0, 0), _mat_metal, false, door_root)
-	box(Vector3(0.08, 0.08, 0.05), Vector3(0.80, -0.05, 0.05), _mat_dark_metal, false, door_root)
-	# fundo rebaixado do armário
-	box(Vector3(1.80, 1.40, 0.06), Vector3(px, 1.55, pz + 0.08), _mat_dark_metal, false)
-	# barramentos de cobre e fusíveis cerâmicos, legíveis de frente
-	for row in range(3):
-		box(Vector3(1.52, 0.035, 0.02), Vector3(px, 1.92 - row * 0.36, pz + 0.215), _gold_material(), false)
-	var fuse_mat := StandardMaterial3D.new()
-	fuse_mat.albedo_color = Color(0.62, 0.55, 0.40)
-	fuse_mat.metallic = 0.10
-	fuse_mat.roughness = 0.72
-	# três colunas de fusíveis, visíveis de frente
-	for ci in range(3):
-		var fx := px - 0.56 + ci * 0.56
-		for row in range(3):
-			var fy := 1.92 - row * 0.36
-			box(Vector3(0.30, 0.24, 0.05), Vector3(fx, fy, pz + 0.17), _mat_dark_metal, false)
-			_machine_cyl(0.072, 0.16, Vector3(fx, fy, pz + 0.24), fuse_mat, null, Vector3(PI / 2.0, 0, 0), 12)
-	# LEDs de estado e cabos para o teto
+	# F4: três disjuntores GLB (mrf_gp_breaker_panel nativo 0,511×1,984×0,225)
+	# substituem o armário procedural; o interato `fuse_panel` (área 1,70×1,70
+	# em x 7,58 / z -2,28) e a placa FUSÍVEIS continuam nos mesmos lugares.
 	for i in range(3):
-		var led_mat := StandardMaterial3D.new()
-		led_mat.albedo_color = Color(0.08, 0.35, 0.12) if i != 1 else Color(0.42, 0.22, 0.05)
-		led_mat.emission_enabled = true
-		led_mat.emission = led_mat.albedo_color
-		led_mat.emission_energy_multiplier = 1.2
-		var led := MeshInstance3D.new()
-		var lm := SphereMesh.new()
-		lm.radius = 0.035
-		lm.height = 0.07
-		led.mesh = lm
-		led.material_override = led_mat
-		led.position = Vector3(px - 0.50 + i * 0.50, 2.22, pz + 0.18)
-		add_child(led)
-		_machine_cyl(0.025, 0.75, Vector3(px - 0.45 + i * 0.45, 2.82, pz + 0.06), _mat_dark_metal)
-	# placa física do painel
-	_sign("FUSÍVEIS", Vector3(px, 2.58, pz + 0.16), Vector2(0.90, 0.18), 0.0, ArchiveTokens.AMBER)
+		AssetLibrary.place(self, "mrf_gp_breaker_panel", Vector3(7.5 - 0.62 + i * 0.62, 0.74, -2.60), 0.0, {"fit": "height", "size": 1.62, "collide": false})
+	# chapa de fundo e moldura metálica discretas, na posição do armário antigo
+	box(Vector3(1.92, 1.86, 0.05), Vector3(7.5, 1.56, -2.72), _mat_dark_metal, false)
+	box(Vector3(1.96, 0.07, 0.24), Vector3(7.5, 2.44, -2.60), _mat_metal, false)
+	box(Vector3(1.96, 0.07, 0.24), Vector3(7.5, 0.68, -2.60), _mat_metal, false)
+	_sign("FUSÍVEIS", Vector3(7.5, 2.60, -2.50), Vector2(0.90, 0.18), 0.0, ArchiveTokens.AMBER)
 
 
 func _build_quarto() -> void:
