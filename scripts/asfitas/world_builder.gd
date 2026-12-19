@@ -3162,6 +3162,16 @@ func _build_nursery() -> void:
 	for i in range(5):
 		var kb := box(Vector3(0.055, 0.025, 0.09), Vector3(6.58 + i * 0.11, 0.96, 1.4), _mat_metal, false)
 	interact("music_box", Vector3(6.8, 0.95, 1.4), Vector3(0.7, 0.5, 0.5), "TOCAR A CAIXA DE MÚSICA", func() -> void: main.nursery_music_box())
+	# R6: 5 teclas físicas de pressão da caixa de música no frontal da mesa
+	# (y 0,68 / z 1,80, abaixo da hit_music_box; o teclado de texto legado continua
+	# para o story). Sequência 3-1-4-2-5 → unlocked; tecla errada zera.
+	var mbk_script: Script = load("res://scripts/interact/music_box_keys.gd")
+	var mbk: Node3D = mbk_script.new()
+	mbk.name = "MusicBoxKeys"
+	add_child(mbk)
+	mbk.position = Vector3(6.8, 0.68, 1.80)
+	mbk.connect("unlocked", func() -> void: main.music_box_keys_unlocked())
+	mbk.connect("reset", func() -> void: main.notify("A caixa range e para. As teclas voltam."))
 	# ETIQUETA DE BERÇO amarrada na grade do último berço (x 4,8 · z 1,6)
 	doc_wall("etiqueta_berco", Vector3(4.72, 0.74, 2.72), 0.0, Vector3(4.72, 0.74, 2.84), Vector3(0.34, 0.36, 0.26), "LER A ETIQUETA DE BERÇO", true, Vector2(0.17, 0.13))
 	_lamp(Vector3(4.72, 1.35, 2.30), Color(0.92, 0.86, 0.68), 0.55, 2.6, false)

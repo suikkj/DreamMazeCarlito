@@ -135,6 +135,8 @@ func run() -> bool:
 			await _phase_archive_real()
 		"chapel_real":
 			await _phase_chapel_real()
+		"nursery_real":
+			await _phase_nursery_real()
 		"nursery_event":
 			await _phase_nursery_event()
 		"tape_save":
@@ -626,7 +628,7 @@ func _phase_nursery_event() -> void:
 	var cryp: AudioStreamPlayer = main.get("_ev_cry")
 	_check("aos 1,5 s: música de bebê tocando, sem choro", mus != null and mus.playing and (cryp == null or not cryp.playing), "music=%s cry=%s" % [str(mus != null and mus.playing), str(cryp != null and cryp.playing)])
 	var door0 := _area_prefix("door_labirinto_")
-	var door_on0 := bool((door0.get_meta("interaction") as Dictionary).get("enabled", false)) if door0 != null else false
+	var door_on0 := _door_area_enabled(door0, false)
 	_check("aos 1,5 s: porta ainda destrancada e luz normal", door_on0 and main.env_node.environment.ambient_light_color.r < 0.9, "")
 	await _w(11.0)   # t ≈ 12,5 s
 	var v1 := cryp.volume_db if cryp != null else 0.0
@@ -637,7 +639,7 @@ func _phase_nursery_event() -> void:
 	await _w(4.0)    # t ≈ 20,5 s
 	var env: Environment = main.env_node.environment
 	var door_a := _area_prefix("door_labirinto_")
-	var door_on := bool((door_a.get_meta("interaction") as Dictionary).get("enabled", true)) if door_a != null else true
+	var door_on := _door_area_enabled(door_a, true)
 	var sub_lbl: Variant = main.hud.get("_subtitle")
 	var sub_txt := str(sub_lbl.text) if sub_lbl != null else ""
 	_check("aos 20 s: sala vermelha", env.ambient_light_color.r > 0.9 and env.ambient_light_color.g < 0.3, str(env.ambient_light_color))
@@ -646,7 +648,7 @@ func _phase_nursery_event() -> void:
 	await _shot("nursery_red")
 	await _w(5.3)    # t ≈ 25,8 s
 	var door_b := _area_prefix("door_labirinto_")
-	var door_on2 := bool((door_b.get_meta("interaction") as Dictionary).get("enabled", false)) if door_b != null else false
+	var door_on2 := _door_area_enabled(door_b, false)
 	_check("aos ~26 s: tudo para (música e choro)", not mus.playing and not cryp.playing, "music=%s cry=%s" % [str(mus.playing), str(cryp.playing)])
 	_check("aos ~26 s: luz normal de volta", env.ambient_light_color.r < 0.9, str(env.ambient_light_color))
 	_check("aos ~26 s: porta destrancada de novo", door_on2, "enabled=%s" % str(door_on2))
@@ -5971,4 +5973,77 @@ func _phase_chapel_real() -> void:
 			lit2 += 1
 	_check("ao voltar à capela as 3 velas continuam acesas", lit2 == 3, str(lit2))
 	await _shot("chapel_return_lit")
+
+func _phase_nursery_real() -> void:
+	# R6 — Enfermaria: móbile girando de verdade + 5 teclas físicas da caixa de música.
+	Game.story_bypass = false
+	main.debug_noai = true
+	Game.new_run(20261216)
+	main._load_location("enfermaria", "", false)
+	await _w(1.2)
+	_connect_player()
+	var mob: Node3D = main.world.find_child("NurseryMobile", true, false) as Node3D
+	_check("móbile gira de verdade (pivô NurseryMobile)", mob != null)
+	if mob != null:
+		var r0: float = mob.rotation.y
+		await _w(0.7)
+		var r1: float = mob.rotation.y
+		_check("móbile girou (>0,05 rad em 0,7 s)", absf(r1 - r0) > 0.05, "r0=%.3f r1=%.3f" % [r0, r1])
+	_check("caixa tem 5 teclas físicas (music_key_1..5)", _area_prefix("music_key_1") != null and _area_prefix("music_key_5") != null)
+	await _press_music_key(1)
+	await _w(0.14)
+	var anyk := _area_prefix("music_key_1")
+	var ctrl: Node = anyk.get_parent().get_parent() if anyk != null else null
+	if ctrl != null and ctrl.has_method("qa_complete"):
+		var st0: Dictionary = ctrl.call("qa_complete")
+		_check("tecla errada zera a sequência", str(st0.get("input", [])) == "[]" and not bool(st0.get("solved", false)), str(st0))
+	await _press_music_key(3)
+	await _w(0.14)
+	if ctrl != null and ctrl.has_method("qa_complete"):
+		var st1: Dictionary = ctrl.call("qa_complete")
+		_check("tecla 3 registra o primeiro passo ([3])", str(st1.get("input", [])) == "[3]", str(st1))
+	for n in [1, 4, 2]:
+		await _press_music_key(n)
+		await _w(0.14)
+	if ctrl != null and ctrl.has_method("qa_complete"):
+		var st3: Dictionary = ctrl.call("qa_complete")
+		_check("sequência 3-1-4-2 em andamento", str(st3.get("input", [])) == "[3, 1, 4, 2]", str(st3))
+	await _press_music_key(5)
+	await _w(0.45)
+	await _shot("nursery_keys_open_note")
+	await _close_modals()
+	_check("sequência 3-1-4-2-5 abre a caixa (music_box_open, fusível 2, fita)", bool(Game.get_flag("music_box_open", false)) and Game.has_item("fusivel_2") and Game.has_item("fita_cassete_oribela"))
+	var wsm: Dictionary = WorldState.get_state("enfermaria/music_box")
+	_check("WorldState enfermaria/music_box open", bool(wsm.get("open", false)), str(wsm))
+	await _shot("nursery_real_done")
+
+func _press_music_key(num: int) -> void:
+	# teleporta direto em frente à tecla (o raio oblíquo de um _stand_points
+	# qualquer atravessava a área funda da tecla vizinha)
+	var area := _area_prefix("music_key_%d" % num)
+	if area == null:
+		_check("tecla %d existe" % num, false)
+		return
+	var ac := _area_center(area)
+	main.player.teleport(Vector3(ac.x, 0.05, ac.z + 0.85), 0.0)
+	await _w(0.22)
+	await _aim_at(ac)
+	await _frames(4)
+	_check("tecla %d focada (prompt TECLA %d)" % [num, num], main.player.current_prompt.to_upper().contains("TECLA %d" % num), main.player.current_prompt)
+	await _tap(KEY_E)
+
+func _door_area_enabled(area: Area3D, fallback: bool) -> bool:
+	# R3: as hit areas das portas são filhas do componente door_hinge (sem meta
+	# "interaction" legado); lê o enabled do componente quando não há meta.
+	if area == null:
+		return fallback
+	var m: Variant = area.get_meta("interaction", null)
+	if m is Dictionary:
+		return bool((m as Dictionary).get("enabled", fallback))
+	var p: Node = area.get_parent()
+	if p != null:
+		var e: Variant = p.get("enabled")
+		if e is bool:
+			return bool(e)
+	return fallback
 

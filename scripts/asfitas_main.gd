@@ -3245,6 +3245,13 @@ func _set_nursery_door_locked(lock: bool) -> void:
 			var d: Dictionary = a.get_meta("interaction")
 			d["enabled"] = not lock
 			a.set_meta("interaction", d)
+		# R3: hit areas das portas são filhas do componente door_hinge; o lock
+		# do evento precisa desligar o componente (enabled) também
+		var p: Node = a.get_parent()
+		if p != null:
+			var ev: Variant = p.get("enabled")
+			if ev is bool:
+				p.set("enabled", not lock)
 
 
 func examine_mobile() -> void:
@@ -3491,6 +3498,14 @@ Dentro:
 — um recibo de Jericó, com a data da última entrega.
 
 No fundo, uma etiqueta: C-13 — PASCOAL, CARLITO.""", "ARQUIVO MORTO  ·  FUNDO")
+
+
+func music_box_keys_unlocked() -> void:
+	# R6: as 5 teclas físicas tocaram 3-1-4-2-5 — mesma via do teclado de texto
+	if bool(Game.get_flag("music_box_open", false)):
+		return
+	lock_context = "musicbox"
+	_on_lock_accepted("31425")
 
 
 func nursery_music_box() -> void:
@@ -3954,6 +3969,7 @@ A porta cede com um clique hidráulico. O corredor de estantes se abre no escuro
 			note.closed.connect(_enter_archive_after_note, CONNECT_ONE_SHOT)
 	elif ctx == "musicbox":
 		Game.set_flag("music_box_open", true)
+		WorldState.set_state("enfermaria/music_box", {"seq": [3, 1, 4, 2, 5], "open": true})
 		Game.add_item("fusivel_2")
 		Game.add_item("fita_cassete_oribela")
 		_show_note("CAIXA DE MÚSICA", """A melodia 3-1-4-2-5 toca uma última vez.
