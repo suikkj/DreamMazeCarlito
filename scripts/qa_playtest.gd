@@ -463,6 +463,26 @@ func _phase_story() -> void:
 		await _bypass("quarto", func() -> void: main.goto_location("quarto"))
 		await _wait_location("quarto", 6.0)
 
+	# --- Câmara Escura (P2): a bancada só fecha com a polaroid revelada.
+	_connect_player()
+	await _use_id("camara_door", "CÂMARA")
+	await _wait_location("camara_escura", 6.0)
+	if not _check("entra na Câmara Escura do Quarto?", _loc() == "camara_escura", _loc()):
+		await _bypass("câmara escura", func() -> void: main.enter_camara_escura())
+		await _wait_location("camara_escura", 4.0)
+	if _loc() == "camara_escura":
+		_connect_player()
+		await _w(0.4)
+		await _use_id("cam_tray_rev", "REVELADOR")
+		await _close_modals()
+		await _use_id("cam_switch", "INTERRUPTOR")
+		await _close_modals()
+		await _use_id("cam_tray_fix", "FIXADOR")
+		await _w(0.4)
+		_check("polaroid A ÚLTIMA — ANTES revelada (camara_revelada)", bool(Game.get_flag("camara_revelada", false)))
+		await _close_modals()
+		await _use_id("camara_exit", "QUARTO")
+		await _wait_location("quarto", 6.0)
 	# --- Quarto? -> Crisálida.
 	await _use_id("memory_bench", "BANCADA")
 	await _close_modals()
@@ -976,6 +996,9 @@ func _phase_c6_camara() -> void:
 	await _w(0.9)
 	_connect_player()
 	_check("Quarto? tem a porta da Câmara Escura (hit_camara_door)", _area("camara_door") != null)
+	main.open_quarto_memory()
+	await _w(0.2)
+	_check("bancada recusa enquanto a polaroid não foi revelada", not bool(Game.get_flag("memory_done", false)))
 	await _use_id("camara_door", "CÂMARA")
 	await _wait_location("camara_escura", 4.0)
 	_check("entra na Câmara Escura (loc=camara_escura)", _loc() == "camara_escura", _loc())
@@ -6837,6 +6860,7 @@ func _phase_quarto_real() -> void:
 	main._load_location("quarto", "", false)
 	await _w(1.2)
 	_connect_player()
+	Game.set_flag("camara_revelada", true)
 	_check("quarto tem 3 sockets na bancada (memory_slot_0..2)", _area_prefix("memory_slot_0") != null and _area_prefix("memory_slot_2") != null)
 	var req := {0: "foto_polaroid", 1: "recibo_jerico", 2: "grampo_oribela"}
 	for si in range(3):

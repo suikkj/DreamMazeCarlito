@@ -4165,6 +4165,9 @@ func memory_socket_filled(_slot: int) -> void:
 	# R6: os 3 sockets físicos no tampo da bancada (foto / recibo / grampo)
 	if bool(Game.get_flag("memory_done", false)):
 		return
+	if not bool(Game.get_flag("camara_revelada", false)):
+		notify("A bancada não fecha sem a foto revelada. A Câmara Escura ao lado ainda está às escuras.")
+		return
 	for sk: Variant in memory_sockets:
 		if sk == null or not is_instance_valid(sk) or str(sk.get("occupied_item")) == "":
 			return
@@ -4181,6 +4184,9 @@ Quando a combinação se encaixa, a parede atrás da bancada se abre.""", "QUART
 
 
 func open_quarto_memory() -> void:
+	if not bool(Game.get_flag("camara_revelada", false)):
+		notify("A bancada não fecha sem a foto revelada. A Câmara Escura ao lado ainda está às escuras.")
+		return
 	var missing: Array[String] = []
 	for required in ["foto_polaroid", "recibo_jerico", "grampo_oribela"]:
 		if not Game.has_item(required):
