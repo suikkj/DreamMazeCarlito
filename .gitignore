@@ -47,3 +47,7 @@ __pycache__/
 *.p12
 *.pvk
 signing/
+# artefatos locais de áudio v2/grana movidos para _legacy (não versionar)
+_legacy/audio_v2_precopy_20261219/
+_legacy/tools_audio_v2/
+_legacy/cand.json
