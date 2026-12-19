@@ -97,6 +97,8 @@ func run() -> bool:
 			await _phase_c3_safe()
 		"c3_shaft":
 			await _phase_c3_shaft()
+		"c3_stairs":
+			await _phase_c3_stairs()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -274,9 +276,32 @@ func _phase_story() -> void:
 		await _close_modals()
 	_check("chave de fenda e PERDICAO", Game.has_item("chave_fenda") and bool(Game.get_flag("knows_perdicao", false)))
 
-	# --- Achados -> labirinto -> Arquivo (deve pedir PERDICAO na porta).
-	await _exit_to_maze()
-	await _maze_to_room("arquivo", true)
+	# --- Achados -> ESCADA DE EMERGÊNCIA -> labirinto do andar 3 -> porta do Arquivo.
+	var stairs_area := _area("emergency_stairs")
+	if _check("Achados tem escada de emergência para o labirinto do 3", stairs_area != null):
+		await _use_area(stairs_area, "ESCADA", true, "escada de emergência")
+		await _w(0.6)
+		await _wait_location("labirinto", 5.0)
+		_check("escada de emergência leva ao labirinto do andar 3", _loc() == "labirinto" and Game.current_floor() == 3 and int(Game.run.get("maze_floor", -2)) == 3, "%s floor=%d maze=%s" % [_loc(), Game.current_floor(), str(Game.run.get("maze_floor", -2))])
+	else:
+		await _bypass("escada de emergência", func() -> void:
+			Game.run["floor"] = 3
+			Game.run["elevator_floor"] = 3
+			Game.run["maze_floor"] = 3
+			main._load_location("labirinto", "", false))
+		await _wait_location("labirinto", 4.0)
+	var arq_door := _area_prefix("door_arquivo_")
+	_check("labirinto do andar 3 tem a porta do Arquivo (8 discos)", arq_door != null)
+	if arq_door != null:
+		await _use_area(arq_door, "", true, "porta do Arquivo")
+		await _w(0.4)
+		if _lock_open():
+			_check("porta do Arquivo no labirinto do 3 pede PERDICAO", str(main.lock_context) == "archive", "ctx=%s" % str(main.lock_context))
+			await _type("PERDICAO")
+			await _w(0.5)
+		await _close_modals()
+		await _w(0.4)
+		await _wait_location("arquivo", 5.0)
 	if _loc() != "arquivo":
 		await _bypass("entrar no arquivo", func() -> void: main.goto_location("arquivo"))
 		await _w(1.0)
@@ -874,6 +899,32 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C3 — escada de emergência dos Achados: o elevador recusa o andar 3 por
+## SOBRECARGA antes do Arquivo; a escada desce ao labirinto do andar 3, onde
+## fica a porta do Arquivo (8 discos / PERDICAO).
+func _phase_c3_stairs() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261305)
+	main._load_location("achados", "", false)
+	await _w(0.9)
+	_connect_player()
+	main._on_floor_selected(3)
+	await _w(0.3)
+	_check("elevador recusa o andar 3 por SOBRECARGA antes do Arquivo", _loc() == "achados" and Game.current_floor() != 3 and not bool(Game.get_flag("archive_open", false)), "loc=%s floor=%d" % [_loc(), Game.current_floor()])
+	var area := _area("emergency_stairs")
+	_check("Achados tem a porta da escada de emergência (hit_emergency_stairs)", area != null)
+	if area == null:
+		return
+	await _shot("c3_escada_achados")
+	await _use_area(area, "ESCADA", true, "escada de emergência")
+	await _w(0.6)
+	await _wait_location("labirinto", 5.0)
+	_check("escada de emergência leva ao labirinto do andar 3", _loc() == "labirinto" and Game.current_floor() == 3 and int(Game.run.get("maze_floor", -2)) == 3, "loc=%s floor=%d maze=%s" % [_loc(), Game.current_floor(), str(Game.run.get("maze_floor", -2))])
+	_check("labirinto do 3 tem a porta do Arquivo", _area_prefix("door_arquivo_") != null)
+	await _shot("c3_lab3_escada")
 
 
 ## C3 — corrente da Enfermaria: porta acorrentada do poço de serviço não mexe
@@ -1861,17 +1912,14 @@ func _phase_tape_save() -> void:
 	_check("PERDICAO digitada à mão abre o Arquivo", bool(Game.get_flag("archive_open", false)), "archive_open=%s" % str(Game.get_flag("archive_open", false)))
 	await _close_modals()
 	await _w(0.3)
-	# 4) painel do andar 3: mesma senha, sem flag
+	# 4) painel do andar 3: SOBRECARGA antes do Arquivo (não pede mais a palavra)
 	Game.new_run(20261252)
 	main._load_location("corredor", "", false)
 	await _w(1.0)
 	_connect_player()
 	main._on_floor_selected(3)
 	await _w(0.4)
-	_check("painel do andar 3 pede PERDICAO sem exigir flag", _lock_open() and str(main.lock_context) == "archive_floor", "ctx=%s" % str(main.lock_context))
-	await _type("PERDICAO")
-	await _w(0.5)
-	_check("PERDICAO no painel destrava o andar 3", bool(Game.get_flag("archive_open", false)))
+	_check("painel do andar 3 recusa por SOBRECARGA antes do Arquivo", not _lock_open() and not bool(Game.get_flag("archive_open", false)) and _loc() == "corredor")
 	await _close_modals()
 	await _w(0.3)
 	# 5) gaveta do arquivista: MINERVA sem ter lido o manual

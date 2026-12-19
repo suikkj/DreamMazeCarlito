@@ -195,7 +195,7 @@ func _refresh() -> void:
 		b.text = _floor_label(n)
 		b.disabled = dead or locked or current
 		var tip := "ANDAR %d" % n
-		var sobrecarga := n in [3, 4, 5] and not bool(Game.get_flag("archive_box_open", false))
+		var sobrecarga := (n == 3 and not bool(Game.get_flag("archive_open", false))) or (n in [4, 5] and not bool(Game.get_flag("archive_box_open", false)))
 		if n == 8:
 			tip = "INTERDITADO — SEM CARGA"
 		elif n == 9:

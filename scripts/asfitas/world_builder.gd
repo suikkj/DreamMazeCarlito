@@ -2401,6 +2401,21 @@ func _build_lost_found() -> void:
 	prop("cardboard_box_01", 6.6, 2.2, -0.30, 0.58, 0.0, false)
 	prop("binder_notebook", -6.55, 3.55, 0.55, 0.014, 0.0, false)
 	prop("wooden_chair", 2.9, 4.2, PI, 0.88, 0.0, true)
+	# C3 — placa/porta da ESCADA DE EMERGÊNCIA na parede leste dos Achados:
+	# o elevador não para no 3 antes do Arquivo; esta escada desce ao labirinto
+	# do andar 3 (lá a porta do Arquivo pede PERDICAO nos 8 discos).
+	box(Vector3(0.10, 2.15, 1.25), Vector3(w * 0.5 - 0.12, 1.08, 3.8), _mat_dark_metal, false)
+	box(Vector3(0.03, 0.10, 1.10), Vector3(w * 0.5 - 0.18, 1.55, 3.8), _mat_metal, false)
+	var st_lbl := Label3D.new()
+	st_lbl.text = "ESCADA DE EMERGÊNCIA\n→ LABIRINTO · ANDAR 3"
+	st_lbl.font_size = 52
+	st_lbl.pixel_size = 0.0021
+	st_lbl.modulate = Color(0.86, 0.72, 0.30)
+	st_lbl.rotation.y = -PI / 2.0
+	st_lbl.position = Vector3(w * 0.5 - 0.20, 2.38, 3.8)
+	add_child(st_lbl)
+	interact("emergency_stairs", Vector3(w * 0.5 - 0.42, 1.12, 3.8), Vector3(0.55, 1.95, 1.35),
+		"ESCADA DE EMERGÊNCIA — DESCER AO LABIRINTO", func() -> void: main.emergency_stairs_use())
 	# --- mochila da Oribela (etiqueta 5874) no topo da estante da prateleira 4
 	var pack := Node3D.new()
 	pack.position = Vector3(5.22, 2.205, -1.15)

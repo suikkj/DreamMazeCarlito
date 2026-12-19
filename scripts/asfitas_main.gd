@@ -3086,7 +3086,7 @@ func _floor_gate_reason(floor_num: int) -> String:
 	match floor_num:
 		3:
 			if not bool(Game.get_flag("archive_open", false)):
-				return "O Arquivo Morto está trancado. A palavra está na gaveta dos Achados."
+				return "SOBRECARGA — o elevador não para no andar 3. Use a escada de emergência dos Achados."
 		6:
 			if not bool(Game.get_flag("music_box_open", false)):
 				return "A Sala de Máquinas está isolada. A caixa de música ainda não foi aberta."
@@ -3116,12 +3116,10 @@ func _on_floor_selected(floor_num: int) -> void:
 		# sem isto o andar 1 ficaria bloqueado pelo próprio portão da história.
 		Game.set_flag("elevator_used", true)
 	if floor_num == 3 and not bool(Game.get_flag("archive_open", false)):
-		# Salas são andares: o painel do 3 acende os oito discos e pede a
-		# terceira palavra da oração (antes isso era a porta do labirinto).
-		lock_context = "archive_floor"
-		_set_modal(true)
-		hud.visible = false
-		lock.open_text("PAINEL — ARQUIVO MORTO", "Oito discos. A terceira palavra da oração abre a boca.", "PERDICAO", 3)
+		# C3: o elevador corta energia entre o 2 e o 3 (SOBRECARGA). O caminho
+		# para o Arquivo é a escada de emergência dos Achados → labirinto do 3.
+		notify("SOBRECARGA — o elevador não para no andar 3. A escada de emergência dos Achados desce pelo labirinto.")
+		Audio.play_sfx("door_locked", -10.0)
 		return
 	var gate := _floor_gate_reason(floor_num)
 	if gate != "":
@@ -3663,6 +3661,35 @@ func _service_shaft_descend() -> void:
 	Game.run["floor"] = 6
 	Game.run["elevator_floor"] = 6
 	Game.run["maze_floor"] = 6
+	_load_location("labirinto", "", true)
+	if player != null:
+		player.set_cinematic(true)
+	await get_tree().create_timer(0.65).timeout
+	_fade_to(0.0, 0.45)
+	if player != null:
+		player.set_cinematic(false)
+	if hud != null:
+		hud.visible = mode == "game"
+	Input.mouse_mode = Game.capture_mode() if mode == "game" else Input.MOUSE_MODE_VISIBLE
+	_traveling = false
+
+
+## C3 — escada de emergência dos Achados: desce ao labirinto do andar 3
+## (o elevador está em SOBRECARGA entre o 2 e o 3 até o Arquivo ser aberto).
+func emergency_stairs_use() -> void:
+	if _traveling or mode != "game":
+		return
+	_traveling = true
+	_set_modal(false)
+	if hud != null:
+		hud.visible = false
+	if player != null:
+		player.set_cinematic(true)
+	_fade_to(1.0, 0.32)
+	await get_tree().create_timer(0.50).timeout
+	Game.run["floor"] = 3
+	Game.run["elevator_floor"] = 3
+	Game.run["maze_floor"] = 3
 	_load_location("labirinto", "", true)
 	if player != null:
 		player.set_cinematic(true)
