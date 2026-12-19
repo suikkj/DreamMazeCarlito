@@ -3423,16 +3423,19 @@ func _build_quarto() -> void:
 	add_child(shade)
 	_lamp(Vector3(2.0, 1.28, 0.65), Color(1.0, 0.86, 0.58), 0.55, 2.8, false)
 	# cama e armário: o “Quarto?” precisa ler como quarto, não só como bancada
-	box(Vector3(1.35, 0.35, 2.0), Vector3(-2.8, 0.175, 0.7), _mat_wood, true)
-	box(Vector3(1.25, 0.16, 1.9), Vector3(-2.8, 0.43, 0.7), _mat_fabric, false)
-	box(Vector3(0.82, 0.10, 0.42), Vector3(-2.8, 0.56, 1.35), _mat_fabric, false)
-	box(Vector3(1.36, 0.78, 0.10), Vector3(-2.8, 0.60, 1.76), _mat_wood, true)
+	# F7: colchão no chão em GLB (asy_mattress_floor nativo 1,226×0,199×1,941 →
+	# fit width 1,35: 1,35×0,22×2,14 m, centro z 0,70); caixote e cabeceira saíram.
+	AssetLibrary.place(self, "asy_mattress_floor", Vector3(-2.8, 0.0, 0.70), 0.0, {"fit": "width", "size": 1.35, "collide": true})
 	_lamp(Vector3(-2.8, 1.25, 1.25), Color(0.86, 0.66, 0.42), 0.90, 3.6, false)
-	box(Vector3(1.4, 2.2, 0.6), Vector3(3.0, 1.1, -2.7), _mat_wood, true)
-	box(Vector3(0.035, 0.62, 0.50), Vector3(3.0, 1.10, -2.39), _mat_dark_metal, false)
+	# F7: armário em GLB (vintage_cabinet nativo 2,022×2,235×0,670 → fit height
+	# 2,0: 1,81×2,0×0,60 m); o painel secreto (secret_wall) e a parede falsa
+	# atrás da bancada ficam exatamente como estavam.
+	AssetLibrary.place(self, "vintage_cabinet", Vector3(3.0, 0.0, -2.70), 0.0, {"fit": "height", "size": 2.0, "collide": true})
 	# parede de câmeras antigas
+	# F7: 5 câmeras de fole em GLB (asy_camera_bellows nativo 0,765×1,872×0,727 →
+	# fit height 0,55: 0,22×0,55×0,21 m), ancoradas pelo centro, alternando a altura.
 	for i in range(5):
-		box(Vector3(0.45, 0.30, 0.25), Vector3(-3.4 + i * 0.48, 1.85 + (i % 2) * 0.22, -3.8), _mat_dark_metal, false)
+		AssetLibrary.place(self, "asy_camera_bellows", Vector3(-3.4 + i * 0.48, 1.85 + (i % 2) * 0.22, -3.72), 0.0, {"fit": "height", "size": 0.55, "anchor": "center", "collide": false})
 	# luz vermelha de darkroom
 	_lamp(Vector3(0.0, 2.7, 0.0), Color(0.80, 0.12, 0.08), 1.9, 7.0, true)
 	_lamp(Vector3(0.0, 1.9, -2.6), Color(0.92, 0.30, 0.12), 1.0, 3.5, false)
@@ -3500,7 +3503,9 @@ func _build_chrysalis() -> void:
 		var ang := TAU * i / 12.0
 		var px := cos(ang) * 4.2
 		var pz := sin(ang) * 4.2
-		box(Vector3(0.8, 1.8, 0.8), Vector3(px, 0.9, pz), _mat_stone, true, pods)
+		# F7: cabine de estase em GLB (mrf_lab_stasis_tubes_row nativo 3,4×2,84×1,466
+		# → fit height 1,80: 2,15×1,80×0,93 m), girada na tangente do anel.
+		AssetLibrary.place(pods, "mrf_lab_stasis_tubes_row", Vector3(px, 0.0, pz), -(ang + PI / 2.0), {"fit": "height", "size": 1.80, "collide": true})
 	# corredor de metal e ouro: chão de grade
 	# (sem o "Ele" estático aqui: a regra é que ele só aparece no labirinto)
 	var grate := StandardMaterial3D.new()
