@@ -1713,3 +1713,12 @@ rodando em seguida (mesmo código).
   **33/33** PASS (`shots/qa2_new/f8e_*`, `f8f_props`); mosaico dos 4 ângulos do corredor revisado
   (quadrante 0 mostra o teto/fundo iluminados, sem lâmpada flutuando/gigante/cortada e sem anomalia
   nova; os outros 3 ângulos olham para paredes próximas).
+
+- **F1 — troca 2/5 do Corredor: banco** (`world_builder.gd` ~L1646): removidos os 8 `box()` do banco
+  quebrado (assento, encosto e 3 pernas); entrou `AssetLibrary.place(self, "ash_bench",
+  Vector3(-1.45, 0, -9.1), 0.05, {"fit": "width", "size": 1.2, "collide": true})` (nativo
+  1,80×0,87×0,63; escala 0,67× → 1,20×0,58×0,42; encostado na parede oeste; colisão do asset).
+  `_papers_on_floor(-0.95, -8.65, 2)` mantidos. Verificação: `diag` **100/100**, `props` **33/33**,
+  `views` **11/11** PASS (`shots/qa2_new/f8g_*`); print do corredor revisado — banco apoiado no
+  chão, encostado na parede esquerda junto ao elevador, escala plausível, sem flutuar/atravessar,
+  corredor coerente.

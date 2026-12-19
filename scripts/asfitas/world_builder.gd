@@ -1643,13 +1643,12 @@ func _build_corridor() -> void:
 	# eletroduto na parede direita, oposto ao corrimão
 	box(Vector3(0.035, 0.035, d - 1.2), Vector3(w * 0.5 - 0.20, 2.65, 0), _mat_dark_metal, false)
 
-	# banco quebrado perto do elevador: uma perna a menos e marcas de uso.
+	# banco perto do elevador (F1: GLB `ash_bench`, 1,80×0,87×0,63 nativo;
+	# escala por largura 1,2 m (0,67×) → 0,58 de altura, encostado na parede
+	# oeste; colisão do próprio asset). A "perna a menos" era detalhe inventado.
 	var bench_x := -1.45
 	var bench_z := -9.1
-	box(Vector3(1.20, 0.08, 0.38), Vector3(bench_x, 0.48, bench_z), _mat_wood, true)
-	box(Vector3(1.20, 0.48, 0.06), Vector3(bench_x, 0.74, bench_z - 0.20), _mat_wood, true)
-	for leg in [Vector3(bench_x - 0.48, 0.24, bench_z + 0.12), Vector3(bench_x + 0.48, 0.24, bench_z + 0.12), Vector3(bench_x - 0.48, 0.24, bench_z - 0.12)]:
-		box(Vector3(0.07, 0.48, 0.07), leg, _mat_dark_metal, true)
+	AssetLibrary.place(self, "ash_bench", Vector3(bench_x, 0, bench_z), 0.05, {"fit": "width", "size": 1.2, "collide": true})
 	_papers_on_floor(-0.95, -8.65, 2)
 
 
