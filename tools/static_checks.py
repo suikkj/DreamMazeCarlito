@@ -30,6 +30,9 @@ FORBIDDEN = [
     # reforma 20/12/2026: pedidos 3 e 9 do autor
     "não fique parado na frente da tela",
     "MAPA DE PERGUNTAS",
+    # pedido do autor (20/12/2026): texto de canto da pausa removido da UI
+    "ele não pausa.",
+    "ELE NÃO PAUSA",
 ]
 
 problems: list[str] = []

@@ -6311,7 +6311,13 @@ func _phase_ui_pauseopts() -> void:
 		return
 	_check("pausa v5: 'pausado' em Cinzel 54 (título, sem caixa)", str(p._pause_lbl.text) == "pausado" and p._pause_lbl.get_theme_font_size("font_size") == 54 and ((p._pause_lbl.get_theme_font("font") is FontVariation and (p._pause_lbl.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf"))), str(p._pause_lbl.text))
 	_check("pausa v5: metadado 'fita 01 · sala · 0:00:0x' em Plex Mono 15 a 72%", str(p._meta.text).begins_with("fita 01 · ") and str(p._meta.text).contains("· 0:") and p._meta.get_theme_font_size("font_size") == 15 and p._meta.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and p._meta.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Regular.ttf"), str(p._meta.text))
-	_check("pausa v5: frase de canto 'ele não pausa.' (14%) e '● REC' vermelho em VCR OSD", str(p._corner_lbl.text) == "ele não pausa." and p._corner_lbl.get_theme_color("font_color").is_equal_approx(HorrorUI.FAINT) and str(p._osd_rec.text) == "● REC" and p._osd_rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and p._osd_rec.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), "")
+	_check("pausa v5: '● REC' vermelho em VCR OSD", str(p._osd_rec.text) == "● REC" and p._osd_rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and p._osd_rec.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), "")
+	# pedido do autor (20/12/2026): o texto de canto da pausa (frase com "não pausa") saiu e não pode voltar.
+	var frase_pausa := ""
+	for nl in p.find_children("*", "Label", true, false):
+		if str((nl as Label).text).to_lower().contains("não pausa"):
+			frase_pausa = str((nl as Label).text)
+	_check("pausa v5: sem o texto de canto da pausa (nenhum Label com 'não pausa'; _corner_lbl não existe mais)", p.get("_corner_lbl") == null and frase_pausa == "", "frase='%s'" % frase_pausa)
 	_check("pausa v5: lista continuar / opções / voltar ao último ponto (habilitado — decisão 1-A) / sair para o menu", str(p._resume_button.get_meta("label")) == "continuar" and str(p._settings_button.get_meta("label")) == "opções" and str(p._quit_button.get_meta("label")) == "sair para o menu" and str(p._rewind_button.get_meta("label")) == "voltar ao último ponto" and not p._rewind_button.disabled and p._rewind_button.focus_mode != Control.FOCUS_NONE and p.rewind_requested.is_connected(Callable(main, "_on_pause_rewind")), "")
 	_check("pausa v5: opções em Cormorant Garamond 44 e foco inicial em continuar", p._resume_button.has_focus() and p._resume_button.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf") and p._resume_button.get_theme_font_size("font_size") == 44, "")
 	var lo := 1.0
