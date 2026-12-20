@@ -15,6 +15,9 @@ extends CanvasLayer
 ## `_margin` (96×62×92 × osd_scale), `_prompt_root/_prompt_text/_prompt_name/
 ## _prompt_key`, `_reticle`, `_battery`, `_rec_text`, `_saved_label`,
 ## `_room_box/_room_label`, setters e `death_flash()`/`toast()`/`subtitle()`.
+## a10 (20/12/2026): todo texto que fica sobre a cena (prompt, legenda, rastreador,
+## título de lugar, REC/timecode) ganha sombra externa preta + contorno (`_legible`),
+## mais fortes no modo `osd_legivel`; ver `_apply_legibility()`.
 
 const Missions := preload("res://scripts/missions.gd")
 const BatteryWidget := preload("res://scripts/asfitas/battery_widget.gd")
@@ -76,6 +79,22 @@ func _ready() -> void:
 func _ign(c: Control) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+## Sombra externa legível sobre qualquer fundo: contorno preto curto em volta da
+## letra + cópia deslocada com contorno maior (halo duro). `forca` 0 = normal,
+## 1 = modo `osd_legivel` (contorno +2 px, sombra +1 px). `sho` = contorno da
+## sombra (padrão: contorno + 1 px, para o halo aparecer do lado da sombra).
+static func _legible(l: Label, outline: int, offset: int, forca: int = 0, sho: int = -1) -> void:
+	if l == null:
+		return
+	var o := outline + 2 * forca
+	var d := offset + forca
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	l.add_theme_constant_override("shadow_offset_x", d)
+	l.add_theme_constant_override("shadow_offset_y", d)
+	l.add_theme_constant_override("shadow_outline_size", sho if sho >= 0 else o + 1)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1.0))
+	l.add_theme_constant_override("outline_size", o)
+
 
 func _build() -> void:
 	_root = Control.new()
@@ -123,7 +142,7 @@ func _build() -> void:
 	_prompt_root.add_child(prow)
 	_prompt_key = HorrorUI.mono("E", 20, HorrorUI.INK)
 	prow.add_child(_prompt_key)
-	_prompt_text = HorrorUI.mono("", 20, Color(HorrorUI.INK, 0.72))
+	_prompt_text = HorrorUI.mono("", 20, Color(HorrorUI.INK, 0.9))
 	prow.add_child(_prompt_text)
 	var pbot := Control.new()
 	pbot.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -290,6 +309,24 @@ func _apply_margins() -> void:
 		_trk_where.add_theme_font_size_override("font_size", int(round(16.0 * s)))
 		_trk_mark.custom_minimum_size = Vector2(20.0 * s, 24.0 * s)
 		_trk_mark.queue_redraw()
+	_apply_legibility()
+
+
+## Reaplica sombra/contorno dos textos sobre a cena. `_apply_margins()` é chamado
+## no `_build()` (fim do `_build_tracker`), no `settings_changed` e no resize.
+func _apply_legibility() -> void:
+	var f := 1 if bool(Game.get_setting("osd_legivel", false)) else 0
+	_legible(_prompt_name, 2, 2, f)
+	_legible(_prompt_key, 2, 2, f)
+	_legible(_prompt_text, 2, 2, f)
+	_legible(_subtitle, 2, 2, f)
+	_legible(_sub_note, 2, 2, f)
+	_legible(_saved_label, 2, 2, f)
+	_legible(_room_label, 3, 2, f)
+	_legible(_objective, 2, 2, f)
+	_legible(_trk_where, 2, 2, f)
+	_legible(_rec_text, 4, 2, 0, 4)
+	_legible(_timecode, 4, 2, 0, 4)
 
 
 func set_time(t: String) -> void:
@@ -486,8 +523,6 @@ func _build_tracker() -> void:
 	_trk_mark = _TrkMark.new()
 	row.add_child(_trk_mark)
 	_objective = HorrorUI.mono("", 19, HorrorUI.INK)
-	_objective.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
-	_objective.add_theme_constant_override("outline_size", 3)
 	row.add_child(_objective)
 	var line2 := HBoxContainer.new()
 	_ign(line2)
@@ -497,8 +532,6 @@ func _build_tracker() -> void:
 	_ign(indent)
 	line2.add_child(indent)
 	_trk_where = HorrorUI.mono("", 16, Color(HorrorUI.INK, 0.78))
-	_trk_where.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
-	_trk_where.add_theme_constant_override("outline_size", 3)
 	_trk_where.visible = false
 	line2.add_child(_trk_where)
 	_trk_margin.modulate.a = 0.0
