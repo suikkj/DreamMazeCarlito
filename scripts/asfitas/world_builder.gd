@@ -3056,7 +3056,7 @@ func _build_office() -> void:
 	bilhete.rotation = Vector3(0.0, 0.35, deg_to_rad(-12.0))
 	add_child(bilhete)
 	interact("glados_note", Vector3(0.78, 0.85, -0.55), Vector3(0.26, 0.14, 0.26), "LER O BILHETE", func() -> void: main.read_glados_note())
-	# REQUISIÇÃO DE MATERIAL (mesa do Lynnus) — nova, ao lado do teclado
+	# REQUISIÇÃO DE MATERIAL (mesa do Linus) — nova, ao lado do teclado
 	doc_flat("requisicao", Vector3(0.30, 0.7990, 0.02), 0.12, Vector3(0.30, 0.85, 0.02), Vector3(0.28, 0.14, 0.22), "LER A REQUISIÇÃO")
 	# armário alto de aço no canto (não é cofre)
 	_metal_cabinet(-3.45, -2.55, 0.0, "ARMÁRIO")
@@ -3318,8 +3318,8 @@ func _build_archive() -> void:
 	doc_flat("ficha_c11", Vector3(1.35, 1.2785, -4.8), 0.06, Vector3(1.35, 1.30, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-11")
 	AssetLibrary.place(self, "asy_card_index", Vector3(-3.6, 0.0, -4.8), 0.0, {"collide": true})
 	doc_flat("ficha_c01", Vector3(-3.6, 1.2785, -4.8), -0.05, Vector3(-3.6, 1.30, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-01")
-	# LOG DO LYNNUS e ANÁLISE DO EXTERIOR — JERICÓ na mesa de leitura
-	doc_flat("log_lynnus", Vector3(6.35, 0.8925, -0.30), 0.10, Vector3(6.35, 0.95, -0.28), Vector3(0.42, 0.16, 0.40), "LER O LOG DO LYNNUS")
+	# LOG DO LINUS e ANÁLISE DO EXTERIOR — JERICÓ na mesa de leitura
+	doc_flat("log_lynnus", Vector3(6.35, 0.8925, -0.30), 0.10, Vector3(6.35, 0.95, -0.28), Vector3(0.42, 0.16, 0.40), "LER O LOG DO LINUS")
 	doc_flat("analise_jerico", Vector3(6.35, 0.8925, 0.30), -0.08, Vector3(6.35, 0.95, 0.30), Vector3(0.42, 0.16, 0.40), "LER A ANÁLISE DO EXTERIOR")
 	# caixa de efeitos pessoais (DIÁRIO DO CARLITO — ÚLTIMA PÁGINA) no chão, entre as estantes
 	box(Vector3(0.45, 0.32, 0.35), Vector3(-5.15, 0.16, -5.3), _mat_metal, true)

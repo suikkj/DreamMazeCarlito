@@ -3505,7 +3505,7 @@ func use_phone() -> void:
 
 func open_laptop() -> void:
 	if bool(Game.get_flag("laptop_open", false)):
-		_show_note("DESKTOP DO DR. LYNNUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.", "L. LYNNUS  ·  SESSÃO ATIVA")
+		_show_note("DESKTOP DO DR. LINUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.", "L. LINUS  ·  SESSÃO ATIVA")
 		return
 	lock_context = "laptop"
 	_set_modal(true)
@@ -3527,9 +3527,9 @@ func open_cabinet_unlocked() -> void:
 	Game.add_item("fita_vhs_sem_etiqueta")
 	Game.set_flag("cabinet_open", true)
 	WorldState.set_state("escritorio/cabinet_lock", {"item": "armario_key", "aberto": true})
-	_show_note("DIÁRIO DE LYNNUS — ARMÁRIO DO DR. LINUS", """O armário está aberto. Sem fusível nenhum: alguém esvaziou o painel da caldeira antes.
+	_show_note("DIÁRIO DE LINUS — ARMÁRIO DO DR. LINUS", """O armário está aberto. Sem fusível nenhum: alguém esvaziou o painel da caldeira antes.
 
-No fundo, o diário de Lynnus, com a letra apressada:
+No fundo, o diário de Linus, com a letra apressada:
 “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar 6. Marquei na planta, na parede da Sala de Máquinas.”
 
 Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
@@ -3712,7 +3712,7 @@ func read_machine_blueprint() -> void:
 
 %s
 
-No canto, a letra apressada de Lynnus: “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar. Marquei na planta.”""" % "\n".join(lines), "SALA DE MÁQUINAS  ·  ANDAR 6")
+No canto, a letra apressada de Linus: “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar. Marquei na planta.”""" % "\n".join(lines), "SALA DE MÁQUINAS  ·  ANDAR 6")
 
 
 ## C3 — porta acorrentada do poço de serviço da Enfermaria: sem o cabo de
@@ -4577,7 +4577,7 @@ func _on_lock_accepted(value: String) -> void:
 	if ctx == "laptop":
 		Game.set_flag("laptop_open", true)
 		Game.add_item("diagrama_valvulas")
-		_show_note("DESKTOP DO DR. LYNNUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.\n\nC-13 — PASCOAL, CARLITO.\nC-12 — NARCISO, ORIBELA. Entrada: 5874.", "L. LYNNUS  ·  SESSÃO ATIVA")
+		_show_note("DESKTOP DO DR. LINUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.\n\nC-13 — PASCOAL, CARLITO.\nC-12 — NARCISO, ORIBELA. Entrada: 5874.", "L. LINUS  ·  SESSÃO ATIVA")
 	elif ctx == "box034":
 		Game.set_flag("box034_open", true)
 		notify("O que? O meu video? Por que ele ta aqui?")
