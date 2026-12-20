@@ -127,6 +127,8 @@ func run() -> bool:
 			await _phase_c6_measure()
 		"c7_vcr":
 			await _phase_c7_vcr()
+		"c7_painel":
+			await _phase_c7_painel()
 		"c6_cs14":
 			await _phase_c6_cs14()
 		"fuses_maze":
@@ -1036,6 +1038,28 @@ func _phase_c6_cs14() -> void:
 	pc.close()
 	await _w(0.3)
 	_check("pular/fechar o CS14 devolve o jogo (não modal)", not pc.is_active() and not bool(main.get("_modal")) and _loc() == "camara_escura")
+
+
+## C7 — painel do elevador como mapa de perguntas: cada andar/parada tem a
+## sua pergunta (0 Quem apertou... a 10 O que dorme na Crisálida), visível no
+## rodapé do seletor.
+func _phase_c7_painel() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261390)
+	main._load_location("corredor", "", false)
+	await _w(0.8)
+	_connect_player()
+	main.floor_panel.open(0, true)
+	await _w(0.35)
+	var ql: Label = main.floor_panel.get("_questions") as Label
+	_check("painel do elevador tem o MAPA DE PERGUNTAS", ql != null and ql.text.contains("MAPA DE PERGUNTAS"))
+	_check("pergunta do andar 6 (quem desligou a energia)", ql != null and ql.text.contains("Quem desligou a energia do prédio?"))
+	_check("pergunta do andar 9 (o que a bancada revela)", ql != null and ql.text.contains("O que a bancada do Quarto? revela?"))
+	_check("pergunta do andar 10 (o que dorme na Crisálida)", ql != null and ql.text.contains("O que dorme na Crisálida?"))
+	await _shot("c7_painel_perguntas")
+	main.floor_panel.close()
+	await _w(0.2)
 
 
 ## C7 — VCR do Arquivo reproduz a FITA 01 picotada: interato abre o player
