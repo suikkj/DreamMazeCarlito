@@ -2,7 +2,7 @@ class_name AsFitasTapePlayer
 extends CanvasLayer
 ## C7 — reprodução da FITA 01 picotada (7 trechos) no VCR/filmadora: tela
 ## found-footage com OSD de PLAY/REC, trecho gravado ou ▒▒▒▒▒▒▒ "SEM GRAVAÇÃO",
-## navegação A/D (ou setas) e saída por Esc/E/J/Tab. Fechar emite `closed`.
+## navegação A/D (ou setas) e saída por Esc/E/J. Fechar emite `closed`.
 
 signal closed
 
@@ -314,6 +314,6 @@ func _input(event: InputEvent) -> void:
 		elif k == KEY_D or k == KEY_RIGHT:
 			next()
 			get_viewport().set_input_as_handled()
-		elif k == KEY_ESCAPE or k == KEY_BACKSPACE or k == KEY_TAB or k == KEY_J or k == KEY_E:
+		elif k == KEY_ESCAPE or k == KEY_BACKSPACE or k == KEY_J or k == KEY_E:
 			close()
 			get_viewport().set_input_as_handled()

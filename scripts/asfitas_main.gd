@@ -187,7 +187,7 @@ func _ready() -> void:
 	hud.visible = false
 	hud.set_tape("FITA 01")
 	hud.set_date("17/12/5912  03:13")
-	hud.set_archive("FITA 01  ·  ARQUIVO  ·  TAB MAPA")
+	hud.set_archive("FITA 01  ·  ARQUIVO  ·  " + Game.key_label("map", "M") + " MAPA")
 	note = NoteReader.new()
 	add_child(note)
 	zoom = AsFitasZoom.new()
@@ -1545,8 +1545,8 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 func _inventory_test_close() -> void:
 	await get_tree().create_timer(0.35, true).timeout
 	var first := InputEventKey.new()
-	first.keycode = KEY_I
-	first.physical_keycode = KEY_I
+	first.keycode = KEY_TAB
+	first.physical_keycode = KEY_TAB
 	first.pressed = true
 	Input.parse_input_event(first)
 	await get_tree().process_frame
@@ -1554,16 +1554,16 @@ func _inventory_test_close() -> void:
 	var closed_once := not inventory.visible
 	var hud_once := hud.visible
 	var second := InputEventKey.new()
-	second.keycode = KEY_I
-	second.physical_keycode = KEY_I
+	second.keycode = KEY_TAB
+	second.physical_keycode = KEY_TAB
 	second.pressed = true
 	Input.parse_input_event(second)
 	await get_tree().process_frame
 	await get_tree().create_timer(0.25, true).timeout
 	var opened_again := inventory.visible
 	var third := InputEventKey.new()
-	third.keycode = KEY_I
-	third.physical_keycode = KEY_I
+	third.keycode = KEY_TAB
+	third.physical_keycode = KEY_TAB
 	third.pressed = true
 	Input.parse_input_event(third)
 	await get_tree().process_frame
@@ -1815,7 +1815,7 @@ func _hud_on() -> void:
 	hud.visible = true
 	hud.set_tape("FITA 01")
 	hud.set_date("17/12/5912  03:13")
-	hud.set_archive("FITA 01  ·  TAB MAPA  ·  MIC  ·  R REBOBINAR")
+	hud.set_archive("FITA 01  ·  " + Game.key_label("map", "M") + " MAPA  ·  MIC  ·  R REBOBINAR")
 	hud.set_mic(false)
 	hud.set_floor(Game.current_floor())
 
@@ -4948,26 +4948,28 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		var k := (event as InputEventKey).keycode
-		if k == KEY_TAB:
-			# Consome SEMPRE no jogo (antes do foco da UI): Tab não navega
-			# controles, nem quando outro modal está aberto.
-			if mode == "game":
-				if journal != null and journal.is_active():
-					journal.close()
-				elif map != null and map.is_active():
+		# Teclas lidas do InputMap (Game.ACTIONS): mapa = M, inventário/Acervo =
+		# TAB, diário = J. O remapeamento em Opções acompanha sozinho.
+		if event.is_action_pressed("map"):
+			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
+				if map != null and map.is_active():
 					map.close()
 				elif not _modal:
 					toggle_map()
-			get_viewport().set_input_as_handled()
-		elif k == KEY_J:
-			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
-				if journal != null and journal.is_active():
-					journal.close()
-				else:
-					toggle_journal()
 				get_viewport().set_input_as_handled()
-		elif k == KEY_I:
-			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (inventory != null and inventory.visible) and not (choice != null and choice.visible):
-				toggle_inventory()
+		elif event.is_action_pressed("inventory"):
+			# Consome SEMPRE no jogo (antes do foco da UI): Tab não navega
+			# controles, nem quando outro modal está aberto. Com o mapa aberto,
+			# TAB não faz nada (o mapa fecha só com a tecla dele).
+			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
+				if not (map != null and map.is_active()):
+					toggle_inventory()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("journal"):
+			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
+				toggle_journal()
+				get_viewport().set_input_as_handled()
+		elif (event as InputEventKey).keycode == KEY_TAB:
+			# Tab não navega controles da UI enquanto o jogo está em cena.
+			if mode == "game":
 				get_viewport().set_input_as_handled()

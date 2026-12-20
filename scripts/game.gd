@@ -73,9 +73,9 @@ const ACTIONS := {
 	"mic": [KEY_Q],
 	"rewind": [KEY_R],
 	"focus": [KEY_Z],
-	"inventory": [KEY_I],
+	"inventory": [KEY_TAB],
 	"journal": [KEY_J],
-	"map": [KEY_TAB],
+	"map": [KEY_M],
 	"pause": [KEY_ESCAPE],
 	"ui_cancel_alt": [KEY_BACKSPACE],
 }
@@ -163,6 +163,23 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = key
 			InputMap.action_add_event(action, ev)
+
+
+## Rótulo curto da tecla ligada a uma ação do InputMap, para dicas e textos
+## (ex.: "map" → "M", "inventory" → "TAB", "journal" → "J"). Lê o InputMap
+## em tempo de execução: se a ação for remapeada em Opções, a dica acompanha
+## sozinha. Use sempre isto em texto de UI em vez de letra fixa. `fallback`
+## é devolvido quando a ação não existe ou não tem tecla (ex.: alvo de controle).
+func key_label(action: String, fallback: String = "") -> String:
+	if not InputMap.has_action(action):
+		return fallback
+	for ev: InputEvent in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			var k := ev as InputEventKey
+			var code: int = k.physical_keycode if k.physical_keycode != 0 else k.keycode
+			if code != 0:
+				return OS.get_keycode_string(code).to_upper()
+	return fallback
 
 
 ## Plantas baixas das salas (mapa multilayer). loc -> {walls: [[x,z,w,d]...], elevator: [x,z,yaw]}

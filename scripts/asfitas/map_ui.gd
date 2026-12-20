@@ -147,7 +147,7 @@ func _build() -> void:
 		_floors_box.add_child(b)
 		_floor_buttons[int(f)] = b
 
-	# dicas no rodapé esquerdo (M fechar · W/S andar)
+	# dicas no rodapé esquerdo (tecla do mapa fechar · W/S andar)
 	var hm := MarginContainer.new()
 	hm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hm.add_theme_constant_override("margin_left", 96)
@@ -157,7 +157,7 @@ func _build() -> void:
 	var hwrap := HBoxContainer.new()
 	hwrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hm.add_child(hwrap)
-	_hint_keys = HorrorUI.key_hints(["M", "fechar", "W / S", "andar"])
+	_hint_keys = HorrorUI.key_hints([Game.key_label("map", "M"), "fechar", "W / S", "andar"])
 	_hint_keys.size_flags_vertical = Control.SIZE_SHRINK_END
 	hwrap.add_child(_hint_keys)
 
@@ -260,9 +260,9 @@ func _input(event: InputEvent) -> void:
 			cycle_layer(1 if (k == KEY_RIGHT or k == KEY_BRACKETRIGHT) else -1)
 			get_viewport().set_input_as_handled()
 			return
-		# TAB é do AsFitasMain (dono do toggle); fechar aqui também
-		# consumia o mesmo evento e podia reabrir no frame seguinte.
-		if k == KEY_M:
+		# M (ação "map", lida do InputMap) fecha o mapa aqui também. O evento
+		# consumido não chega ao AsFitasMain (dono do toggle), então não reabre.
+		if event.is_action_pressed("map"):
 			close()
 			get_viewport().set_input_as_handled()
 			return
