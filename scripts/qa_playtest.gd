@@ -4222,13 +4222,15 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 		var b2: Array = main.floor_panel.get("_buttons")
 		if idx >= 0 and idx < b2.size():
 			await _click(b2[idx])
-	await _wait_location(expect_loc, 9.0)
+	# b03: a viagem do elevador agora tem portas + 5 s de descida + fade + 5 s
+	# na cabine + chegada (~13 s); os tempos de espera acompanham.
+	await _wait_location(expect_loc, 14.0)
 	_ride_deaths = 0
 	if not _check("elevador leva ao andar %d (%s)" % [floor_num, expect_loc], _loc() == expect_loc, _loc()):
 		await _bug("CRÍTICA", "Progressão", "Clique no andar %d não leva a %s" % [floor_num, expect_loc], "loc=%s" % _loc())
 		await _bypass("viagem", func() -> void: main._on_floor_selected(floor_num))
-		await _wait_location(expect_loc, 9.0)
-	await _wait_control(6.0)
+		await _wait_location(expect_loc, 14.0)
+	await _wait_control(12.0)
 
 
 func _exit_to_maze() -> void:
@@ -4789,13 +4791,14 @@ func _wait_location(loc: String, timeout: float) -> void:
 	await _w(0.5)
 
 
-## Espera o jogador ter controle (vivo, fora de cinematic e sem modal).
+## Espera o jogador ter controle (vivo, fora de cinematic, sem modal e sem
+## viagem do elevador em curso — b03: a viagem não usa mais cinematic).
 func _wait_control(timeout: float) -> void:
 	var t := 0.0
 	while t < timeout:
 		if main.choice != null and main.choice.visible:
 			await _choose_rebobinar()
-		if main.player != null and is_instance_valid(main.player) and bool(main.player.alive) and not bool(main.player.cinematic) and not bool(main.get("_modal")):
+		if main.player != null and is_instance_valid(main.player) and bool(main.player.alive) and not bool(main.player.cinematic) and not bool(main.get("_modal")) and not bool(main.get("_traveling")):
 			return
 		await _w(0.1)
 		t += 0.1

@@ -48,7 +48,14 @@ func run() -> bool:
 	_check("música tensão no mapa", _music("tension"), Music.state)
 
 	main._on_floor_selected(1)
-	await _w(3.6)
+	# viagem do elevador (b03): portas fecham, ~5 s de descida, fade out, fade
+	# in com ~5 s de música na cabine, chegada e portas abrindo — espera o
+	# controle voltar em vez de um tempo fixo curto.
+	var ride_t := 0.0
+	while ride_t < 22.0 and (str(main.current_location) != "labirinto" or bool(main.get("_traveling"))):
+		await _w(0.1)
+		ride_t += 0.1
+	await _w(0.8)
 	await _shot("03_labirinto_andar1")
 	_check("elevador leva ao labirinto do andar 1", main.current_location == "labirinto" and int(Game.current_floor()) == 1, "%s floor=%d" % [main.current_location, int(Game.current_floor())])
 	main.goto_location("escritorio")

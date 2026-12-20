@@ -102,6 +102,30 @@ var _traveling := false
 var _pad_active := false
 var _elevator_calling := false
 var _pad_fov := 74.0
+## --- viagem do elevador (b03_sequencia): tempos da sequência e música própria ---
+const RIDE_DESCENT_SECONDS := 5.0
+const RIDE_ARRIVAL_MUSIC_SECONDS := 5.0
+const RIDE_FADE_OUT_SECONDS := 0.5
+const RIDE_BLACK_HOLD_SECONDS := 0.25
+const RIDE_FADE_IN_SECONDS := 0.75
+const RIDE_DOORS_OPEN_SECONDS := 0.95
+const RIDE_MUSIC_DB := -14.0
+var _lift_music: AudioStreamPlayer
+var _ride_music_tween: Tween
+var _ride_fx_tween: Tween
+var _ride_phase := ""
+var _ride_floor_from := 0
+var _ride_floor_to := 0
+var _ride_ev_yaw_from := 0.0
+var _ride_floor_steps_cache: Array[int] = []
+var _ride_light_spot: SpotLight3D
+var _ride_light_fill: OmniLight3D
+var _ride_light_spot_base := 1.0
+var _ride_light_fill_base := 1.0
+var _ride_floor_label: Label3D
+var _ride_label_base_text := ""
+## QA (fase viagem_elevador): tempos/eventos medidos na última viagem.
+var ride_log: Dictionary = {}
 var _cine_camera: Camera3D
 var _candle_input: Array[String] = []
 var _machine_order: Array[String] = []
@@ -1070,6 +1094,9 @@ func _has_visible_modal() -> bool:
 
 func _handle_escape() -> bool:
 	if Time.get_ticks_msec() < _esc_block_until:
+		return false
+	if _traveling:
+		# a viagem do elevador não pode ser congelada pela pausa no meio
 		return false
 	if _modal:
 		if pause != null and pause.visible:
@@ -3238,22 +3265,50 @@ func _travel_to_floor(floor_num: int) -> void:
 	mode = "game"
 	_set_modal(false)
 	hud.visible = false
+	_ride_begin_log(floor_num, loc)
+	# 1) Portas fecham com a visão LIVRE (pedido b03): o jogador vai ao centro
+	# da cabine mantendo o yaw/pitch em que já estava olhando — nada de
+	# set_cinematic nem de girar para a porta. Só o movimento fica travado.
 	if player != null:
-		player.set_cinematic(true)
-	if world != null and player != null:
-		var board_center: Vector3 = world.elevator_center_point()
-		if board_center != Vector3.ZERO:
-			player.teleport(Vector3(board_center.x, 0.05, board_center.z), PI)
-	# Sequência real: portas fecham, cabine roda, fade, troca de andar,
-	# e as portas do novo andar abrem antes de devolver o controle.
+		player.set_cinematic(false)
+		var keep_yaw: float = player.rotation.y
+		var keep_pitch: float = player.head.rotation.x
+		ride_log["yaw_before"] = keep_yaw
+		ride_log["pitch_before"] = keep_pitch
+		if world != null:
+			var board_center: Vector3 = world.elevator_center_point()
+			if board_center != Vector3.ZERO:
+				player.teleport(Vector3(board_center.x, 0.05, board_center.z), keep_yaw)
+				player.set_pitch(keep_pitch)
+		player.set_travel_lock(true)
+		ride_log["yaw_after_center"] = player.rotation.y
+		ride_log["pitch_after_center"] = player.head.rotation.x
+	_ride_phase = "portas"
+	_ride_play_optional("elevator_door_close", -12.0, "door_close_sfx")
 	if world != null:
 		await world.close_elevator()
-	Audio.play_sfx("elevator_motor", -14.0)
-	await get_tree().create_timer(0.55).timeout
-	Audio.play_sfx("elevator_arrive", -16.0)
-	_fade_to(1.0, 0.38)
-	await get_tree().create_timer(0.45).timeout
-	await get_tree().create_timer(0.65).timeout
+	# 2) Descida (~5 s): efeito de descida + música de elevador em loop + a
+	# cabine mexendo (luz piscando, visor trocando de andar, câmera vibrando).
+	_ride_phase = "descida"
+	ride_log["doors_closed_ms"] = Time.get_ticks_msec()
+	Music.stop(0.6)
+	_ride_start_descent(floor_num)
+	await get_tree().create_timer(RIDE_DESCENT_SECONDS).timeout
+	_ride_stop_descent_fx()
+	ride_log["descend_end_ms"] = Time.get_ticks_msec()
+	# 3) Fade out até o preto.
+	_ride_phase = "fade_out"
+	await _fade_to(1.0, RIDE_FADE_OUT_SECONDS)
+	ride_log["fade_out_done_ms"] = Time.get_ticks_msec()
+	# 4) Com a tela preta: troca o andar e carrega o labirinto do destino.
+	_ride_clear_world_refs()
+	var ride_yaw := 0.0
+	var ride_pitch := 0.0
+	if player != null:
+		ride_yaw = player.rotation.y
+		ride_pitch = player.head.rotation.x
+		ride_log["yaw_at_teleport"] = ride_yaw
+		ride_log["pitch_at_teleport"] = ride_pitch
 	Game.run["floor"] = floor_num
 	Game.run["elevator_floor"] = floor_num
 	# Cada andar = labirinto + sala: o elevador leva ao labirinto do andar
@@ -3266,28 +3321,301 @@ func _travel_to_floor(floor_num: int) -> void:
 	if floor_num == 7:
 		Game.run["floor7_visited"] = true
 		_save_if_objective_done()
-	if player != null:
-		player.set_cinematic(true)
-	if world != null and player != null:
-		var center: Vector3 = world.elevator_center_point()
-		if center != Vector3.ZERO:
-			# olha para fora da cabine (o elevador de cada andar tem yaw próprio)
-			var el := world.find_child("Elevator", true, false) as Node3D
-			var out_dir := Vector3(0, 0, 1) if el == null else el.global_transform.basis.z
-			player.teleport(Vector3(center.x, 0.05, center.z), atan2(-out_dir.x, -out_dir.z))
+	# A trilha da sala nova espera as portas abrirem; na cabine só a música do elevador.
+	var loc_music := Music.state
+	if loc_music != "":
+		Music.stop(0.2)
+	ride_log["dest_loc"] = dest_loc
+	ride_log["teleport_ms"] = Time.get_ticks_msec()
+	# O teleporte acontece com a tela preta e ela fica preta por um instante
+	# (respiro) antes de clarear: o jogador nunca vê a troca do mundo.
 	hud.visible = false
+	if player != null:
+		player.set_cinematic(false)
+		if world != null:
+			var center: Vector3 = world.elevator_center_point()
+			if center != Vector3.ZERO:
+				# A cabine é a mesma: a direção do olhar é preservada em relação
+				# a ela (quem olhava para as portas continua olhando para elas,
+				# quem olhava para o painel continua no painel).
+				var ev_new := world.find_child("Elevator", true, false) as Node3D
+				var ev_yaw_to := 0.0 if ev_new == null else ev_new.global_rotation.y
+				ride_log["ev_yaw_to"] = ev_yaw_to
+				ride_yaw += ev_yaw_to - _ride_ev_yaw_from
+				player.teleport(Vector3(center.x, 0.05, center.z), ride_yaw)
+				player.set_pitch(ride_pitch)
+				ride_log["yaw_after_arrival"] = ride_yaw
+		player.set_travel_lock(true)
+	await get_tree().create_timer(RIDE_BLACK_HOLD_SECONDS).timeout
+	# 5) Fade in: o jogador continua na cabine (portas fechadas), olhando para
+	# onde estava olhando, com a mesma música de elevador em loop.
+	_ride_phase = "fade_in"
+	await _fade_to(0.0, RIDE_FADE_IN_SECONDS)
+	ride_log["fade_in_done_ms"] = Time.get_ticks_msec()
+	# 6) ~5 s de música com a cabine à mostra; o volume some suave antes da chegada.
+	var arrive_ms: int = Time.get_ticks_msec() + int(round(RIDE_ARRIVAL_MUSIC_SECONDS * 1000.0))
+	_ride_fade_out_music(arrive_ms - 1050)
+	var remain := float(arrive_ms - Time.get_ticks_msec()) / 1000.0
+	if remain > 0.0:
+		await get_tree().create_timer(remain).timeout
+	# 7) Chegada: som confirma o andar e as portas abrem.
+	_ride_phase = "chegada"
+	_ride_hide_music()
+	Audio.play_sfx("elevator_arrive", -14.0)
+	_ride_play_optional("elevator_door_open", -14.0, "door_open_sfx")
+	ride_log["arrive_ms"] = Time.get_ticks_msec()
 	if world != null:
 		world.open_elevator()
 		world.set_prompt("elevator", "ELEVADOR JÁ ESTÁ AQUI", true)
 		world.set_prompt("elevator_panel", "APERTAR O PAINEL", true)
 		world.set_prompt("elevator_pad", "USAR O PAINEL INTERNO", true)
-	await get_tree().create_timer(0.85).timeout
-	_fade_to(0.0, 0.55)
+	await get_tree().create_timer(RIDE_DOORS_OPEN_SECONDS).timeout
+	# 8) Devolve o controle (câmera livre), o HUD, os prompts e a trilha da sala.
+	_ride_phase = ""
 	if player != null:
-		player.set_cinematic(false)
-	hud.visible = true
-	Input.mouse_mode = Game.capture_mode()
+		player.set_travel_lock(false)
+	if loc_music != "":
+		Music.play(loc_music, 1.8)
+	if mode == "game":
+		hud.visible = true
+		Input.mouse_mode = Game.capture_mode()
+	ride_log["control_ms"] = Time.get_ticks_msec()
 	_traveling = false
+
+
+## ---- Viagem do elevador (pedido b03_sequencia): apoio da sequência ----
+
+func _ride_begin_log(floor_num: int, loc: String) -> void:
+	ride_log = {
+		"from_floor": Game.current_floor(),
+		"to_floor": floor_num,
+		"from_location": current_location,
+		"loc": loc,
+		"t0_ms": Time.get_ticks_msec(),
+		"music_missing": false,
+		"music_ok": false,
+		"music_path": "",
+		"music_len": 0.0,
+		"descend_sfx": "",
+		"door_close_sfx": "",
+		"door_open_sfx": "",
+		"fx_frames": 0,
+		"shake_max": 0.0,
+		"light_min": 99.0,
+		"light_max": -99.0,
+		"label_bound": false,
+		"label_texts": [],
+	}
+
+
+## Toca um som opcional (nomes que o b04_sons_elevador pode entregar); sem o
+## arquivo simplesmente não toca e a viagem segue. Devolve true se tocou.
+func _ride_play_optional(sfx_name: String, volume_db: float, log_key: String) -> bool:
+	if not ResourceLoader.exists("res://assets/audio/%s.ogg" % sfx_name) and not ResourceLoader.exists("res://assets/audio/%s.wav" % sfx_name):
+		return false
+	Audio.play_sfx(sfx_name, volume_db)
+	ride_log[log_key] = sfx_name
+	return true
+
+
+## Início da descida: som de descida (fallback no motor), música de elevador em
+## loop num player próprio (sobrevive à troca de mundo) e as pistas visuais.
+func _ride_start_descent(floor_num: int) -> void:
+	ride_log["descend_start_ms"] = Time.get_ticks_msec()
+	_ride_floor_from = Game.current_floor()
+	_ride_floor_to = floor_num
+	_ride_floor_steps_cache.clear()
+	# Som da descida: elevator_descend (b04) com fallback no motor do elevador.
+	var descend := "elevator_descend"
+	if ResourceLoader.exists("res://assets/audio/elevator_descend.ogg") or ResourceLoader.exists("res://assets/audio/elevator_descend.wav"):
+		Audio.play_sfx("elevator_descend", -11.0)
+	else:
+		descend = "elevator_motor"
+		Audio.play_sfx("elevator_motor", -12.0)
+	ride_log["descend_sfx"] = descend
+	_ride_music_start()
+	_ride_bind_world_lights()
+	_ride_ev_yaw_from = 0.0
+	if world != null:
+		var ev0 := world.find_child("Elevator", true, false) as Node3D
+		if ev0 != null:
+			_ride_ev_yaw_from = ev0.global_rotation.y
+	ride_log["ev_yaw_from"] = _ride_ev_yaw_from
+	if player != null:
+		player.travel_shake = 1.0
+	_ride_fx_tween = create_tween()
+	_ride_fx_tween.tween_method(_ride_descent_fx, 0.0, RIDE_DESCENT_SECONDS, RIDE_DESCENT_SECONDS)
+
+
+## Música de elevador: player próprio (bus MusicDuck, -14 dB), em loop, que
+## atravessa a troca de mundo porque mora na cena principal, não no `world`.
+func _ride_music_start() -> void:
+	_ride_music_stop()
+	var path := "res://assets/audio/elevator_music.ogg"
+	if not ResourceLoader.exists(path):
+		path = "res://assets/audio/elevator_music.wav"
+		if not ResourceLoader.exists(path):
+			ride_log["music_missing"] = true
+			return
+	var st: AudioStream = load(path)
+	if st == null:
+		ride_log["music_missing"] = true
+		return
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	elif st is AudioStreamWAV:
+		var w := st as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+	if _lift_music == null:
+		_lift_music = AudioStreamPlayer.new()
+		_lift_music.name = "LiftMusic"
+		_lift_music.bus = &"MusicDuck"
+		_lift_music.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_lift_music)
+	_lift_music.stream = st
+	_lift_music.volume_db = RIDE_MUSIC_DB
+	_lift_music.play()
+	ride_log["music_missing"] = false
+	ride_log["music_ok"] = true
+	ride_log["music_path"] = path
+	ride_log["music_len"] = st.get_length()
+
+
+func _ride_music_stop() -> void:
+	if _ride_music_tween != null and _ride_music_tween.is_valid():
+		_ride_music_tween.kill()
+	_ride_music_tween = null
+	if _lift_music != null:
+		_lift_music.stop()
+		_lift_music.volume_db = RIDE_MUSIC_DB
+
+
+## Fade suave da música de elevador (mesmo loop, sem corte abrupto).
+func _ride_fade_out_music(at_ms: int) -> void:
+	if _lift_music == null or not _lift_music.playing:
+		return
+	if _ride_music_tween != null and _ride_music_tween.is_valid():
+		_ride_music_tween.kill()
+	var delay := maxf(0.0, float(at_ms - Time.get_ticks_msec()) / 1000.0)
+	_ride_music_tween = create_tween()
+	_ride_music_tween.tween_interval(delay)
+	_ride_music_tween.tween_property(_lift_music, "volume_db", -60.0, 1.0).set_trans(Tween.TRANS_SINE)
+	_ride_music_tween.tween_callback(_ride_hide_music)
+
+
+func _ride_hide_music() -> void:
+	if _lift_music != null:
+		_lift_music.stop()
+		_lift_music.volume_db = RIDE_MUSIC_DB
+	ride_log["music_stopped_ms"] = Time.get_ticks_msec()
+
+
+## Pega as luzes e o visor da cabine do mundo atual para a descida (sem
+## depender de nomes internos do modelo: acha por tipo e maior energia).
+func _ride_bind_world_lights() -> void:
+	_ride_clear_world_refs()
+	_ride_label_base_text = ""
+	_ride_light_spot_base = 1.0
+	_ride_light_fill_base = 1.0
+	if world == null:
+		return
+	var ev := world.find_child("Elevator", true, false) as Node3D
+	if ev == null:
+		return
+	for n in ev.find_children("*", "SpotLight3D", true, false):
+		if n is SpotLight3D:
+			_ride_light_spot = n as SpotLight3D
+			_ride_light_spot_base = _ride_light_spot.light_energy
+			break
+	var best := -1.0
+	for n in ev.find_children("*", "OmniLight3D", true, false):
+		if n is OmniLight3D and (n as OmniLight3D).light_energy > best:
+			best = (n as OmniLight3D).light_energy
+			_ride_light_fill = n as OmniLight3D
+	if _ride_light_fill != null:
+		_ride_light_fill_base = _ride_light_fill.light_energy
+	# Visor do andar: o Label3D do painel interno (fonte 30) mostra a parada.
+	for n in ev.find_children("*", "Label3D", true, false):
+		var l := n as Label3D
+		if l != null and l.font_size == 30:
+			_ride_floor_label = l
+			_ride_label_base_text = l.text
+			ride_log["label_bound"] = true
+			var seen: Array = ride_log.get("label_texts", [])
+			seen.append(l.text)
+			ride_log["label_texts"] = seen
+			break
+
+
+func _ride_clear_world_refs() -> void:
+	_ride_light_spot = null
+	_ride_light_fill = null
+	_ride_floor_label = null
+
+
+## Sequência de andares (rótulos do visor) entre a origem e o destino.
+func _ride_floor_steps() -> Array[int]:
+	if not _ride_floor_steps_cache.is_empty():
+		return _ride_floor_steps_cache
+	var a := Game.FLOOR_ORDER.find(_ride_floor_from)
+	var b := Game.FLOOR_ORDER.find(_ride_floor_to)
+	if a < 0 or b < 0 or a == b:
+		return _ride_floor_steps_cache
+	var step := 1 if b > a else -1
+	var cur := a
+	while true:
+		_ride_floor_steps_cache.append(int(Game.FLOOR_ORDER[cur]))
+		if cur == b:
+			break
+		cur += step
+	return _ride_floor_steps_cache
+
+
+func _ride_label_at(t: float) -> String:
+	var seq := _ride_floor_steps()
+	if seq.is_empty():
+		return _ride_label_base_text
+	var step_time := RIDE_DESCENT_SECONDS / float(seq.size())
+	var k := clampi(int(floor(t / maxf(0.1, step_time))), 0, seq.size() - 1)
+	return Game.floor_label(seq[k])
+
+
+## A cada quadro da descida: luz da cabine pisca de leve, visor troca de andar
+## e o balanço da câmera (player.travel_shake) fica registrado para o QA.
+func _ride_descent_fx(t: float) -> void:
+	ride_log["fx_frames"] = int(ride_log.get("fx_frames", 0)) + 1
+	if player != null and is_instance_valid(player):
+		var off := absf(player.camera.position.y) + absf(player.camera.position.x)
+		ride_log["shake_max"] = maxf(float(ride_log.get("shake_max", 0.0)), off)
+	if _ride_light_spot != null and is_instance_valid(_ride_light_spot):
+		var f := 1.0 + sin(t * 13.0) * 0.07 + sin(t * 29.0) * 0.035 + sin(t * 3.1) * 0.03
+		_ride_light_spot.light_energy = _ride_light_spot_base * f
+		ride_log["light_min"] = minf(float(ride_log.get("light_min", 99.0)), _ride_light_spot.light_energy)
+		ride_log["light_max"] = maxf(float(ride_log.get("light_max", -99.0)), _ride_light_spot.light_energy)
+	if _ride_light_fill != null and is_instance_valid(_ride_light_fill):
+		_ride_light_fill.light_energy = _ride_light_fill_base * (1.0 + sin(t * 10.3 + 1.2) * 0.10)
+	if _ride_floor_label != null and is_instance_valid(_ride_floor_label):
+		var txt := _ride_label_at(t)
+		if _ride_floor_label.text != txt:
+			_ride_floor_label.text = txt
+			var seen: Array = ride_log.get("label_texts", [])
+			if not seen.has(txt):
+				seen.append(txt)
+				ride_log["label_texts"] = seen
+
+
+func _ride_stop_descent_fx() -> void:
+	if _ride_fx_tween != null and _ride_fx_tween.is_valid():
+		_ride_fx_tween.kill()
+	_ride_fx_tween = null
+	if player != null and is_instance_valid(player):
+		player.travel_shake = 0.0
+	if _ride_light_spot != null and is_instance_valid(_ride_light_spot):
+		_ride_light_spot.light_energy = _ride_light_spot_base
+	if _ride_light_fill != null and is_instance_valid(_ride_light_fill):
+		_ride_light_fill.light_energy = _ride_light_fill_base
 
 
 func _location_for_floor(floor_num: int) -> String:
@@ -5004,6 +5332,9 @@ func _input(event: InputEvent) -> void:
 	# cutscene do final: quem trata as teclas (E/Espaço/Enter/Esc) é a própria
 	# cutscene; o jogo não pode abrir pausa, mapa, rebobinar nem interagir.
 	if _ending_cutscene_on:
+		return
+	# viagem do elevador em curso: nenhuma tecla abre mapa/acervo/diário/rebobinar
+	if _traveling:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var early_key := (event as InputEventKey).keycode
