@@ -1,0 +1,465 @@
+{
+ "name": "drifter_whistle_b",
+ "sample_rate": 48000,
+ "length_s": 3.83,
+ "tempo_bpm": 60,
+ "tracks": [
+  {
+   "name": "assobio",
+   "kind": "instrument",
+   "format": "stereo",
+   "instrument": "subtractive_synth",
+   "params": {
+    "osc1_wave": 2,
+    "osc2_wave": 3,
+    "osc2_semitones": 0,
+    "osc2_detune": 4.0,
+    "osc_mix": 22,
+    "cutoff": 5200,
+    "resonance": 6,
+    "filter_env_amount": 0,
+    "amp_attack": 80,
+    "amp_decay": 300,
+    "amp_sustain": 100,
+    "amp_release": 150,
+    "filter_attack": 5,
+    "filter_decay": 300,
+    "filter_sustain": 100,
+    "filter_release": 300,
+    "glide": 85,
+    "velocity": 70,
+    "level": -4
+   },
+   "notes": [
+    {
+     "pitch": 86,
+     "start_s": 0.16,
+     "length_s": 0.56,
+     "velocity": 90
+    },
+    {
+     "pitch": 84,
+     "start_s": 0.65,
+     "length_s": 0.49,
+     "velocity": 86
+    },
+    {
+     "pitch": 81,
+     "start_s": 1.07,
+     "length_s": 0.79,
+     "velocity": 84
+    },
+    {
+     "pitch": 79,
+     "start_s": 1.79,
+     "length_s": 0.79,
+     "velocity": 76
+    },
+    {
+     "pitch": 81,
+     "start_s": 2.51,
+     "length_s": 0.63,
+     "velocity": 82
+    },
+    {
+     "pitch": 83,
+     "start_s": 3.07,
+     "length_s": 0.3,
+     "velocity": 62
+    }
+   ],
+   "inserts": [
+    {
+     "plugin": "chorus",
+     "params": {
+      "rate": 5.0,
+      "depth": 15.0,
+      "delay": 12.0,
+      "feedback": 0.0,
+      "mix": 100.0,
+      "spread": 0.0
+     }
+    },
+    {
+     "plugin": "pitch_shifter",
+     "params": {
+      "semitones": 0.0,
+      "cents": 24.0,
+      "mix": 100.0
+     }
+    },
+    {
+     "plugin": "room_reverb",
+     "params": {
+      "mix": 16.0,
+      "pre_delay": 22.0,
+      "decay": 0.55,
+      "size": 34.0,
+      "damping": 3800.0,
+      "diffusion": 62.0,
+      "width": 0.0,
+      "low_cut": 220.0
+     }
+    }
+   ],
+   "volume_db": 0.0
+  },
+  {
+   "name": "ar",
+   "kind": "audio",
+   "format": "stereo",
+   "generator": {
+    "params": {
+     "waveform": 5,
+     "freq": 1000,
+     "level": -14
+    },
+    "start_s": 0.0,
+    "end_s": 3.83
+   },
+   "inserts": [
+    {
+     "plugin": "eq_7band",
+     "params": {
+      "hpf_on": 1,
+      "hpf_freq": 950.0,
+      "hpf_slope": 1,
+      "lpf_on": 1,
+      "lpf_freq": 5200.0,
+      "lpf_slope": 1,
+      "mid_freq": 2400.0,
+      "mid_gain": -3.0,
+      "mid_q": 0.8
+     }
+    }
+   ],
+   "fade_in_ms": 40,
+   "fade_out_ms": 220
+  },
+  {
+   "name": "respiro",
+   "kind": "audio",
+   "format": "stereo",
+   "generator": {
+    "params": {
+     "waveform": 5,
+     "freq": 1000,
+     "level": -18
+    },
+    "start_s": 0.0,
+    "end_s": 0.22
+   },
+   "inserts": [
+    {
+     "plugin": "eq_7band",
+     "params": {
+      "hpf_on": 1,
+      "hpf_freq": 420.0,
+      "hpf_slope": 1,
+      "lpf_on": 1,
+      "lpf_freq": 2100.0,
+      "lpf_slope": 1
+     }
+    }
+   ],
+   "fade_in_ms": 95,
+   "fade_out_ms": 150,
+   "volume_db": -10.0
+  }
+ ],
+ "automation": [
+  {
+   "track": "ar",
+   "param": "volume",
+   "points": [
+    [
+     0.0,
+     -44.0
+    ],
+    [
+     0.06,
+     -44.0
+    ],
+    [
+     0.12,
+     -44.0
+    ],
+    [
+     0.18,
+     -12.5
+    ],
+    [
+     0.24,
+     -18.6
+    ],
+    [
+     0.3,
+     -23.0
+    ],
+    [
+     0.36,
+     -26.1
+    ],
+    [
+     0.42,
+     -28.3
+    ],
+    [
+     0.48,
+     -29.9
+    ],
+    [
+     0.54,
+     -31.1
+    ],
+    [
+     0.6,
+     -31.9
+    ],
+    [
+     0.66,
+     -11.3
+    ],
+    [
+     0.72,
+     -17.7
+    ],
+    [
+     0.78,
+     -22.3
+    ],
+    [
+     0.84,
+     -25.6
+    ],
+    [
+     0.9,
+     -28.0
+    ],
+    [
+     0.96,
+     -29.7
+    ],
+    [
+     1.02,
+     -30.9
+    ],
+    [
+     1.08,
+     -11.3
+    ],
+    [
+     1.14,
+     -17.7
+    ],
+    [
+     1.2,
+     -22.3
+    ],
+    [
+     1.26,
+     -25.6
+    ],
+    [
+     1.32,
+     -28.0
+    ],
+    [
+     1.38,
+     -29.7
+    ],
+    [
+     1.44,
+     -30.9
+    ],
+    [
+     1.5,
+     -31.8
+    ],
+    [
+     1.56,
+     -32.4
+    ],
+    [
+     1.62,
+     -32.9
+    ],
+    [
+     1.68,
+     -33.2
+    ],
+    [
+     1.74,
+     -33.4
+    ],
+    [
+     1.8,
+     -11.3
+    ],
+    [
+     1.86,
+     -17.7
+    ],
+    [
+     1.92,
+     -22.3
+    ],
+    [
+     1.98,
+     -25.6
+    ],
+    [
+     2.04,
+     -28.0
+    ],
+    [
+     2.1,
+     -29.7
+    ],
+    [
+     2.16,
+     -30.9
+    ],
+    [
+     2.22,
+     -31.8
+    ],
+    [
+     2.28,
+     -32.4
+    ],
+    [
+     2.34,
+     -32.9
+    ],
+    [
+     2.4,
+     -44.0
+    ],
+    [
+     2.46,
+     -44.0
+    ],
+    [
+     2.52,
+     -11.3
+    ],
+    [
+     2.58,
+     -17.7
+    ],
+    [
+     2.64,
+     -22.3
+    ],
+    [
+     2.7,
+     -25.6
+    ],
+    [
+     2.76,
+     -28.0
+    ],
+    [
+     2.82,
+     -29.7
+    ],
+    [
+     2.88,
+     -30.9
+    ],
+    [
+     2.94,
+     -31.8
+    ],
+    [
+     3.0,
+     -32.4
+    ],
+    [
+     3.06,
+     -32.9
+    ],
+    [
+     3.12,
+     -15.8
+    ],
+    [
+     3.18,
+     -21.0
+    ],
+    [
+     3.24,
+     -24.7
+    ],
+    [
+     3.3,
+     -27.3
+    ],
+    [
+     3.36,
+     -29.2
+    ],
+    [
+     3.42,
+     -30.6
+    ],
+    [
+     3.48,
+     -44.0
+    ],
+    [
+     3.54,
+     -44.0
+    ],
+    [
+     3.6,
+     -44.0
+    ],
+    [
+     3.66,
+     -44.0
+    ],
+    [
+     3.72,
+     -44.0
+    ],
+    [
+     3.78,
+     -44.0
+    ]
+   ]
+  },
+  {
+   "track": "assobio",
+   "param": "volume",
+   "points": [
+    [
+     0.0,
+     -60.0
+    ],
+    [
+     0.14,
+     0.0
+    ],
+    [
+     3.07,
+     0.0
+    ],
+    [
+     3.52,
+     -10.0
+    ],
+    [
+     3.82,
+     -45.0
+    ]
+   ]
+  }
+ ],
+ "post": {
+  "highpass_hz": 200,
+  "normalize_db": -6.0,
+  "fade_out_ms": 100
+ }
+}
