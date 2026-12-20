@@ -2305,6 +2305,33 @@ rodando em seguida (mesmo código).
 - **As salas mais escuras são o Quarto? (85 % do quadro abaixo de 0,03) e a Enfermaria (63 %).** O Quarto? já estava assim antes (média 0,020 e 83 % esmagado) e ficou um pouco mais escuro depois da correção do especular (0,018 e 85 %). Os portões do QA só reprovam sala ilegível (média < 0,012 ou esmagado > 92 %), então não pegam "escuro de propósito": quem decide se isso está bom é o autor, jogando. Se achar escuro demais, o ajuste é de energia/ambiente das luzes dessas duas salas. No outro extremo, o corredor da calha continua a sala mais clara (média 0,345, de 2 a 19 vezes as outras), agora sem estourar; é escolha de clima (corredor de casa, luz quente) que o autor valida.
 - O orçamento de luzes com sombra por sala, previsto na F4, **não foi medido por sala**. No código, ~21 das 90 chamadas de `_lamp()` projetam sombra (o padrão é projetar; 69 desligam) e não contei as demais luzes (SpotLight, luzes dos assets). A pior sala fica em 125 fps a 720p numa RX 9070 XT; não há medição em GPU mais fraca.
 
+### Discord Rich Presence (20/12/2026 — pedido do autor: Application ID `1584244495875178600`)
+
+- **Entregue**: `scripts/asfitas/discord_presence.gd` virou cliente Discord IPC de verdade (antes era só no-op documentado):
+  handshake opcode 0 `{v:1, client_id}`, `SET_ACTIVITY` com `details/state/timestamps/assets.large_image="dreammaze"`, limpeza
+  sem a chave `activity`, PING→PONG, agrupamento (1 envio a cada 6 s; rajada de trocas de sala manda só a última), retry com
+  recuo, detecção de ID recusado (`CLOSE 4000` → `bad_app_id`, não insiste) e watchdog de handshake (5 s → não fica preso em `starting`).
+- **Transporte**: o `FileAccess` do Godot **não abre** o pipe do Discord no Windows (40/40 tentativas, `ERR_FILE_CANT_OPEN`), embora
+  PowerShell, Python e `CreateFileW` abram; um pipe próprio abre normal — causa exata não isolada. Solução: **ponte em PowerShell**
+  (`OS.execute_with_pipe`; `NamedPipeClientStream`; sem `-EncodedCommand`, sem rede) iniciada só com a opção ligada e um pipe do
+  Discord listado (`\?\pipe\`). Linux/macOS: `StreamPeerUDS` direto (sem processo). Singleton GDExtension, se instalado, tem prioridade.
+- **Opção**: `Opções → presença no discord` e `KALI-OS → Configurações` (padrão **ligado**; `--no-discord` / `DREAMMAZE_DISCORD=0` vencem).
+  Em `--qa-*`, headless, editor ou qualquer `--flag` o módulo fica `test_run` e não abre nada.
+- **Texto por estado** (`asfitas_main.gd::_discord_sync`, a cada 1,5 s e na troca de sala): título, boot, desktop, intro e
+  `Explorando: <sala> · Fita 01 · Andar NN`.
+- **Verificado no Discord real do autor** (slot de teste com APPDATA isolado): `READY` em 0,6 s, `SET_ACTIVITY` aceito com o nome
+  `DreamMaze` devolvido pelo Discord (confirma que o ID é do app), 2ª atualização e limpeza OK, `ID inválido` → `bad_app_id`; uma só
+  `powershell.exe` durante a ponte, **0 janelas de console** (EnumWindows) e 0 processos depois do shutdown.
+- **QA**: fase nova `scripts/qa/phase_discord.gd` + `scripts/qa/discord_fake.gd` (41 checks PASS): funções puras do protocolo,
+  padrões/opções, e ponta a ponta contra um **servidor de pipe falso em PowerShell** (prefixo `dmqa-ipc-`, nunca toca o Discord real):
+  handshake, atividade com acento, rajada, limpar, texto >100 cortado, desligar/religar opção, servidor cai e volta (reconecta e reenvia),
+  ID errado → `bad_app_id`, shutdown sem processo. No Linux/macOS a mesma fase usa `UDSServer` em processo.
+- **Arte**: `docs/discord/dreammaze_rpc_1024.png` (render do `icon.svg`, olhada com visão) para subir no portal como `dreammaze`.
+- **Limites**: presença só aparece com o Discord aberto e a opção ligada; a ponte PowerShell é um processo auxiliar escondido
+  (pode chamar atenção de antivírus heurístico em máquina de terceiros — daí o padrão poder ser desligado em Opções); o caminho
+  Linux/macOS não foi exercitado em jogo real nesta rodada (só a fase UDS em WSL, ver abaixo); Rich Presence do Discord exige o app
+  publicado no portal (Application ID já existe).
+
 ### O que o plano previa e ficou de fora (conferido em 20/12/2026)
 - **Fonte da missão** (a linha "— caderno de transferências" do HUD e do Diário): `missions.gd` não tem esse campo; o HUD mostra título e andar. Seriam 24 textos novos para o autor revisar.
 - **Revisão de crossfades da música** (F5): não fiz revisão específica; a F5 entregou só os 5 sons do KALI-OS.

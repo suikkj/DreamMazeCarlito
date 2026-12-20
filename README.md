@@ -43,6 +43,22 @@ O objetivo da missão aparece em **uma linha discreta no canto superior esquerdo
 andar). Em **Opções → objetivo na tela** dá para trocar `SEMPRE` / `AO MUDAR` / `NUNCA`; as opções abrem
 também a partir do título.
 
+### Discord Rich Presence
+
+O jogo mostra no Discord (quando ele está aberto) o que você está jogando e onde está: `No menu principal`,
+`Ligando o KALI-OS`, `No KALI-OS · Escolhendo uma fita`, `Explorando: Escritório do Dr. Linus · Fita 01 · Andar 00`
+— só nome de sala e andar, nada de objetivo/senha.
+
+- **Desligar**: **Opções → presença no discord** (padrão **ligado**; no KALI-OS fica em Configurações). Também
+  aceita `--no-discord` na linha de comando ou `DREAMMAZE_DISCORD=0` no ambiente.
+- Application ID do jogo: `1584244495875178600` (público — está no portal do Discord; `DISCORD_APP_ID` troca só para teste).
+- Transporte: no Windows uma ponte escondida em PowerShell (`OS.execute_with_pipe`) fala com o pipe `discord-ipc-N`
+  do Discord; só é iniciada com a opção ligada e um pipe do Discord presente (nunca em `--qa-*`, headless ou editor).
+  No Linux/macOS o jogo conecta direto no socket unix (`StreamPeerUDS`). Com o Discord fechado o jogo segue normal e
+  volta a procurar a cada 20 s; ao abrir o Discord ele reconecta e reenvia a última presença.
+- Arte: subir `docs/discord/dreammaze_rpc_1024.png` em **Rich Presence → Art Assets** no Discord Developer Portal com a
+  chave `dreammaze` (sem ela o texto aparece igual, só a imagem não).
+
 Senhas e logins do capítulo: gaveta `0712`; armário do Dr. Linus com a chave do Arquivo;
 caixa de música `31425`; válvulas `C → A → B`; arquivo `PERDICAO` (cadeado de letras
 `MINERVA` na gaveta 03); login `linus`/`lynnus`/`l lynnus` + `PIEDADE2004`; velas
