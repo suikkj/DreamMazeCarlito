@@ -18,6 +18,7 @@ shots/
 shots_*/
 shot*.png
 docs/img/*.import
+docs/discord/*.import
 
 # Sistema
 Thumbs.db

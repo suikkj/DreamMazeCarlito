@@ -125,7 +125,8 @@ static func run(q) -> void:
 	# ---------------- 3) transporte de ponta a ponta contra o servidor falso
 	var is_win := OS.get_name() == "Windows"
 	var fake = null
-	var tmpdir := "C:/dm-work/agents/scratch/discord_qa_tmp"
+	# Linux/macOS: socket unix tem limite de ~100 caracteres no caminho → /tmp curto; Windows: pasta do agente
+	var tmpdir := "C:/dm-work/agents/scratch/discord_qa_tmp" if is_win else "/tmp/dmqa_discord_%d" % OS.get_process_id()
 	if is_win:
 		DirAccess.make_dir_recursive_absolute(tmpdir)
 		var script_path := tmpdir + "/fake_discord.ps1"
