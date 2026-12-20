@@ -106,10 +106,7 @@ func _build() -> void:
 	_voice.bus = &"Voice"
 	_voice.volume_db = -18.0
 	add_child(_voice)
-	if ResourceLoader.exists("res://assets/audio/intro_whisper.ogg"):
-		_voice.stream = load("res://assets/audio/intro_whisper.ogg")
-	elif ResourceLoader.exists("res://assets/audio/intro_whisper.wav"):
-		_voice.stream = load("res://assets/audio/intro_whisper.wav")
+	# Sem sussurro: a VOZ MISTERIOSA é só texto (decisão do autor, 19/12/2026).
 	_bed = AudioStreamPlayer.new()
 	_bed.bus = &"Ambience"
 	_bed.volume_db = -25.0
@@ -170,9 +167,6 @@ func _show_line(line: Dictionary) -> void:
 			_body.add_theme_font_override("font", _special_elite())
 			_body.add_theme_color_override("font_color", Color(0.88, 0.18, 0.14))
 			_body.add_theme_font_size_override("font_size", 31)
-			if _voice.stream != null:
-				_voice.stop()
-				_voice.play()
 		"thought":
 			_speaker.add_theme_color_override("font_color", Color(0.42, 0.40, 0.33))
 			_body.add_theme_font_override("font", UiFonts.serif_italic())
