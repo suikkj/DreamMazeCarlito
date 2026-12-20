@@ -261,6 +261,10 @@ func _ready() -> void:
 	if game != null and game.has_signal("settings_changed") and not game.is_connected("settings_changed", _on_settings_changed):
 		game.connect("settings_changed", _on_settings_changed)
 	refresh()
+	# se refresh()/set_enabled() rodou antes de entrar na árvore, o set_process(true) pode não ter valido:
+	# garante que o poll/recuo volta a rodar agora que o nó está na árvore.
+	if transport != "" or _retry_at_ms > 0:
+		set_process(true)
 
 
 func _exit_tree() -> void:
@@ -536,7 +540,7 @@ func _on_rejected(text: String) -> void:
 
 
 func _close_reason_is_bad_id(text: String) -> bool:
-	return text.contains("\"code\":%d" % CLOSE_INVALID_CLIENT) or text.contains("\"code\": %d" % CLOSE_INVALID_CLIENT)
+	return text.replace(" ", "").contains("\"code\":%d" % CLOSE_INVALID_CLIENT)
 
 
 func _process(_delta: float) -> void:
@@ -699,11 +703,43 @@ func _env_dirs() -> PackedStringArray:
 	return out
 
 
+## Sockets do prefixo que existem agora (lista as pastas; não tenta conectar em caminho inexistente — cada
+## connect falho imprime um ERROR no Godot). Snap e Flatpak incluídos.
+func list_uds(bases: PackedStringArray, prefix: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for b in bases:
+		if b == "":
+			continue
+		var base := b.rstrip("/")
+		for sub in ["", "/snap.discord", "/app/com.discordapp.Discord", "/app/com.discordapp.DiscordCanary", "/snap.discord-canary"]:
+			var dir: String = base + sub
+			var d := DirAccess.open(dir)
+			if d == null:
+				continue
+			for f in d.get_files():
+				if f.begins_with(prefix):
+					out.append(dir + "/" + f)
+	out.sort()
+	return out
+
+
+## Só os caminhos que existem (stat). É o que evita os ERROR "Connection to remote host failed!" de tentar
+## conectar em caminho que não existe (o DirAccess não lista sockets unix em todo sistema).
+static func uds_existing(bases: PackedStringArray, prefix: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for c in uds_candidates(bases, prefix):
+		if FileAccess.file_exists(c):
+			out.append(c)
+	return out
+
+
 func _uds_start() -> void:
 	if not ClassDB.class_exists("StreamPeerUDS"):
 		_set_status("no_transport")
 		return
-	_uds_candidates = uds_candidates(_env_dirs(), _prefix_in_use)
+	_uds_candidates = list_uds(_env_dirs(), _prefix_in_use)
+	if _uds_candidates.is_empty():
+		_uds_candidates = uds_existing(_env_dirs(), _prefix_in_use)
 	_uds_index = 0
 	transport = "uds"
 	_set_status("starting")

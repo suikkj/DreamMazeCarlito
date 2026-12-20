@@ -1,0 +1,57 @@
+{
+  "name": "ui_tick",
+  "sample_rate": 48000,
+  "length_s": 0.16,
+  "tracks": [
+    {
+      "name": "corpo",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 2,
+        "osc2_semitones": 0,
+        "osc2_detune": 0,
+        "osc_mix": 0,
+        "cutoff": 420,
+        "resonance": 8,
+        "filter_env_amount": 0,
+        "amp_attack": 1.5,
+        "amp_decay": 46,
+        "amp_sustain": 0,
+        "amp_release": 34,
+        "level": -5
+      },
+      "notes": [
+        {
+          "pitch": 45,
+          "start_s": 0.0,
+          "length_s": 0.034,
+          "velocity": 92
+        },
+        {
+          "pitch": 50,
+          "start_s": 0.0,
+          "length_s": 0.03,
+          "velocity": 66
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "lpf_on": 1,
+            "lpf_freq": 1000,
+            "lpf_slope": 1
+          }
+        }
+      ],
+      "volume_db": -3.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 900,
+    "highpass_hz": 45,
+    "fade_out_ms": 15
+  }
+}

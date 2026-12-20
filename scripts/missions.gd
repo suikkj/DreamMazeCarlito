@@ -51,7 +51,7 @@ const CHAIN: Array = [
 		"id": "bilhete", "section": "ESCRITÓRIO E ACHADOS", "title": "ESCRITÓRIO: LEIA O BILHETE DE GLADOS",
 		"floor": 1, "room": "escritorio", "done": ["office_note_read"],
 		"hints": [
-			"A planta marca o Escritório de Lynnus, no andar 1.",
+			"A planta marca o Escritório de Linus, no andar 1.",
 			"O bilhete está sobre a mesa, perto do laptop.",
 			"Aperte E no bilhete de Glados. O que está escrito nele abre o laptop.",
 		],
@@ -132,7 +132,7 @@ const CHAIN: Array = [
 			{"label": "painel das máquinas", "tok": "fuses_inserted"},
 		],
 		"hints": [
-			"Lynnus escondeu os três fusíveis pelo labirinto do andar 6.",
+			"Linus escondeu os três fusíveis pelo labirinto do andar 6.",
 			"O primeiro está numa caixa parafusada; o segundo, num cano escuro; o terceiro, num nicho da rota do Drifter.",
 			"A chave de fenda abre a caixa, a visão noturna (F) mostra o cano e esconder-se por um segundo revela o nicho.",
 		],
@@ -141,7 +141,7 @@ const CHAIN: Array = [
 		"id": "valvulas", "section": "SALA DE MÁQUINAS", "title": "FECHE A VÁLVULA: C → A → B",
 		"floor": 6, "room": "maquinas", "done": ["valves_done"],
 		"hints": [
-			"O diagrama das válvulas está no laptop de Lynnus.",
+			"O diagrama das válvulas está no laptop de Linus.",
 			"A ordem de fechamento tem três letras.",
 			"Feche as válvulas na ordem C, A, B.",
 		],
