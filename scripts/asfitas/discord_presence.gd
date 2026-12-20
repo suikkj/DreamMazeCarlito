@@ -132,7 +132,9 @@ var _retry_at_ms := 0
 var _nonce := 0
 var _rpc: Object = null
 var _alive_check_ms := 0
+var _handshake_deadline_ms := 0
 var _warned_rejected := false
+var _warned_no_client := false
 var _prefix_in_use := ""
 # ponte PowerShell
 var _bridge_pid := -1
@@ -287,6 +289,8 @@ func _user_wants() -> bool:
 		return false
 	if env in ["1", "true", "on", "yes"]:
 		return true
+	if not is_inside_tree():
+		return true
 	var game := get_node_or_null("/root/Game")
 	if game != null and game.has_method("get_setting"):
 		return bool(game.call("get_setting", SETTING_KEY, true))
@@ -429,6 +433,7 @@ func _send_activity(activity: Variant) -> bool:
 func _start_transport() -> void:
 	_ready_rpc = false
 	_warned_rejected = false
+	_handshake_deadline_ms = Time.get_ticks_msec() + 5000      # ponte + handshake têm de ficar 'ready' em 5 s
 	_prefix_in_use = test_prefix if test_prefix != "" else "discord-ipc-"
 	if force_transport == "" and _start_singleton():
 		set_process(true)
@@ -482,6 +487,7 @@ func _on_transport_lost(reason: String, new_status := "error") -> void:
 	_bridge_stop()
 	_uds_stop()
 	_ready_rpc = false
+	_handshake_deadline_ms = 0
 	transport = ""
 	last_error = reason
 	_set_status(new_status)
@@ -490,8 +496,9 @@ func _on_transport_lost(reason: String, new_status := "error") -> void:
 		"no_client":
 			_attempts = 0
 			_retry_at_ms = now + poll_interval_ms
-			if was != "no_client":
-				print("[DISCORD] Discord fechado; olho de novo a cada %d s." % int(poll_interval_ms / 1000.0))
+			if was != "no_client" and not _warned_no_client:
+				_warned_no_client = true
+				print("[DISCORD] Discord fechado; olho de novo a cada %s s." % str(snappedf(poll_interval_ms / 1000.0, 0.1)))
 		"bad_app_id":
 			_retry_at_ms = 0
 			print("[DISCORD] o Discord recusou o Application ID %s (%s)." % [app_id, reason])
@@ -508,6 +515,7 @@ func _on_transport_lost(reason: String, new_status := "error") -> void:
 func _on_ready() -> void:
 	_ready_rpc = true
 	_attempts = 0
+	_warned_no_client = false
 	if _wanted_activity != null:
 		_dirty = true          # religou (opção ou Discord reaberto): reenvia a última presença
 	_set_status("ready")
@@ -541,6 +549,9 @@ func _process(_delta: float) -> void:
 			_drain_bridge_lines()
 			if transport == "powershell":
 				_on_transport_lost("a ponte do Discord terminou", "no_client" if _ready_rpc else "error")
+	if status == "starting" and _handshake_deadline_ms > 0 and now >= _handshake_deadline_ms:
+		_handshake_deadline_ms = 0
+		_on_transport_lost("a ponte do Discord não completou o handshake em 5 s")   # não fica preso em 'starting'
 	if _retry_at_ms > 0 and now >= _retry_at_ms:
 		_retry_at_ms = 0
 		if enabled and not _test_run:
