@@ -261,6 +261,10 @@ func _ready() -> void:
 	if game != null and game.has_signal("settings_changed") and not game.is_connected("settings_changed", _on_settings_changed):
 		game.connect("settings_changed", _on_settings_changed)
 	refresh()
+	# se refresh()/set_enabled() rodou antes de entrar na árvore, o set_process(true) pode não ter valido:
+	# garante que o poll/recuo volta a rodar agora que o nó está na árvore.
+	if transport != "" or _retry_at_ms > 0:
+		set_process(true)
 
 
 func _exit_tree() -> void:
