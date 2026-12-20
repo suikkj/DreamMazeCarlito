@@ -78,20 +78,24 @@ func play_sfx(file: String, volume_db := -8.0, pitch := 1.0) -> void:
 
 ## ---- SFX de UI global (reforma 20/12/2026, pedido 1 do autor) ----
 ## `Audio.ui(kind)`: hover | click | back | error | tick (+ KALI-OS, reforma F5: win_open |
-## win_close | notify | hdd | chime — sons de `tools/gen_os_sfx.py`). Botões, LineEdit e
+## win_close | notify | hdd | chime — refeitos no SoundCraft; receitas em `tools/sfx_specs/*.json`).
+## Botões, LineEdit e
 ## Slider recebem o gancho sozinhos (`node_added`); opt-out com meta `no_ui_sfx`;
 ## `set_meta("ui_sfx", "back")` troca o som do clique de um botão.
+## Volumes relativos (dB no player, bus UI = -6 dB). Os OGGs novos (a01_menu_audio,
+## 20/12/2026) são masterizados a −3,5 dBFS de pico: estes valores devolvem a mesma
+## hierarquia de antes (hover macio < click firme < error; tick discreto; os_* de fundo).
 const UI_SOUNDS := {
-	"hover": ["ui_hover", -5.0],
-	"click": ["ui_click", -3.0],
-	"back": ["ui_clunk", -5.0],
-	"error": ["ui_error", -4.0],
-	"tick": ["ui_tick", -3.0],
-	"win_open": ["os_window_open", -9.0],
-	"win_close": ["os_window_close", -9.0],
+	"hover": ["ui_hover", -11.0],
+	"click": ["ui_click", -6.0],
+	"back": ["ui_clunk", -9.0],
+	"error": ["ui_error", -3.0],
+	"tick": ["ui_tick", -10.5],
+	"win_open": ["os_window_open", -12.0],
+	"win_close": ["os_window_close", -11.0],
 	"notify": ["os_notify", -8.0],
-	"hdd": ["os_hdd", -15.0],
-	"chime": ["os_boot_chime", -8.0],
+	"hdd": ["os_hdd", -20.0],
+	"chime": ["os_boot_chime", -14.0],
 }
 const UI_GAP_MS := {"hover": 55, "click": 40, "back": 80, "error": 120, "tick": 28, "win_open": 60, "win_close": 60, "notify": 500, "hdd": 700, "chime": 1500}
 const UI_NAV_ACTIONS := ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev", "ui_page_up", "ui_page_down"]
