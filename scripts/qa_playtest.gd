@@ -6133,26 +6133,39 @@ func _phase_ui_docosd() -> void:
 	ev_w.position = vpz * 0.5
 	Input.parse_input_event(ev_w)
 	await _frames(2)
+	# a18 (visor 3D): SEM botão o mouse gira o papel (yaw no rig); botão esquerdo
+	# segurado arrasta o papel (pan) e não gira
+	var ev_m := InputEventMouseMotion.new()
+	ev_m.position = vpz * 0.5 + Vector2(90, 0)
+	ev_m.relative = Vector2(90, 0)
+	Input.parse_input_event(ev_m)
+	await _frames(2)
+	_check("zoom v5: roda aproxima e o mouse (sem botão) gira o papel 3D", z._zoom > 1.0 and absf(z._rot) > 0.05 and z._rig != null and absf(z._rig.rotation.y) > 0.01, "zoom=%.2f rot=%.2f" % [z._zoom, z._rot])
+	var r0: float = z._rot
 	var ev_d := InputEventMouseButton.new()
 	ev_d.button_index = MOUSE_BUTTON_LEFT
 	ev_d.pressed = true
 	ev_d.position = vpz * 0.5
 	Input.parse_input_event(ev_d)
 	await _frames(1)
-	var ev_m := InputEventMouseMotion.new()
-	ev_m.position = vpz * 0.5 + Vector2(90, 0)
-	ev_m.relative = Vector2(90, 0)
-	Input.parse_input_event(ev_m)
+	var ev_p := InputEventMouseMotion.new()
+	ev_p.position = vpz * 0.5 + Vector2(0, -60)
+	ev_p.relative = Vector2(0, -60)
+	ev_p.button_mask = MOUSE_BUTTON_MASK_LEFT
+	Input.parse_input_event(ev_p)
 	await _frames(2)
-	_check("zoom v5: roda aproxima e arrastar com o mouse gira a imagem", z._zoom > 1.0 and absf(z._rot) > 0.05 and absf(z._holder.rotation) > 0.01, "zoom=%.2f rot=%.2f" % [z._zoom, z._rot])
+	_check("zoom v5: botão esquerdo + arrastar move o papel (pan vertical) e não gira", absf(z._pan.y) > 5.0 and is_equal_approx(z._rot, r0), "pan.y=%.1f rot=%.2f" % [z._pan.y, z._rot])
 	var ev_u := InputEventMouseButton.new()
 	ev_u.button_index = MOUSE_BUTTON_LEFT
 	ev_u.pressed = false
-	ev_u.position = vpz * 0.5 + Vector2(90, 0)
+	ev_u.position = vpz * 0.5 + Vector2(0, -60)
 	Input.parse_input_event(ev_u)
 	await _frames(2)
 	z._zoom = 1.0
 	z._rot = 0.0
+	z._pitch = 0.0
+	z._pan = Vector2.ZERO
+	z._pan_vel = Vector2.ZERO
 	z.call("_apply_pose")
 	await _frames(2)
 	await _shot("ui_doc_zoom")
