@@ -198,3 +198,38 @@ const DESIGNS := {
 static func design_for_title(title: String) -> String:
 	return str(DESIGNS.get(title, ""))
 
+
+## Caminho do design (PNG) de um documento pelo id do interato ("doc_<id>").
+## Fonte única: o mesmo título que _show_note usa para abrir o zoom.
+static func design_for_doc(doc_id: String) -> String:
+	var d: Dictionary = DOCS.get(doc_id, {})
+	if d.is_empty():
+		return ""
+	return design_for_title(str(d.get("title", "")))
+
+
+## Textura compartilhada do papel do documento `doc_id`: exatamente a imagem
+## que o zoom abre ao interagir (DESIGNS), com mipmaps para uso em 3D (parede).
+## O cache é por id; devolve null para id desconhecido ou sem design.
+static var _doc_tex_cache: Dictionary = {}
+
+static func texture_for(doc_id: String) -> Texture2D:
+	if _doc_tex_cache.has(doc_id):
+		return _doc_tex_cache[doc_id]
+	var path := design_for_doc(doc_id)
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var src: Texture2D = load(path)
+	if src == null:
+		return null
+	var out: Texture2D = src
+	var img: Image = src.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		if not img.has_mipmaps():
+			img.generate_mipmaps()
+		out = ImageTexture.create_from_image(img)
+	_doc_tex_cache[doc_id] = out
+	return out
+

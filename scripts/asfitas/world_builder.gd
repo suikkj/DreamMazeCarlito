@@ -1586,6 +1586,20 @@ func _doc_paper_mat() -> StandardMaterial3D:
 	return m
 
 
+## Material da folha que mostra o PRÓPRIO documento na parede: a mesma imagem de
+## design que o zoom abre ao interagir (AsFitasDocs.texture_for), fosca e não
+## emissiva (reage à luz do labirinto), com mipmaps e filtro anisotrópico
+## para continuar legível de perto (~1 m) sem cintilar de longe.
+func _doc_design_mat(tex: Texture2D) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.albedo_color = Color(1.0, 0.98, 0.94)
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+
 ## Folha deitada sobre uma superfície + interato que abre o documento `id`
 ## (texto em AsFitasDocs.DOCS; ver docs/TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS.md).
 func doc_flat(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.24, 0.32)) -> MeshInstance3D:
@@ -1625,14 +1639,23 @@ func _off_area(id: String) -> void:
 
 ## Folha em pé numa parede: `pos` é o centro da folha e o yaw põe a normal
 ## virada para dentro da sala (0 = +z, PI = -z, PI/2 = +x, -PI/2 = -x).
+## Se o documento tem design (AsFitasDocs.texture_for), a folha na parede é a
+## MESMA imagem que o zoom abre ao interagir (fonte única), na proporção do
+## design: `size.y` é a altura e a largura sai do aspecto da imagem. Sem
+## design, cai no papel genérico de antes.
 func doc_wall(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.30, 0.40)) -> MeshInstance3D:
 	if Game.has_item("doc_" + id):
 		return null
 	var mi := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = size
+	var tex := AsFitasDocs.texture_for(id)
+	if tex != null:
+		qm.size = Vector2(size.y * float(tex.get_width()) / float(tex.get_height()), size.y)
+		mi.material_override = _doc_design_mat(tex)
+	else:
+		qm.size = size
+		mi.material_override = _doc_paper_mat()
 	mi.mesh = qm
-	mi.material_override = _doc_paper_mat()
 	mi.position = pos
 	mi.rotation.y = yaw
 	add_child(mi)
@@ -2290,10 +2313,10 @@ func _place_maze_docs(walls: Array, x0: float, z0: float, cell: float, cols: int
 	var spots := _maze_doc_spots(walls, x0, z0, cell, cols, rows, ecol, 2)
 	if spots.size() >= 1:
 		var sp0: Dictionary = spots[0]
-		doc_wall("lacre", sp0["pos"], float(sp0["yaw"]), sp0["area"], sp0["size"], "LER O AVISO DE LACRE", true, Vector2(0.32, 0.42))
+		doc_wall("lacre", sp0["pos"], float(sp0["yaw"]), sp0["area"], sp0["size"], "LER O AVISO DE LACRE", true, Vector2(0.42, 0.594))
 	if spots.size() >= 2:
 		var sp1: Dictionary = spots[1]
-		doc_wall("aviso_func", sp1["pos"], float(sp1["yaw"]), sp1["area"], sp1["size"], "LER O AVISO AOS FUNCIONÁRIOS", true, Vector2(0.32, 0.42))
+		doc_wall("aviso_func", sp1["pos"], float(sp1["yaw"]), sp1["area"], sp1["size"], "LER O AVISO AOS FUNCIONÁRIOS", true, Vector2(0.42, 0.594))
 
 
 func _load_maze_layout() -> Dictionary:
