@@ -237,7 +237,7 @@ def paper_document() -> None:
     d.line([(86, 190), (w - 86, 190)], fill=(50, 40, 32, 200), width=3)
     d.line([(86, 197), (w - 86, 197)], fill=(50, 40, 32, 140), width=1)
     d.text((86, 230), "RELATÓRIO INTERNO  Nº 0417", font=f_head, fill=ink)
-    d.text((86, 276), "DE: L. LYNNUS     PARA: ARQUIVO     DATA: 12/07/5913", font=f_sub, fill=(52, 44, 36, 215))
+    d.text((86, 276), "DE: L. LINUS      PARA: ARQUIVO     DATA: 12/07/5913", font=f_sub, fill=(52, 44, 36, 215))
     # corpo datilografado (com leve irregularidade de tinta)
     rng = random.Random(4)
     y = 350
@@ -270,7 +270,7 @@ def paper_document() -> None:
     mid = (bb[1] + bb[3]) / 2
     d.line([(80, mid + 1), (86 + sw + 6, mid - 2)], fill=(28, 24, 20, 215), width=3)
     # assinatura e carimbo (sem se tocarem)
-    d.text((690, 1130), "L. Lynnus", font=f_hand, fill=(30, 40, 90, 200))
+    d.text((690, 1130), "L. Linus", font=f_hand, fill=(30, 40, 90, 200))
     d.line([(680, 1185), (950, 1180)], fill=(40, 34, 28, 180), width=2)
     stamp = Image.new("RGBA", (520, 150), (0, 0, 0, 0))
     sd = ImageDraw.Draw(stamp)

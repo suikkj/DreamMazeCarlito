@@ -117,13 +117,13 @@ func _build() -> void:
 	_slots_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_slots_row)
 
-	# login (L. LYNNUS): dois campos de texto sem moldura no mesmo idioma
+	# login (L. LINUS): dois campos de texto sem moldura no mesmo idioma
 	_login_box = VBoxContainer.new()
 	_login_box.visible = false
 	_login_box.add_theme_constant_override("separation", 10)
 	_login_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(_login_box)
-	_user_field = _make_field("l. lynnus")
+	_user_field = _make_field("l. linus")
 	_login_box.add_child(_user_field)
 	_pass_field = _make_field("piedade 2004")
 	_login_box.add_child(_pass_field)
@@ -361,8 +361,8 @@ func open_text(title: String, hint: String, expected: String, max_attempts := 3,
 
 func open_login() -> void:
 	_mode = "login"
-	_title.text = "l. lynnus // acesso"
-	_hint.text = "usuário: o nome neste monitor (l. lynnus). senha: a palavra da nota amarela decifrada com o manual de criptografia."
+	_title.text = "l. linus // acesso"
+	_hint.text = "usuário: o nome neste monitor (l. linus). senha: a palavra da nota amarela decifrada com o manual de criptografia."
 	_expected = "PIEDADE2004"
 	_attempts = 0
 	_max_attempts = 3
@@ -419,7 +419,7 @@ func _submit() -> void:
 		var user := _user_field.text.strip_edges().to_lower()
 		var password := _pass_field.text.strip_edges().to_upper().replace(" ", "")
 		var user_clean := user.replace(".", "").replace(" ", "")
-		var user_ok := user_clean == "linus" or user_clean == "lynnus" or user_clean == "llynnus" or user == _expected_user
+		var user_ok := user_clean == "linus" or user_clean == "llinus" or user_clean == "lynnus" or user_clean == "llynnus" or user == _expected_user
 		if user_ok and password == _expected_pass:
 			_accepted()
 		else:

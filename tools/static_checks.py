@@ -221,6 +221,16 @@ def documents() -> None:
             continue
         if "lynnus" in (m.group(2) + m.group(3) + m.group(4)).lower():
             add(f"[docs] '{m.group(1)}' ainda grafa 'Lynnus' (a grafia canônica é 'Linus')")
+    gen_docs = ROOT / "tools" / "gen_documents.py"
+    if not gen_docs.exists():
+        add("[docs] tools/gen_documents.py não existe (papel genérico do mundo)")
+    else:
+        gd = read(gen_docs).lower()
+        if "lynnus" in gd:
+            add("[docs] tools/gen_documents.py ainda grafa 'Lynnus' (o papel genérico mostra DE: L. LYNNUS / assinatura L. Lynnus)")
+    lockui = read(SCRIPTS / "asfitas" / "lock_ui.gd").lower()
+    if "l. lynnus" in lockui:
+        add("[docs] scripts/asfitas/lock_ui.gd mostra 'l. lynnus' na tela de login (a grafia canônica é 'l. linus'; o aceite pode tolerar 'lynnus')")
 
 
 def designs() -> None:

@@ -20,6 +20,20 @@ const PROPS := ["res://assets/props/calendar.png", "res://assets/props/fish_phot
 ## fora do escopo do a16_docs (o bilhete/carta da Glados é do a19_glados)
 const GLADOS_PATHS := ["res://assets/docs/bilhete_glados.png"]
 const GLADOS_DOCS := ["desk_carta_glados"]
+## capturas do zoom dos documentos que mudaram nesta frente (evidência "depois")
+const ZOOM_SHOTS := {
+	"LISTA DE RAMAIS": "ramais",
+	"AVISO DE LACRE — SETOR LESTE": "lacre",
+	"REQUISIÇÃO DE MATERIAL": "requisicao",
+	"LOG DO LINUS — TRECHO": "log_linus",
+	"GAVETA — VOLTORN, G.": "gaveta_voltorn",
+	"CADERNO DE REGISTRO": "caderno_registro",
+	"FICHA C-01": "ficha_c01",
+	"FICHA C-13": "ficha_c13",
+	"ANÁLISE DO EXTERIOR — JERICÓ": "analise_jerico",
+	"FICHA DE OBJETO — MOCHILA": "mochila",
+	"QUADRO DE CORTIÇA": "quadro_cortica",
+}
 
 
 static func _load_json(path: String) -> Variant:
@@ -237,8 +251,9 @@ static func run(q) -> void:
 				inside = drawn.x <= rsize.x + 1.0 and drawn.y <= rsize.y + 1.0 and fit_scale > 0.15
 		if not ok_open or not inside:
 			zoom_ruim.append("%s(open=%s inside=%s fit=%.2f)" % [path2.get_file(), str(ok_open), str(inside), fit_scale])
-		if title2 == "LISTA DE RAMAIS":
-			await q._shot("docs_layout_ramais_zoom")
+		if ZOOM_SHOTS.has(title2):
+			var sk := str(ZOOM_SHOTS[title2])
+			await q._shot("docs_layout_ramais_zoom" if sk == "ramais" else "docs_layout_zoom_" + sk)
 		q.main.zoom.close()
 		await q._w(0.12)
 	q._check("todos os 34 designs abrem no ZOOM com imagem + título certos e cabem inteiros no palco", zoom_ruim.is_empty() and n_render == 34, "render=%d | %s" % [n_render, " ".join(zoom_ruim).substr(0, 240)])
@@ -256,5 +271,46 @@ static func run(q) -> void:
 	var dfit: bool = q.main.note != null and q.main.note.visible and bool(q.main.note.call("body_fits"))
 	var dtxt: bool = q.main.note != null and str(q.main.note.get("_title").text).to_upper() == "DESKTOP DO DR. LINUS"
 	q._check("desktop do Dr. Linus (5 arquivos) abre no leitor, com o título novo, e cabe", dfit and dtxt and not q.main.zoom.visible, "fit=%s title_ok=%s chars=%d" % [str(dfit), str(dtxt), AsFitasDocs.desktop_text().length()])
+	await q._close_modals()
+	await q._w(0.2)
+
+	# ---------------- 8) papel genérico do mundo e login do laptop: grafia canônica
+	var gd_path := ProjectSettings.globalize_path("res://tools/gen_documents.py")
+	var gd_txt := ""
+	if FileAccess.file_exists(gd_path):
+		var gf := FileAccess.open(gd_path, FileAccess.READ)
+		if gf != null:
+			gd_txt = gf.get_as_text()
+	q._check("o papel genérico (tools/gen_documents.py) grafa 'L. Linus'/'L. LINUS', não 'Lynnus'",
+		gd_txt.contains("L. LINUS") and gd_txt.contains("L. Linus") and not gd_txt.to_lower().contains("lynnus"),
+		"linus=%s lynnus=%s chars=%d" % [str(gd_txt.contains("L. LINUS")), str(gd_txt.to_lower().contains("lynnus")), gd_txt.length()])
+	q._check("assets/textures/paper_document.png existe (papel genérico do mundo)",
+		FileAccess.file_exists(ProjectSettings.globalize_path("res://assets/textures/paper_document.png")), "")
+
+	Game.set_flag("laptop_open", false)
+	q.main.open_laptop()
+	await q._w(0.45)
+	var lk: Variant = q.main.lock
+	var lk_mode := str(lk.get("_mode")) if lk != null else ""
+	var lt: Variant = lk.get("_title") if lk != null else null
+	var lh: Variant = lk.get("_hint") if lk != null else null
+	var login_txt := (str((lt as Label).text) if lt is Label else "") + " | " + (str((lh as Label).text) if lh is Label else "")
+	var uf: Variant = lk.get("_user_field") if lk != null else null
+	var pf: Variant = lk.get("_pass_field") if lk != null else null
+	if uf is LineEdit:
+		(uf as LineEdit).text = "l. linus"
+	if pf is LineEdit:
+		(pf as LineEdit).text = "piedade2004"
+	await q._w(0.15)
+	await q._shot("docs_layout_login_linus")
+	if lk != null:
+		lk.call("_submit")
+	await q._w(0.45)
+	var login_ok: bool = (lk_mode == "login" and bool(Game.get_flag("laptop_open", false))
+		and q.main.note != null and q.main.note.visible
+		and str(q.main.note.get("_title").text).to_upper() == "DESKTOP DO DR. LINUS")
+	q._check("tela de login mostra 'l. linus' (não 'l. lynnus') e aceita usuário 'l. linus' + PIEDADE2004 (abre o desktop do Dr. Linus)",
+		login_ok and login_txt.to_lower().contains("l. linus") and not login_txt.to_lower().contains("l. lynnus"),
+		"ok=%s mode=%s txt=%s" % [str(login_ok), lk_mode, login_txt.substr(0, 140)])
 	await q._close_modals()
 	await q._w(0.2)
