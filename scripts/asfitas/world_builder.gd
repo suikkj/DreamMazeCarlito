@@ -71,7 +71,10 @@ var _lift_left: Node3D
 var _lift_right: Node3D
 var _lift_blocker_shape: CollisionShape3D
 var _elev_at := Vector3.ZERO
+var _elev_yaw := 0.0
 var _elevator_sealed := false
+var _elevator_extra_nodes: Array[Node] = []   # placa, luz e interatos do elevador
+var _elevator_seal_nodes: Array[Node] = []    # parede/rodapé que cobrem o vão
 var _doc_nodes := {}
 var _chrysalis_lid: Node3D
 var _chrysalis_door_pivot: Node3D
@@ -342,10 +345,10 @@ func floor_paper(x: float, z: float, yaw := 0.0, tint := Color(0.72, 0.68, 0.55)
 	return mi
 
 
-func _desk_paper(x: float, y: float, z: float, yaw := 0.0) -> MeshInstance3D:
+func _desk_paper(x: float, y: float, z: float, yaw := 0.0, size := Vector2(0.24, 0.32)) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(0.24, 0.32)
+	pm.size = size
 	mi.mesh = pm
 	mi.rotation.y = yaw
 	mi.position = Vector3(x, y, z)
@@ -778,12 +781,12 @@ func _door_use(target: String, label: String, locked: bool, key_item: String, fr
 	main.goto_location(target)
 
 
-func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := ArchiveTokens.BONE, kind := &"") -> void:
+func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := ArchiveTokens.BONE, kind := &"") -> Node3D:
 	# Placa física: chapa, moldura em relevo, parafusos e etiqueta. Não é
 	# mais um retângulo chapado com Label3D solto em cima.
 	if kind == &"":
 		kind = _plaque_kind(text)
-	_plaque(text, pos, size, yaw, color, kind)
+	return _plaque(text, pos, size, yaw, color, kind)
 
 
 func _plaque_kind(text: String) -> StringName:
@@ -824,7 +827,7 @@ func _plaque_frame_material() -> StandardMaterial3D:
 	return m
 
 
-func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color, kind: StringName, parent: Node3D = null) -> void:
+func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color, kind: StringName, parent: Node3D = null) -> Node3D:
 	var host: Node3D = parent if parent != null else self
 	var root := Node3D.new()
 	root.position = pos
@@ -927,6 +930,7 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	lbl.position = Vector3(0, 0, frame_z + 0.012)
 	root.add_child(lbl)
+	return root
 
 
 func _map_board(pos: Vector3, yaw := PI) -> void:
@@ -1159,6 +1163,9 @@ static func _uf_root(parent: PackedInt32Array, i: int) -> int:
 func _elevator(at: Vector3, yaw := 0.0) -> void:
 	_plan_elev = [at.x, at.z, yaw]
 	_elev_at = at
+	_elev_yaw = yaw
+	_elevator_sealed = false
+	_elevator_extra_nodes = []
 	# O modelo da Vinish traz a moldura de mármore, as portas de aço e o
 	# painel; a parede atrás tem um vão de 2,50 m, então o elevador tem
 	# profundidade em vez de ser uma chapa colada na parede.
@@ -1210,7 +1217,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	cab.shadow_enabled = false
 	root.add_child(cab)
 	# posição local da cabine rotacionada p/ mundo (antes nascia na origem do mundo)
-	_fixture(at + Vector3(0, 2.38, cab_z - 0.18).rotated(Vector3.UP, yaw), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 0.65)
+	_elevator_extra_nodes.append(_fixture(at + Vector3(0, 2.38, cab_z - 0.18).rotated(Vector3.UP, yaw), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 0.65))
 	# preenchimento de leitura do fundo: fica dentro da cabine e com alcance
 	# curto para não vazar pela fresta e criar o hotspot no cabeçalho.
 	var fill := OmniLight3D.new()
@@ -1300,7 +1307,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	pad_label.modulate = ArchiveTokens.COLD
 	pad_label.position = Vector3(pad_x, 1.73, pad_z + 0.05)
 	root.add_child(pad_label)
-	interact("elevator_pad", pad_area_pos, Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw)
+	_elevator_extra_nodes.append(interact("elevator_pad", pad_area_pos, Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw))
 	box(Vector3(0.14, 2.68, 0.38), Vector3(-1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(2.58, 0.18, 0.38), Vector3(0, 2.62, 0.02), _mat_metal, true, root)
@@ -1335,12 +1342,12 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	var fixture_pos: Vector3 = at + Vector3(0, 2.57, 0.20).rotated(Vector3.UP, yaw)
 	var door_area_pos: Vector3 = at + Vector3(0, 1.15, 0.68).rotated(Vector3.UP, yaw)
 	var panel_area_pos: Vector3 = at + Vector3(0.87, 1.15, 0.22).rotated(Vector3.UP, yaw)
-	_lamp(lamp_pos, Color(0.62, 0.76, 0.64), 0.0, 2.4, false)
-	_fixture(fixture_pos, Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06)
+	_elevator_extra_nodes.append(_lamp(lamp_pos, Color(0.62, 0.76, 0.64), 0.0, 2.4, false))
+	_elevator_extra_nodes.append(_fixture(fixture_pos, Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06))
 	# O vão central já é fechado pela fenda do GLB. As antigas caixas de
 	# "sombra de contato" ficavam 25 cm à frente das portas e apareciam como
 	# retângulos soltos no corredor; foram removidas.
-	_sign("ELEVADOR", sign_pos, Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor")
+	_elevator_extra_nodes.append(_sign("ELEVADOR", sign_pos, Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor"))
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
 	var here_floor := int(Game.run.get("floor", 0))
 	var default_lift := -2 if here_floor == 0 else here_floor
@@ -1349,8 +1356,8 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	var call_label := "ABRIR ELEVADOR" if at_here else "CHAMAR ELEVADOR"
 	var door_area := func() -> void: main.elevator_use()
 	var lift_enabled := Game.has_item("mapa")
-	interact("elevator", door_area_pos, Vector3(2.12, 2.25, 0.62), call_label, door_area, lift_enabled, yaw)
-	interact("elevator_panel", panel_area_pos, Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw)
+	_elevator_extra_nodes.append(interact("elevator", door_area_pos, Vector3(2.12, 2.25, 0.62), call_label, door_area, lift_enabled, yaw))
+	_elevator_extra_nodes.append(interact("elevator_panel", panel_area_pos, Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw))
 
 
 func elevator_probe_point() -> Vector3:
@@ -1443,12 +1450,53 @@ func seal_elevator() -> void:
 		for col in ev.find_children("*", "CollisionObject3D", true, false):
 			(col as CollisionObject3D).collision_layer = 0
 			(col as CollisionObject3D).collision_mask = 0
+		ev.name = "ElevatorSealed"
 		ev.queue_free()
+	# placa, luz e interatos também saem: o vão não pode guardar rastro do
+	# elevador (nem um prompt "APERTAR O PAINEL" numa parede).
+	for n in _elevator_extra_nodes:
+		if n != null and is_instance_valid(n):
+			if str((n as Node).name).begins_with("hit_"):
+				(n as Node).name = str((n as Node).name) + "Sealed"
+			(n as Node).queue_free()
+	_elevator_extra_nodes = []
 	if _elev_at != Vector3.ZERO:
-		box(Vector3(3.15, 3.6, 0.22), Vector3(_elev_at.x, 1.8, _elev_at.z), _mat_concrete, true)
-		box(Vector3(3.15, 0.16, 0.28), Vector3(_elev_at.x, 0.08, _elev_at.z), _mat_dark_metal, false)
+		# nó próprio: some inteiro (malha + colisão) quando o elevador volta
+		var seal := Node3D.new()
+		seal.name = "ElevatorSeal"
+		seal.position = _elev_at
+		add_child(seal)
+		box(Vector3(3.15, 3.6, 0.22), Vector3(0, 1.8, 0), _mat_concrete, true, seal)
+		box(Vector3(3.15, 0.16, 0.28), Vector3(0, 0.08, 0), _mat_dark_metal, false, seal)
+		_elevator_seal_nodes = [seal]
 	_off_area("elevator")
 	_off_area("elevator_pad")
+	_off_area("elevator_panel")
+
+
+## O elevador sumiu atrás do jogador?
+func is_elevator_sealed() -> bool:
+	return _elevator_sealed
+
+
+## Caminho de volta (regra do a11_elevador): se o elevador sumiu e a missão
+## ativa deixou de ser deste andar (mudou de andar ou foi cumprida), ele volta
+## ao mesmo lugar — sem som e sem efeito, como sumiu. Remove a parede que
+## cobria o vão e remonta o elevador inteiro (portas, cabine, luz, placa e
+## interatos), para o jogador nunca ficar sem a saída do andar.
+func unseal_elevator() -> void:
+	if not _elevator_sealed:
+		return
+	_elevator_sealed = false
+	for n in _elevator_seal_nodes:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	_elevator_seal_nodes = []
+	_lift_left = null
+	_lift_right = null
+	_lift_blocker_shape = null
+	_elevator_open = false
+	_elevator(_elev_at, _elev_yaw)
 
 
 func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
@@ -1587,6 +1635,20 @@ func _doc_paper_mat() -> StandardMaterial3D:
 	return m
 
 
+## Material da folha que mostra o PRÓPRIO documento na parede: a mesma imagem de
+## design que o zoom abre ao interagir (AsFitasDocs.texture_for), fosca e não
+## emissiva (reage à luz do labirinto), com mipmaps e filtro anisotrópico
+## para continuar legível de perto (~1 m) sem cintilar de longe.
+func _doc_design_mat(tex: Texture2D) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.albedo_color = Color(1.0, 0.98, 0.94)
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+
 ## Folha deitada sobre uma superfície + interato que abre o documento `id`
 ## (texto em AsFitasDocs.DOCS; ver docs/TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS.md).
 func doc_flat(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.24, 0.32)) -> MeshInstance3D:
@@ -1626,14 +1688,23 @@ func _off_area(id: String) -> void:
 
 ## Folha em pé numa parede: `pos` é o centro da folha e o yaw põe a normal
 ## virada para dentro da sala (0 = +z, PI = -z, PI/2 = +x, -PI/2 = -x).
+## Se o documento tem design (AsFitasDocs.texture_for), a folha na parede é a
+## MESMA imagem que o zoom abre ao interagir (fonte única), na proporção do
+## design: `size.y` é a altura e a largura sai do aspecto da imagem. Sem
+## design, cai no papel genérico de antes.
 func doc_wall(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.30, 0.40)) -> MeshInstance3D:
 	if Game.has_item("doc_" + id):
 		return null
 	var mi := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = size
+	var tex := AsFitasDocs.texture_for(id)
+	if tex != null:
+		qm.size = Vector2(size.y * float(tex.get_width()) / float(tex.get_height()), size.y)
+		mi.material_override = _doc_design_mat(tex)
+	else:
+		qm.size = size
+		mi.material_override = _doc_paper_mat()
 	mi.mesh = qm
-	mi.material_override = _doc_paper_mat()
 	mi.position = pos
 	mi.rotation.y = yaw
 	add_child(mi)
@@ -2296,10 +2367,10 @@ func _place_maze_docs(walls: Array, x0: float, z0: float, cell: float, cols: int
 	var spots := _maze_doc_spots(walls, x0, z0, cell, cols, rows, ecol, 2)
 	if spots.size() >= 1:
 		var sp0: Dictionary = spots[0]
-		doc_wall("lacre", sp0["pos"], float(sp0["yaw"]), sp0["area"], sp0["size"], "LER O AVISO DE LACRE", true, Vector2(0.32, 0.42))
+		doc_wall("lacre", sp0["pos"], float(sp0["yaw"]), sp0["area"], sp0["size"], "LER O AVISO DE LACRE", true, Vector2(0.42, 0.594))
 	if spots.size() >= 2:
 		var sp1: Dictionary = spots[1]
-		doc_wall("aviso_func", sp1["pos"], float(sp1["yaw"]), sp1["area"], sp1["size"], "LER O AVISO AOS FUNCIONÁRIOS", true, Vector2(0.32, 0.42))
+		doc_wall("aviso_func", sp1["pos"], float(sp1["yaw"]), sp1["area"], sp1["size"], "LER O AVISO AOS FUNCIONÁRIOS", true, Vector2(0.42, 0.594))
 
 
 func _load_maze_layout() -> Dictionary:
@@ -2947,6 +3018,44 @@ func _dress_office_shell(w: float, d: float, h: float) -> void:
 		prop("books", -3.706, bz, PI / 2.0 + bz * 0.06, 0.17, by + 0.003, false)
 
 
+## Mesa do escritório: topo do tampo de madeira (o painel escuro) e da almofada.
+const DESK_TOP_Y := 0.786
+const DESK_PAD_Y := 0.796
+const DESK_PAD_RECT := Rect2(-0.77, -0.49, 1.18, 0.62)   # x, z, largura, profundidade da almofada
+const PAPER_LIFT := 0.0012                               # vão colado no tampo (a fase `planes` aceita 0,8–20 mm)
+
+
+## Altura da superfície que fica embaixo de um papel deitado em (x, z) com o
+## tamanho/giro de `half`/`yaw`: a almofada (0,796) quando o papel cabe nela,
+## senão o tampo (0,786). Devolve a mais alta das superfícies que o papel toca.
+func _desk_surface_y(x: float, z: float, half: Vector2, yaw := 0.0) -> float:
+	var y := DESK_TOP_Y
+	for i in 5:
+		var p := Vector2(x, z)
+		if i > 0:
+			var lx := 0.9 * half.x * (1.0 if i == 1 or i == 3 else -1.0)
+			var lz := 0.9 * half.y * (1.0 if i == 2 or i == 3 else -1.0)
+			p += Vector2(lx * cos(yaw) + lz * sin(yaw), lz * cos(yaw) - lx * sin(yaw))
+		if DESK_PAD_RECT.has_point(p):
+			y = maxf(y, DESK_PAD_Y)
+	return y
+
+
+## Deita um papel (PlaneMesh) sobre a mesa do escritório: a altura é a da
+## superfície que está embaixo + ε (nunca fica enterrado na almofada nem boiando)
+## e a rotação é só em yaw. `mi` já vem posicionado em x/z e com o giro em y.
+func _put_on_surface(mi: MeshInstance3D, lift := PAPER_LIFT) -> MeshInstance3D:
+	if mi == null:
+		return null
+	var half := Vector2.ZERO
+	if mi.mesh is PlaneMesh and not (mi.mesh is QuadMesh):
+		half = (mi.mesh as PlaneMesh).size * 0.5
+	var yaw: float = mi.rotation.y
+	mi.rotation = Vector3(0.0, yaw, 0.0)
+	mi.position.y = _desk_surface_y(mi.position.x, mi.position.z, half, yaw) + lift
+	return mi
+
+
 func _build_office() -> void:
 	title = "ESCRITÓRIO DO DR. LINUS"
 	objective = "PROCURAR A CHAVE DO ARMÁRIO"
@@ -2981,11 +3090,11 @@ func _build_office() -> void:
 	# Não sobrescrever os materiais PBR do asset com uma cor chapada.
 	prop("desk_lamp_arm_01", 0.65, -0.55, -0.7, 0.62, 0.792)
 	prop_raw("wall_clock", Vector3(-4.18, 2.02, -1.40), -PI / 2.0, 1.35)
-	# R4b: laptop físico com tampa de dobradiça (grab_lid.gd) no lugar do GLB
-	# aberto; o componente é criado mais abaixo, junto do antigo interato.
-	# R4b: tampa do laptop (grab_lid: fechada 0° → aberta 105°, arrasto vertical;
-	# toque curto abre e chama main.open_laptop). HitArea hit_laptop preservada.
-	var lid_script: Script = load("res://scripts/interact/grab_lid.gd")
+	# a14: laptop físico (laptop_lid.gd): base + teclado + tampa com dobradiça real.
+	# Fechado em repouso; o E abre a tampa em animação (0,78 s), a tela acende e
+	# só então main.open_laptop abre a interface. Arrasto vertical (E + mouse)
+	# continua abrindo à mão. HitArea hit_laptop, posição e volume preservados.
+	var lid_script: Script = load("res://scripts/interact/laptop_lid.gd")
 	var lid: Variant = lid_script.new()
 	lid.name = "LaptopLid"
 	lid.set("interact_id", "laptop")
@@ -3007,26 +3116,39 @@ func _build_office() -> void:
 	prop("clipboard", 0.60, 0.01, -0.5, 0.021, 0.792)
 	prop("stationery", 0.40, -0.02, 0.4, 0.042, 0.792)
 	prop("notepads", -0.62, 0.00, -0.2, 0.0055, 0.792)
-	_desk_paper(-0.70, 0.790, -0.56, -0.4)
-	_desk_paper(-0.58, 0.7905, -0.50, -0.1)
-	# nota amarela da senha: POEOERR + “tabela do Arquivo”
+	# papéis soltos da mesa: um deitado na almofada, à esquerda do laptop, e outro
+	# no tampo atrás da almofada (em paisagem). Antes os dois atravessavam a borda
+	# da almofada (metade enterrada nela) e o de trás pendurava na beirada do tampo.
+	# `y` = 0 porque _put_on_surface() calcula a altura da superfície de baixo.
+	var folha_a := _desk_paper(-0.515, 0.0, -0.30, 0.04, Vector2(0.21, 0.297))
+	folha_a.name = "papel_mesa_a"
+	_put_on_surface(folha_a)
+	var folha_b := _desk_paper(-0.62, 0.0, -0.622, PI / 2.0 + 0.04, Vector2(0.21, 0.297))
+	folha_b.name = "papel_mesa_b"
+	_put_on_surface(folha_b)
+	# nota amarela da senha: POEOERR + “tabela do Arquivo” — deitada no tampo
 	var yellow := MeshInstance3D.new()
+	yellow.name = "nota_amarela"
 	var ym := PlaneMesh.new()
 	ym.size = Vector2(0.18, 0.12)
 	yellow.mesh = ym
 	yellow.rotation.y = -0.35
-	yellow.position = Vector3(0.52, 0.789, -0.22)
+	yellow.position = Vector3(0.52, 0.0, -0.22)
 	var ymat := StandardMaterial3D.new()
 	ymat.albedo_color = Color(0.78, 0.64, 0.24)
 	ymat.roughness = 0.95
 	yellow.material_override = ymat
 	add_child(yellow)
-	interact("note_poeoerr", Vector3(0.52, 0.86, -0.22), Vector3(0.27, 0.16, 0.22), "LER A NOTA AMARELA", func() -> void: main.read_poeoerr())
+	_put_on_surface(yellow)
+	interact("note_poeoerr", yellow.position + Vector3(0.0, 0.05, 0.0), Vector3(0.22, 0.12, 0.16), "LER A NOTA AMARELA", func() -> void: main.read_poeoerr(), true, -0.35)
 	# nota da Glados em cima da mesa: papel amassado VISÍVEL (antes só existia a
-	# área de interação — dava para "ler o bilhete" sem ver papel nenhum)
+	# área de interação — dava para "ler o bilhete" sem ver papel nenhum). Fica
+	# DEITADO no tampo, em retrato como o design (era um QuadMesh em pé, meio
+	# enterrado na mesa e torto 12°), e o interato acompanha o papel.
 	var bilhete := MeshInstance3D.new()
-	var bmq := QuadMesh.new()
-	bmq.size = Vector2(0.17, 0.13)
+	bilhete.name = "bilhete_glados"
+	var bmq := PlaneMesh.new()
+	bmq.size = Vector2(0.15, 0.21)
 	bilhete.mesh = bmq
 	var bmat := StandardMaterial3D.new()
 	if ResourceLoader.exists("res://assets/textures/paper_document.png"):
@@ -3035,12 +3157,14 @@ func _build_office() -> void:
 	bmat.roughness = 0.95
 	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bilhete.material_override = bmat
-	bilhete.position = Vector3(0.78, 0.7895, -0.55)
-	bilhete.rotation = Vector3(0.0, 0.35, deg_to_rad(-12.0))
+	bilhete.rotation.y = 0.35
+	bilhete.position = Vector3(0.78, 0.0, -0.55)
 	add_child(bilhete)
-	interact("glados_note", Vector3(0.78, 0.85, -0.55), Vector3(0.26, 0.14, 0.26), "LER O BILHETE", func() -> void: main.read_glados_note())
-	# REQUISIÇÃO DE MATERIAL (mesa do Lynnus) — nova, ao lado do teclado
-	doc_flat("requisicao", Vector3(0.30, 0.7990, 0.02), 0.12, Vector3(0.30, 0.85, 0.02), Vector3(0.28, 0.14, 0.22), "LER A REQUISIÇÃO")
+	_put_on_surface(bilhete)
+	interact("glados_note", bilhete.position + Vector3(0.0, 0.05, 0.0), Vector3(0.23, 0.12, 0.29), "LER O BILHETE", func() -> void: main.read_glados_note(), true, 0.35)
+	# REQUISIÇÃO DE MATERIAL (mesa do Linus) — deitada na almofada, à direita do
+	# laptop (antes ficava sobre a borda da almofada e pendurada na frente da mesa)
+	doc_flat("requisicao", Vector3(0.235, DESK_PAD_Y + PAPER_LIFT, -0.27), 0.10, Vector3(0.235, DESK_PAD_Y + PAPER_LIFT + 0.05, -0.27), Vector3(0.28, 0.12, 0.35), "LER A REQUISIÇÃO")
 	# armário alto de aço no canto (não é cofre)
 	_metal_cabinet(-3.45, -2.55, 0.0, "ARMÁRIO")
 	# luminária de arquivo acima da frente do armário, para a etiqueta não sumir
@@ -3301,8 +3425,8 @@ func _build_archive() -> void:
 	doc_flat("ficha_c11", Vector3(1.35, 1.2785, -4.8), 0.06, Vector3(1.35, 1.30, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-11")
 	AssetLibrary.place(self, "asy_card_index", Vector3(-3.6, 0.0, -4.8), 0.0, {"collide": true})
 	doc_flat("ficha_c01", Vector3(-3.6, 1.2785, -4.8), -0.05, Vector3(-3.6, 1.30, -4.84), Vector3(0.84, 0.4, 0.48), "LER A FICHA C-01")
-	# LOG DO LYNNUS e ANÁLISE DO EXTERIOR — JERICÓ na mesa de leitura
-	doc_flat("log_lynnus", Vector3(6.35, 0.8925, -0.30), 0.10, Vector3(6.35, 0.95, -0.28), Vector3(0.42, 0.16, 0.40), "LER O LOG DO LYNNUS")
+	# LOG DO LINUS e ANÁLISE DO EXTERIOR — JERICÓ na mesa de leitura
+	doc_flat("log_lynnus", Vector3(6.35, 0.8925, -0.30), 0.10, Vector3(6.35, 0.95, -0.28), Vector3(0.42, 0.16, 0.40), "LER O LOG DO LINUS")
 	doc_flat("analise_jerico", Vector3(6.35, 0.8925, 0.30), -0.08, Vector3(6.35, 0.95, 0.30), Vector3(0.42, 0.16, 0.40), "LER A ANÁLISE DO EXTERIOR")
 	# caixa de efeitos pessoais (DIÁRIO DO CARLITO — ÚLTIMA PÁGINA) no chão, entre as estantes
 	box(Vector3(0.45, 0.32, 0.35), Vector3(-5.15, 0.16, -5.3), _mat_metal, true)
