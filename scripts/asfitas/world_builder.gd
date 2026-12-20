@@ -1724,13 +1724,16 @@ func _build_corridor() -> void:
 	var w := 4.4
 	var d := 24.0
 	var h := 3.2
+	# centro da porta da manutenção na parede leste: no trecho livre entre os
+	# blocos de pedra salientes (z=-6,625 e z=-5,425) e longe da pilastra de z=-5,2.
+	var maint_z := -6.025
 
 	room_size = Vector3(w, h, d)
 	room_center = Vector3.ZERO
 	box(Vector3(w, 0.24, d), Vector3(0, -0.12, 0), _mat_stone_floor)
 	box(Vector3(w, 0.20, d), Vector3(0, h + 0.10, 0), _mat_stone)
 	box(Vector3(0.24, h, d), Vector3(-w * 0.5, h * 0.5, 0), _mat_stone)
-	box(Vector3(0.24, h, d), Vector3(w * 0.5, h * 0.5, 0), _mat_stone)
+	# (a parede leste é montada com o vão real da porta de manutenção, no bloco dela)
 	box(Vector3(w, h, 0.24), Vector3(0, h * 0.5, d * 0.5), _mat_stone)
 	# parede do fundo com vão real para o elevador
 	var lift_w := 2.50
@@ -1758,7 +1761,16 @@ func _build_corridor() -> void:
 		box(Vector3(w, 0.22, 0.28), Vector3(0, h - 0.11, z), _mat_concrete)
 	for side in [-1, 1]:
 		for y in [0.92, 2.18]:
-			box(Vector3(0.018, 0.022, d - 0.4), Vector3(side * (w * 0.5 - 0.135), y, 0), _mat_dark_metal, false)
+			var cx: float = side * (w * 0.5 - 0.135)
+			if side == 1 and y < 1.5:
+				# a parede leste tem o vão da porta da manutenção: o conduíte para nas
+				# bordas do quadro em vez de cruzar a folha recuada.
+				var cl := (maint_z - 0.535) - (-d * 0.5 + 0.2)
+				var cr := (d * 0.5 - 0.2) - (maint_z + 0.535)
+				box(Vector3(0.018, 0.022, cl), Vector3(cx, y, -d * 0.5 + 0.2 + cl * 0.5), _mat_dark_metal, false)
+				box(Vector3(0.018, 0.022, cr), Vector3(cx, y, maint_z + 0.535 + cr * 0.5), _mat_dark_metal, false)
+			else:
+				box(Vector3(0.018, 0.022, d - 0.4), Vector3(cx, y, 0), _mat_dark_metal, false)
 	# tubulação aparente no teto, com abraçadeiras
 	for side in [-1, 1]:
 		var pipe := MeshInstance3D.new()
@@ -1839,23 +1851,40 @@ func _build_corridor() -> void:
 	for i in range(3):
 		box(Vector3(0.025, 0.025, 9.0), Vector3(-0.9 + i * 0.9, h - 0.18, -2.0), _mat_dark_metal, false)
 
-	# porta de manutenção: chapa metálica sólida e interactiva, não uma
-	# moldura sem colisão atravessável.
-	var maint_z := -5.8
-	# maint_x recuado de -0.18 para -0.27: o GLB steel_door tem 0,27 de profundidade
-	# (quadro incluso) e, em -0.18, o AABB passava da face interna da parede (props FAIL).
-	var maint_x := w * 0.5 - 0.27
+	# porta de manutenção: chapa metálica EMBUTIDA num vão real da parede leste.
+	# Antes o GLB `steel_door` ficava inteiro à frente da parede (a folha entrava
+	# 28,5 cm no corredor). Agora a parede é cortada do tamanho do quadro e o
+	# steel_door mora dentro dela: quadro em x=2,087..2,315 (parede 2,08..2,32),
+	# face da folha em x=2,114 (3,4 cm para dentro do plano da parede) e só a
+	# lingueta da fechadura passa 3,5 cm do plano. O vão (1,00×2,10) fica no
+	# trecho livre entre os blocos salientes (z=-6,625 e z=-5,425).
 	# F1: a chapa, os painéis, o batente, o piso e a maçaneta procedurais viraram
 	# a folha GLB `steel_door` (1,116×2,26×0,289 → altura 2,12, largura ~1,05),
-	# girada -PI/2 para encarar o corredor; a colisão retangular antiga fica.
-	# Sem `_collision_box` próprio: a parede já para o jogador em x≈1,78 (raio 0,30),
-	# à frente da folha (face 1,795); uma caixa extra aqui fazia o QA `props` acusar
-	# o steel_door "atravessando parede" (o prop colidia com a própria caixa).
+	# girada -PI/2 para encarar o corredor; a colisão do vão fica na face.
+	var maint_x := w * 0.5 - 0.02   # holder: folha 2,114; quadro 2,0866..2,3153
+	var maint_ow := 1.00            # vão: a borda de corte (z ±0,50) cai dentro das barras do quadro (0,456..0,524)
+	var maint_oh := 2.10            # vão: o corte de cima (y=2,10) cai dentro da travessa do quadro (2,067..2,12)
+	# parede leste em volta do vão: dois panos + lintel. As faces de corte ficam
+	# enterradas nas barras do quadro: sem fresta para o vazio e sem z-fighting.
+	var maint_seg_a := (maint_z - maint_ow * 0.5) + d * 0.5
+	var maint_seg_b := d * 0.5 - (maint_z + maint_ow * 0.5)
+	box(Vector3(0.24, h, maint_seg_a), Vector3(w * 0.5, h * 0.5, -d * 0.5 + maint_seg_a * 0.5), _mat_stone)
+	box(Vector3(0.24, h, maint_seg_b), Vector3(w * 0.5, h * 0.5, d * 0.5 - maint_seg_b * 0.5), _mat_stone)
+	box(Vector3(0.24, h - maint_oh, maint_ow), Vector3(w * 0.5, maint_oh + (h - maint_oh) * 0.5, maint_z), _mat_stone)
+	# colisão do vão na própria face da parede (x=2,08..2,14): o jogador para em
+	# x≈1,76, onde parava na parede; o mapa segue com a linha da parede inteira.
+	_collision_box(Vector3(0.06, maint_oh, maint_ow), Vector3(w * 0.5 - 0.09, maint_oh * 0.5, maint_z))
+	_plan_walls.append([w * 0.5, maint_z, 0.24, maint_ow])
+	# Sem `_collision_box` próprio para o prop: o QA `props` acusaria a folha
+	# "atravessando parede" (o prop colidiria com a caixa do próprio vão).
 	_door_leaf("steel", Vector3(maint_x, 0, maint_z), -PI / 2.0, 2.12)
 	var maint_cb := func() -> void:
 		main.notify("A porta parece soldada por dentro.")
 		Audio.play_sfx("door_locked", -10.0)
-	interact("maintenance_door", Vector3(maint_x - 0.18, 1.06, maint_z), Vector3(0.38, 2.18, 1.16), "PORTA DA MANUTENÇÃO — TRANCADA", maint_cb, true, -PI / 2.0)
+	# área de interação colada à folha: frente em x=2,02 (2,5 cm à frente da
+	# lingueta), 0,16 m de fundura (x 2,02..2,18) — não envolve a câmera do
+	# jogador (x≤1,77) nem avança no corredor; cobre o quadro (1,08 m) inteiro.
+	interact("maintenance_door", Vector3(maint_x - 0.08, 1.07, maint_z), Vector3(1.08, 2.14, 0.16), "PORTA DA MANUTENÇÃO — TRANCADA", maint_cb, true, -PI / 2.0)
 	_sign("MANUTENÇÃO", Vector3(w * 0.5 - 0.145, 2.40, maint_z), Vector2(0.92, 0.16), -PI / 2.0, ArchiveTokens.AMBER, &"corridor")
 	# pequena luz de serviço acima da porta: revela soleira e puxador sem
 	# transformar a parede lateral em foco do corredor.
