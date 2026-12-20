@@ -1984,7 +1984,7 @@ func _phase_shots_docs() -> void:
 	Game.new_run(20261278)
 	Game.run["maze_floor"] = -2
 	var items: Array = [
-		["escritorio", Vector3(0.9, 0.05, 0.95), Vector3(0.30, 0.80, 0.02), "doc_requisicao"],
+		["escritorio", Vector3(0.9, 0.05, 0.95), Vector3(0.235, 0.80, -0.27), "doc_requisicao"],
 		["escritorio", Vector3(1.25, 0.05, 1.95), Vector3(1.38, 0.79, 1.30), "doc_ramais"],
 		["escritorio", Vector3(-1.15, 0.05, -2.55), Vector3(-1.15, 1.26, -3.55), "doc_corkboard"],
 		["achados", Vector3(-1.5, 0.05, 3.25), Vector3(-1.55, 1.05, 4.4), "doc_prateleiras"],
