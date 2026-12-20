@@ -174,6 +174,7 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	objective_floor = Missions.active_floor()
 	if _drawing != null and _drawing.view != null:
 		_drawing.view.reset_view()
+	_refresh_hint_texts()
 	_update_layer_label()
 	_set_drawing_pose()
 	_apply_layout()
@@ -212,12 +213,37 @@ static func map_key() -> int:
 	return KEY_M
 
 
+## Rótulo curto da tecla do mapa: lê o InputMap vivo via Game.key_label (o mesmo
+## helper do Acervo/Diário), então acompanha remapeamento feito em Opções.
 static func map_key_name() -> String:
-	return OS.get_keycode_string(map_key())
+	return Game.key_label("map", "M")
 
 
 func _hint_entries() -> Array:
 	return [map_key_name(), "fechar", "W / S", "alternar andar", "RODA", "zoom", "ARRASTAR", "mover", "R", "recentrar"]
+
+## Reescreve os rótulos do rodapé com as entradas atuais (a tecla do mapa pode ter
+## sido remapeada em Opções depois do _build) — chamado ao abrir o mapa.
+func _refresh_hint_texts() -> void:
+	if _hint_keys == null:
+		return
+	var entries := _hint_entries()
+	var i := 0
+	for c in _hint_keys.get_children():
+		if c is Label:
+			if i < entries.size():
+				(c as Label).text = str(entries[i])
+			i += 1
+
+
+## Largura que a linha de dicas ocupa com a fonte `fs` e o espaçamento `sep`.
+func _hint_row_width(fs: int, sep: int) -> float:
+	var font := UiFonts.mono()
+	var w := 0.0
+	for c in _hint_keys.get_children():
+		if c is Label:
+			w += font.get_string_size((c as Label).text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	return w + float(maxi(0, _hint_keys.get_child_count() - 1)) * float(sep)
 
 
 func _set_drawing_pose() -> void:
@@ -319,20 +345,33 @@ func _apply_layout() -> void:
 	_head.size = Vector2(x1 - x0, 0.0)
 	var head_h := _head.size.y
 
-	# --- rodapé de dicas
+	# --- rodapé de dicas: aperta o espaçamento e, se ainda faltar, a fonte para
+	# caber na largura útil (ex.: moldura 4:3 + OSD 150 %)
 	var hfs := int(roundf(22.0 * hs))
-	_hint_keys.add_theme_constant_override("separation", int(roundf(34.0 * hs)))
+	var hsep := int(roundf(34.0 * hs))
 	var hi := 0
 	for c in _hint_keys.get_children():
 		if c is Label:
 			(c as Label).add_theme_font_size_override("font_size", hfs)
 			(c as Label).add_theme_color_override("font_color", HorrorUI.INK if hi % 2 == 0 else Color(HorrorUI.INK, 0.86))
 			hi += 1
+	var hmax := x1 - x0
+	var hw := _hint_row_width(hfs, hsep)
+	while hw > hmax and hsep > 10:
+		hsep -= 2
+		hw = _hint_row_width(hfs, hsep)
+	while hw > hmax and hfs > 13:
+		hfs -= 1
+		for c in _hint_keys.get_children():
+			if c is Label:
+				(c as Label).add_theme_font_size_override("font_size", hfs)
+		hw = _hint_row_width(hfs, hsep)
+	_hint_keys.add_theme_constant_override("separation", hsep)
 	_hint_keys.position = Vector2(x0, y1)
-	_hint_keys.size = Vector2(x1 - x0, 0.0)
+	_hint_keys.size = Vector2(hmax, 0.0)
 	var hints_h := _hint_keys.size.y
 	_hint_keys.position = Vector2(x0, y1 - hints_h)
-	_hint_keys.size = Vector2(x1 - x0, hints_h)
+	_hint_keys.size = Vector2(hmax, hints_h)
 
 	var content_top := y0 + head_h + roundf(10.0 * _s)
 	var content_bottom := y1 - hints_h - roundf(12.0 * _s)
@@ -692,10 +731,24 @@ class MapPaper extends Control:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), Color(AsFitasMap.INK, 0.9), false, 2.0 * k)
 		draw_rect(Rect2(Vector2(7.0 * k, 7.0 * k), Vector2(w - 14.0 * k, h - 14.0 * k)), Color(AsFitasMap.INK, 0.26), false, 1.0 * k)
 		# faixa do cabeçalho: quem é a planta + destino
+		# (em papel estreito — moldura 4:3 + OSD 150 % — a fonte do título desce e,
+		#  se ainda colidir com a etiqueta de DESTINO, o título vira a versão curta)
 		var hy := roundf(head_h * 0.70)
 		var tfs := int(roundf(24.0 * k))
 		var title := _head_text()
+		var tag_w := _dest_tag_width(font)
+		var here_dest := _dest_here()
+		var max_left := w - pad * 2.0 - (tag_w + 30.0 * k + (36.0 * k if here_dest else 0.0)) if tag_w > 0.0 else w - pad * 2.0
 		var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
+		while tw > max_left and tfs > 12:
+			tfs -= 1
+			tw = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
+		if tw > max_left:
+			title = "ANDAR %s  ·  %s" % [Game.floor_label(layer_floor), _plan_name()]
+			tw = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
+			while tw > max_left and tfs > 10:
+				tfs -= 1
+				tw = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
 		draw_string(font, Vector2(pad, hy), title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, AsFitasMap.INK)
 		_draw_dest_tag(font, w, hy, tw)
 		draw_line(Vector2(pad, head_h - 7.0 * k), Vector2(w - pad, head_h - 7.0 * k), Color(AsFitasMap.INK, 0.55), maxf(1.0, 1.5 * k))
@@ -716,13 +769,33 @@ class MapPaper extends Control:
 			var zx := clampf((w - zw) * 0.5, pad + font.get_string_size(foot_l, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x + 18.0 * k, w - pad - rw - zw - 18.0 * k)
 			draw_string(font, Vector2(zx, fy), zt, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, AsFitasMap.INK)
 
+	func _dest_obj() -> int:
+		return int(map_view.objective_floor) if map_view != null else -99
+
+	func _dest_here() -> bool:
+		return _dest_obj() == layer_floor
+
+	func _dest_tag_text() -> String:
+		var obj := _dest_obj()
+		if obj == -99:
+			return ""
+		return "DESTINO DA MISSÃO" if obj == layer_floor else "DESTINO  ·  " + _floor_short(obj)
+
+	## Largura da etiqueta de DESTINO na fonte-base (sem encolher) — é o espaço
+	## que o título à esquerda tem de respeitar.
+	func _dest_tag_width(font: Font) -> float:
+		var txt := _dest_tag_text()
+		if txt == "":
+			return 0.0
+		return font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(roundf(22.0 * k))).x
+
 	func _draw_dest_tag(font: Font, w: float, hy: float, left_w: float) -> void:
-		var obj := int(map_view.objective_floor) if map_view != null else -99
+		var obj := _dest_obj()
 		if obj == -99:
 			return
 		var fs := int(roundf(22.0 * k))
 		var here := obj == layer_floor
-		var txt := "DESTINO DA MISSÃO" if here else "DESTINO  ·  " + _floor_short(obj)
+		var txt := _dest_tag_text()
 		var col := AsFitasMap.RED if here else Color(AsFitasMap.INK, 0.74)
 		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var avail := w - pad * 2.0 - left_w - 26.0 * k
