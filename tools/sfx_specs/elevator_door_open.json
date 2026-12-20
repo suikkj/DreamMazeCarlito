@@ -1,0 +1,399 @@
+{
+  "name": "elevator_door_open",
+  "sample_rate": 48000,
+  "length_s": 1.15,
+  "tracks": [
+    {
+      "name": "latch_click",
+      "kind": "audio",
+      "generator": {
+        "params": {
+          "waveform": 4,
+          "freq": 1000,
+          "level": -10
+        },
+        "start_s": 0.02,
+        "end_s": 0.055
+      },
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 1600,
+            "lpf_on": 1,
+            "lpf_freq": 5200
+          }
+        }
+      ],
+      "fade_in_ms": 2,
+      "fade_out_ms": 25,
+      "volume_db": -10.0
+    },
+    {
+      "name": "unlock",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 0,
+        "osc2_semitones": -12,
+        "osc2_detune": 3,
+        "osc_mix": 30,
+        "cutoff": 320,
+        "resonance": 18,
+        "filter_env_amount": 45,
+        "filter_attack": 1,
+        "filter_decay": 80,
+        "filter_sustain": 0,
+        "amp_attack": 5,
+        "amp_decay": 140,
+        "amp_sustain": 0,
+        "amp_release": 120,
+        "level": -3
+      },
+      "notes": [
+        {
+          "pitch": 33,
+          "start_s": 0.03,
+          "length_s": 0.06,
+          "velocity": 112
+        },
+        {
+          "pitch": 41,
+          "start_s": 0.04,
+          "length_s": 0.05,
+          "velocity": 84
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 7,
+            "tone": 1500,
+            "mix": 45
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 34,
+            "lpf_on": 1,
+            "lpf_freq": 650
+          }
+        }
+      ],
+      "volume_db": 0.0
+    },
+    {
+      "name": "trilho",
+      "kind": "audio",
+      "generator": {
+        "params": {
+          "waveform": 5,
+          "freq": 750,
+          "level": -5
+        },
+        "start_s": 0.165,
+        "end_s": 0.955
+      },
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 520,
+            "hpf_slope": 2,
+            "lpf_on": 1,
+            "lpf_freq": 2800,
+            "lpf_slope": 2
+          }
+        }
+      ],
+      "fade_in_ms": 150,
+      "fade_out_ms": 170,
+      "volume_db": 0.0
+    },
+    {
+      "name": "roldana",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 3,
+        "osc2_semitones": 12,
+        "osc2_detune": 5,
+        "osc_mix": 28,
+        "cutoff": 560,
+        "resonance": 18,
+        "filter_env_amount": 25,
+        "filter_attack": 40,
+        "filter_decay": 220,
+        "filter_sustain": 20,
+        "amp_attack": 130,
+        "amp_decay": 220,
+        "amp_sustain": 80,
+        "amp_release": 200,
+        "glide": 70,
+        "level": -6
+      },
+      "notes": [
+        {
+          "pitch": 55,
+          "start_s": 0.23,
+          "length_s": 0.3,
+          "velocity": 82
+        },
+        {
+          "pitch": 56,
+          "start_s": 0.52,
+          "length_s": 0.24,
+          "velocity": 88
+        },
+        {
+          "pitch": 57,
+          "start_s": 0.74,
+          "length_s": 0.19,
+          "velocity": 92
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 5,
+            "tone": 3500,
+            "mix": 40
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 140,
+            "lpf_on": 1,
+            "lpf_freq": 1100,
+            "lpf_slope": 1
+          }
+        }
+      ],
+      "volume_db": -16.0
+    },
+    {
+      "name": "metal",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 3,
+        "osc2_semitones": 12,
+        "osc2_detune": 8,
+        "osc_mix": 30,
+        "cutoff": 5600,
+        "resonance": 46,
+        "filter_env_amount": 45,
+        "filter_attack": 2,
+        "filter_decay": 140,
+        "filter_sustain": 0,
+        "amp_attack": 2,
+        "amp_decay": 115,
+        "amp_sustain": 0,
+        "amp_release": 90,
+        "level": -12
+      },
+      "notes": [
+        {
+          "pitch": 95,
+          "start_s": 0.26,
+          "length_s": 0.05,
+          "velocity": 98
+        },
+        {
+          "pitch": 98,
+          "start_s": 0.57,
+          "length_s": 0.05,
+          "velocity": 82
+        },
+        {
+          "pitch": 96,
+          "start_s": 0.82,
+          "length_s": 0.04,
+          "velocity": 70
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 1400,
+            "lpf_on": 1,
+            "lpf_freq": 6500
+          }
+        },
+        {
+          "plugin": "plate_reverb",
+          "params": {
+            "mix": 8,
+            "pre_delay": 4,
+            "decay": 0.5,
+            "damping": 5000,
+            "low_cut": 800
+          }
+        }
+      ],
+      "volume_db": -4.0
+    },
+    {
+      "name": "batente",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 0,
+        "osc2_wave": 2,
+        "osc2_semitones": -12,
+        "osc2_detune": 3,
+        "osc_mix": 20,
+        "cutoff": 300,
+        "resonance": 8,
+        "filter_env_amount": 30,
+        "filter_attack": 1,
+        "filter_decay": 80,
+        "filter_sustain": 0,
+        "amp_attack": 6,
+        "amp_decay": 120,
+        "amp_sustain": 0,
+        "amp_release": 90,
+        "level": -4
+      },
+      "notes": [
+        {
+          "pitch": 38,
+          "start_s": 0.915,
+          "length_s": 0.05,
+          "velocity": 90
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 40,
+            "lpf_on": 1,
+            "lpf_freq": 500
+          }
+        }
+      ],
+      "volume_db": -12.0
+    }
+  ],
+  "automation": [
+    {
+      "track": "trilho",
+      "param": "volume",
+      "points": [
+        [
+          0.22,
+          -5.05
+        ],
+        [
+          0.244,
+          -4.85
+        ],
+        [
+          0.283,
+          -5.5
+        ],
+        [
+          0.315,
+          -4.89
+        ],
+        [
+          0.344,
+          -4.58
+        ],
+        [
+          0.369,
+          -5.05
+        ],
+        [
+          0.403,
+          -3.85
+        ],
+        [
+          0.432,
+          -5.21
+        ],
+        [
+          0.463,
+          -5.88
+        ],
+        [
+          0.504,
+          -5.52
+        ],
+        [
+          0.528,
+          -3.23
+        ],
+        [
+          0.556,
+          -4.08
+        ],
+        [
+          0.592,
+          -5.48
+        ],
+        [
+          0.625,
+          -4.92
+        ],
+        [
+          0.659,
+          -3.1
+        ],
+        [
+          0.691,
+          -3.64
+        ],
+        [
+          0.722,
+          -3.03
+        ],
+        [
+          0.757,
+          -5.73
+        ],
+        [
+          0.78,
+          -4.74
+        ],
+        [
+          0.803,
+          -4.06
+        ],
+        [
+          0.828,
+          -5.58
+        ],
+        [
+          0.864,
+          -5.69
+        ],
+        [
+          0.891,
+          -5.16
+        ]
+      ]
+    }
+  ],
+  "post": {
+    "highpass_hz": 32,
+    "lowpass_hz": 8000,
+    "fade_out_ms": 70,
+    "peak_db": -4.0
+  }
+}
