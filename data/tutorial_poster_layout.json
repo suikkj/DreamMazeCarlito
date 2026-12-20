@@ -1,0 +1,211 @@
+{
+ "image": "res://assets/textures/tutorial_poster.png",
+ "width": 1600,
+ "height": 1200,
+ "poster_m": [
+  1.8,
+  1.35
+ ],
+ "rows": {
+  "move": {
+   "label": "ANDAR",
+   "caps": [
+    [
+     66,
+     322,
+     46,
+     92
+    ],
+    [
+     117,
+     322,
+     46,
+     92
+    ],
+    [
+     168,
+     322,
+     46,
+     92
+    ],
+    [
+     219,
+     322,
+     46,
+     92
+    ]
+   ],
+   "label_x": 290,
+   "label_y": 368
+  },
+  "look": {
+   "label": "OLHAR",
+   "caps": [
+    [
+     66,
+     426,
+     200,
+     92
+    ]
+   ],
+   "label_x": 290,
+   "label_y": 472
+  },
+  "sprint": {
+   "label": "CORRER",
+   "caps": [
+    [
+     66,
+     530,
+     200,
+     92
+    ]
+   ],
+   "label_x": 290,
+   "label_y": 576
+  },
+  "crouch": {
+   "label": "AGACHAR",
+   "caps": [
+    [
+     66,
+     634,
+     200,
+     92
+    ]
+   ],
+   "label_x": 290,
+   "label_y": 680
+  },
+  "interact": {
+   "label": "INTERAGIR",
+   "caps": [
+    [
+     108,
+     738,
+     116,
+     92
+    ]
+   ],
+   "label_x": 290,
+   "label_y": 784
+  },
+  "night_vision": {
+   "label": "VISÃO NOTURNA",
+   "caps": [
+    [
+     108,
+     842,
+     116,
+     92
+    ]
+   ],
+   "label_x": 290,
+   "label_y": 888
+  },
+  "mic": {
+   "label": "MICROFONE",
+   "caps": [
+    [
+     108,
+     946,
+     116,
+     92
+    ]
+   ],
+   "label_x": 290,
+   "label_y": 992
+  },
+  "map": {
+   "label": "MAPA",
+   "caps": [
+    [
+     834,
+     322,
+     200,
+     92
+    ]
+   ],
+   "label_x": 1058,
+   "label_y": 368
+  },
+  "inventory": {
+   "label": "INVENTÁRIO",
+   "caps": [
+    [
+     834,
+     426,
+     200,
+     92
+    ]
+   ],
+   "label_x": 1058,
+   "label_y": 472
+  },
+  "journal": {
+   "label": "DIÁRIO",
+   "caps": [
+    [
+     876,
+     530,
+     116,
+     92
+    ]
+   ],
+   "label_x": 1058,
+   "label_y": 576
+  },
+  "focus": {
+   "label": "FOCO",
+   "caps": [
+    [
+     876,
+     634,
+     116,
+     92
+    ]
+   ],
+   "label_x": 1058,
+   "label_y": 680
+  },
+  "rebobinar": {
+   "label": "REBOBINAR",
+   "caps": [
+    [
+     876,
+     738,
+     116,
+     92
+    ]
+   ],
+   "label_x": 1058,
+   "label_y": 784
+  },
+  "hold_breath": {
+   "label": "FÔLEGO",
+   "caps": [
+    [
+     876,
+     842,
+     116,
+     92
+    ]
+   ],
+   "label_x": 1058,
+   "label_y": 888
+  },
+  "pause": {
+   "label": "PAUSAR",
+   "caps": [
+    [
+     834,
+     946,
+     200,
+     92
+    ]
+   ],
+   "label_x": 1058,
+   "label_y": 992
+  }
+ }
+}
