@@ -136,3 +136,11 @@ Get-AuthenticodeSignature build\DreamMaze.exe, build\installer\DreamMaze_Setup.e
 - **Novo desde a 2.4**: Quarto? em 3 cômodos (armário `vintage_cabinet` na parede sul, mesa/maquete/luminária no Estúdio NE, divisória z −1,20 com vão de 3,45 m e letreiros ESTÚDIO/QUARTO?, régua com billboard) e CS15 como overlay dedicado (`AsFitasWallCutscene`, 4,2 s, OSD/3 legendas/letterbox, não bloqueia input).
 - **QA final**: `c6_measure` 6/6, `c6_cs15_overlay` 6/6, `c6_cs15` 6/6, `c6_camara` 11/11, `c6_vitrola` 6/6, `quarto_real` 13/13, `c6_cs14` 4/4, `c6_knock` 5/5, `c7_vcr` 10/10, `story` **94/94** (`c6ovs`), `autoplay` **76/76** (`c6room_a2`).
 
+## Build 2.6 (20/12/2026 00:03–00:05) — apoios do diag (planta da Sala de Máquinas + braço da vitrola)
+- `installer/dreammaze.iss`: `MyAppVersion "2.6"`, `VersionInfoVersion=2.6.0.0`, `VersionInfoProductVersion=2.6.0.0`; `README.md` 2.6.
+- `bash tools/build_instalador.sh` + `bash tools/build_linux_installer.sh` (thumbprint 55ACA4…CE97).
+- Tamanhos (bytes): `build/DreamMaze.exe` **960.753.848** (00:03); `build/linux/DreamMaze.x86_64` **925.132.064** (00:03); `build/installer/DreamMaze_Setup.exe` **636.752.432** (00:05); `build/installer/DreamMaze_Setup_Linux.sh` **852.888.699** (00:05).
+- Verificação: `Get-AuthenticodeSignature` → **Valid | CN=DreamMaze, O=DreamMaze, C=BR** em Setup e exe; Setup `ProductVersion 2.6.0.0` / `FileVersion 2.6.0.0`.
+- **Novo desde a 2.5**: apoios que eliminam os dois avisos de malha flutuante do `diag` (pernas/travessa da placa “PLANTA — ANDAR 6” na Sala de Máquinas e pino de apoio do braço da vitrola no Quarto?) — `diag` 100/100 (`f25e`).
+- **Varredura completa**: 87 execuções em 4 lotes (`f25a`–`f25d`): tudo PASS; `story` 94/94, `autoplay` 76/76; `diag` tinha 98/100 e passou 100/100 após a correção; `tools/static_checks.py` sem inconsistências.
+

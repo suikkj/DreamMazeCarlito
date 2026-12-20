@@ -1,6 +1,6 @@
 # DreamMaze
 
-Survival horror found-footage em primeira pessoa, **Godot 4.7.2** — **versão 2.5**
+Survival horror found-footage em primeira pessoa, **Godot 4.7.2** — **versão 2.6**
 (Capítulo 1, Fita 01: Carlito Pascoal). Jogo privado, feito para Lucas (suikkj) e dois amigos.
 
 O jogo abre em um **Title** com `NOVO JOGO`. O `NOVO JOGO` leva ao frame 3D (fundo “a TV na
@@ -108,7 +108,7 @@ CREDITS.md                     fontes e licenças
 
 ## Estado desta build
 
-Versão **2.5**, capítulo completo e jogável com toda a camada de realismo/interação (R0–R9):
+Versão **2.6**, capítulo completo e jogável com toda a camada de realismo/interação (R0–R9):
 itens 3D, portas com dobradiça, interações físicas por sala, 6 modelos Blender integrados,
 áudio v2 com reverb/ambiência/oclusão/gestos, ReflectionProbe + decals e FPS medido acima de
 124 fps em 1080p. QA com 61 fases; `story`, `autoplay`, `perf` e as fases de sala passam.

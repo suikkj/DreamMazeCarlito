@@ -3972,6 +3972,10 @@ func _build_machine_room() -> void:
 	# a lápis nas células salvas em Game.run.fuse_cells. Lê pelo interato E.
 	var bp_cells: Array = Game.run.get("fuse_cells", []) if Game.run.get("fuse_cells", []) is Array else []
 	box(Vector3(1.05, 0.72, 0.025), Vector3(4.45, 1.55, -2.185), _mat_dark_metal, false)
+	# QA diag — pernas de apoio da placa da planta até o piso (não flutuar)
+	box(Vector3(0.05, 1.58, 0.05), Vector3(4.05, 0.79, -2.20), _mat_dark_metal, false)
+	box(Vector3(0.05, 1.58, 0.05), Vector3(4.85, 0.79, -2.20), _mat_dark_metal, false)
+	box(Vector3(0.86, 0.04, 0.06), Vector3(4.45, 0.78, -2.20), _mat_dark_metal, false)
 	var bp_lbl := Label3D.new()
 	bp_lbl.text = "PLANTA — ANDAR 6\nCANDELAÇÃO / CALDEIRA"
 	bp_lbl.font_size = 40
@@ -4700,6 +4704,8 @@ func _build_quarto() -> void:
 	add_child(vt_disc)
 	var vt_arm := box(Vector3(0.035, 0.03, 0.42), Vector3(-3.02, 1.02, 1.05), _mat_metal, false)
 	vt_arm.rotation_degrees.y = 24.0
+	# QA diag — pino de apoio do braço da vitrola sobre a caixa (não flutuar)
+	box(Vector3(0.06, 0.10, 0.06), Vector3(-3.02, 0.99, 1.05), _mat_dark_metal, false)
 	var vt_lbl := Label3D.new()
 	vt_lbl.text = "VITROLA"
 	vt_lbl.font_size = 34

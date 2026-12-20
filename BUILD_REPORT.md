@@ -2222,3 +2222,19 @@ rodando em seguida (mesmo código).
 - **QA final**: `c6_measure` 6/6, `c6_cs15_overlay` 6/6 (`c6ov2`), `c6_cs15` 6/6, `c6_camara` 11/11, `c6_vitrola` 6/6, `quarto_real` 13/13, `c6_cs14` 4/4, `c6_knock` 5/5, `c7_vcr` 10/10, `story` **94/94** (`c6ovs`), `autoplay` **76/76** (`c6room_a2`).
 - **Única pendência de escopo**: ajuste de ritmo da perseguição (tempo/densidade do Drifter) com **playtest do autor**.
 
+## Varredura completa pós-C7 + static_checks (19/12/2026)
+- **`python3 tools/static_checks.py`**: “OK: nenhuma inconsistência estática encontrada” (avisos conhecidos: flags `tablet_taken`/`tape02_unlocked` só escritas; itens só colecionáveis `caderno_achados`, `cartao_hino`, `cifra_arquivista`, `diagrama_valvulas`, `foto_polaroid`, `grampo_oribela`, `recibo_jerico`; `ITEM_NAMES` tem `missal` sem `add_item`; 33 telas em `ui_tokens`).
+- **Varredura completa em 4 lotes paralelos (`f25a`..`f25d`)**, 87 execuções (86 fases + `autoplay`): `story` 94/94, `autoplay` 76/76, e todas as demais fases PASS — exceto **`diag` 98/100** (`f25d_diag`), que acusou 2 meshes flutuando:
+  1. `@quarto` — braço da vitrola (`vt_arm`, 0.035×0.03×0.42 em (−3,02; 1,02; 1,05), rot y 24°) sem apoio;
+  2. `@maquinas` — placa “PLANTA — ANDAR 6” (1,05×0,72×0,025 em (4,45; 1,55; −2,185)) sem suporte no ar.
+- **Correção**: em `world_builder.gd`, `_build_machine_room` ganhou 2 pernas de 1,58 m (0,05×1,58×0,05 em x 4,05 e 4,85, z −2,20, centro y 0,79) + travessa (0,86×0,04×0,06 em y 0,78) para apoiar a placa no piso; `_build_quarto` ganhou pino de apoio do braço da vitrola (0,06×0,10×0,06 em (−3,02; 0,99; 1,05)) sobre a caixa. **`diag` re-testado: 100/100 PASS** (`f25e`).
+- Como o build 2.5 foi gerado antes desses apoios, foi refeito o **build 2.6** (ver seção abaixo). Os demais resultados da varredura estão em `shots/qa2_new/f25*`.
+
+## Build 2.6 — apoios do diag + varredura completa (20/12/2026)
+- **Versões**: `installer/dreammaze.iss` → `MyAppVersion "2.6"`, `VersionInfoVersion=2.6.0.0`, `VersionInfoProductVersion=2.6.0.0`; `README.md` 2.6.
+- **Tamanhos (bytes)**: `build/DreamMaze.exe` **960.753.848** (00:03); `build/linux/DreamMaze.x86_64` **925.132.064** (00:03); `build/installer/DreamMaze_Setup.exe` **636.752.432** (00:05); `build/installer/DreamMaze_Setup_Linux.sh` **852.888.699** (00:05).
+- **Assinatura/versão**: `Get-AuthenticodeSignature` → **Valid | CN=DreamMaze, O=DreamMaze, C=BR** em Setup e exe; Setup `ProductVersion 2.6.0.0` / `FileVersion 2.6.0.0`.
+- **Correções**: apoios da placa da planta na Sala de Máquinas (2 pernas 0,05×1,58×0,05 em x 4,05/4,85, z −2,20, y 0,79 + travessa 0,86×0,04×0,06 em y 0,78) e pino do braço da vitrola (0,06×0,10×0,06 em (−3,02; 0,99; 1,05)) — `diag` 100/100 (`f25e`).
+- **Varredura completa (`f25a`–`f25d`)**: 87 execuções; todas PASS na repetição/final: `story` 94/94, `autoplay` 76/76, 31 fases do lote B, 22 do lote C (inclui `gaps`, `floors`, `walk`, `nav`, `escape`, `quarto_real` etc.), 32 do lote D (inclui `perf`, `audio_real`, `visual_real`, `ui_*`, `ending`, `ending_sozinho`), com `diag` corrigido e re-testado 100/100. `python3 tools/static_checks.py` → OK, nenhuma inconsistência estática.
+- **Única pendência**: playtest do autor para ajuste fino de ritmo (perseguição de 60 s / densidade do Drifter).
+
