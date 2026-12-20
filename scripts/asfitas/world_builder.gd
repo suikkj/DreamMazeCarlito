@@ -35,6 +35,7 @@ var _cs13_knob: Node3D = null
 var _cs13_knob_stopped := false
 var _cs13_door_pos := Vector3.ZERO
 const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
+const CorridorLamp := preload("res://scripts/asfitas/corridor_lamp.gd")
 ## Construtor das salas do Capítulo 1.
 ##
 ## Cada local é uma cena pequena e fechada, com portas em moldura de verdade,
@@ -1723,16 +1724,17 @@ func _build_corridor() -> void:
 		wm.metallic = 0.2
 		p.material_override = wm
 		add_child(p)
-	# lâmpada industrial pendurada no fim, balançando devagar (F1: GLB
-	# mrf_an_swinging_lamp, 2,97 m de altura nativa, topo no teto h=3,2; o
-	# balanço é um tween no holder — rotation.z ±2° em 3,6 s — sem anim do GLB).
+	# lâmpada industrial pendurada no fim (F1: GLB mrf_an_swinging_lamp, 2,97 m de altura
+	# nativa, topo no teto h=3,2). O balanço antigo (tween no holder, pivô no chão do cone,
+	# ±2° em 3,6 s) varria o corredor junto com o feixe fx_*; agora só o corpo oscila
+	# ≤ 0,45° com pivô no teto e o feixe fica fixo — ver scripts/asfitas/corridor_lamp.gd.
 	var lamp_v := AssetLibrary.place(self, "mrf_an_swinging_lamp", Vector3(0, h - 2.97, -7.8), 0.0, {"collide": false})
 	if lamp_v != null:
 		lamp_v.name = "corredor_swinging_lamp"
-		var tw_sw := lamp_v.create_tween().set_loops()
-		tw_sw.tween_property(lamp_v, "rotation:z", 0.035, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw_sw.tween_property(lamp_v, "rotation:z", -0.035, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_lamp(Vector3(0, h - 1.05, -7.8), Color(1.0, 0.66, 0.34), 2.4, 12.0, true)
+	var lamp_l := _lamp(Vector3(0, h - 1.05, -7.8), Color(1.0, 0.66, 0.34), 2.4, 12.0, true)
+	lamp_l.name = "corredor_lamp_light"
+	if lamp_v != null:
+		CorridorLamp.setup(self, lamp_v, lamp_l)
 	# luz de porta: separa o elevador da parede sem virar lanterna
 	_lamp(Vector3(0, 2.2, -10.8), Color(0.62, 0.70, 0.56), 0.38, 3.0, false)
 	# duas práticas no meio do corredor: escuridão legível, não breu absoluto
