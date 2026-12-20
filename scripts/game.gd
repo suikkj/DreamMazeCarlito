@@ -81,12 +81,16 @@ const ACTIONS := {
 }
 
 var run: Dictionary = {}
-var settings: Dictionary = {
+## Valores de fábrica das opções ("Restaurar padrões" volta para cá; arquivos de
+## config antigos ganham sozinhos o padrão de qualquer chave nova).
+const DEFAULTS := {
 	"master": 0.85,
 	"sfx": 0.95,
 	"music": 0.65,
 	"ambience": 0.75,
 	"creature": 0.9,
+	"ui": 1.0,
+	"voice": 1.0,
 	"sensitivity": 1.0,
 	"fullscreen": false,
 	"ui_scale": 1.0,
@@ -108,7 +112,41 @@ var settings: Dictionary = {
 	"objetivo_hud": 0.0,
 	# Discord Rich Presence (Opções > "presença no discord"; padrão ligado)
 	"discord_presence": true,
+	# Tela (SettingsApply.apply_window): 0 janela · 1 tela cheia · 2 sem borda
+	"window_mode": 0,
+	"resolution": "1280x720",
+	"monitor": 0,
+	"vsync": 1,
+	"max_fps": 0,
+	"brightness": 1.0,
+	# Renderização (SettingsApply.apply_graphics): ALTO = padrão do project.godot
+	"quality_preset": 2,
+	"render_scale": 0.62,
+	"render_scale_mode": 0,
+	"msaa_3d": 0,
+	"anti_aliasing": 0,
+	"shadow_quality": 1,
+	"ssao": true,
+	"ssr": false,
+	"glow": true,
+	"volumetric_fog": 2,
+	"anisotropic": 2,
+	"mesh_lod": 1.0,
+	# Som: silenciar sem foco e dispositivo de saída (índice em get_output_device_list)
+	"mute_unfocused": true,
+	"audio_device_index": 0,
+	# Controles e câmera (player.gd lê estas chaves)
+	"invert_y": false,
+	"fov": 74.0,
+	"head_bob": 1.0,
+	"hand_shake": 1.0,
+	# Acessibilidade
+	"reduce_motion": false,
+	"subtitle_size": 1.0,
+	# Remapeamento de teclas: ação do InputMap → keycode físico (só o que mudou)
+	"keys": {},
 }
+var settings: Dictionary = DEFAULTS.duplicate(true)
 
 ## Chaves espelhadas (UI v3 ↔ UI v2) para não quebrar opções antigas.
 const SETTING_ALIASES := {
@@ -131,6 +169,9 @@ var _ducked := false
 
 ## QA em segundo plano (--qa-offscreen): nunca captura o mouse do usuário.
 var qa_no_capture := false
+## QA em segundo plano: também proíbe qualquer mudança de janela/monitor/resolução
+## (SettingsApply.apply_window ignora tudo enquanto isto estiver ligado).
+var qa_lock_window := false
 
 ## Saves da run atual: um snapshot por objetivo concluído, usado pelo menu de
 ## rebobinar das fitas (desktop) para o jogador voltar a um objetivo anterior.
@@ -152,7 +193,22 @@ func _ready() -> void:
 	has_save = FileAccess.file_exists(SAVE_PATH)
 	run = _fresh_run(START_SEED)
 	load_settings()
+	# toda mudança de opção reaplica no motor (SettingsApply), venha de onde vier
+	if not settings_changed.is_connected(_on_settings_changed):
+		settings_changed.connect(_on_settings_changed)
 	apply_settings()
+
+
+func _on_settings_changed() -> void:
+	apply_settings()
+
+
+## Foco da janela: "silenciar ao perder o foco" (SettingsApply ignora em QA).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		SettingsApply.apply_focus_mute(self, false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		SettingsApply.apply_focus_mute(self, true)
 
 
 func _setup_input() -> void:
@@ -1008,6 +1064,8 @@ func load_settings() -> void:
 	for k: String in SETTING_ALIASES.keys():
 		if d.has(k) and not d.has(SETTING_ALIASES[k]):
 			settings[SETTING_ALIASES[k]] = settings[k]
+	# config antiga (fullscreen sem window_mode, sem "keys"...) ganha o que falta
+	SettingsApply.migrate(settings)
 
 
 func get_setting(key: String, fallback: Variant = null) -> Variant:
@@ -1022,6 +1080,9 @@ func set_setting(key: String, value: Variant, persist := true) -> void:
 	settings[key] = value
 	if SETTING_ALIASES.has(key):
 		settings[SETTING_ALIASES[key]] = value
+	# espelha fullscreen ↔ window_mode, expande a predefinição de qualidade e
+	# marca "personalizado" quando um item de renderização muda à mão
+	SettingsApply.after_set(self, key)
 	if persist:
 		save_settings()
 	settings_changed.emit()
@@ -1035,18 +1096,42 @@ func save_settings() -> void:
 	f.close()
 
 
+## Aplica TODAS as opções ao motor (som, tela, renderização, câmera, teclas).
+## A lógica mora em scripts/asfitas/settings_apply.gd; em QA offscreen a janela
+## não é tocada (qa_lock_window).
 func apply_settings() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(float(settings.get("master", 0.85)), 0.0, 1.0)) - (14.0 if _ducked else 0.0))
-	AudioServer.set_bus_volume_db(1, linear_to_db(clampf(float(settings.get("music", 0.65)), 0.0, 1.0)))
-	AudioServer.set_bus_volume_db(2, linear_to_db(clampf(float(settings.get("sfx", 0.95)), 0.0, 1.0)))
-	AudioServer.set_bus_volume_db(3, linear_to_db(clampf(float(settings.get("creature", 0.9)), 0.0, 1.0)))
-	AudioServer.set_bus_volume_db(4, linear_to_db(clampf(float(settings.get("ambience", 0.75)), 0.0, 1.0)))
-	if DisplayServer.get_name() != "headless":
-		var scale := clampf(float(settings.get("ui_scale", 1.0)), 0.75, 2.0)
-		get_tree().root.content_scale_factor = scale
-	var fs := bool(settings.get("fullscreen", false))
-	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
+	SettingsApply.apply(self)
+
+
+## "Restaurar padrões": tudo volta ao de fábrica, menos o boot já visto.
+func reset_settings() -> void:
+	var seen := bool(settings.get("boot_seen", false))
+	settings = DEFAULTS.duplicate(true)
+	settings["boot_seen"] = seen
+	save_settings()
+	apply_settings()
+	settings_changed.emit()
+
+
+## Remapeia uma ação (tecla física). Recusa teclas reservadas (Esc) e teclas já
+## usadas por outra ação — sem conflito duplicado. Persiste em settings["keys"].
+func set_keybind(action: String, keycode: int) -> bool:
+	if keycode <= 0 or keycode in SettingsApply.RESERVED_KEYS:
+		return false
+	if SettingsApply.key_conflict(action, keycode) != "":
+		return false
+	var keys: Dictionary = settings.get("keys", {})
+	keys[action] = keycode
+	settings["keys"] = keys
+	save_settings()
+	settings_changed.emit()
+	return true
+
+
+func reset_keybinds() -> void:
+	settings["keys"] = {}
+	save_settings()
+	settings_changed.emit()
 
 
 func duck_audio(on: bool) -> void:

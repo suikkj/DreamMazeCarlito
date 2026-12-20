@@ -6341,15 +6341,19 @@ func _phase_ui_pauseopts() -> void:
 		var l := n as Label
 		if l.text == "opções" and l.get_theme_font("font") is FontVariation and (l.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf") and l.get_theme_font_size("font_size") == 54:
 			title_ok = true
-	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + 12 linhas (a 5ª é 'objetivo na tela', a última 'presença no discord')", bg_v5 and title_ok and o._rows.size() == 12, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
-	_check("Opções v5: 1ª linha focada = '—  volume geral' em Cormorant 32 + valor em mono", o._rows[0].has_focus() and str(o._rows[0].text).begins_with("—  volume geral") and o._rows[0].get_theme_font_size("font_size") == 32 and o._rows[0].get_theme_stylebox("normal") is StyleBoxEmpty and str(o._values[0].text).contains("%"), str(o._rows[0].text))
+	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + lista completa rolável (seções tela/renderização/som/controles/teclas/acessibilidade/sistema)", bg_v5 and title_ok and o._rows.size() == o._values.size() and o._rows.size() >= 40 and _opt_idx(o, "objetivo_hud") >= 0 and _opt_idx(o, "discord_presence") >= 0, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
+	var mi := _opt_idx(o, "master")
+	o.focus_key("master")
+	await _frames(2)
+	var mrow: Button = o._rows[o.row_of(mi)]
+	_check("Opções v5: linha 'volume geral' focada = '—  volume geral' em Cormorant 32 + valor em mono", mrow.has_focus() and str(mrow.text).begins_with("—  volume geral") and mrow.get_theme_font_size("font_size") == 32 and mrow.get_theme_stylebox("normal") is StyleBoxEmpty and str(o._values[o.row_of(mi)].text).contains("%"), str(mrow.text))
 	await _shot("ui_options")
 	# ajustar volume geral (←→) persiste em Game.settings
 	var m0: float = float(Game.get_setting("master", 0.85))
 	await _tap(KEY_RIGHT)
 	await _w(0.2)
 	var m1: float = float(Game.get_setting("master", 0.85))
-	_check("←→ ajusta volume geral e persiste em Game.settings", absf(m1 - clampf(m0 + 0.1, 0.0, 1.0)) < 0.001 and str(o._values[0].text).contains("%"), "%.2f→%.2f" % [m0, m1])
+	_check("←→ ajusta volume geral e persiste em Game.settings", absf(m1 - clampf(m0 + 0.1, 0.0, 1.0)) < 0.001 and str(o._values[o.row_of(mi)].text).contains("%"), "%.2f→%.2f" % [m0, m1])
 	# escala de OSD: 100% → 125% e margem da pausa 96→120
 	o._selected = _opt_idx(o, "osd_scale")
 	o._style()
@@ -6587,8 +6591,8 @@ func _phase_ui_sizes() -> void:
 		p.open_settings()
 		await _w(0.3)
 		var mol := int(o.get("_margin").get_theme_constant("margin_left"))
-		var bad_o := _ui_rects_outside(o, vp)
-		_check("OSD %d%%: opções margem %d e 11 linhas sem corte" % [int(sc * 100), int(96 * sc)], mol == int(96 * sc) and o.visible and bad_o.is_empty(), "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
+		var bad_o := _ui_rects_outside_scroll(o, vp)
+		_check("OSD %d%%: opções margem %d e lista rolável sem corte (nada vaza na horizontal)" % [int(sc * 100), int(96 * sc)], mol == int(96 * sc) and o.visible and bad_o.is_empty() and o._scroll.get_global_rect().end.x <= vp.x + 1.0, "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
 		await _shot("ui_scale_o%d" % int(sc * 100))
 		o.close()
 		p.resume()
@@ -6644,7 +6648,7 @@ func _ui_found_audit(tag: String, node: Node, vp: Vector2, need_focus := false) 
 					has_pause = true
 				if up.begins_with("PLAY") or up.contains("PLAY ▶"):
 					has_play = true
-	var bad := _ui_rects_outside(node, vp)
+	var bad := _ui_rects_outside_scroll(node, vp)
 	var fo := get_viewport().gui_get_focus_owner()
 	_check("%s: Label visível, tudo dentro do viewport, sem teal" % tag, n_lbl >= 1 and bad.is_empty() and not _ui_has_teal(node), "labels=%d bad=%s teal=%s" % [n_lbl, str(bad.slice(0, 2)), str(_ui_has_teal(node))])
 	_check("%s: PAUSE e PLAY não coexistem" % tag, not (has_pause and has_play), "")
@@ -8065,7 +8069,7 @@ func _phase_desk_windows() -> void:
 	dk.open_app("player")
 	await _w(0.4)
 	await _shot("desk_quatro_janelas")
-	var bad := _ui_rects_outside(dk, vp)
+	var bad := _ui_rects_outside_scroll(dk, vp)
 	_check("com 4 janelas abertas nada de texto/botão visível fica fora da tela", bad.is_empty(), str(bad.slice(0, 3)))
 	Audio.ui_reset()
 	dk.close_app("player")
@@ -8258,11 +8262,15 @@ func _phase_desk_apps() -> void:
 		_check("configurações: controle '%s' existe" % k, bool(st.call("has_control", k)), "")
 	var sw: Control = (st.get("_controls") as Dictionary)["legendas"]
 	var before: bool = bool(Game.get_setting("legendas", true))
+	st.call("scroll_to_control", "legendas")
+	await _frames(2)
 	await _click(sw)
 	await _w(0.2)
 	_check("configurações: o interruptor 'Legendas' muda a configuração e o alias 'subtitles'", bool(Game.get_setting("legendas", true)) == (not before) and bool(Game.settings.get("subtitles", true)) == (not before), "antes=%s depois=%s" % [str(before), str(Game.get_setting("legendas", true))])
 	var sl: Control = (st.get("_controls") as Dictionary)["master"]
 	var vol0: float = float(Game.get_setting("master", 0.85))
+	st.call("scroll_to_control", "master")
+	await _frames(2)
 	var rc := sl.get_global_rect()
 	await _click_at(Vector2(rc.position.x + 8.0 + (rc.size.x - 16.0) * 0.20, rc.get_center().y))
 	await _w(0.2)
@@ -8855,7 +8863,7 @@ func _phase_nav_misc() -> void:
 	for d in o._descs:
 		if str(d["key"]) == "objetivo_hud":
 			has_obj_row = true
-	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._rows.size() == 12, "rows=%d" % o._rows.size())
+	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._rows.size() >= 40, "rows=%d" % o._rows.size())
 	await _shot("title_opcoes_reais")
 	var oi := 0
 	for k in o._descs.size():
@@ -8879,7 +8887,7 @@ func _phase_nav_misc() -> void:
 func _opt_idx(o: Node, key: String) -> int:
 	var d: Array = o.get("_descs")
 	for k in d.size():
-		if str((d[k] as Dictionary)["key"]) == key:
+		if str((d[k] as Dictionary).get("key", "")) == key:
 			return k
 	return -1
 
