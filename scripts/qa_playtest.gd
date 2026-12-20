@@ -5256,9 +5256,16 @@ func _phase_mudancas() -> void:
 	_check("Drifter aparece depois do objetivo do Escritório", main.ele != null, "")
 	main.debug_noai = true
 	# 7) porta do elevador do labirinto some de verdade (longe e de costas)
+	# a11_elevador: o sumiço só vale no andar da missão ativa — põe a missão
+	# "bilhete" (andar 1) e o labirinto do andar 1 para exercitar a regra.
 	Game.story_bypass = true
 	Game.save_disabled = true
 	Game.new_run(20261304)
+	Game.set_flag("map_taken", true)
+	Game.set_flag("elevator_used", true)
+	Game.run["floor"] = 1
+	Game.run["elevator_floor"] = 1
+	Game.run["maze_floor"] = 1
 	main.debug_noai = true
 	main._load_location("labirinto", "", false)
 	await _w(1.0)

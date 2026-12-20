@@ -70,7 +70,10 @@ var _lift_left: Node3D
 var _lift_right: Node3D
 var _lift_blocker_shape: CollisionShape3D
 var _elev_at := Vector3.ZERO
+var _elev_yaw := 0.0
 var _elevator_sealed := false
+var _elevator_extra_nodes: Array[Node] = []   # placa, luz e interatos do elevador
+var _elevator_seal_nodes: Array[Node] = []    # parede/rodapé que cobrem o vão
 var _doc_nodes := {}
 var _chrysalis_lid: Node3D
 var _chrysalis_door_pivot: Node3D
@@ -777,12 +780,12 @@ func _door_use(target: String, label: String, locked: bool, key_item: String, fr
 	main.goto_location(target)
 
 
-func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := ArchiveTokens.BONE, kind := &"") -> void:
+func _sign(text: String, pos: Vector3, size: Vector2, yaw := PI, color := ArchiveTokens.BONE, kind := &"") -> Node3D:
 	# Placa física: chapa, moldura em relevo, parafusos e etiqueta. Não é
 	# mais um retângulo chapado com Label3D solto em cima.
 	if kind == &"":
 		kind = _plaque_kind(text)
-	_plaque(text, pos, size, yaw, color, kind)
+	return _plaque(text, pos, size, yaw, color, kind)
 
 
 func _plaque_kind(text: String) -> StringName:
@@ -823,7 +826,7 @@ func _plaque_frame_material() -> StandardMaterial3D:
 	return m
 
 
-func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color, kind: StringName, parent: Node3D = null) -> void:
+func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color, kind: StringName, parent: Node3D = null) -> Node3D:
 	var host: Node3D = parent if parent != null else self
 	var root := Node3D.new()
 	root.position = pos
@@ -926,6 +929,7 @@ func _plaque(text: String, pos: Vector3, size: Vector2, yaw: float, color: Color
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	lbl.position = Vector3(0, 0, frame_z + 0.012)
 	root.add_child(lbl)
+	return root
 
 
 func _map_board(pos: Vector3, yaw := PI) -> void:
@@ -1158,6 +1162,9 @@ static func _uf_root(parent: PackedInt32Array, i: int) -> int:
 func _elevator(at: Vector3, yaw := 0.0) -> void:
 	_plan_elev = [at.x, at.z, yaw]
 	_elev_at = at
+	_elev_yaw = yaw
+	_elevator_sealed = false
+	_elevator_extra_nodes = []
 	# O modelo da Vinish traz a moldura de mármore, as portas de aço e o
 	# painel; a parede atrás tem um vão de 2,50 m, então o elevador tem
 	# profundidade em vez de ser uma chapa colada na parede.
@@ -1209,7 +1216,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	cab.shadow_enabled = false
 	root.add_child(cab)
 	# posição local da cabine rotacionada p/ mundo (antes nascia na origem do mundo)
-	_fixture(at + Vector3(0, 2.38, cab_z - 0.18).rotated(Vector3.UP, yaw), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 0.65)
+	_elevator_extra_nodes.append(_fixture(at + Vector3(0, 2.38, cab_z - 0.18).rotated(Vector3.UP, yaw), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 0.65))
 	# preenchimento de leitura do fundo: fica dentro da cabine e com alcance
 	# curto para não vazar pela fresta e criar o hotspot no cabeçalho.
 	var fill := OmniLight3D.new()
@@ -1299,7 +1306,7 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	pad_label.modulate = ArchiveTokens.COLD
 	pad_label.position = Vector3(pad_x, 1.73, pad_z + 0.05)
 	root.add_child(pad_label)
-	interact("elevator_pad", pad_area_pos, Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw)
+	_elevator_extra_nodes.append(interact("elevator_pad", pad_area_pos, Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw))
 	box(Vector3(0.14, 2.68, 0.38), Vector3(-1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(2.58, 0.18, 0.38), Vector3(0, 2.62, 0.02), _mat_metal, true, root)
@@ -1334,12 +1341,12 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	var fixture_pos: Vector3 = at + Vector3(0, 2.57, 0.20).rotated(Vector3.UP, yaw)
 	var door_area_pos: Vector3 = at + Vector3(0, 1.15, 0.68).rotated(Vector3.UP, yaw)
 	var panel_area_pos: Vector3 = at + Vector3(0.87, 1.15, 0.22).rotated(Vector3.UP, yaw)
-	_lamp(lamp_pos, Color(0.62, 0.76, 0.64), 0.0, 2.4, false)
-	_fixture(fixture_pos, Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06)
+	_elevator_extra_nodes.append(_lamp(lamp_pos, Color(0.62, 0.76, 0.64), 0.0, 2.4, false))
+	_elevator_extra_nodes.append(_fixture(fixture_pos, Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06))
 	# O vão central já é fechado pela fenda do GLB. As antigas caixas de
 	# "sombra de contato" ficavam 25 cm à frente das portas e apareciam como
 	# retângulos soltos no corredor; foram removidas.
-	_sign("ELEVADOR", sign_pos, Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor")
+	_elevator_extra_nodes.append(_sign("ELEVADOR", sign_pos, Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor"))
 	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
 	var here_floor := int(Game.run.get("floor", 0))
 	var default_lift := -2 if here_floor == 0 else here_floor
@@ -1348,8 +1355,8 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	var call_label := "ABRIR ELEVADOR" if at_here else "CHAMAR ELEVADOR"
 	var door_area := func() -> void: main.elevator_use()
 	var lift_enabled := Game.has_item("mapa")
-	interact("elevator", door_area_pos, Vector3(2.12, 2.25, 0.62), call_label, door_area, lift_enabled, yaw)
-	interact("elevator_panel", panel_area_pos, Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw)
+	_elevator_extra_nodes.append(interact("elevator", door_area_pos, Vector3(2.12, 2.25, 0.62), call_label, door_area, lift_enabled, yaw))
+	_elevator_extra_nodes.append(interact("elevator_panel", panel_area_pos, Vector3(0.30, 0.48, 0.28), "APERTAR O PAINEL", door_area, lift_enabled, yaw))
 
 
 func elevator_probe_point() -> Vector3:
@@ -1442,12 +1449,53 @@ func seal_elevator() -> void:
 		for col in ev.find_children("*", "CollisionObject3D", true, false):
 			(col as CollisionObject3D).collision_layer = 0
 			(col as CollisionObject3D).collision_mask = 0
+		ev.name = "ElevatorSealed"
 		ev.queue_free()
+	# placa, luz e interatos também saem: o vão não pode guardar rastro do
+	# elevador (nem um prompt "APERTAR O PAINEL" numa parede).
+	for n in _elevator_extra_nodes:
+		if n != null and is_instance_valid(n):
+			if str((n as Node).name).begins_with("hit_"):
+				(n as Node).name = str((n as Node).name) + "Sealed"
+			(n as Node).queue_free()
+	_elevator_extra_nodes = []
 	if _elev_at != Vector3.ZERO:
-		box(Vector3(3.15, 3.6, 0.22), Vector3(_elev_at.x, 1.8, _elev_at.z), _mat_concrete, true)
-		box(Vector3(3.15, 0.16, 0.28), Vector3(_elev_at.x, 0.08, _elev_at.z), _mat_dark_metal, false)
+		# nó próprio: some inteiro (malha + colisão) quando o elevador volta
+		var seal := Node3D.new()
+		seal.name = "ElevatorSeal"
+		seal.position = _elev_at
+		add_child(seal)
+		box(Vector3(3.15, 3.6, 0.22), Vector3(0, 1.8, 0), _mat_concrete, true, seal)
+		box(Vector3(3.15, 0.16, 0.28), Vector3(0, 0.08, 0), _mat_dark_metal, false, seal)
+		_elevator_seal_nodes = [seal]
 	_off_area("elevator")
 	_off_area("elevator_pad")
+	_off_area("elevator_panel")
+
+
+## O elevador sumiu atrás do jogador?
+func is_elevator_sealed() -> bool:
+	return _elevator_sealed
+
+
+## Caminho de volta (regra do a11_elevador): se o elevador sumiu e a missão
+## ativa deixou de ser deste andar (mudou de andar ou foi cumprida), ele volta
+## ao mesmo lugar — sem som e sem efeito, como sumiu. Remove a parede que
+## cobria o vão e remonta o elevador inteiro (portas, cabine, luz, placa e
+## interatos), para o jogador nunca ficar sem a saída do andar.
+func unseal_elevator() -> void:
+	if not _elevator_sealed:
+		return
+	_elevator_sealed = false
+	for n in _elevator_seal_nodes:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	_elevator_seal_nodes = []
+	_lift_left = null
+	_lift_right = null
+	_lift_blocker_shape = null
+	_elevator_open = false
+	_elevator(_elev_at, _elev_yaw)
 
 
 func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
