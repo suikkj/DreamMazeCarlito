@@ -128,7 +128,15 @@ def fish_photo() -> None:
     out.paste(img, (10, 10))
     d2 = ImageDraw.Draw(out, "RGBA")
     d2.rectangle([9, 9, W - 10, H - 61], outline=(60, 50, 38, 255), width=2)
-    d2.text((22, H - 52), "Piedade — 1998–2004", font=font(HAND, 34), fill=(34, 44, 96, 240))
+    # legenda centralizada e reduzida ate caber: em HAND 34 a partir de x=22 o "4" de 2004
+    # (a pista do ano da senha) ficava cortado na borda direita da foto
+    cap = "Piedade — 1998–2004"
+    cf = font(HAND, 34)
+    cw = d2.textlength(cap, font=cf)
+    while cw > W - 44 and cf.size > 16:
+        cf = font(HAND, cf.size - 2)
+        cw = d2.textlength(cap, font=cf)
+    d2.text(((W - cw) / 2, H - 52), cap, font=cf, fill=(34, 44, 96, 240))
     out = out.filter(ImageFilter.GaussianBlur(0.3))
     out.save(OUT / "fish_photo.png")
 

@@ -1,14 +1,14 @@
 class_name AsFitasPause
 extends CanvasLayer
-## Tela 06 — pausa GUI v6 "fita de venda" (reforma 20/12/2026). Cena congelada + vinheta
-## + degradê lateral; título `Pausado` em Cinzel 54; metadado `fita 01 · sala · 0:00:00`
-## em Plex Mono 15; missão em curso (`objetivo · …`); os 4 comandos agora são BOTÕES DE
-## VERDADE (UiButton com painel/borda/acento/varredura de scanline no hover) dentro de
-## uma moldura (UiPanel); dicas de teclado no rodapé; `● REC` piscando no topo direito.
-## Saíram: o traço "—" de seleção e a frase "ele não pausa." (pedido do autor).
-## API/sinais preservados: `open()`, `resume()`, `set_time()`, `open_settings()`,
-## `options_open()`, `close_options()`, `resumed`, `quit_to_desktop`, `_margin`,
-## `_resume_button`, `_settings_button`, `_quit_button`, `_options`, `_rewind_button`.
+## Tela 06 — pausa GUI v5 "a TV na sala escura" (docs/DIRECAO-ARTE-UI-v5.md;
+## mockup 06-pausa): SEM caixa/painel. Cena congelada + vinheta + degradê
+## lateral; título `pausado` em Cinzel 54; metadado `fita 01 · sala · 0:00:00`
+## em Plex Mono 15 (36 %); lista de opções em Cormorant Garamond 44 (não
+## selecionada 36 %, selecionada tinta cheia + traço `—  ` vermelho-sangue);
+## `● REC` vermelho (VCR OSD 22) no topo direito. API/sinais preservados: `open()`, `resume()`, `set_time()`,
+## `open_settings()`, `options_open()`, `close_options()`, `resumed`,
+## `quit_to_desktop`, `_margin`, `_resume_button`, `_settings_button`,
+## `_quit_button`, `_options`, `_rewind_button`.
 
 signal resumed
 signal quit_to_desktop
@@ -17,11 +17,9 @@ signal rewind_requested
 var _active := false
 var _root: Control
 var _margin: MarginContainer
-var _menu_panel: UiPanel
 var _pause_lbl: Label
 var _meta: Label
 var _obj_lbl: Label
-var _corner_lbl: Label
 var _osd_rec: Label
 var _resume_button: Button
 var _settings_button: Button
@@ -57,7 +55,8 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 
-	# escuridão: a cena pausada aparece escurecida, vinheta radial + degradê lateral
+	# escuridão: a cena pausada aparece escurecida, vinheta radial + degradê
+	# lateral (mockup .bg.dark/.vig/.side/.grain; o grão fino é do VHS overlay).
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0, 0, 0, 0.78)
@@ -96,11 +95,11 @@ func _build() -> void:
 
 	var up_gap := Control.new()
 	up_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	up_gap.size_flags_stretch_ratio = 0.80
+	up_gap.size_flags_stretch_ratio = 0.95
 	up_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(up_gap)
 
-	_pause_lbl = HorrorUI.title("Pausado", 54)
+	_pause_lbl = HorrorUI.title("pausado", 54)
 	_pause_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(_pause_lbl)
 
@@ -118,52 +117,33 @@ func _build() -> void:
 	col.add_child(_obj_lbl)
 
 	var g2 := Control.new()
-	g2.custom_minimum_size.y = 26
+	g2.custom_minimum_size.y = 44
 	g2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(g2)
 
-	# ---- menu emoldurado com botões de verdade
-	_menu_panel = UiKit.panel({"bg": Color(0.040, 0.038, 0.034, 0.50), "border": Color(UiKit.INK, 0.24),
-		"pad_x": 14, "pad_y": 12, "bracket_len": 14})
-	_menu_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	col.add_child(_menu_panel)
 	var opts := VBoxContainer.new()
-	opts.add_theme_constant_override("separation", 8)
+	opts.add_theme_constant_override("separation", 6)
 	opts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	opts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_menu_panel.add_child(opts)
+	col.add_child(opts)
 
-	_resume_button = _make_option("Continuar", resume)
+	_resume_button = _make_option("continuar", resume)
 	opts.add_child(_resume_button)
-	_settings_button = _make_option("Opções", _open_options)
+	_settings_button = _make_option("opções", _open_options)
 	opts.add_child(_settings_button)
 	# Decisão 1-A do autor (19/12): "voltar ao último ponto" habilitado — liga
 	# ao rebobinar existente (_rebobinar_fita no Main: recarrega o local e
 	# devolve o jogador ao elevador/último ponto, com o Drifter reiniciado).
-	_rewind_button = _make_option("Voltar ao último ponto", _request_rewind)
+	_rewind_button = _make_option("voltar ao último ponto", _request_rewind)
 	opts.add_child(_rewind_button)
-	_quit_button = _make_option("Sair para o menu", _request_close)
+	_quit_button = _make_option("sair para o menu", _request_close)
 	opts.add_child(_quit_button)
 
 	var down_gap := Control.new()
 	down_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	down_gap.size_flags_stretch_ratio = 0.70
+	down_gap.size_flags_stretch_ratio = 0.80
 	down_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(down_gap)
-
-	# rodapé: dicas de teclado (o texto "ele não pausa." saiu a pedido do autor)
-	var foot := HBoxContainer.new()
-	_col_ignore(foot)
-	col.add_child(foot)
-	var hints := HorrorUI.key_hints(["↑↓", "navegar", "Enter", "confirmar", "Esc", "retomar"])
-	foot.add_child(hints)
-	var fsp := Control.new()
-	fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fsp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot.add_child(fsp)
-	_corner_lbl = HorrorUI.mono("", 15, HorrorUI.FAINT)
-	_corner_lbl.visible = false
-	foot.add_child(_corner_lbl)
 
 	_options = AsFitasOptions.new()
 	_options.closed.connect(_on_options_closed)
@@ -175,10 +155,12 @@ func _col_ignore(c: Control) -> void:
 
 
 func _make_option(text_: String, action: Callable) -> Button:
-	var b := UiKit.button(text_, "menu", 44)
-	b.custom_minimum_size = Vector2(520, 56)
+	var b := Button.new()
+	b.text = text_
+	HorrorUI.style_button(b, 44)
+	b.custom_minimum_size = Vector2(0, 56)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	b.set_meta("label", text_.to_lower())
+	b.set_meta("label", text_)
 	if action.is_valid():
 		b.pressed.connect(action)
 	return b
@@ -192,7 +174,7 @@ func _apply_margins() -> void:
 	_margin.add_theme_constant_override("margin_left", mx)
 	_margin.add_theme_constant_override("margin_right", mx)
 	_margin.add_theme_constant_override("margin_top", int(62.0 * s))
-	_margin.add_theme_constant_override("margin_bottom", int(70.0 * s))
+	_margin.add_theme_constant_override("margin_bottom", int(92.0 * s))
 
 
 func _room_name() -> String:
@@ -214,7 +196,7 @@ func _refresh_meta() -> void:
 
 
 func _wire_focus() -> void:
-	var list: Array[Button] = [_resume_button, _settings_button, _rewind_button, _quit_button]
+	var list: Array[Button] = [_resume_button, _settings_button, _quit_button]
 	var n := list.size()
 	for i in n:
 		var b: Button = list[i]
@@ -263,7 +245,6 @@ func open() -> void:
 	_wire_focus()
 	if _resume_button != null:
 		_resume_button.grab_focus()
-	UiKit.enter(_root, _menu_panel)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

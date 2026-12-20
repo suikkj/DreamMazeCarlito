@@ -8,7 +8,7 @@ extends CanvasLayer
 ## dicas sob demanda (3 níveis, gravadas na run) — e, embaixo, PISTAS,
 ## SUSPEITAS e a FITA 01 como barra de progresso. Fonte única: missions.gd.
 ##
-## Teclas: [J]/[Esc]/[Backspace]/[Tab] fecham · [↑]/[↓] (ou W/S) escolhem a
+## Teclas: [J]/[Esc]/[Backspace] fecham · [↑]/[↓] (ou W/S) escolhem a
 ## missão · [Enter]/[Espaço] pedem a próxima dica. O main cuida do _modal e do
 ## mouse_mode ao fechar (sinal `closed`, igual ao inventário/mapa).
 
@@ -204,7 +204,8 @@ func _build() -> void:
 	col.add_child(foot)
 	_counts = _mk_label("", F_MONO, 14, MUTED)
 	col.add_child(_counts)
-	col.add_child(_mk_label("[J] / [Esc] fechar   ·   [↑] [↓] missões   ·   [Enter] dica   ·   [Tab] mapa   ·   [I] inventário   ·   [R] rebobinar", F_MONO, 14, MUTED))
+	# As teclas vêm do InputMap (Game.key_label): remapear em Opções atualiza a dica.
+	col.add_child(_mk_label("[%s] / [Esc] fechar   ·   [↑] [↓] missões   ·   [Enter] dica   ·   [%s] mapa   ·   [%s] inventário   ·   [R] rebobinar" % [Game.key_label("journal", "J"), Game.key_label("map", "M"), Game.key_label("inventory", "TAB")], F_MONO, 14, MUTED))
 
 
 # ------------------------------------------------------------------ conteúdo
@@ -489,7 +490,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
-		if k == KEY_ESCAPE or k == KEY_BACKSPACE or k == KEY_TAB or k == KEY_J:
+		if k == KEY_ESCAPE or k == KEY_BACKSPACE or event.is_action_pressed("journal"):
 			close()
 			get_viewport().set_input_as_handled()
 		elif k == KEY_UP or k == KEY_W:

@@ -1,59 +1,61 @@
 class_name AsFitasOptions
 extends CanvasLayer
-## Opções — GUI v6 "fita de venda" (reforma 20/12/2026). Tela com moldura (UiPanel),
-## título Cinzel 54, lista ROLÁVEL de linhas em Cormorant 32 + widgets de verdade:
-##   • kind "bar"     → UiSlider (medidor de 12 células) + valor em %
-##   • kind "range"   → UiSlider (trilho + cursor) + valor "1,0×"
-##   • kind "choice"  → UiChoice (‹ valor ›) clicável nas setas
-##   • kind "toggle"  → UiToggle + "ligado/desligado"
-##   • kind "section" → rótulo de seção (não focável)
-##   • kind "action"  → botão de ação (seta à direita; Enter/clique dispara)
-##   • kind "keybind" → tecla atual do InputMap; Enter/clique entra em "escutar tecla"
-## `_descs` continua sendo o contrato de dados (mesmas chaves), agora com seções/ações/teclas.
-## Teclado: ↑↓ seleciona (pulando seções), ←→ ajusta, Enter/Espaço ativa, Esc volta.
-## Mouse: hover acende o botão, clique seleciona/ajusta, roda rola a lista, arrasta slider.
-## API/QA: `_descs`, `_rows` (par por desc; null em seção), `_values`, `_widgets`,
-## `_selected`, `_margin`, `_scroll`, `_style()`, `_adjust(i, dir)`, `_value_text(i)`,
-## `_selectable_count()`, `open()`, `close()`, `closed`, `action_requested`,
-## `keybind_changed`.
+## Opções — GUI v5 "a TV na sala escura" (mesma linguagem do menu v7/pausa):
+## fundo preto + vinheta + degradê lateral, título `opções` em Cinzel 54,
+## linhas em Cormorant Garamond 32 (selecionada = tinta + `—  ` vermelho; não
+## selecionada 36 %), valor ao lado em Plex Mono 15 (36 %), lista ROLÁVEL com
+## seções. A tela é orientada a dados: `_descs` (ver `SettingsApply.option_descs()`)
+## com tipos `section`, `bar`, `range`, `choice`, `choice_str`, `toggle`,
+## `keybind` e `action`.
+##
+## Persistência em `dreammaze_settings.json` via `Game.set_setting()` (emite
+## `settings_changed`; `SettingsApply` aplica no motor). Itens pesados (modo de
+## janela, tamanho, monitor) ficam PENDENTES em `_pending` até "aplicar alterações
+## de tela": aplica → "manter alterações?" com 10 s para reverter.
+##
+## Teclado: ↑↓ (W/S) seleciona · ←→ (A/D) ajusta · Enter/Espaço avança · PgUp/PgDn
+## salta · Esc volta. Mouse: roda rola; clique seleciona; clique de novo avança.
+## API/QA: `_rows`, `_values`, `_descs`, `_selected`, `_margin`, `_scroll`,
+## `_pending`, `_confirm_mode`, `_confirm_left`, `_capture_action`, `_status`,
+## `_style()`, `_adjust()`, `_value_text()`, `desc_index()`, `row_of()`,
+## `focus_key()`, `set_pending()`, `apply_pending()`, `confirm_keep()`,
+## `confirm_revert()`, `run_action()`, `begin_capture()`, `open()`, `close()`,
+## `closed`.
 
 signal closed
-signal action_requested(id: String)
-signal keybind_changed(action: String, keycode: int)
+
+const ROW_W := 600.0
+const CONFIRM_SECONDS := 10.0
 
 var _root: Control
 var _margin: MarginContainer
-var _panel: UiPanel
 var _scroll: ScrollContainer
 var _list: VBoxContainer
-var _help_lbl: Label
-var _pos_lbl: Label
-var _rows: Array[Control] = []
+var _rows: Array[Button] = []
 var _values: Array[Label] = []
-var _widgets: Array[Control] = []
 var _selected := 0
 var _descs: Array[Dictionary] = []
-var _listening := -1
-var _listening_saved := ""
+var _row_of_desc: Array[int] = []
+var _desc_of_row: Array[int] = []
+var _help: Label
+var _status: Label
+var _confirm: Control
+var _confirm_title: Label
+var _confirm_body: Label
+var _confirm_count: Label
+var _confirm_yes: Button
+var _confirm_no: Button
+var _confirm_mode := ""       # "" | "apply" | "reset"
+var _confirm_left := 0.0
+var _pending: Dictionary = {}
+var _backup: Dictionary = {}
+var _capture_action := ""
 
 
 func _ready() -> void:
 	layer = 150
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_descs = [
-		{"key": "master", "kind": "bar", "label": "volume geral"},
-		{"key": "music", "kind": "bar", "label": "música"},
-		{"key": "sfx", "kind": "bar", "label": "sfx"},
-		{"key": "sensitivity", "kind": "range", "label": "sensibilidade do mouse", "min": 0.2, "max": 2.5, "step": 0.1},
-		{"key": "osd_scale", "kind": "choice", "label": "escala de osd", "choices": [1.0, 1.25, 1.5], "names": ["100%", "125%", "150%"]},
-		{"key": "objetivo_hud", "kind": "choice", "label": "objetivo na tela", "choices": [0.0, 1.0, 2.0], "names": ["SEMPRE", "AO MUDAR", "NUNCA"]},
-		{"key": "legendas", "kind": "toggle", "label": "legendas"},
-		{"key": "osd_legivel", "kind": "toggle", "label": "osd legível"},
-		{"key": "fotossensibilidade", "kind": "toggle", "label": "fotossensibilidade"},
-		{"key": "reduzir_vhs", "kind": "toggle", "label": "reduzir vhs"},
-		{"key": "moldura_43", "kind": "toggle", "label": "moldura 4:3 original"},
-		{"key": "discord_presence", "kind": "toggle", "label": "presença no discord"},
-	]
+	_descs = SettingsApply.option_descs()
 	_build()
 	visible = false
 	get_viewport().size_changed.connect(_apply_margins)
@@ -68,8 +70,8 @@ func _apply_margins() -> void:
 	var mx := int(96.0 * s)
 	_margin.add_theme_constant_override("margin_left", mx)
 	_margin.add_theme_constant_override("margin_right", mx)
-	_margin.add_theme_constant_override("margin_top", int(54.0 * s))
-	_margin.add_theme_constant_override("margin_bottom", int(54.0 * s))
+	_margin.add_theme_constant_override("margin_top", int(56.0 * s))
+	_margin.add_theme_constant_override("margin_bottom", int(60.0 * s))
 
 
 func _build() -> void:
@@ -78,10 +80,10 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 
-	# fundo escuro + vinheta + degradê lateral (a sala escura continua; o menu agora tem corpo)
+	# mockup: fundo escuro + vinheta + degradê lateral; nada de cor de tela azul.
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.014, 0.013, 0.012, 1.0)
+	bg.color = Color(0.012, 0.011, 0.010, 1.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
 	var vig := HorrorUI.vignette(Vector2(0.60, 0.50))
@@ -104,39 +106,39 @@ func _build() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_margin.add_child(col)
 
-	# ---- cabeçalho: título + indicador de fita
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 22)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
-	var ttl := HorrorUI.title("Opções", 54)
+	var ttl := HorrorUI.title("opções", 54)
 	ttl.name = "TituloOpcoesV5"
 	top.add_child(ttl)
 	var top_space := Control.new()
 	top_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(top_space)
-	var tag := HorrorUI.mono("● REC   fita 01 · ajustes", 15, HorrorUI.DIM)
+	var tag := HorrorUI.mono("fita 01 · ajustes", 15, HorrorUI.DIM)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(tag)
 
+	# linha de ajuda do item selecionado ("o que cada item custa")
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 20
+	gap.custom_minimum_size.y = 12
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
+	_help = HorrorUI.mono("", 15, HorrorUI.DIM)
+	_help.custom_minimum_size.y = 22
+	_help.clip_text = true
+	_help.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_help)
+	var gap2 := Control.new()
+	gap2.custom_minimum_size.y = 10
+	gap2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap2)
 
-	# ---- painel com a lista rolável + coluna de ajuda
-	_panel = UiKit.panel({"bg": Color(0.045, 0.043, 0.038, 0.82), "border": Color(UiKit.INK, 0.22),
-		"pad_x": 24, "pad_y": 20, "bracket_len": 16})
-	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(_panel)
-
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 22)
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(body)
-
+	# lista rolável (cabe em 1280×720 e 1920×1080; a lógica é 1920×1080)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "ListaRolavel"
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -144,352 +146,226 @@ func _build() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.follow_focus = true
-	_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	body.add_child(_scroll)
+	col.add_child(_scroll)
 
 	_list = VBoxContainer.new()
-	_list.name = "Linhas"
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
+	_list.add_theme_constant_override("separation", 0)
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scroll.add_child(_list)
-	_build_rows()
 
-	var help := UiPanel.new()
-	help.configure({"bg": Color(0.030, 0.029, 0.026, 0.55), "border": Color(UiKit.INK, 0.12),
-		"pad_x": 18, "pad_y": 16, "brackets": false})
-	help.custom_minimum_size = Vector2(230, 0)
-	help.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(help)
-	var hcol := VBoxContainer.new()
-	hcol.add_theme_constant_override("separation", 10)
-	hcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	help.add_child(hcol)
-	hcol.add_child(UiKit.section("ajuda", false))
-	_help_lbl = Label.new()
-	_help_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_help_lbl.add_theme_font_override("font", HorrorUI.font_italic())
-	_help_lbl.add_theme_font_size_override("font_size", 24)
-	_help_lbl.add_theme_color_override("font_color", Color(UiKit.INK, 0.78))
-	_help_lbl.add_theme_constant_override("line_spacing", 4)
-	_help_lbl.custom_minimum_size = Vector2(190, 0)
-	_help_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hcol.add_child(_help_lbl)
-	var hsp := Control.new()
-	hsp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hsp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hcol.add_child(hsp)
-	_pos_lbl = HorrorUI.mono("", 15, HorrorUI.DIM)
-	hcol.add_child(_pos_lbl)
-
-	var gap2 := Control.new()
-	gap2.custom_minimum_size.y = 16
-	gap2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(gap2)
-
-	var hints := HorrorUI.key_hints(["↑↓", "selecionar", "←→", "ajustar", "Enter", "ativar", "Esc", "voltar"])
-	col.add_child(hints)
-
-
-func _build_rows() -> void:
-	_rows.clear()
-	_values.clear()
-	_widgets.clear()
 	for i in _descs.size():
 		var d: Dictionary = _descs[i]
-		var kind := str(d.get("kind", "toggle"))
+		var kind := str(d["kind"])
 		if kind == "section":
-			var sec := UiKit.section(str(d.get("label", "")))
-			sec.custom_minimum_size.y = 30
+			_row_of_desc.append(-1)
 			if _list.get_child_count() > 0:
-				var pre := Control.new()
-				pre.custom_minimum_size.y = 8
-				pre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				_list.add_child(pre)
+				var sg := Control.new()
+				sg.custom_minimum_size.y = 18
+				sg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_list.add_child(sg)
+			var sec := HorrorUI.mono(str(d["label"]).to_upper(), 15, HorrorUI.INK)
+			sec.name = "Secao_" + str(d["label"])
+			sec.custom_minimum_size.y = 30.0
+			sec.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_list.add_child(sec)
-			_rows.append(null)
-			_values.append(null)
-			_widgets.append(null)
 			continue
+		_row_of_desc.append(_rows.size())
+		_desc_of_row.append(i)
 		var row := HBoxContainer.new()
-		row.name = "Linha_%s" % str(d.get("key", str(i)))
-		row.add_theme_constant_override("separation", 14)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.custom_minimum_size.y = 52
+		row.add_theme_constant_override("separation", 20)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_list.add_child(row)
-
-		var b := UiKit.button(str(d.get("label", "")), "opt", 32)
-		b.text = UiKit.pretty(str(d.get("label", "")))
-		b.fit()
-		b.name = "Botao_%s" % str(d.get("key", str(i)))
-		b.custom_minimum_size = Vector2(220, 52)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b := Button.new()
+		b.text = str(d["label"])
+		b.focus_mode = Control.FOCUS_ALL
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		b.custom_minimum_size = Vector2(ROW_W, 44)
+		b.set_meta("label", str(d["label"]))
+		HorrorUI.style_button(b, 32)
 		b.focus_entered.connect(_on_row_focus.bind(i))
 		b.pressed.connect(_on_row_pressed.bind(i))
 		row.add_child(b)
-
-		var val: Label = null
-		var w: Control = null
-		# coluna fixa (200 px) para alinhar todos os widgets e valores na mesma vertical
-		var wbox := HBoxContainer.new()
-		wbox.alignment = BoxContainer.ALIGNMENT_END
-		wbox.custom_minimum_size = Vector2(200, 44)
-		wbox.size_flags_horizontal = Control.SIZE_SHRINK_END
-		wbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		wbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if kind in ["bar", "range", "choice", "toggle", "keybind"]:
-			row.add_child(wbox)
-		match kind:
-			"bar":
-				var sl := UiSlider.new()
-				sl.setup("bar", 0.0, 1.0, 0.1, float(Game.get_setting(str(d["key"]), 0.85)))
-				sl.custom_minimum_size = Vector2(200, 40)
-				sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				sl.value_changed.connect(_on_slider_value.bind(i))
-				wbox.add_child(sl)
-				w = sl
-				val = _value_label(84)
-				row.add_child(val)
-			"range":
-				var sl2 := UiSlider.new()
-				sl2.setup("range", float(d.get("min", 0.2)), float(d.get("max", 2.5)), float(d.get("step", 0.1)), float(Game.get_setting(str(d["key"]), 1.0)))
-				sl2.custom_minimum_size = Vector2(200, 40)
-				sl2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				sl2.value_changed.connect(_on_slider_value.bind(i))
-				wbox.add_child(sl2)
-				w = sl2
-				val = _value_label(84)
-				row.add_child(val)
-			"choice":
-				var ch := UiChoice.new()
-				ch.custom_minimum_size = Vector2(160, 40)
-				ch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				ch.stepped.connect(_on_choice_step.bind(i))
-				wbox.add_child(ch)
-				w = ch
-				val = ch.value_label
-				val.add_theme_font_override("font", HorrorUI.font_mono())
-				val.add_theme_font_size_override("font_size", 18)
-				val.add_theme_color_override("font_color", UiKit.INK)
-				val.text = _value_text(i)
-			"toggle":
-				var tg := UiToggle.new()
-				tg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				tg.toggled.connect(_on_toggle_value.bind(i))
-				wbox.add_child(tg)
-				w = tg
-				val = _value_label(84)
-				row.add_child(val)
-			"keybind":
-				var cap := PanelContainer.new()
-				var sb := StyleBoxFlat.new()
-				sb.bg_color = Color(0.035, 0.033, 0.030, 0.86)
-				sb.border_color = Color(UiKit.INK, 0.40)
-				sb.set_border_width_all(1)
-				sb.border_width_bottom = 2
-				sb.set_corner_radius_all(0)
-				sb.content_margin_left = 10
-				sb.content_margin_right = 10
-				sb.content_margin_top = 2
-				sb.content_margin_bottom = 3
-				cap.add_theme_stylebox_override("panel", sb)
-				cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				cap.custom_minimum_size = Vector2(84, 0)
-				cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				wbox.add_child(cap)
-				val = Label.new()
-				val.add_theme_font_override("font", HorrorUI.font_mono())
-				val.add_theme_font_size_override("font_size", 16)
-				val.add_theme_color_override("font_color", UiKit.INK)
-				val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				val.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				cap.add_child(val)
-				w = null
-			"action":
-				b.set_arrow(true)
-				val = _value_label(120)
-				row.add_child(val)
-			_:
-				val = _value_label(84)
-				row.add_child(val)
 		_rows.append(b)
-		_values.append(val)
-		_widgets.append(w)
+		var v := HorrorUI.mono("", 15, HorrorUI.DIM)
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(v)
+		_values.append(v)
+
+	var gap_s := Control.new()
+	gap_s.custom_minimum_size.y = 8
+	gap_s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap_s)
+	_status = HorrorUI.mono("", 15, HorrorUI.BLOOD)
+	_status.custom_minimum_size.y = 22
+	_status.clip_text = true
+	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_status)
+	var gap_b := Control.new()
+	gap_b.custom_minimum_size.y = 8
+	gap_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap_b)
+
+	var hints := HorrorUI.key_hints(["↑↓", "selecionar", "←→", "ajustar", "enter", "alternar", "esc", "voltar"])
+	col.add_child(hints)
+
+	_build_confirm()
 
 
-## Reconstrói as linhas a partir de `_descs` (o a02_opcoes troca a tabela; QA usa isto).
-func rebuild() -> void:
-	for c in _list.get_children():
-		c.queue_free()
-	_rows.clear()
-	_values.clear()
-	_widgets.clear()
-	_build_rows()
-	_selected = clampi(_selected, 0, _descs.size() - 1)
-	_style()
-	_refresh_help()
+## Cartão de confirmação (véu escuro + pergunta + contagem): "manter alterações?
+## (reverte em 10 s)" e "restaurar padrões?".
+func _build_confirm() -> void:
+	_confirm = Control.new()
+	_confirm.name = "Confirmacao"
+	_confirm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confirm.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirm.visible = false
+	_root.add_child(_confirm)
+	var veil := ColorRect.new()
+	veil.color = Color(0.012, 0.011, 0.010, 0.975)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confirm.add_child(veil)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confirm.add_child(center)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 20)
+	box.custom_minimum_size.x = 820
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(box)
+	_confirm_title = HorrorUI.title("manter alterações?", 44)
+	box.add_child(_confirm_title)
+	_confirm_body = HorrorUI.text("", 30, HorrorUI.INK)
+	_confirm_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_body.custom_minimum_size.x = 820
+	box.add_child(_confirm_body)
+	_confirm_count = HorrorUI.mono("", 15, HorrorUI.DIM)
+	box.add_child(_confirm_count)
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 64)
+	btns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(btns)
+	_confirm_yes = Button.new()
+	_confirm_yes.focus_mode = Control.FOCUS_ALL
+	_confirm_yes.set_meta("label", "manter")
+	HorrorUI.style_button(_confirm_yes, 32)
+	_confirm_yes.pressed.connect(_on_confirm_yes)
+	btns.add_child(_confirm_yes)
+	_confirm_no = Button.new()
+	_confirm_no.focus_mode = Control.FOCUS_ALL
+	_confirm_no.set_meta("label", "reverter agora")
+	HorrorUI.style_button(_confirm_no, 32)
+	_confirm_no.pressed.connect(_on_confirm_no)
+	btns.add_child(_confirm_no)
 
 
-func _value_label(width: int) -> Label:
-	var v := HorrorUI.mono("", 18, UiKit.INK)
-	v.custom_minimum_size.x = width
-	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	v.size_flags_horizontal = Control.SIZE_SHRINK_END
-	return v
+# ------------------------------------------------------------------ valores
+
+func _is_heavy(d: Dictionary) -> bool:
+	return bool(d.get("heavy", false))
 
 
-func _selectable() -> Array[int]:
-	var out: Array[int] = []
-	for i in _descs.size():
-		if str(_descs[i].get("kind", "toggle")) != "section":
-			out.append(i)
-	return out
+func _val(d: Dictionary) -> Variant:
+	var key := str(d["key"])
+	if _is_heavy(d) and _pending.has(key):
+		return _pending[key]
+	var fb: Variant = Game.DEFAULTS.get(key, 0.0) if Game.DEFAULTS.has(key) else 0.0
+	return Game.get_setting(key, fb)
 
 
-func _selectable_count() -> int:
-	return _selectable().size()
-
-
-func _first_selectable() -> int:
-	var s := _selectable()
-	return s[0] if s.size() > 0 else 0
-
-
-func _step_selectable(from_i: int, dir: int) -> int:
-	var s := _selectable()
-	if s.is_empty():
-		return from_i
-	var pos := s.find(from_i)
-	if pos < 0:
-		pos = 0 if dir > 0 else s.size() - 1
-	else:
-		pos = clampi(pos + dir, 0, s.size() - 1)
-	return s[pos]
-
-
-func _opt_action(d: Dictionary) -> String:
-	return str(d.get("action", d.get("key", "")))
-
-
-func _key_text_for(i: int) -> String:
-	if i < 0 or i >= _descs.size():
-		return ""
-	var d: Dictionary = _descs[i]
-	var act := _opt_action(d)
-	var want := str(d.get("default_key", ""))
-	if InputMap.has_action(act):
-		for ev in InputMap.action_get_events(act):
-			if ev is InputEventKey:
-				var k := ev as InputEventKey
-				var code := k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
-				if code != KEY_NONE:
-					return OS.get_keycode_string(code)
-	return want if want != "" else "sem tecla"
+func _same_value(a: Variant, b: Variant) -> bool:
+	if a is String or b is String:
+		return str(a) == str(b)
+	if a == null or b == null:
+		return false
+	return absf(float(a) - float(b)) < 0.0001
 
 
 func _value_text(i: int) -> String:
 	if i < 0 or i >= _descs.size():
 		return ""
 	var d: Dictionary = _descs[i]
-	var key := str(d.get("key", ""))
-	match str(d.get("kind", "toggle")):
+	var kind := str(d["kind"])
+	match kind:
 		"bar":
-			var v := clampf(float(Game.get_setting(key, 0.85)), 0.0, 1.0)
-			return "%d%%" % int(round(v * 100.0))
+			var v := clampf(float(_val(d)), 0.0, 1.0)
+			var n := int(round(v * 5.0))
+			return "[" + "#".repeat(n) + "-".repeat(5 - n) + "]  %d%%" % int(round(v * 100.0))
 		"range":
-			return "%.1f×" % float(Game.get_setting(key, 1.0))
+			var rv := float(_val(d))
+			match str(d.get("fmt", "x")):
+				"pct":
+					return "%d%%" % int(round(rv * 100.0))
+				"deg":
+					return "%d°" % int(round(rv))
+				"lod":
+					return "%.2f×" % rv
+				_:
+					return "%.1f×" % rv
 		"choice":
 			var choices: Array = d["choices"]
 			var names: Array = d["names"]
-			var cur := float(Game.get_setting(key, 1.0))
+			var cur := float(_val(d))
 			var idx := 0
 			for j in choices.size():
 				if absf(float(choices[j]) - cur) < 0.001:
 					idx = j
-			return str(names[idx])
+			var t := str(names[idx])
+			if _is_heavy(d) and _pending.has(str(d["key"])):
+				t += "  · pendente"
+			return t
+		"choice_str":
+			var values: Array = d["values"]
+			var names2: Array = d["names"]
+			var cur2 := str(_val(d))
+			var idx2 := 0
+			for j in values.size():
+				if str(values[j]) == cur2:
+					idx2 = j
+			var t2 := str(names2[idx2])
+			if _is_heavy(d) and _pending.has(str(d["key"])):
+				t2 += "  · pendente"
+			return t2
 		"toggle":
-			return "ligado" if bool(Game.get_setting(key, false)) else "desligado"
+			return "ligado" if bool(_val(d)) else "desligado"
 		"keybind":
-			return _key_text_for(i)
+			if _capture_action == str(d["action"]):
+				return "pressione uma tecla…"
+			return SettingsApply.key_label(str(d["action"]))
 		"action":
-			return str(d.get("hint", ""))
-		_:
+			match str(d.get("id", "")):
+				"apply_video":
+					var n2 := _pending.size()
+					return ("pendente (%d)  · enter aplica" % n2) if n2 > 0 else "em vigor"
 			return ""
-
-
-func _help_text(i: int) -> String:
-	if i < 0 or i >= _descs.size():
-		return ""
-	var d: Dictionary = _descs[i]
-	match str(d.get("kind", "toggle")):
-		"bar":
-			return "Arraste a barra ou use ← → para ajustar."
-		"range":
-			return "Arraste o cursor ou use ← → para ajustar."
-		"choice":
-			return "Clique nas setas ou use ← → para trocar."
-		"toggle":
-			return "Enter ou clique para ligar e desligar."
-		"section":
-			return ""
-		"action":
-			return str(d.get("desc", "Enter ou clique para executar."))
-		"keybind":
-			if _listening == i:
-				return "Pressione a nova tecla… (Esc cancela)"
-			return "Enter ou clique e pressione a nova tecla."
-		_:
-			return ""
-
-
-func _refresh_help() -> void:
-	if _help_lbl == null:
-		return
-	_help_lbl.text = _help_text(_selected)
-	var s := _selectable()
-	if _pos_lbl != null:
-		var pos := s.find(_selected)
-		_pos_lbl.text = "%02d / %02d" % [pos + 1, s.size()] if pos >= 0 else ""
+	return ""
 
 
 func _style() -> void:
 	for i in _descs.size():
-		var d: Dictionary = _descs[i]
-		var key := str(d.get("key", ""))
-		var kind := str(d.get("kind", "toggle"))
-		var val: Label = _values[i] if i < _values.size() else null
-		var w: Control = _widgets[i] if i < _widgets.size() else null
-		match kind:
-			"bar":
-				if val != null:
-					val.text = _value_text(i)
-				if w is UiSlider:
-					(w as UiSlider).set_value(clampf(float(Game.get_setting(key, 0.85)), 0.0, 1.0), false)
-			"range":
-				if val != null:
-					val.text = _value_text(i)
-				if w is UiSlider:
-					(w as UiSlider).set_value(float(Game.get_setting(key, 1.0)), false)
-			"choice":
-				var t := _value_text(i)
-				if w is UiChoice:
-					(w as UiChoice).set_text(t)
-				elif val != null:
-					val.text = t
-			"toggle":
-				var on := bool(Game.get_setting(key, false))
-				if w is UiToggle:
-					(w as UiToggle).set_instant(on)
-				if val != null:
-					val.text = "ligado" if on else "desligado"
-			"keybind":
-				if val != null:
-					val.text = "…" if _listening == i else _value_text(i)
-			"action":
-				if val != null:
-					val.text = _value_text(i)
+		var r := _row_of_desc[i]
+		if r < 0:
+			continue
+		_values[r].text = _value_text(i)
+	_update_help()
+
+
+func _update_help() -> void:
+	if _help == null:
+		return
+	var h := ""
+	if _selected >= 0 and _selected < _descs.size():
+		h = str(_descs[_selected].get("help", ""))
+	if _capture_action != "":
+		h = "pressione a tecla nova — esc cancela"
+	_help.text = h
 
 
 func _refresh() -> void:
@@ -497,249 +373,443 @@ func _refresh() -> void:
 		return
 	_apply_margins()
 	_style()
-	_refresh_help()
 
+
+func _set_status(text: String) -> void:
+	if _status != null:
+		_status.text = text
+
+
+# ------------------------------------------------------------------ navegação
+
+func desc_index(key: String) -> int:
+	for i in _descs.size():
+		if str(_descs[i].get("key", "")) == key:
+			return i
+	return -1
+
+
+## Índice da linha (botão) para um índice de `_descs` (-1 em seções).
+func row_of(desc_i: int) -> int:
+	if desc_i < 0 or desc_i >= _row_of_desc.size():
+		return -1
+	return _row_of_desc[desc_i]
+
+
+func _first_interactive() -> int:
+	for i in _descs.size():
+		if str(_descs[i]["kind"]) != "section":
+			return i
+	return 0
+
+
+func _grab_selected() -> void:
+	var r := row_of(_selected)
+	if r >= 0 and r < _rows.size() and _rows[r].is_inside_tree() and _rows[r].focus_mode != Control.FOCUS_NONE:
+		_rows[r].grab_focus()
+	_update_help()
+
+
+## Seleciona pelo `key` do desc e rola até ele (usado pelo QA e por atalhos).
+func focus_key(key: String) -> bool:
+	var i := desc_index(key)
+	if i < 0:
+		return false
+	_selected = i
+	_grab_selected()
+	_style()
+	return true
+
+
+func _move(step: int) -> void:
+	if _descs.is_empty():
+		return
+	var n := _descs.size()
+	var d := 1 if step > 0 else -1
+	var i := _selected
+	for _k in absi(step):
+		var guard := 0
+		while guard < n:
+			i = (i + d + n) % n
+			guard += 1
+			if str(_descs[i]["kind"]) != "section":
+				break
+	if str(_descs[i]["kind"]) == "section":
+		return
+	_selected = i
+	_grab_selected()
+
+
+func _on_row_focus(i: int) -> void:
+	_selected = i
+	if _capture_action != "":
+		# sair da linha com captura ativa cancela a captura; o foco veio de outro
+		# caminho (mouse/teclado), então a captura não faz mais sentido
+		_capture_action = ""
+	_set_status("")
+	_update_help()
+
+
+func _on_row_pressed(i: int) -> void:
+	if i == _selected:
+		_adjust(i, 1)
+		return
+	_selected = i
+	var r := row_of(i)
+	if r >= 0:
+		_rows[r].grab_focus()
+
+
+# ------------------------------------------------------------------ ajuste
+
+func _adjust(i: int, dir: int) -> void:
+	if i < 0 or i >= _descs.size():
+		return
+	var d: Dictionary = _descs[i]
+	var kind := str(d["kind"])
+	var key := str(d["key"])
+	if kind == "section":
+		return
+	_capture_action = ""
+	_set_status("")
+	match kind:
+		"bar":
+			var v := clampf(snappedf(float(_val(d)) + float(dir) * 0.1, 0.01), 0.0, 1.0)
+			Game.set_setting(key, v, true)
+		"range":
+			var lo := float(d["min"])
+			var hi := float(d["max"])
+			var step := float(d.get("step", 0.1))
+			var v2 := clampf(snappedf(float(_val(d)) + float(dir) * step, step), lo, hi)
+			Game.set_setting(key, v2, true)
+		"choice":
+			var choices: Array = d["choices"]
+			var cur := float(_val(d))
+			var idx := 0
+			for j in choices.size():
+				if absf(float(choices[j]) - cur) < 0.001:
+					idx = j
+			idx = (idx + dir + choices.size()) % choices.size()
+			_set_option_value(d, float(choices[idx]))
+		"choice_str":
+			var values: Array = d["values"]
+			var cur2 := str(_val(d))
+			var idx2 := 0
+			for j in values.size():
+				if str(values[j]) == cur2:
+					idx2 = j
+			idx2 = (idx2 + dir + values.size()) % values.size()
+			_set_option_value(d, str(values[idx2]))
+		"toggle":
+			Game.set_setting(key, not bool(_val(d)), true)
+		"keybind":
+			begin_capture(str(d["action"]))
+			return
+		"action":
+			run_action(str(d.get("id", "")))
+			return
+	_refresh()
+	Audio.play_sfx("ui_clunk", -20.0)
+
+
+## Itens pesados (modo de janela, tamanho, monitor) ficam pendentes até "aplicar";
+## os leves aplicam na hora via Game.set_setting → SettingsApply.
+func _set_option_value(d: Dictionary, v: Variant) -> void:
+	var key := str(d["key"])
+	if _is_heavy(d):
+		var cur: Variant = Game.get_setting(key, Game.DEFAULTS.get(key, null)) if Game.DEFAULTS.has(key) else Game.get_setting(key, null)
+		if _same_value(v, cur):
+			_pending.erase(key)
+		else:
+			_pending[key] = v
+		if _pending.is_empty():
+			_set_status("")
+		else:
+			_set_status("alteração de tela pendente — enter em 'aplicar alterações de tela'")
+	else:
+		Game.set_setting(key, v, true)
+
+
+func set_pending(key: String, value: Variant) -> bool:
+	var i := desc_index(key)
+	if i < 0:
+		return false
+	var d: Dictionary = _descs[i]
+	if not _is_heavy(d):
+		Game.set_setting(key, value, true)
+	else:
+		_set_option_value(d, value)
+	_refresh()
+	return true
+
+
+func pending_changes() -> Dictionary:
+	return _pending.duplicate()
+
+
+## Aplica de uma vez o que está pendente (modo/tamanho/monitor) e abre o
+## "manter alterações?" com 10 s para reverter.
+func apply_pending() -> bool:
+	if _pending.is_empty():
+		_set_status("nada pendente: escolha modo de janela ou tamanho primeiro")
+		Audio.play_sfx("ui_error", -16.0)
+		return false
+	_backup = {}
+	for k in _pending.keys():
+		_backup[k] = Game.settings.get(k, Game.DEFAULTS.get(k, null))
+	for k in _pending.keys():
+		Game.settings[k] = _pending[k]
+		SettingsApply.after_set(Game, k)
+	Game.save_settings()
+	Game.apply_settings()
+	Game.settings_changed.emit()
+	_show_confirm("apply")
+	return true
+
+
+func confirm_keep() -> void:
+	if _confirm_mode == "":
+		return
+	var mode := _confirm_mode
+	_hide_confirm()
+	if mode == "apply":
+		_pending.clear()
+		_backup.clear()
+		_set_status("alterações de tela mantidas")
+		Audio.play_sfx("ui_clunk", -18.0)
+	elif mode == "reset":
+		_pending.clear()
+		_backup.clear()
+		_capture_action = ""
+		Game.reset_settings()
+		_set_status("todas as opções voltaram ao padrão")
+		Audio.play_sfx("ui_clunk", -18.0)
+	_refresh()
+
+
+func confirm_revert() -> void:
+	if _confirm_mode == "":
+		return
+	var mode := _confirm_mode
+	_hide_confirm()
+	if mode == "apply":
+		for k in _backup.keys():
+			Game.settings[k] = _backup[k]
+			SettingsApply.after_set(Game, k)
+		_backup.clear()
+		_pending.clear()
+		Game.save_settings()
+		Game.apply_settings()
+		Game.settings_changed.emit()
+		_set_status("alterações de tela revertidas")
+		Audio.play_sfx("ui_clunk", -18.0)
+	elif mode == "reset":
+		_set_status("restauração cancelada")
+	_refresh()
+
+
+func run_action(id: String) -> void:
+	match id:
+		"apply_video":
+			apply_pending()
+		"reset_keys":
+			_capture_action = ""
+			Game.reset_keybinds()
+			_set_status("teclas padrão restauradas")
+			Audio.play_sfx("ui_clunk", -18.0)
+			_refresh()
+		"reset":
+			_capture_action = ""
+			_show_confirm("reset")
+
+
+func begin_capture(action: String) -> void:
+	_capture_action = action
+	var lbl := action
+	for kb in SettingsApply.KEYBINDS:
+		if str(kb[0]) == action:
+			lbl = str(kb[1])
+	_set_status("pressione a tecla nova para %s — esc cancela" % lbl)
+	_style()
+
+
+func _try_bind(action: String, kc: int) -> void:
+	var lbl := action
+	for kb in SettingsApply.KEYBINDS:
+		if str(kb[0]) == action:
+			lbl = str(kb[1])
+	if kc in SettingsApply.RESERVED_KEYS:
+		_set_status("tecla reservada — escolha outra")
+		Audio.play_sfx("ui_error", -16.0)
+	else:
+		var other := SettingsApply.key_conflict(action, kc)
+		if other != "":
+			_set_status("tecla já usada em %s — escolha outra" % other)
+			Audio.play_sfx("ui_error", -16.0)
+		elif Game.set_keybind(action, kc):
+			_set_status("tecla de %s: %s" % [lbl, OS.get_keycode_string(kc)])
+			Audio.play_sfx("ui_clunk", -18.0)
+		else:
+			_set_status("não deu para trocar a tecla de %s" % lbl)
+			Audio.play_sfx("ui_error", -16.0)
+	_refresh()
+
+
+# ------------------------------------------------------------------ confirmação
+
+func _show_confirm(mode: String) -> void:
+	_confirm_mode = mode
+	_confirm_left = CONFIRM_SECONDS if mode == "apply" else 0.0
+	if mode == "apply":
+		_confirm_title.text = "manter alterações?"
+		_confirm_body.text = "o modo de janela e o tamanho da tela mudaram. sem confirmação, tudo volta como estava em 10 s."
+		_confirm_count.text = "revertendo em 10 s"
+		HorrorUI.remap_label(_confirm_yes, "manter")
+		HorrorUI.remap_label(_confirm_no, "reverter agora")
+		HorrorUI.mark(_confirm_yes, true)
+	else:
+		_confirm_title.text = "restaurar padrões?"
+		_confirm_body.text = "todas as opções — tela, renderização, som, controles, teclas e acessibilidade — voltam ao padrão de fábrica."
+		_confirm_count.text = "enter confirma · esc cancela"
+		HorrorUI.remap_label(_confirm_yes, "restaurar")
+		HorrorUI.remap_label(_confirm_no, "cancelar")
+		HorrorUI.mark(_confirm_yes, true)
+	_confirm.visible = true
+	if get_viewport() != null:
+		get_viewport().gui_release_focus()
+
+
+func _hide_confirm() -> void:
+	_confirm.visible = false
+	_confirm_mode = ""
+	_confirm_left = 0.0
+	_grab_selected()
+
+
+func _on_confirm_yes() -> void:
+	confirm_keep()
+
+
+func _on_confirm_no() -> void:
+	if _confirm_mode == "apply":
+		confirm_revert()
+	else:
+		_hide_confirm()
+		_set_status("restauração cancelada")
+
+
+func _process(delta: float) -> void:
+	if not visible or _confirm_mode != "apply":
+		return
+	_confirm_left = maxf(0.0, _confirm_left - delta)
+	_confirm_count.text = "revertendo em %d s" % int(ceil(_confirm_left))
+	if _confirm_left <= 0.0:
+		confirm_revert()
+
+
+# ------------------------------------------------------------------ teclado
+
+## O Main lê Esc por polling (`Input.is_key_pressed`): um Esc consumido aqui
+## (cancelar captura, reverter confirmação) não pode virar um NOVO Esc lá.
+func _swallow_escape_poll() -> void:
+	var m := get_tree().current_scene
+	if m != null and m.get("_esc_down") != null:
+		m.set("_esc_down", true)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if not (event is InputEventKey):
+		return
+	var ke := event as InputEventKey
+	if not ke.pressed or ke.echo:
+		return
+	var k := int(ke.physical_keycode)
+	if k <= 0:
+		k = int(ke.keycode)
+	if _capture_action != "":
+		_handle_capture_key(k)
+		get_viewport().set_input_as_handled()
+		return
+	if _confirm_mode != "":
+		match k:
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Y:
+				confirm_keep()
+			KEY_ESCAPE, KEY_BACKSPACE, KEY_N:
+				_swallow_escape_poll()
+				if _confirm_mode == "apply":
+					confirm_revert()
+				else:
+					_hide_confirm()
+					_set_status("restauração cancelada")
+		get_viewport().set_input_as_handled()
+		return
+	match k:
+		KEY_UP, KEY_W:
+			_move(-1)
+		KEY_DOWN, KEY_S:
+			_move(1)
+		KEY_PAGEUP:
+			_move(-8)
+		KEY_PAGEDOWN:
+			_move(8)
+		KEY_LEFT, KEY_A:
+			_adjust(_selected, -1)
+		KEY_RIGHT, KEY_D, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E:
+			_adjust(_selected, 1)
+		KEY_ESCAPE, KEY_BACKSPACE:
+			close()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func _handle_capture_key(k: int) -> void:
+	var action := _capture_action
+	_capture_action = ""
+	if k == KEY_ESCAPE or k == KEY_BACKSPACE:
+		_swallow_escape_poll()
+		_set_status("captura cancelada")
+		_style()
+		return
+	_try_bind(action, k)
+
+
+# ------------------------------------------------------------------ abrir/fechar
 
 func open() -> void:
-	_selected = _first_selectable()
-	_listening = -1
+	_pending.clear()
+	_capture_action = ""
+	_confirm.visible = false
+	_confirm_mode = ""
+	_confirm_left = 0.0
+	_set_status("")
+	_selected = _first_interactive()
 	visible = true
-	_refresh()
-	_focus_selected()
-	UiKit.enter(_root, _panel)
+	_apply_margins()
+	_style()
+	if _scroll != null:
+		_scroll.scroll_vertical = 0
+	_grab_selected()
+	if _scroll != null:
+		# o follow_focus do ScrollContainer ajusta com o layout ainda velho no
+		# primeiro open(); volta ao topo depois que o layout assenta
+		_scroll.set_deferred("scroll_vertical", 0)
 	Audio.play_sfx("ui_clunk", -14.0)
 
 
 func close() -> void:
 	if not visible:
 		return
-	_listening = -1
+	if _confirm_mode == "apply":
+		confirm_revert()
+	_confirm.visible = false
+	_confirm_mode = ""
+	_confirm_left = 0.0
+	_capture_action = ""
+	_pending.clear()
+	_set_status("")
 	visible = false
 	closed.emit()
 	Audio.play_sfx("ui_clunk", -16.0)
-
-
-func _focus_selected() -> void:
-	if _selected >= 0 and _selected < _rows.size() and _rows[_selected] != null and is_instance_valid(_rows[_selected]):
-		var b: Control = _rows[_selected]
-		if b.focus_mode != Control.FOCUS_NONE and not b.is_inside_tree():
-			return
-		b.grab_focus()
-		_ensure_visible(_selected)
-
-
-func _ensure_visible(i: int) -> void:
-	if _scroll == null or i < 0 or i >= _rows.size() or _rows[i] == null:
-		return
-	_scroll.ensure_control_visible(_rows[i])
-
-
-func _on_row_focus(i: int) -> void:
-	if i < 0 or i >= _descs.size() or str(_descs[i].get("kind", "toggle")) == "section":
-		return
-	_selected = i
-	_refresh_help()
-
-
-func _on_row_pressed(i: int) -> void:
-	if i < 0 or i >= _descs.size():
-		return
-	if i != _selected:
-		_selected = i
-		_refresh_help()
-		_focus_selected()
-		return
-	_activate(i)
-
-
-func _activate(i: int) -> void:
-	if i < 0 or i >= _descs.size():
-		return
-	var kind := str(_descs[i].get("kind", "toggle"))
-	if kind == "action":
-		_run_action(i)
-	elif kind == "keybind":
-		_begin_bind(i)
-	else:
-		_adjust(i, 1)
-
-
-func _run_action(i: int) -> void:
-	var d: Dictionary = _descs[i]
-	var cb: Variant = d.get("callable", Callable())
-	var aid := _opt_action(d)
-	Audio.ui("click")
-	if cb is Callable and (cb as Callable).is_valid():
-		(cb as Callable).call()
-	elif aid != "" and Game.has_method(aid):
-		Game.call(aid)
-	elif aid != "" and has_node("/root/Game") and Game.has_method("run_option_action"):
-		Game.call("run_option_action", aid)
-	action_requested.emit(aid)
-	_refresh()
-
-
-func _begin_bind(i: int) -> void:
-	if i < 0 or i >= _descs.size():
-		return
-	_listening = i
-	_listening_saved = _key_text_for(i)
-	_style()
-	_refresh_help()
-	Audio.ui("click")
-
-
-func _cancel_bind() -> void:
-	_listening = -1
-	_style()
-	_refresh_help()
-
-
-func _bind_key(i: int, keycode: int) -> void:
-	var d: Dictionary = _descs[i]
-	var act := _opt_action(d)
-	if act != "" and keycode != KEY_NONE:
-		if InputMap.has_action(act):
-			for ev in InputMap.action_get_events(act):
-				InputMap.action_erase_event(act, ev)
-			var ev2 := InputEventKey.new()
-			ev2.physical_keycode = keycode
-			InputMap.action_add_event(act, ev2)
-		var keys_v: Variant = Game.get_setting("keys", {})
-		var keys: Dictionary = keys_v if keys_v is Dictionary else {}
-		keys[act] = keycode
-		Game.set_setting("keys", keys, true)
-		keybind_changed.emit(act, keycode)
-	_listening = -1
-	_style()
-	_refresh_help()
-	Audio.ui("click")
-
-
-func _adjust(i: int, dir: int) -> void:
-	if i < 0 or i >= _descs.size():
-		return
-	var d: Dictionary = _descs[i]
-	var kind := str(d.get("kind", "toggle"))
-	if kind == "section":
-		return
-	if kind == "action":
-		_run_action(i)
-		return
-	if kind == "keybind":
-		_begin_bind(i)
-		return
-	var key := str(d.get("key", ""))
-	match kind:
-		"bar":
-			var v := clampf(snappedf(float(Game.get_setting(key, 0.85)) + float(dir) * 0.1, 0.01), 0.0, 1.0)
-			Game.set_setting(key, v, true)
-			Game.apply_settings()
-		"range":
-			var lo := float(d.get("min", 0.2))
-			var hi := float(d.get("max", 2.5))
-			var st := float(d.get("step", 0.1))
-			var v2 := clampf(snappedf(float(Game.get_setting(key, 1.0)) + float(dir) * st, st), lo, hi)
-			Game.set_setting(key, v2, true)
-			Game.apply_settings()
-		"choice":
-			var choices: Array = d["choices"]
-			var cur := float(Game.get_setting(key, 1.0))
-			var idx := 0
-			for j in choices.size():
-				if absf(float(choices[j]) - cur) < 0.001:
-					idx = j
-			idx = (idx + dir + choices.size()) % choices.size()
-			Game.set_setting(key, float(choices[idx]), true)
-		_:
-			Game.set_setting(key, not bool(Game.get_setting(key, false)), true)
-	_refresh()
-	Audio.play_sfx("ui_clunk", -20.0)
-
-
-func _on_slider_value(v: float, i: int) -> void:
-	if i < 0 or i >= _descs.size():
-		return
-	var key := str(_descs[i].get("key", ""))
-	Game.set_setting(key, v, true)
-	Game.apply_settings()
-	_style()
-	if _selected != i:
-		_selected = i
-	_refresh_help()
-
-
-func _on_choice_step(dir: int, i: int) -> void:
-	_selected = i
-	_adjust(i, dir)
-	_refresh_help()
-
-
-func _on_toggle_value(on: bool, i: int) -> void:
-	if i < 0 or i >= _descs.size():
-		return
-	var key := str(_descs[i].get("key", ""))
-	Game.set_setting(key, on, true)
-	_selected = i
-	_refresh()
-	Audio.play_sfx("ui_clunk", -20.0)
-
-
-func _input(event: InputEvent) -> void:
-	if not visible:
-		return
-	if event is not InputEventKey or not (event as InputEventKey).pressed or (event as InputEventKey).echo:
-		return
-	var k := (event as InputEventKey).keycode
-	# --- escutando tecla para um keybind
-	if _listening >= 0 and _listening < _descs.size():
-		var code: int = (event as InputEventKey).physical_keycode
-		if code == KEY_NONE:
-			code = k
-		if k == KEY_ESCAPE:
-			_cancel_bind()
-		elif code != KEY_NONE and code not in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK]:
-			_bind_key(_listening, code)
-		get_viewport().set_input_as_handled()
-		return
-	match k:
-		KEY_UP, KEY_W:
-			_selected = _step_selectable(_selected, -1)
-			_focus_selected()
-			_refresh_help()
-			get_viewport().set_input_as_handled()
-		KEY_DOWN, KEY_S:
-			_selected = _step_selectable(_selected, 1)
-			_focus_selected()
-			_refresh_help()
-			get_viewport().set_input_as_handled()
-		KEY_PAGEUP:
-			_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical - 260)
-			get_viewport().set_input_as_handled()
-		KEY_PAGEDOWN:
-			_scroll.scroll_vertical += 260
-			get_viewport().set_input_as_handled()
-		KEY_HOME:
-			_selected = _first_selectable()
-			_focus_selected()
-			_refresh_help()
-			get_viewport().set_input_as_handled()
-		KEY_END:
-			var s := _selectable()
-			if s.size() > 0:
-				_selected = s[s.size() - 1]
-				_focus_selected()
-				_refresh_help()
-			get_viewport().set_input_as_handled()
-		KEY_LEFT, KEY_A:
-			_adjust(_selected, -1)
-			get_viewport().set_input_as_handled()
-		KEY_RIGHT, KEY_D:
-			_adjust(_selected, 1)
-			get_viewport().set_input_as_handled()
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E:
-			_activate(_selected)
-			get_viewport().set_input_as_handled()
-		KEY_ESCAPE, KEY_BACKSPACE:
-			close()
-			get_viewport().set_input_as_handled()

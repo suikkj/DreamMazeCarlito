@@ -32,7 +32,7 @@ Versões arquivadas em `docs/_arquivo-gui/` (v1 a v4) **não** devem ser usadas.
   - vermelho-sangue `#B8140F` só em REC, traço de seleção, bateria e tentativas;
   - brilho frio `#9DB4E8` apenas atrás de itens 3D.
 - **Seleção:** o item fica na cor da tinta e ganha o prefixo `—  ` (reaproveite o padrão `_mark` do `title_ui.gd`). O mouse também seleciona.
-- **Frases de canto** curtas e secas, já definidas nos mockups ("ele não pausa.", "a fita continuou gravando depois disso.").
+- **Frases de canto** curtas e secas, já definidas nos mockups (ex.: "a fita continuou gravando depois disso."). **Não pôr texto de canto na tela de pausa** (o autor pediu para tirar em 20/12/2026).
 - **Escala:** tamanhos em 1920×1080. Teste também em 1280×720 e 2560×1080, respeitando a safe area e o `osd_scale` atuais.
 
 ## Mapa tela → script (implemente nesta ordem, uma por vez)
