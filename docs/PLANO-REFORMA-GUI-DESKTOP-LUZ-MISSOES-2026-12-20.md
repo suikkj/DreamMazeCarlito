@@ -48,7 +48,7 @@ A reanálise achou três problemas maiores que os nove itens:
 | G3 | Diário (J) | Hierarquia plana: pergunta, objetivo, 7 trechos (6 são "▓▓▓ sem gravação"), pistas, suspeitas, histórico — tudo com o mesmo peso; "(passo 0)" vaza índice interno; sem sala/andar nem "como". | Alta | Diário v6 (F3). |
 | G4 | Acervo / Pausa | O cartão do nome da sala ("CORREDOR DE PEDRA") fica atrás das abas e colide com o título. | Média | Esconder o cartão enquanto houver overlay. |
 | G5 | Acervo / Desktop | Gradiente radial com **anéis visíveis** (banding): prévia 3D do item e fundo do desktop. | Média | Shader de gradiente com dithering. |
-| G6 | Mapa (Tab) | Papel inclinado com texto minúsculo; só o andar atual; sem marcação da missão; lista de andares duplicada dentro e fora do papel. | Média | Pinos (visto / destino) e texto maior (F3). |
+| G6 | Mapa (M) | Papel inclinado com texto minúsculo; só o andar atual; sem marcação da missão; lista de andares duplicada dentro e fora do papel. | Média | Pinos (visto / destino) e texto maior (F3). |
 | G7 | Painel do elevador, Tablet | Estilo caixa com borda verde, diferente do idioma v5 (sem caixa, Cinzel + mono). | Média | Unificar no kit v6. |
 | G8 | Áudio de UI | Botões mudos em todas as telas (ver pedido 1). | Alta | F1. |
 | G9 | Desktop KALI-OS | Ver §2.5. | Alta | F2. |
@@ -212,7 +212,7 @@ Regras: QA sempre com `--qa-offscreen` e APPDATA isolado; QA e build não escrev
 - Senhas: `PERDICAO`, `MINERVA`, login `linus`, `PIEDADE2004`, FITA_02 `Aurora Narciso`.
 - PT-BR em tudo; strings proibidas `FITA 04`, `MORTES`, `SEED %`, `— Kali`; nome só "DreamMaze".
 - Drifter só no labirinto; `drifter.glb` não vai para build público.
-- Teclas: WASD, Shift, Ctrl, E, F, C, Q, R, Z, I, J, Tab, Esc, Backspace.
+- Teclas: WASD, Shift, Ctrl, E, F, C, Q, R, Z, M, J, Tab, Esc, Backspace.
 - Nunca `git add -A`; nada de `assets_sourced/private/`; sem credenciais em arquivos.
 
 ---

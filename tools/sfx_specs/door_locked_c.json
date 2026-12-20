@@ -1,0 +1,636 @@
+{
+ "name": "door_locked_c",
+ "sample_rate": 48000,
+ "length_s": 0.72,
+ "tempo_bpm": 60.0,
+ "tracks": [
+  {
+   "name": "corpo",
+   "kind": "instrument",
+   "instrument": "subtractive_synth",
+   "params": {
+    "osc1_wave": 3,
+    "osc2_wave": 2,
+    "osc2_semitones": -12,
+    "osc2_detune": 0,
+    "osc_mix": 50,
+    "cutoff": 380,
+    "resonance": 4,
+    "filter_env_amount": 0,
+    "amp_attack": 1.5,
+    "amp_decay": 150,
+    "amp_sustain": 0,
+    "amp_release": 110,
+    "level": -2
+   },
+   "notes": [
+    {
+     "pitch": 46,
+     "start_s": 0.0,
+     "length_s": 0.052,
+     "velocity": 124
+    },
+    {
+     "pitch": 41,
+     "start_s": 0.013,
+     "length_s": 0.132,
+     "velocity": 114
+    },
+    {
+     "pitch": 38,
+     "start_s": 0.024,
+     "length_s": 0.13,
+     "velocity": 92
+    },
+    {
+     "pitch": 46,
+     "start_s": 0.082,
+     "length_s": 0.045,
+     "velocity": 90
+    },
+    {
+     "pitch": 41,
+     "start_s": 0.088,
+     "length_s": 0.04,
+     "velocity": 70
+    },
+    {
+     "pitch": 45,
+     "start_s": 0.166,
+     "length_s": 0.045,
+     "velocity": 90
+    },
+    {
+     "pitch": 40,
+     "start_s": 0.172,
+     "length_s": 0.04,
+     "velocity": 70
+    },
+    {
+     "pitch": 43,
+     "start_s": 0.256,
+     "length_s": 0.045,
+     "velocity": 90
+    },
+    {
+     "pitch": 38,
+     "start_s": 0.262,
+     "length_s": 0.04,
+     "velocity": 70
+    },
+    {
+     "pitch": 48,
+     "start_s": 0.352,
+     "length_s": 0.045,
+     "velocity": 90
+    },
+    {
+     "pitch": 41,
+     "start_s": 0.358,
+     "length_s": 0.04,
+     "velocity": 70
+    },
+    {
+     "pitch": 50,
+     "start_s": 0.462,
+     "length_s": 0.045,
+     "velocity": 90
+    },
+    {
+     "pitch": 43,
+     "start_s": 0.468,
+     "length_s": 0.04,
+     "velocity": 70
+    }
+   ],
+   "inserts": [
+    {
+     "plugin": "saturator",
+     "params": {
+      "drive": 9,
+      "mix": 75,
+      "tone": 1200
+     }
+    },
+    {
+     "plugin": "room_reverb",
+     "params": {
+      "mix": 6,
+      "pre_delay": 8,
+      "decay": 0.35,
+      "size": 30,
+      "damping": 2500,
+      "low_cut": 60
+     }
+    }
+   ],
+   "volume_db": 0,
+   "pan": -1.0
+  },
+  {
+   "name": "ferrolho",
+   "kind": "audio",
+   "generator": {
+    "params": {
+     "waveform": 5,
+     "freq": 1000,
+     "level": 0
+    },
+    "start_s": 0.0,
+    "end_s": 0.6
+   },
+   "inserts": [
+    {
+     "plugin": "eq_7band",
+     "params": {
+      "hpf_on": 1,
+      "hpf_freq": 280,
+      "hpf_slope": 1,
+      "lpf_on": 1,
+      "lpf_freq": 1300,
+      "lpf_slope": 1,
+      "low_mid_freq": 760,
+      "low_mid_gain": 4,
+      "low_mid_q": 1.6
+     }
+    },
+    {
+     "plugin": "room_reverb",
+     "params": {
+      "mix": 10,
+      "pre_delay": 6,
+      "decay": 0.3,
+      "size": 25,
+      "damping": 3000,
+      "low_cut": 180
+     }
+    }
+   ],
+   "volume_db": 0
+  },
+  {
+   "name": "trinco",
+   "kind": "audio",
+   "generator": {
+    "params": {
+     "waveform": 4,
+     "freq": 1000,
+     "level": -7
+    },
+    "start_s": 0.0,
+    "end_s": 0.6
+   },
+   "inserts": [
+    {
+     "plugin": "eq_7band",
+     "params": {
+      "hpf_on": 1,
+      "hpf_freq": 850,
+      "hpf_slope": 1,
+      "lpf_on": 1,
+      "lpf_freq": 3200,
+      "lpf_slope": 1,
+      "low_mid_freq": 1500,
+      "low_mid_gain": 5,
+      "low_mid_q": 2.0,
+      "mid_freq": 2400,
+      "mid_gain": 2,
+      "mid_q": 2.2
+     }
+    },
+    {
+     "plugin": "saturator",
+     "params": {
+      "drive": 4,
+      "mix": 60,
+      "tone": 5000
+     }
+    },
+    {
+     "plugin": "room_reverb",
+     "params": {
+      "mix": 12,
+      "pre_delay": 6,
+      "decay": 0.28,
+      "size": 22,
+      "damping": 3800,
+      "diffusion": 55,
+      "low_cut": 250
+     }
+    }
+   ],
+   "volume_db": 0
+  },
+  {
+   "name": "folha",
+   "kind": "audio",
+   "generator": {
+    "params": {
+     "waveform": 5,
+     "freq": 1000,
+     "level": 0
+    },
+    "start_s": 0.0,
+    "end_s": 0.6
+   },
+   "inserts": [
+    {
+     "plugin": "eq_7band",
+     "params": {
+      "hpf_on": 1,
+      "hpf_freq": 130,
+      "hpf_slope": 1,
+      "lpf_on": 1,
+      "lpf_freq": 950,
+      "lpf_slope": 1,
+      "low_mid_freq": 280,
+      "low_mid_gain": 3,
+      "low_mid_q": 1.4
+     }
+    },
+    {
+     "plugin": "room_reverb",
+     "params": {
+      "mix": 8,
+      "pre_delay": 5,
+      "decay": 0.3,
+      "size": 25,
+      "damping": 3500,
+      "low_cut": 140
+     }
+    }
+   ],
+   "volume_db": 0
+  }
+ ],
+ "automation": [
+  {
+   "track": "trinco",
+   "param": "volume",
+   "points": [
+    [
+     0.001,
+     -96
+    ],
+    [
+     0.005,
+     -3
+    ],
+    [
+     0.023,
+     -43
+    ],
+    [
+     0.035,
+     -96
+    ],
+    [
+     0.052,
+     -96
+    ],
+    [
+     0.056,
+     -12
+    ],
+    [
+     0.072,
+     -52
+    ],
+    [
+     0.084,
+     -96
+    ],
+    [
+     0.082,
+     -96
+    ],
+    [
+     0.086,
+     -8
+    ],
+    [
+     0.102,
+     -48
+    ],
+    [
+     0.114,
+     -96
+    ],
+    [
+     0.164,
+     -96
+    ],
+    [
+     0.168,
+     -16
+    ],
+    [
+     0.183,
+     -56
+    ],
+    [
+     0.195,
+     -96
+    ],
+    [
+     0.196,
+     -96
+    ],
+    [
+     0.2,
+     -23
+    ],
+    [
+     0.214,
+     -63
+    ],
+    [
+     0.226,
+     -96
+    ],
+    [
+     0.256,
+     -96
+    ],
+    [
+     0.26,
+     -19
+    ],
+    [
+     0.274,
+     -59
+    ],
+    [
+     0.286,
+     -96
+    ],
+    [
+     0.286,
+     -96
+    ],
+    [
+     0.29,
+     -25
+    ],
+    [
+     0.303,
+     -65
+    ],
+    [
+     0.315,
+     -96
+    ],
+    [
+     0.352,
+     -96
+    ],
+    [
+     0.356,
+     -22
+    ],
+    [
+     0.37,
+     -62
+    ],
+    [
+     0.382,
+     -96
+    ],
+    [
+     0.462,
+     -96
+    ],
+    [
+     0.466,
+     -25
+    ],
+    [
+     0.479,
+     -65
+    ],
+    [
+     0.491,
+     -96
+    ]
+   ]
+  },
+  {
+   "track": "folha",
+   "param": "volume",
+   "points": [
+    [
+     0.076,
+     -96
+    ],
+    [
+     0.08,
+     8
+    ],
+    [
+     0.106,
+     -34
+    ],
+    [
+     0.118,
+     -96
+    ],
+    [
+     0.16,
+     -96
+    ],
+    [
+     0.164,
+     3
+    ],
+    [
+     0.188,
+     -39
+    ],
+    [
+     0.2,
+     -96
+    ],
+    [
+     0.25,
+     -96
+    ],
+    [
+     0.254,
+     0
+    ],
+    [
+     0.277,
+     -42
+    ],
+    [
+     0.289,
+     -96
+    ],
+    [
+     0.346,
+     -96
+    ],
+    [
+     0.35,
+     -4
+    ],
+    [
+     0.372,
+     -46
+    ],
+    [
+     0.384,
+     -96
+    ],
+    [
+     0.456,
+     -96
+    ],
+    [
+     0.46,
+     -8
+    ],
+    [
+     0.481,
+     -50
+    ],
+    [
+     0.493,
+     -96
+    ]
+   ]
+  },
+  {
+   "track": "ferrolho",
+   "param": "volume",
+   "points": [
+    [
+     0.002,
+     -96
+    ],
+    [
+     0.006,
+     5
+    ],
+    [
+     0.038,
+     -31
+    ],
+    [
+     0.05,
+     -96
+    ],
+    [
+     0.084,
+     -96
+    ],
+    [
+     0.088,
+     -8
+    ],
+    [
+     0.11,
+     -44
+    ],
+    [
+     0.122,
+     -96
+    ],
+    [
+     0.258,
+     -96
+    ],
+    [
+     0.262,
+     -12
+    ],
+    [
+     0.282,
+     -48
+    ],
+    [
+     0.294,
+     -96
+    ],
+    [
+     0.354,
+     -96
+    ],
+    [
+     0.358,
+     -16
+    ],
+    [
+     0.378,
+     -52
+    ],
+    [
+     0.39,
+     -96
+    ]
+   ]
+  },
+  {
+   "track": "corpo",
+   "param": "volume",
+   "points": [
+    [
+     0.0,
+     0
+    ],
+    [
+     0.076,
+     0
+    ],
+    [
+     0.08,
+     -5
+    ],
+    [
+     0.16,
+     -5
+    ],
+    [
+     0.164,
+     -9
+    ],
+    [
+     0.25,
+     -9
+    ],
+    [
+     0.254,
+     -12
+    ],
+    [
+     0.346,
+     -12
+    ],
+    [
+     0.35,
+     -15
+    ],
+    [
+     0.456,
+     -15
+    ],
+    [
+     0.46,
+     -18
+    ],
+    [
+     0.552,
+     -18
+    ],
+    [
+     0.662,
+     -46
+    ]
+   ]
+  }
+ ],
+ "post": {
+  "normalize_db": -3.0,
+  "fade_out_ms": 60
+ }
+}

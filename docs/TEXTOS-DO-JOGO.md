@@ -784,7 +784,7 @@ _Total de strings de placa: 11._
 - **inventory_ui.gd:46** — O nome decifrado na gaveta do arquivo. A palavra que abre o que estava escondido.
 - **inventory_ui.gd:47** — A tela ainda tem carga. O vídeo está guardado.
 - **inventory_ui.gd:103** — PERTENCES
-- **inventory_ui.gd:110** — O QUE VOCÊ CARREGA  ·  I / ESC FECHA
+- **inventory_ui.gd:110** — O QUE VOCÊ CARREGA  ·  TAB / ESC FECHA
 - **inventory_ui.gd:158** — VOCÊ NÃO CARREGA NADA.
 - **inventory_ui.gd:159** — 0 ITENS
 - **inventory_ui.gd:164** — %d %s
@@ -2848,7 +2848,7 @@ No fim do jogo inteiro, depois da Fita 03, o desktop do laptop ganha um quarto a
 - **inventory_ui.gd:46** — O nome decifrado na gaveta do arquivo. A palavra que abre o que estava escondido.
 - **inventory_ui.gd:47** — A tela ainda tem carga. O vídeo está guardado.
 - **inventory_ui.gd:103** — PERTENCES
-- **inventory_ui.gd:110** — O QUE VOCÊ CARREGA  ·  I / ESC FECHA
+- **inventory_ui.gd:110** — O QUE VOCÊ CARREGA  ·  TAB / ESC FECHA
 - **inventory_ui.gd:158** — VOCÊ NÃO CARREGA NADA.
 - **inventory_ui.gd:159** — 0 ITENS
 - **inventory_ui.gd:164** — %d %s
@@ -3101,8 +3101,8 @@ CONFESSIONÁRIO, ALTAR DE AGALEON, CAIXA DE MÚSICA, FITA REVERSA, MAQUETE.
 - Redesenhado (`inventory_ui.gd`): fundo escuro com scanlines/vinheta, grade de slots
   à esquerda (acento ciano na seleção), ficha do item à direita (nome em serif + descrição
   mono), botão `ABRIR / USAR` e rodapé de teclas (`[↑↓←→] SELECIONAR · [E] ABRIR/USAR ·
-  [I]/[ESC] FECHAR`). Navegação por setas/WASD; clique seleciona e (duplo) usa.
-- **Sempre acessível**: `I` abre o inventário a qualquer momento do jogo — mesmo com
+  [TAB]/[ESC] FECHAR`). Navegação por setas/WASD; clique seleciona e (duplo) usa.
+- **Sempre acessível**: `TAB` abre o inventário a qualquer momento do jogo — mesmo com
   outro modal aberto (fecha o modal e abre). Bloqueado só na cutscene do final, na morte
   e na escolha da Crisálida.
 - **Itens interagíveis**: `item_used(id)` → `main._on_inventory_item_used(id)`:
@@ -3204,7 +3204,7 @@ gradientes nem teal.
 - **Documentos filmados** (`zoom_view.gd`, `note_reader.gd`, `map_ui.gd`): moldura OSD
   `❚❚ PAUSA 0:mm:ss` + `FITA 01`/`FITA 01 — SETOR xx` + data âmbar + dica + 4 colchetes de foco
   nos cantos da folha/página; leitura direta (sem typewriter); papéis com design aparecem como o
-  design; mapa com `[TAB] FECHAR · ← → ANDAR`; `[E] / [ESC] FECHAR`.
+  design; mapa com `[M] FECHAR · ← → ANDAR`; `[E] / [ESC] FECHAR`.
 - **Escolha / morte** (`choice_ui.gd`): título 64 px OSD, corpo Plex Mono 30, opções `[1]`/`[2]`
   em VCR (foco invertido), `↑↓ SELECIONAR   ENTER CONFIRMAR`; morte = preto cheio, título
   vermelho piscando, `END OF TAPE` no rodapé e `❚❚ PAUSA` no topo; escolha esconde o HUD.
