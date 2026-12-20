@@ -35,6 +35,7 @@ func _ready() -> void:
 		{"key": "fotossensibilidade", "kind": "toggle", "label": "fotossensibilidade"},
 		{"key": "reduzir_vhs", "kind": "toggle", "label": "reduzir vhs"},
 		{"key": "moldura_43", "kind": "toggle", "label": "moldura 4:3 original"},
+		{"key": "discord_presence", "kind": "toggle", "label": "presença no discord"},
 	]
 	_build()
 	visible = false

@@ -288,7 +288,14 @@ func run() -> bool:
 		"ending_sozinho":
 			await _phase_ending_sozinho()
 		_:
-			_check("fase conhecida", false, phase)
+			# Fases novas moram em scripts/qa/phase_<nome>.gd (static func run(q) -> void): assim ninguém
+			# precisa mexer neste arquivo gigante para criar uma fase (menos conflito entre quem trabalha junto).
+			var extra_path := "res://scripts/qa/phase_%s.gd" % phase
+			if ResourceLoader.exists(extra_path):
+				var extra: Variant = load(extra_path)
+				await extra.run(self)
+			else:
+				_check("fase conhecida", false, phase)
 	_release_all()
 	_write_report()
 	var ok := failures == 0 and bugs.is_empty()
@@ -6258,7 +6265,7 @@ func _phase_ui_pauseopts() -> void:
 		var l := n as Label
 		if l.text == "opções" and l.get_theme_font("font") is FontVariation and (l.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf") and l.get_theme_font_size("font_size") == 54:
 			title_ok = true
-	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + 11 linhas (a 5ª é 'objetivo na tela')", bg_v5 and title_ok and o._rows.size() == 11, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
+	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + 12 linhas (a 5ª é 'objetivo na tela', a última 'presença no discord')", bg_v5 and title_ok and o._rows.size() == 12, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
 	_check("Opções v5: 1ª linha focada = '—  volume geral' em Cormorant 32 + valor em mono", o._rows[0].has_focus() and str(o._rows[0].text).begins_with("—  volume geral") and o._rows[0].get_theme_font_size("font_size") == 32 and o._rows[0].get_theme_stylebox("normal") is StyleBoxEmpty and str(o._values[0].text).contains("%"), str(o._rows[0].text))
 	await _shot("ui_options")
 	# ajustar volume geral (←→) persiste em Game.settings
@@ -8703,7 +8710,7 @@ func _phase_nav_misc() -> void:
 	for d in o._descs:
 		if str(d["key"]) == "objetivo_hud":
 			has_obj_row = true
-	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._rows.size() == 11, "rows=%d" % o._rows.size())
+	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._rows.size() == 12, "rows=%d" % o._rows.size())
 	await _shot("title_opcoes_reais")
 	var oi := 0
 	for k in o._descs.size():

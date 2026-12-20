@@ -68,6 +68,8 @@ var hide_spot: HideSpot
 var mic: MicMonitor
 var story: StoryEvents
 var discord: DiscordPresence
+var _discord_clock := 0.0
+var _discord_key := ""
 var rewind: RewindBuffer
 var _rewind_layer: CanvasLayer
 var _rewind_view: TextureRect
@@ -1916,8 +1918,7 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 		objective_text = world.objective
 	hud.set_objective(objective_text, true)
 	_save_if_objective_done()
-	if discord != null:
-		discord.set_activity("DreamMaze — Fita 01", "Explorando: " + world.title)
+	_discord_sync()
 	Music.play("safe" if loc in ["escritorio", "capela"] else ("office" if loc == "arquivo" else "explore"), 1.8)
 	if loc == "maquinas":
 		Music.play("tension", 1.8)
@@ -4801,6 +4802,39 @@ func _fade_to(alpha: float, seconds: float) -> void:
 	await tw.finished
 
 
+## Presença no Discord: o texto vem do estado atual (modo + sala + andar). Roda a cada 1,5 s e na
+## troca de sala; o módulo junta as mudanças e envia no máximo uma a cada 6 s. Sem spoiler: só o
+## nome da sala e o andar, nada de objetivo, senha ou criatura.
+func _discord_sync() -> void:
+	if discord == null:
+		return
+	var details := ""
+	var state := ""
+	match mode:
+		"title":
+			details = "No menu principal"
+		"boot":
+			details = "Ligando o KALI-OS"
+		"frame":
+			details = "No KALI-OS"
+			state = "Escolhendo uma fita"
+		"intro":
+			details = "Começando a fita"
+			state = "Fita 01"
+		"game":
+			if world == null:
+				return
+			details = "Explorando: " + DiscordPresence.pretty_place(world.title)
+			state = "Fita 01 · Andar " + Game.floor_label(int(Game.run.get("floor", 0)))
+		_:
+			return
+	var key := details + "|" + state
+	if key == _discord_key:
+		return
+	_discord_key = key
+	discord.set_activity(details, state)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# O jogo só grava save quando o jogador conclui um objetivo.
@@ -4820,6 +4854,10 @@ func _process(delta: float) -> void:
 	if _rewind_active and not Input.is_action_pressed("rewind"):
 		_stop_rewind()
 	_rewind_cooldown = maxf(0.0, _rewind_cooldown - delta)
+	_discord_clock -= delta
+	if _discord_clock <= 0.0:
+		_discord_clock = 1.5
+		_discord_sync()
 	if mode == "game":
 		Game.add_playtime(delta)
 		_save_check_clock -= delta

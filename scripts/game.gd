@@ -106,6 +106,8 @@ var settings: Dictionary = {
 	"moldura_43": false,
 	# F3: rastreador de objetivo no HUD — 0 sempre · 1 ao mudar · 2 nunca
 	"objetivo_hud": 0.0,
+	# Discord Rich Presence (Opções > "presença no discord"; padrão ligado)
+	"discord_presence": true,
 }
 
 ## Chaves espelhadas (UI v3 ↔ UI v2) para não quebrar opções antigas.

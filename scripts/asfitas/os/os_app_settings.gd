@@ -21,6 +21,8 @@ const ROWS := [
 	{"key": "fotossensibilidade", "kind": "toggle", "label": "Fotossensibilidade"},
 	{"key": "reduzir_vhs", "kind": "toggle", "label": "Reduzir VHS"},
 	{"key": "moldura_43", "kind": "toggle", "label": "Moldura 4:3 original"},
+	{"sec": "INTEGRAÇÕES"},
+	{"key": "discord_presence", "kind": "toggle", "label": "Presença no Discord"},
 ]
 
 var shell: Node
