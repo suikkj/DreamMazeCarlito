@@ -5729,7 +5729,9 @@ func _phase_ui_menu() -> void:
 				if sm is ShaderMaterial and (sm as ShaderMaterial).shader.code.contains("suv"):
 					static_on_screen = true
 	_check("chiado aplicado na superfície M_tv_screen do modelo", static_on_screen, "")
-	_check("item focado ganha o traço", (t._buttons[0] as Button).text.begins_with("—"), (t._buttons[0] as Button).text)
+	var b0m: Button = t._buttons[0] as Button
+	_check("v6: item focado é botão de verdade (painel + borda + acento), sem traço '—'", b0m is UiButton and b0m.get_theme_stylebox("normal") is StyleBoxFlat and (b0m.get_theme_stylebox("normal") as StyleBoxFlat).border_width_left >= 1 and not str(b0m.text).begins_with("—") and b0m.has_focus() and (b0m as UiButton).hover_amount > 0.5, "texto='%s'" % str(b0m.text))
+	_check("v6: rótulos do menu em sentence case (Novo jogo / Continuar / Opções / Créditos / Sair)", str(b0m.text) == "Novo jogo" and str((t._buttons[1] as Button).text) == "Continuar" and str((t._buttons[2] as Button).text) == "Opções" and str((t._buttons[3] as Button).text) == "Créditos" and str((t._buttons[4] as Button).text) == "Sair" and not str((t._buttons[1] as Button).text).begins_with("—"), str(b0m.text))
 	_check("logo DreamMaze no menu", t.find_child("LogoText", true, false) != null, "")
 	await _shot("ui_menu_title")
 	# Reforma 20/12/2026: a figura que caminhava até a TV saiu; só resta o flash de 1 quadro.
@@ -5992,13 +5994,13 @@ func _phase_ui_acervo() -> void:
 	_check("itens preservados (_items)", items.has("mapa") and items.has("doc_ramais"), str(items))
 	var f_cz: Font = inv._tab_itens.get_theme_font("font")
 	var t_cz: bool = f_cz is FontVariation and (f_cz as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf")
-	_check("v5: abas itens/escritos/memórias em Cinzel 26 — ativa tinta, inativas 72% (contraste ≥ 4,5:1)", t_cz and inv._tab_itens.get_theme_font_size("font_size") == 26 and inv._tab_itens.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and inv._tab_escritos.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_memorias.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_itens.get_theme_stylebox("normal") is StyleBoxEmpty, "")
+	_check("v5: abas itens/escritos/memórias em Cinzel 26 — ativa tinta, inativas 72% (contraste ≥ 4,5:1)", t_cz and inv._tab_itens.get_theme_font_size("font_size") == 26 and inv._tab_itens.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and inv._tab_escritos.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_memorias.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_itens is UiButton and (inv._tab_itens as UiButton).is_active() and inv._tab_itens.get_theme_stylebox("normal") is StyleBoxFlat, "")
 	_check("v5: 'provas 01/26' em mono 15 e '● REC' VCR OSD 22 sangue", str(inv._provas.text) == "provas 01/%02d" % AsFitasDocs.DOCS.size() and inv._provas.get_theme_font_size("font_size") == 15 and str(inv._rec.text) == "● REC" and inv._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD), str(inv._provas.text))
 	var rows: Array = inv.get("_rows")
 	var btns: Array = inv.get("_row_buttons")
 	_check("v5: lista (não grade) com uma linha por item", rows.size() == items.size() and btns.size() == items.size() and not (btns[0] is GridContainer), "rows=%d btns=%d" % [rows.size(), btns.size()])
 	var b0: Button = btns[0]
-	_check("v5: linha selecionada em Cormorant 32 = tinta + '—  ', sem moldura", str(b0.text).begins_with("—  ") and b0.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and b0.get_theme_stylebox("normal") is StyleBoxEmpty and b0.get_theme_font_size("font_size") == 32 and b0.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf"), str(b0.text))
+	_check("v6: linha selecionada é botão UiButton 'row' (painel/borda/acento aceso), Cormorant 32, tinta, sem '—'", b0 is UiButton and (b0 as UiButton).is_active() and not str(b0.text).begins_with("—") and b0.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and b0.get_theme_stylebox("normal") is StyleBoxFlat and b0.get_theme_font_size("font_size") == 32 and b0.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf"), str(b0.text))
 	var badge0: Label = inv.get("_row_badges")[0]
 	_check("v5: selo 'novo' em mono 15 sangue na primeira vez", badge0.visible and str(badge0.text) == "novo" and badge0.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and badge0.get_theme_font_size("font_size") == 15, "")
 	await _shot("ui_acervo_lista")
@@ -6205,8 +6207,8 @@ func _phase_ui_docosd() -> void:
 	for f in fb.keys():
 		var b: Button = fb[f]
 		if int(f) == lf:
-			sel_ok = sel_ok and str(b.text).begins_with("—  ") and b.get_theme_color("font_color").is_equal_approx(HorrorUI.INK)
-	_check("mapa v5: lista de andares em Cormorant 32 com o atual em '—  ' tinta", fb.size() == mp.floors_list().size() and sel_ok and (fb.values()[0] as Button).get_theme_font_size("font_size") == 32, "n=%d" % fb.size())
+			sel_ok = sel_ok and b is UiButton and (b as UiButton).is_active() and not str(b.text).begins_with("—") and b.get_theme_color("font_color").is_equal_approx(HorrorUI.INK)
+	_check("mapa v6: lista de andares em botões UiButton 32 px com o atual aceso (acento sangue), sem '—'", fb.size() == mp.floors_list().size() and sel_ok and (fb.values()[0] as Button).get_theme_font_size("font_size") == 32 and fb.values()[0] is UiButton, "n=%d" % fb.size())
 	_check("mapa v5: papel à direita inclinado 1,6° e escurecido; '● REC' + dicas M/W/S; sem moldura v3", absf(mp._drawing.rotation_degrees - 1.6) < 0.05 and mp._drawing.modulate.r < 0.8 and absf(mp._drawing.position.x - 220.0) < 2.0 and str(mp._rec.text) == "● REC" and mp._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and mp._hint_keys.get_child_count() >= 4 and (mp.get("_osd") as Dictionary).is_empty(), "rot=%.1f x=%.0f" % [mp._drawing.rotation_degrees, mp._drawing.position.x])
 	await _frames(3)
 	await _shot("ui_doc_map")
@@ -6233,11 +6235,15 @@ func _phase_ui_pauseopts() -> void:
 	_check("ESC abre a pausa (árvore pausada)", p != null and p.visible and get_tree().paused, "")
 	if p == null or not p.visible:
 		return
-	_check("pausa v5: 'pausado' em Cinzel 54 (título, sem caixa)", str(p._pause_lbl.text) == "pausado" and p._pause_lbl.get_theme_font_size("font_size") == 54 and ((p._pause_lbl.get_theme_font("font") is FontVariation and (p._pause_lbl.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf"))), str(p._pause_lbl.text))
+	_check("pausa v6: 'Pausado' em Cinzel 54 (título)", str(p._pause_lbl.text) == "Pausado" and p._pause_lbl.get_theme_font_size("font_size") == 54 and ((p._pause_lbl.get_theme_font("font") is FontVariation and (p._pause_lbl.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf"))), str(p._pause_lbl.text))
 	_check("pausa v5: metadado 'fita 01 · sala · 0:00:0x' em Plex Mono 15 a 72%", str(p._meta.text).begins_with("fita 01 · ") and str(p._meta.text).contains("· 0:") and p._meta.get_theme_font_size("font_size") == 15 and p._meta.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and p._meta.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Regular.ttf"), str(p._meta.text))
-	_check("pausa v5: frase de canto 'ele não pausa.' (14%) e '● REC' vermelho em VCR OSD", str(p._corner_lbl.text) == "ele não pausa." and p._corner_lbl.get_theme_color("font_color").is_equal_approx(HorrorUI.FAINT) and str(p._osd_rec.text) == "● REC" and p._osd_rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and p._osd_rec.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), "")
+	var no_pausa_phrase := true
+	for nl in p.find_children("*", "Label", true, false):
+		if str((nl as Label).text).to_lower().contains("não pausa"):
+			no_pausa_phrase = false
+	_check("pausa v6: sem a frase 'ele não pausa.' (pedido do autor) e '● REC' vermelho em VCR OSD", no_pausa_phrase and not p._corner_lbl.visible and str(p._corner_lbl.text) == "" and str(p._osd_rec.text) == "● REC" and p._osd_rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and p._osd_rec.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), "")
 	_check("pausa v5: lista continuar / opções / voltar ao último ponto (habilitado — decisão 1-A) / sair para o menu", str(p._resume_button.get_meta("label")) == "continuar" and str(p._settings_button.get_meta("label")) == "opções" and str(p._quit_button.get_meta("label")) == "sair para o menu" and str(p._rewind_button.get_meta("label")) == "voltar ao último ponto" and not p._rewind_button.disabled and p._rewind_button.focus_mode != Control.FOCUS_NONE and p.rewind_requested.is_connected(Callable(main, "_on_pause_rewind")), "")
-	_check("pausa v5: opções em Cormorant Garamond 44 e foco inicial em continuar", p._resume_button.has_focus() and p._resume_button.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf") and p._resume_button.get_theme_font_size("font_size") == 44, "")
+	_check("pausa v6: opções são botões de verdade (UiButton: painel/borda/acento) em Cormorant 44, foco inicial em Continuar, sem '—'", p._resume_button.has_focus() and p._resume_button is UiButton and p._resume_button.get_theme_stylebox("normal") is StyleBoxFlat and (p._resume_button.get_theme_stylebox("normal") as StyleBoxFlat).border_width_left >= 1 and p._resume_button.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf") and p._resume_button.get_theme_font_size("font_size") == 44 and str(p._resume_button.text) == "Continuar" and not str(p._resume_button.text).begins_with("—") and (p._resume_button as UiButton).hover_amount > 0.5, str(p._resume_button.text))
 	var lo := 1.0
 	var hi := 0.0
 	for i in 24:
@@ -6263,11 +6269,23 @@ func _phase_ui_pauseopts() -> void:
 			bg_v5 = true
 	for n in o._root.find_children("*", "Label", true, false):
 		var l := n as Label
-		if l.text == "opções" and l.get_theme_font("font") is FontVariation and (l.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf") and l.get_theme_font_size("font_size") == 54:
+		if l.text.to_lower() == "opções" and l.get_theme_font("font") is FontVariation and (l.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf") and l.get_theme_font_size("font_size") == 54:
 			title_ok = true
-	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + 12 linhas (a 5ª é 'objetivo na tela', a última 'presença no discord')", bg_v5 and title_ok and o._rows.size() == 12, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
-	_check("Opções v5: 1ª linha focada = '—  volume geral' em Cormorant 32 + valor em mono", o._rows[0].has_focus() and str(o._rows[0].text).begins_with("—  volume geral") and o._rows[0].get_theme_font_size("font_size") == 32 and o._rows[0].get_theme_stylebox("normal") is StyleBoxEmpty and str(o._values[0].text).contains("%"), str(o._rows[0].text))
+	_check("Opções v6: fundo escuro + título 'Opções' Cinzel 54 + 12 linhas selecionáveis (a 5ª é 'objetivo na tela', a última 'presença no discord') em lista rolável", bg_v5 and title_ok and o._selectable_count() == 12 and o._descs.size() == 12 and o._scroll is ScrollContainer and o._scroll.get_child_count() >= 1, "rows=%d bg=%s title=%s" % [o._selectable_count(), str(bg_v5), str(title_ok)])
+	_check("Opções v6: 1ª linha focada = 'Volume geral' num UiButton (painel/borda) 32 px + UiSlider com valor em %", o._rows[0].has_focus() and str(o._rows[0].text) == "Volume geral" and o._rows[0] is UiButton and o._rows[0].get_theme_stylebox("normal") is StyleBoxFlat and o._rows[0].get_theme_font_size("font_size") == 32 and o._widgets[0] is UiSlider and str(o._values[0].text).contains("%") and not str(o._rows[0].text).begins_with("—"), str(o._rows[0].text))
+	_check("Opções v6: widgets por tipo (bar→UiSlider, range→UiSlider, choice→UiChoice, toggle→UiToggle)", o._widgets[_opt_idx(o, "master")] is UiSlider and o._widgets[_opt_idx(o, "sensitivity")] is UiSlider and o._widgets[_opt_idx(o, "osd_scale")] is UiChoice and o._widgets[_opt_idx(o, "legendas")] is UiToggle, "")
 	await _shot("ui_options")
+	# captura da lista rolada até o fim (aceite do autor: "opções (rolada)")
+	o._selected = _opt_idx(o, "discord_presence")
+	o._style()
+	o._focus_selected()
+	await _w(0.35)
+	await _shot("ui_options_rolada")
+	var precisa_rolar: bool = o._list.size.y > o._scroll.size.y + 4.0
+	_check("Opções v6: lista rolável acompanha o foco até a última linha (e rola se não couber)", o._rows[o._selected].has_focus() and q_main_focus(o) and (not precisa_rolar or int(o._scroll.scroll_vertical) > 0), "lista=%.0f area=%.0f scroll=%d" % [o._list.size.y, o._scroll.size.y, int(o._scroll.scroll_vertical)])
+	o._selected = _opt_idx(o, "master")
+	o._focus_selected()
+	await _frames(3)
 	# ajustar volume geral (←→) persiste em Game.settings
 	var m0: float = float(Game.get_setting("master", 0.85))
 	await _tap(KEY_RIGHT)
@@ -6396,7 +6414,7 @@ func _phase_ui_choice() -> void:
 	_check("escolha abre (véu 0,82, não preto)", c.visible and is_equal_approx(c._dim.color.a, 0.82), "a=%.2f" % c._dim.color.a)
 	_check("título em Cinzel 72 (minúsculas, centralizado) e faixa de estática de 3 px a 43,5%", (c._title.get_theme_font("font") is FontVariation) and (c._title.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf") and c._title.get_theme_font_size("font_size") == 72 and str(c._title.text) == "a crisálida" and c._title.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and c._band != null and is_equal_approx(c._band.offset_bottom, 3.0) and is_equal_approx(c._band.anchor_top, 0.435), str(c._title.text))
 	_check("corpo em itálico Cormorant 28 a 62 % centralizado (só nas escolhas)", c._body.get_theme_font("font").resource_path.to_lower().ends_with("cormorantgaramond-italic.ttf") and c._body.get_theme_font_size("font_size") == 28 and c._body.visible and c._body.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER, str(c._body.get_theme_font("font").resource_path))
-	_check("opções = linhas Cormorant 32 centralizadas, focada em tinta + '—  ', sem caixa/[1]/[2]", c._buttons.size() == 2 and c._buttons[0].has_focus() and str(c._buttons[0].text) == "se tornar uma mácula — abrir a crisálida e entrar" and str(c._buttons[1].text) == "negar seu destino — dar meia volta" and c._dashes[0].visible and not c._dashes[1].visible and c._dashes[0].get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and c._dashes[0].get_theme_font_size("font_size") == 32 and c._buttons[0].get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and c._buttons[1].get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and c._buttons[0].get_theme_font_size("font_size") == 32 and c._buttons[0].get_theme_stylebox("normal") is StyleBoxEmpty and c._rows[0].alignment == BoxContainer.ALIGNMENT_CENTER and str(c._meta.text).begins_with("fita 01") and not c._meta.visible, str(c._buttons[0].text))
+	_check("opções = botões UiButton 'choice' (painel/borda) em Cormorant 32 centralizados, focada acesa, sem '—' e sem [1]/[2]", c._buttons.size() == 2 and c._buttons[0].has_focus() and str(c._buttons[0].text) == "Se tornar uma mácula — abrir a Crisálida e entrar" and str(c._buttons[1].text) == "Negar seu destino — dar meia volta" and c._buttons[0] is UiButton and c._buttons[1] is UiButton and not str(c._buttons[0].text).begins_with("—") and (c._buttons[0] as UiButton).hover_amount > 0.5 and (c._buttons[1] as UiButton).hover_amount < 0.1 and c._buttons[0].get_theme_stylebox("normal") is StyleBoxFlat and c._buttons[0].get_theme_font_size("font_size") == 32 and c._buttons[1].get_theme_font_size("font_size") == 32 and c._rows[0].alignment == BoxContainer.ALIGNMENT_CENTER and str(c._meta.text).begins_with("fita 01") and not c._meta.visible, str(c._buttons[0].text))
 	_check("escolha normal não mostra END OF TAPE nem o rodapé da morte; dicas visíveis", not c._eot.visible and not c._footer_note.visible and c._hints.visible, "")
 	_check("escolha esconde o HUD enquanto está aberta", not main.hud.visible, "")
 	await _shot("ui_choice")
@@ -6410,7 +6428,7 @@ func _phase_ui_choice() -> void:
 	c.open("SINAL PERDIDO", "A fita corrompeu. Ele chegou perto demais.\nSua última lembrança é o corredor.", ["Rebobinar a fita", "Sair da gravação"], true, 250)
 	await _frames(1)
 	_check("morte v5: preto cheio, título tinta, corpo/dicas ocultos e rodapé mono 15 a 13%", is_equal_approx(c._dim.color.a, 1.0) and c._title.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and not c._body.visible and not c._hints.visible and not c._eot.visible and c._footer_note.visible and str(c._footer_note.text) == "a fita continuou gravando depois disso." and c._footer_note.get_theme_font_size("font_size") == 15 and c._footer_note.get_theme_color("font_color").is_equal_approx(HorrorUI.FAINT), "a=%.2f" % c._dim.color.a)
-	_check("morte v5: '—  rebobinar a fita' focada e 'sair da gravação' (minúsculas; rótulo original em meta)", str(c._buttons[0].get_meta("label")) == "rebobinar a fita" and str(c._buttons[1].get_meta("label")) == "sair da gravação" and c._buttons[0].has_focus() and str(c._buttons[0].text) == "rebobinar a fita" and c._dashes[0].visible and not c._dashes[1].visible and c._dashes[0].get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD), "%s | %s" % [c._buttons[0].text, c._buttons[1].text])
+	_check("morte v6: botões 'Rebobinar a fita' (focada, acesa) e 'Sair da gravação' (sentence case, rótulo lógico em meta), sem '—'", str(c._buttons[0].get_meta("label")) == "rebobinar a fita" and str(c._buttons[1].get_meta("label")) == "sair da gravação" and c._buttons[0].has_focus() and str(c._buttons[0].text) == "Rebobinar a fita" and str(c._buttons[1].text) == "Sair da gravação" and not str(c._buttons[0].text).begins_with("—") and c._buttons[0] is UiButton and (c._buttons[0] as UiButton).hover_amount > 0.5 and (c._buttons[1] as UiButton).hover_amount < 0.1, "%s | %s" % [c._buttons[0].text, c._buttons[1].text])
 	c._pick(0)
 	_check("guarda de 250 ms ignora o clique imediato", got[0] == -1 and c.visible, "")
 	await _w(0.45)
@@ -6511,8 +6529,8 @@ func _phase_ui_sizes() -> void:
 		p.open_settings()
 		await _w(0.3)
 		var mol := int(o.get("_margin").get_theme_constant("margin_left"))
-		var bad_o := _ui_rects_outside(o, vp)
-		_check("OSD %d%%: opções margem %d e 11 linhas sem corte" % [int(sc * 100), int(96 * sc)], mol == int(96 * sc) and o.visible and bad_o.is_empty(), "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
+		var bad_o := _ui_rects_outside_scroll(o, vp)
+		_check("OSD %d%%: opções margem %d e %d linhas sem corte (lista rolável)" % [int(sc * 100), int(96 * sc), o._selectable_count()], mol == int(96 * sc) and o.visible and bad_o.is_empty(), "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
 		await _shot("ui_scale_o%d" % int(sc * 100))
 		o.close()
 		p.resume()
@@ -6568,7 +6586,7 @@ func _ui_found_audit(tag: String, node: Node, vp: Vector2, need_focus := false) 
 					has_pause = true
 				if up.begins_with("PLAY") or up.contains("PLAY ▶"):
 					has_play = true
-	var bad := _ui_rects_outside(node, vp)
+	var bad := _ui_rects_outside_scroll(node, vp)
 	var fo := get_viewport().gui_get_focus_owner()
 	_check("%s: Label visível, tudo dentro do viewport, sem teal" % tag, n_lbl >= 1 and bad.is_empty() and not _ui_has_teal(node), "labels=%d bad=%s teal=%s" % [n_lbl, str(bad.slice(0, 2)), str(_ui_has_teal(node))])
 	_check("%s: PAUSE e PLAY não coexistem" % tag, not (has_pause and has_play), "")
@@ -8710,7 +8728,7 @@ func _phase_nav_misc() -> void:
 	for d in o._descs:
 		if str(d["key"]) == "objetivo_hud":
 			has_obj_row = true
-	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._rows.size() == 12, "rows=%d" % o._rows.size())
+	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._selectable_count() == 12 and o._descs.size() == 12, "rows=%d" % o._selectable_count())
 	await _shot("title_opcoes_reais")
 	var oi := 0
 	for k in o._descs.size():
@@ -8728,6 +8746,12 @@ func _phase_nav_misc() -> void:
 	_check("ESC fecha as opções e o título continua aberto (sem abrir o 'ENCERRAR A GRAVAÇÃO?')", not t.options_open() and t.visible and not t._modal.visible, "")
 	Game.save_disabled = true
 	Game.set_setting("objetivo_hud", 0.0, false)
+
+
+## O foco está na própria tela de Opções?
+func q_main_focus(o: Node) -> bool:
+	var fo: Control = get_viewport().gui_get_focus_owner()
+	return fo != null and (fo == o or o.is_ancestor_of(fo))
 
 
 ## Índice da linha de opções pela chave (não pela posição: a ordem já mudou uma vez).

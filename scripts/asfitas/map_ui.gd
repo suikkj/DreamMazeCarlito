@@ -134,15 +134,14 @@ func _build() -> void:
 	var fl_rev: Array = floors_list()
 	fl_rev.reverse()
 	for f in fl_rev:
-		var b := Button.new()
-		b.text = Game.floor_label(int(f))
+		# botões de andar do kit v6 (UiButton "small"): painel/borda/acento/hover animado,
+		# andar atual com acento sangue — sem o traço "—" de seleção.
+		var b := UiKit.button(Game.floor_label(int(f)), "small", 32)
 		b.focus_mode = Control.FOCUS_NONE
-		HorrorUI.style_button(b, 32, false)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		b.custom_minimum_size = Vector2(0, 44)
+		b.custom_minimum_size = Vector2(210, 44)
 		b.add_theme_color_override("font_color", HorrorUI.DIM)
 		b.add_theme_color_override("font_hover_color", HorrorUI.INK)
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.pressed.connect(_select_floor.bind(int(f)))
 		_floors_box.add_child(b)
 		_floor_buttons[int(f)] = b
@@ -197,6 +196,7 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	visible = true
 	_active = true
 	_drawing.queue_redraw()
+	UiKit.enter(_root, _floors_box, 0.20)
 	Audio.play_sfx("map_paper", -12.0)
 
 
@@ -300,10 +300,10 @@ func _refresh_left() -> void:
 		_sub_lbl.text = ("labirinto" if _layer_floor == -2 else ("sem salas mapeadas" if rooms.is_empty() else ", ".join(rooms).to_lower()))
 	for f in _floor_buttons.keys():
 		var b: Button = _floor_buttons[f]
-		var base := Game.floor_label(int(f))
 		var sel: bool = int(f) == _layer_floor
-		b.text = ("—  " + base) if sel else base
 		b.add_theme_color_override("font_color", HorrorUI.INK if sel else HorrorUI.DIM)
+		if b is UiButton:
+			(b as UiButton).set_active(sel)
 
 
 func _select_floor(f: int) -> void:

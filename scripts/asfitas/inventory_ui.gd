@@ -84,6 +84,7 @@ var _tab_itens: Button
 var _tab_escritos: Button
 var _tab_memorias: Button
 var _list_scroll: ScrollContainer
+var _left_panel: UiPanel
 var _list_box: VBoxContainer
 var _empty_list: Label
 var _stage: Control
@@ -129,18 +130,13 @@ func _ign(c: Control) -> void:
 
 
 func _make_tab(text_: String, on_action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text_
+	# abas do kit v6: UiButton "tab" (Cinzel 26; fio sangue na ativa, hover animado)
+	var b := UiKit.button(text_, "tab", 26)
 	b.focus_mode = Control.FOCUS_NONE
-	HorrorUI.style_button(b, 26, false)
-	# abas são Cinzel 26 (CSS .cinzel), não Cormorant
-	var fv := FontVariation.new()
-	fv.base_font = HorrorUI.font_title()
-	fv.spacing_glyph = 1
-	b.add_theme_font_override("font", fv)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.set_meta("label", text_.to_lower())
 	b.add_theme_color_override("font_color", HorrorUI.DIM)
 	b.add_theme_color_override("font_hover_color", HorrorUI.INK)
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(on_action)
 	return b
 
@@ -204,8 +200,14 @@ func _build() -> void:
 	_rec.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(_rec)
 
+	var tline := ColorRect.new()
+	tline.color = Color(UiKit.INK, 0.10)
+	tline.custom_minimum_size = Vector2(0, 1)
+	_ign(tline)
+	col.add_child(tline)
+
 	var gtop := Control.new()
-	gtop.custom_minimum_size.y = 78
+	gtop.custom_minimum_size.y = 34
 	_ign(gtop)
 	col.add_child(gtop)
 
@@ -216,11 +218,14 @@ func _build() -> void:
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(body)
 
+	_left_panel = UiKit.panel({"bg": Color(0.040, 0.038, 0.034, 0.42), "border": Color(UiKit.INK, 0.16),
+		"pad_x": 12, "pad_y": 10, "bracket_len": 12})
+	_left_panel.custom_minimum_size = Vector2(560, 0)
+	body.add_child(_left_panel)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(560, 0)
 	left.add_theme_constant_override("separation", 10)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(left)
+	_left_panel.add_child(left)
 	_list_scroll = ScrollContainer.new()
 	_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -347,14 +352,12 @@ func _build() -> void:
 
 
 func _make_action(text_: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text_
+	# ações do kit v6: botão pequeno de verdade (painel/borda/acento/hover animado)
+	var b := UiKit.button(text_, "small", 32)
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	HorrorUI.style_button(b, 32, false)
 	b.add_theme_color_override("font_color", HorrorUI.DIM)
 	b.add_theme_color_override("font_hover_color", HorrorUI.INK)
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if action.is_valid():
 		b.pressed.connect(action)
 	return b
@@ -377,6 +380,7 @@ func open(items: Array) -> void:
 	_rebuild()
 	_root.focus_mode = Control.FOCUS_ALL
 	_root.grab_focus()
+	UiKit.enter(_root, _left_panel)
 	Audio.play_sfx("inventory_open", -12.0)
 
 
@@ -465,16 +469,13 @@ func _rebuild() -> void:
 		row.add_theme_constant_override("separation", 18)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_list_box.add_child(row)
-		var b := Button.new()
-		b.text = _display_name(id).to_lower()
+		var b := UiKit.button(_display_name(id).to_lower(), "row", 32)
 		b.set_meta("label", _display_name(id).to_lower())
 		b.focus_mode = Control.FOCUS_NONE
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 46)
-		HorrorUI.style_button(b, 32, false)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_color_override("font_color", HorrorUI.DIM)
 		b.add_theme_color_override("font_hover_color", HorrorUI.INK)
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.pressed.connect(_on_row_pressed.bind(int(ri)))
 		row.add_child(b)
 		_row_buttons.append(b)
@@ -506,6 +507,10 @@ func _refresh_tabs() -> void:
 	_tab_escritos.add_theme_color_override("font_color", hl if _tab == TAB_ESCRITOS else dm)
 	_tab_memorias.add_theme_color_override("font_color", hl if _tab == TAB_MEMORIAS else dm)
 	_tab_memorias.visible = false if false else _tab_memorias.visible
+	for pair in [[_tab_itens, TAB_ITENS], [_tab_escritos, TAB_ESCRITOS], [_tab_memorias, TAB_MEMORIAS]]:
+		var tb: Button = pair[0]
+		if tb is UiButton:
+			(tb as UiButton).set_active(_tab == int(pair[1]))
 
 
 func _style_slots() -> void:
@@ -514,9 +519,10 @@ func _style_slots() -> void:
 		var ri: int = _rows[i]
 		var id := str(_items[ri])
 		var sel: bool = ri == _selected
-		var base := str(b.get_meta("label"))
-		b.text = ("—  " + base) if sel else base
+		# sem o traço "—" de seleção: o estado é o botão inteiro (acento + borda + anel)
 		b.add_theme_color_override("font_color", HorrorUI.INK if sel else HorrorUI.DIM)
+		if b is UiButton:
+			(b as UiButton).set_active(sel)
 		if i < _row_badges.size():
 			(_row_badges[i] as Label).visible = _new_ids.has(id)
 
@@ -563,6 +569,8 @@ func _refresh_info() -> void:
 	var act := _hint_for(id)
 	_btn_usar.set_meta("label", act.to_lower())
 	_btn_usar.text = act.to_lower()
+	if _btn_usar is UiButton:
+		(_btn_usar as UiButton).fit()
 	_btn_examinar.visible = false
 	_btn_combinar.visible = true
 

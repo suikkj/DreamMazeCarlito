@@ -1,14 +1,18 @@
 class_name AsFitasTitle
 extends CanvasLayer
-## Tela 01 — menu principal found-footage v3 (doc DIRECAO-ARTE-UI-FOUND-FOOTAGE §4.1).
+## Tela 01 — menu principal found-footage, GUI v6 "fita de venda" (reforma 20/12/2026).
 ##
-## VCR OSD sobre o fotograma congelado do corredor (MenuBackdrop atrás):
-## `❚❚ PAUSE` piscando devagar, etiqueta de fita física ("DREAMMAZE — FITA 01"),
-## lista `1 NOVO JOGO … 5 SAIR` em VCR OSD Mono com seleção = bloco invertido,
-## data âmbar com `:` piscando 1 Hz, dicas no rodapé, `SP · contador`.
+## Sobre o fotograma congelado do corredor (MenuBackdrop atrás): vinheta + faixa escura à
+## esquerda, `● REC` piscando, logo `DREAMMAZE` em Cinzel 128 com fantasma de chroma,
+## e o menu em BOTÕES DE VERDADE (UiButton: painel com borda/bisel, barra de acento,
+## varredura de scanline no hover, seta e anel de foco) dentro de uma moldura (UiPanel):
+## `01 Novo jogo · 02 Continuar · 03 Opções · 04 Créditos · 05 Sair`.
+## Sem o traço "—" de seleção; confirmações num UiModal (painel + 2 botões).
 ## Abertura: 0,6 s de tela azul `PLAY ▶` + static burst (2–6 quadros); com
-## fotossensibilidade, só o corte. A camada VHS v3 cobre a tela toda (layer 85).
-## API preservada: `open(has_save)`, sinais `new_game_requested`/`continue_requested`.
+## fotossensibilidade, só o corte. A camada VHS cobre a tela toda (layer 85).
+## API preservada: `open(has_save)`, sinais `new_game_requested`/`continue_requested`,
+## `_buttons`, `_continue_button`, `_continue_meta`, `_continue_obj`, `_modal`,
+## `_modal_title`, `_modal_body`, `_modal_primary`, `_modal_secondary`, `_vhs`, `_options`.
 
 signal new_game_requested
 signal continue_requested
@@ -19,8 +23,9 @@ const INTRO_TIME := 0.6
 
 var _root: Control
 var _margin: MarginContainer
-var _modal_margin: MarginContainer
 var _menu: VBoxContainer
+var _menu_panel: UiPanel
+var _logo_wrap: Control
 var _buttons: Array[Button] = []
 var _continue_button: Button
 var _continue_meta: Label
@@ -34,8 +39,9 @@ var _intro_bg: ColorRect
 var _intro_lbl: Label
 var _intro_t := 0.0
 var _vhs: AsFitasVHSOverlay
+var _entered := false
 
-var _modal: Control
+var _modal: UiModal
 var _modal_title: Label
 var _modal_body: Label
 var _modal_primary: Button
@@ -72,9 +78,6 @@ func _ready() -> void:
 		Game.settings_changed.connect(_apply_safe_area)
 
 
-## Menu v6 — "a TV na sala escura". Composição de terror moderno (Mouthwashing, Iron Lung,
-## Outlast, Signalis): uma imagem forte em 3D e quase nada de interface. Título serifado
-## enorme, itens em texto puro (sem caixas), o selecionado ganha um traço e fica branco.
 const INK := Color(0.86, 0.84, 0.78)
 const DIM := Color(0.86, 0.84, 0.78, 0.72)
 const BLOOD := Color(0.72, 0.08, 0.06)
@@ -140,47 +143,83 @@ func _build() -> void:
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
 
-	col.add_child(_build_logo())
+	_logo_wrap = _build_logo()
+	col.add_child(_logo_wrap)
 
 	var mg := Control.new()
-	mg.custom_minimum_size.y = 46
+	mg.custom_minimum_size.y = 26
 	mg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(mg)
 
+	# ---- menu: moldura com botões de verdade + cartão do slot de fita à direita
+	var menu_row := HBoxContainer.new()
+	menu_row.add_theme_constant_override("separation", 22)
+	menu_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(menu_row)
+
+	_menu_panel = UiKit.panel({"bg": Color(0.040, 0.038, 0.034, 0.52), "border": Color(UiKit.INK, 0.24),
+		"pad_x": 16, "pad_y": 14, "bracket_len": 14})
+	_menu_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_menu_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	menu_row.add_child(_menu_panel)
 	_menu = VBoxContainer.new()
-	_menu.add_theme_constant_override("separation", 2)
+	_menu.add_theme_constant_override("separation", 8)
 	_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_menu)
+	_menu_panel.add_child(_menu)
+
 	var new_game := _add_action("1  NOVO JOGO", _show_warning)
 	new_game.name = "NewGameAction"
 	_continue_button = _add_action("2  CONTINUAR", _on_continue)
 	_continue_button.name = "ContinueAction"
-	_continue_meta = Label.new()
-	_continue_meta.add_theme_font_override("font", FoundFootageUI.font_mono())
-	_continue_meta.add_theme_font_size_override("font_size", 16)
-	_continue_meta.add_theme_color_override("font_color", Color(INK, 0.72))
-	_continue_meta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_continue_button.get_parent().add_child(_continue_meta)
-	# F3: a missão em que a gravação parou, numa linha discreta sob o CONTINUAR
-	_continue_obj = Label.new()
-	_continue_obj.add_theme_font_override("font", FoundFootageUI.font_mono())
-	_continue_obj.add_theme_font_size_override("font_size", 16)
-	_continue_obj.add_theme_color_override("font_color", Color(INK, 0.80))
-	_continue_obj.visible = false
-	_menu.add_child(_continue_obj)
-	_menu.move_child(_continue_obj, _continue_button.get_parent().get_index() + 1)
 	_add_action("3  OPÇÕES", _show_options).name = "OptionsAction"
 	_add_action("4  CRÉDITOS", _show_credits).name = "CreditsAction"
 	_add_action("5  SAIR", _confirm_quit).name = "QuitAction"
 
+	# cartão do slot de fita: metadado da gravação + missão em que ela parou
+	var slot := UiKit.panel({"bg": Color(0.040, 0.038, 0.034, 0.42), "border": Color(UiKit.INK, 0.16),
+		"pad_x": 18, "pad_y": 16, "brackets": false})
+	slot.name = "SlotFita"
+	slot.custom_minimum_size = Vector2(300, 0)
+	slot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	menu_row.add_child(slot)
+	var scol := VBoxContainer.new()
+	scol.add_theme_constant_override("separation", 8)
+	scol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(scol)
+	var sec := UiKit.section("slot · fita 01", true)
+	scol.add_child(sec)
+	_continue_meta = Label.new()
+	_continue_meta.add_theme_font_override("font", FoundFootageUI.font_mono())
+	_continue_meta.add_theme_font_size_override("font_size", 15)
+	_continue_meta.add_theme_color_override("font_color", Color(INK, 0.78))
+	_continue_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_continue_meta.custom_minimum_size = Vector2(264, 0)
+	_continue_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scol.add_child(_continue_meta)
+	# F3: a missão em que a gravação parou
+	_continue_obj = Label.new()
+	_continue_obj.add_theme_font_override("font", FoundFootageUI.font_mono())
+	_continue_obj.add_theme_font_size_override("font_size", 15)
+	_continue_obj.add_theme_color_override("font_color", Color(INK, 0.90))
+	_continue_obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_continue_obj.custom_minimum_size = Vector2(264, 0)
+	_continue_obj.visible = false
+	_continue_obj.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scol.add_child(_continue_obj)
+
 	var bg := Control.new()
-	bg.custom_minimum_size.y = 40
+	bg.custom_minimum_size.y = 20
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(bg)
+
+	# rodapé: dicas de teclado à esquerda, contador SP à direita
 	var foot := HBoxContainer.new()
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
-	# (reforma 20/12/2026) a frase do rodapé saiu a pedido do autor
+	var hints := HorrorUI.key_hints(["↑↓", "navegar", "Enter", "confirmar", "Esc", "voltar"])
+	foot.add_child(hints)
 	var fs := Control.new()
 	fs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -198,24 +237,16 @@ func _build() -> void:
 	_apply_safe_area()
 
 
+## Compat: botões antigos chamavam isto; hoje o estado (foco/hover) é do próprio UiButton.
 static func _horror_button(b: Button, font_size: int) -> void:
-	# v5: estilo vem do helper compartilhado (HorrorUI); o traço `—  ` aqui só
-	# marca botões com meta "menu_id" (comportamento do menu v7 inalterado).
-	HorrorUI.style_button(b, font_size, false)
-	b.focus_entered.connect(func() -> void: _mark(b, true))
-	b.focus_exited.connect(func() -> void: _mark(b, false))
-	b.mouse_entered.connect(func() -> void:
-		if b.focus_mode != Control.FOCUS_NONE and not b.disabled:
-			b.grab_focus())
+	if b is UiButton:
+		(b as UiButton).configure("menu", font_size)
+	else:
+		HorrorUI.style_button(b, font_size, false)
 
 
-static func _mark(b: Button, on: bool) -> void:
-	if not b.has_meta("menu_id"):
-		return
-	# o item selecionado ganha um traço vermelho à esquerda
-	var base := str(b.get_meta("label", b.text))
-	b.set_meta("label", base)
-	b.text = ("—  " + base) if on else base
+static func _mark(_b: Button, _on: bool) -> void:
+	pass
 
 
 func _build_logo() -> Control:
@@ -230,6 +261,7 @@ func _build_logo() -> Control:
 	_logo_ghost.add_theme_font_size_override("font_size", 128)
 	_logo_ghost.add_theme_color_override("font_color", Color(BLOOD, 0.0))
 	_logo_ghost.position = Vector2(4, 0)
+	_logo_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(_logo_ghost)
 	var main_lbl := Label.new()
 	main_lbl.name = "LogoText"
@@ -241,6 +273,7 @@ func _build_logo() -> Control:
 	main_lbl.add_theme_constant_override("shadow_offset_y", 0)
 	main_lbl.add_theme_constant_override("shadow_outline_size", 28)
 	main_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	main_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(main_lbl)
 	return wrap
 
@@ -340,188 +373,36 @@ func _build_intro() -> void:
 	_intro_wrap.add_child(_intro_lbl)
 
 
-func _action_button(text: String, font_size: int, expand: bool) -> Button:
-	var b := Button.new()
-	b.text = text
-	_horror_button(b, font_size)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 56)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if expand else Control.SIZE_SHRINK_BEGIN
+func _action_button(text: String, font_size: int) -> Button:
+	var idx := ""
+	var label := text
+	if text.length() > 3 and text[1] == " ":
+		idx = text.substr(0, 1).pad_zeros(2)
+		label = text.substr(3)
+	var b := UiKit.button(label, "menu", font_size, idx)
+	b.custom_minimum_size = Vector2(520, 56)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return b
 
 
-func _add_action(text: String, action: Callable) -> Button:
-	var b := _action_button(text.substr(3) if text.length() > 3 and text[1] == " " else text, 44, false)
+func _add_action(text: String, action: Callable, into: Node = null) -> Button:
+	var b := _action_button(text, 44)
 	b.set_meta("menu_id", text)
 	b.pressed.connect(action)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	row.custom_minimum_size = Vector2(780, 56)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_menu.add_child(row)
-	row.add_child(b)
+	var parent: Node = into if into != null else _menu
+	parent.add_child(b)
 	_buttons.append(b)
 	return b
 
 
-var _modal_row_p: HBoxContainer
-var _modal_row_s: HBoxContainer
-var _modal_dash_p: Label
-var _modal_dash_s: Label
-
-
-func _v5_modal_button(label_text: String) -> Button:
-	var b := Button.new()
-	b.set_meta("label", label_text)
-	b.text = label_text
-	b.focus_mode = Control.FOCUS_ALL
-	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.custom_minimum_size = Vector2(0, 48)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	HorrorUI.style_button(b, 32, false)
-	b.add_theme_color_override("font_color", HorrorUI.DIM)
-	b.add_theme_color_override("font_hover_color", HorrorUI.INK)
-	b.add_theme_color_override("font_focus_color", HorrorUI.INK)
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.focus_entered.connect(_mark_modal_focus)
-	b.focus_exited.connect(_mark_modal_focus)
-	return b
-
-
-func _mark_modal_focus() -> void:
-	for pair in [[_modal_primary, _modal_dash_p], [_modal_secondary, _modal_dash_s]]:
-		var b: Button = pair[0]
-		var d: Label = pair[1]
-		if b == null:
-			continue
-		var base := str(b.get_meta("label", "opção")) if b.has_meta("label") else str(b.text)
-		b.set_meta("label", base)
-		var on: bool = b.has_focus()
-		b.text = base
-		b.add_theme_color_override("font_color", HorrorUI.INK if on else HorrorUI.DIM)
-		if d != null:
-			d.visible = on
-
-
 func _build_modal() -> void:
-	_modal = Control.new()
-	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_modal.mouse_filter = Control.MOUSE_FILTER_STOP
-	_modal.visible = false
+	_modal = UiModal.new()
+	_modal.name = "Modal"
 	_root.add_child(_modal)
-
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(FoundFootageUI.TAPE_BLACK, 0.97)  # quase opaco: nada do menu vaza atrás do modal
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_modal.add_child(dim)
-
-	_modal_margin = MarginContainer.new()
-	_modal_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_modal.add_child(_modal_margin)
-
-	var mcol := VBoxContainer.new()
-	mcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mcol.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mcol.add_theme_constant_override("separation", 0)
-	_modal_margin.add_child(mcol)
-
-	var mtop := Control.new()
-	mtop.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mtop.custom_minimum_size.y = 24
-	mtop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mcol.add_child(mtop)
-
-	var mblock := VBoxContainer.new()
-	mblock.custom_minimum_size.x = 980
-	mblock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	mblock.add_theme_constant_override("separation", 0)
-	mcol.add_child(mblock)
-
-	# v5 (decisão 4): modal sem caixa — véu preto, título em Cinzel 56
-	# centralizado, corpo em itálico Cormorant 28 a 62 % e opções com `—` sangue.
-	_modal_title = HorrorUI.title("", 56)
-	_modal_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_modal_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_modal_title.custom_minimum_size = Vector2(980, 0)
-	mblock.add_child(_modal_title)
-
-	var g1 := Control.new()
-	g1.custom_minimum_size.y = 18
-	g1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mblock.add_child(g1)
-
-	_modal_body = Label.new()
-	_modal_body.custom_minimum_size = Vector2(980, 0)
-	_modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_modal_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_modal_body.add_theme_font_override("font", HorrorUI.font_italic())
-	_modal_body.add_theme_font_size_override("font_size", 28)
-	_modal_body.add_theme_color_override("font_color", Color(HorrorUI.INK, 0.62))
-	_modal_body.add_theme_constant_override("line_spacing", 8)
-	_modal_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mblock.add_child(_modal_body)
-
-	var g2 := Control.new()
-	g2.custom_minimum_size.y = 22
-	g2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mblock.add_child(g2)
-
-	_modal_primary = _v5_modal_button("iniciar gravação")
-	_modal_primary.pressed.connect(_on_modal_primary)
-	_modal_row_p = HBoxContainer.new()
-	_modal_row_p.alignment = BoxContainer.ALIGNMENT_CENTER
-	_modal_row_p.add_theme_constant_override("separation", 18)
-	_modal_row_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_modal_dash_p = HorrorUI.text("—", 32, HorrorUI.BLOOD)
-	_modal_dash_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_modal_dash_p.visible = false
-	_modal_dash_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_modal_row_p.add_child(_modal_dash_p)
-	_modal_row_p.add_child(_modal_primary)
-	mblock.add_child(_modal_row_p)
-
-	var g3 := Control.new()
-	g3.custom_minimum_size.y = 6
-	g3.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mblock.add_child(g3)
-
-	_modal_secondary = _v5_modal_button("voltar")
-	_modal_secondary.pressed.connect(_close_modal)
-	_modal_row_s = HBoxContainer.new()
-	_modal_row_s.alignment = BoxContainer.ALIGNMENT_CENTER
-	_modal_row_s.add_theme_constant_override("separation", 18)
-	_modal_row_s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_modal_dash_s = HorrorUI.text("—", 32, HorrorUI.BLOOD)
-	_modal_dash_s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_modal_dash_s.visible = false
-	_modal_dash_s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_modal_row_s.add_child(_modal_dash_s)
-	_modal_row_s.add_child(_modal_secondary)
-	mblock.add_child(_modal_row_s)
-
-	var g4 := Control.new()
-	g4.custom_minimum_size.y = 24
-	g4.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mblock.add_child(g4)
-	var mh := HorrorUI.key_hints(["↑↓", "escolher", "ENTER", "confirmar", "ESC", "voltar"])
-	mh.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	mblock.add_child(mh)
-
-	var mbot := Control.new()
-	mbot.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mbot.custom_minimum_size.y = 24
-	mbot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mcol.add_child(mbot)
-
-	_modal_primary.focus_neighbor_top = _modal_primary.get_path_to(_modal_secondary)
-	_modal_primary.focus_neighbor_bottom = _modal_primary.get_path_to(_modal_secondary)
-	_modal_primary.focus_next = _modal_primary.focus_neighbor_bottom
-	_modal_primary.focus_previous = _modal_primary.focus_neighbor_top
-	_modal_secondary.focus_neighbor_top = _modal_secondary.get_path_to(_modal_primary)
-	_modal_secondary.focus_neighbor_bottom = _modal_secondary.get_path_to(_modal_primary)
-	_modal_secondary.focus_next = _modal_secondary.focus_neighbor_bottom
-	_modal_secondary.focus_previous = _modal_secondary.focus_neighbor_top
+	_modal_title = _modal.title_label
+	_modal_body = _modal.body_label
+	_modal_primary = _modal.primary_button
+	_modal_secondary = _modal.secondary_button
 
 
 func open(has_save: bool) -> void:
@@ -532,10 +413,18 @@ func open(has_save: bool) -> void:
 	_refresh_save()
 	_intro_t = INTRO_TIME
 	_open_t = 0.0
+	_entered = false
 	_intro_bg.color = FoundFootageUI.VCR_BLUE
 	_intro_wrap.visible = true
 	_focus_first()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _start_enter() -> void:
+	if _entered:
+		return
+	_entered = true
+	UiKit.enter(_root, _menu_panel, 0.26)
 
 
 func _focus_first() -> void:
@@ -644,17 +533,11 @@ func _confirm_quit() -> void:
 func _open_modal(title_text: String, body_text: String, primary_text: String, action: Callable) -> void:
 	var fo: Control = get_viewport().gui_get_focus_owner()
 	_modal_origin = fo as Button
-	_modal_title.text = title_text.to_upper()
-	_modal_body.text = body_text
-	_modal_primary.set_meta("label", primary_text.to_lower())
-	_modal_primary.text = primary_text.to_lower()
 	_modal_action = action
 	for i in range(_buttons.size()):
 		_buttons[i].focus_mode = Control.FOCUS_NONE
-	_modal.visible = true
-	# Foco inicial em VOLTAR (ação segura): Enter nunca confirma SOBRESCREVER/SAIR por engano.
-	_modal_secondary.grab_focus()
-	_mark_modal_focus()
+	_modal.open(title_text, body_text, primary_text, "Voltar", _on_modal_primary, _close_modal,
+		"fita 01  ·  confirmação")
 
 
 func _on_modal_primary() -> void:
@@ -663,8 +546,8 @@ func _on_modal_primary() -> void:
 
 
 func _close_modal() -> void:
-	if _modal != null:
-		_modal.visible = false
+	if _modal != null and _modal.is_open():
+		_modal.close()
 	_apply_focus_modes()
 	if not visible:
 		_modal_origin = null
@@ -700,11 +583,6 @@ func _apply_safe_area() -> void:
 		_margin.add_theme_constant_override("margin_right", mx)
 		_margin.add_theme_constant_override("margin_top", my)
 		_margin.add_theme_constant_override("margin_bottom", my)
-	if _modal_margin != null:
-		_modal_margin.add_theme_constant_override("margin_left", mx)
-		_modal_margin.add_theme_constant_override("margin_right", mx)
-		_modal_margin.add_theme_constant_override("margin_top", my)
-		_modal_margin.add_theme_constant_override("margin_bottom", my)
 
 
 func _rewire_focus() -> void:
@@ -734,7 +612,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
-	# `❚❚ PAUSE` pisca devagar; `:` da data pisca 1 Hz.
+	# `● REC` pisca devagar; `:` da data pisca 1 Hz.
 	if _pause_lbl != null:
 		_pause_lbl.modulate.a = 1.0 if fmod(now, 1.0) < 0.55 else 0.0
 	if _date_lbl != null:
@@ -769,6 +647,7 @@ func _process(delta: float) -> void:
 		if _intro_t <= 0.0:
 			_intro_t = 0.0
 			_intro_wrap.visible = false
+			_start_enter()
 			if _vhs != null:
 				_vhs.pulse("tracking")
 
@@ -785,6 +664,7 @@ func _input(event: InputEvent) -> void:
 				# pula a abertura
 				_intro_t = 0.0
 				_intro_wrap.visible = false
+				_start_enter()
 			elif _modal.visible:
 				_close_modal()
 			else:
