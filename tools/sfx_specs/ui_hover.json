@@ -1,0 +1,98 @@
+{
+  "name": "ui_hover",
+  "sample_rate": 48000,
+  "length_s": 0.36,
+  "tracks": [
+    {
+      "name": "corpo",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 2,
+        "osc2_semitones": 0,
+        "osc2_detune": 4,
+        "osc_mix": 30,
+        "cutoff": 260,
+        "resonance": 10,
+        "filter_env_amount": 25,
+        "filter_attack": 4,
+        "filter_decay": 70,
+        "filter_sustain": 0,
+        "filter_release": 60,
+        "amp_attack": 7,
+        "amp_decay": 150,
+        "amp_sustain": 0,
+        "amp_release": 110,
+        "level": -4
+      },
+      "notes": [
+        {
+          "pitch": 38,
+          "start_s": 0.0,
+          "length_s": 0.13,
+          "velocity": 105
+        },
+        {
+          "pitch": 45,
+          "start_s": 0.0,
+          "length_s": 0.12,
+          "velocity": 62
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 4,
+            "mix": 45
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "lpf_on": 1,
+            "lpf_freq": 1000,
+            "lpf_slope": 1,
+            "low_shelf_freq": 140,
+            "low_shelf_gain": 2.0
+          }
+        }
+      ],
+      "volume_db": -2.0
+    },
+    {
+      "name": "ar",
+      "kind": "audio",
+      "generator": {
+        "params": {
+          "waveform": 5,
+          "freq": 1000,
+          "level": -26
+        },
+        "start_s": 0.0,
+        "end_s": 0.13
+      },
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 110,
+            "lpf_on": 1,
+            "lpf_freq": 700,
+            "lpf_slope": 2
+          }
+        }
+      ],
+      "fade_in_ms": 4,
+      "fade_out_ms": 95,
+      "volume_db": -13.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 900,
+    "highpass_hz": 35,
+    "fade_out_ms": 30
+  }
+}

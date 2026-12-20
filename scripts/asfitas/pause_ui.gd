@@ -5,8 +5,7 @@ extends CanvasLayer
 ## lateral; título `pausado` em Cinzel 54; metadado `fita 01 · sala · 0:00:00`
 ## em Plex Mono 15 (36 %); lista de opções em Cormorant Garamond 44 (não
 ## selecionada 36 %, selecionada tinta cheia + traço `—  ` vermelho-sangue);
-## frase de canto `ele não pausa.` (14 %); `● REC` vermelho (VCR OSD 22) no
-## topo direito. API/sinais preservados: `open()`, `resume()`, `set_time()`,
+## `● REC` vermelho (VCR OSD 22) no topo direito. API/sinais preservados: `open()`, `resume()`, `set_time()`,
 ## `open_settings()`, `options_open()`, `close_options()`, `resumed`,
 ## `quit_to_desktop`, `_margin`, `_resume_button`, `_settings_button`,
 ## `_quit_button`, `_options`, `_rewind_button`.
@@ -21,7 +20,6 @@ var _margin: MarginContainer
 var _pause_lbl: Label
 var _meta: Label
 var _obj_lbl: Label
-var _corner_lbl: Label
 var _osd_rec: Label
 var _resume_button: Button
 var _settings_button: Button
@@ -146,12 +144,6 @@ func _build() -> void:
 	down_gap.size_flags_stretch_ratio = 0.80
 	down_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(down_gap)
-
-	var foot := HBoxContainer.new()
-	_col_ignore(foot)
-	col.add_child(foot)
-	_corner_lbl = HorrorUI.mono("ele não pausa.", 15, HorrorUI.FAINT)
-	foot.add_child(_corner_lbl)
 
 	_options = AsFitasOptions.new()
 	_options.closed.connect(_on_options_closed)

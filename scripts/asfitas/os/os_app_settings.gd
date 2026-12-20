@@ -1,32 +1,16 @@
 extends VBoxContainer
-## Configurações do KALI-OS: as mesmas chaves das opções da pausa
-## (scripts/asfitas/options_ui.gd), para o jogo ter um só conjunto de ajustes.
+## Configurações do KALI-OS: a MESMA fonte de dados das Opções da pausa/título
+## (SettingsApply.option_descs → desktop_rows), para o jogo ter um só conjunto
+## de ajustes. O layout compacto do app não tem captura de tecla nem botões de
+## ação, então teclas/ações ficam só nas Opções; resolução e saída de áudio
+## aparecem como botão que gira o valor.
 
 const OsTheme := preload("res://scripts/asfitas/os/os_theme.gd")
 const OsWidgets := preload("res://scripts/asfitas/os/os_widgets.gd")
 
-const ROWS := [
-	{"sec": "ÁUDIO"},
-	{"key": "master", "kind": "bar", "label": "Volume geral"},
-	{"key": "music", "kind": "bar", "label": "Música"},
-	{"key": "sfx", "kind": "bar", "label": "Efeitos sonoros"},
-	{"sec": "CONTROLES"},
-	{"key": "sensitivity", "kind": "range", "label": "Sensibilidade do mouse", "min": 0.2, "max": 2.5},
-	{"sec": "TELA E ACESSIBILIDADE"},
-	{"key": "osd_scale", "kind": "choice", "label": "Escala do OSD", "choices": [1.0, 1.25, 1.5], "names": ["100%", "125%", "150%"]},
-	{"key": "objetivo_hud", "kind": "choice", "label": "Objetivo na tela", "choices": [0.0, 1.0, 2.0], "names": ["Sempre", "Ao mudar", "Nunca"]},
-	{"key": "vhs_intensity", "kind": "bar", "label": "Intensidade VHS"},
-	{"key": "legendas", "kind": "toggle", "label": "Legendas"},
-	{"key": "osd_legivel", "kind": "toggle", "label": "OSD legível"},
-	{"key": "fotossensibilidade", "kind": "toggle", "label": "Fotossensibilidade"},
-	{"key": "reduzir_vhs", "kind": "toggle", "label": "Reduzir VHS"},
-	{"key": "moldura_43", "kind": "toggle", "label": "Moldura 4:3 original"},
-	{"sec": "INTEGRAÇÕES"},
-	{"key": "discord_presence", "kind": "toggle", "label": "Presença no Discord"},
-]
-
 var shell: Node
 var _controls: Dictionary = {}
+var _scroll: ScrollContainer
 
 
 func setup(sh: Node) -> void:
@@ -38,6 +22,7 @@ func setup(sh: Node) -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
+	_scroll = scroll
 	var mc := MarginContainer.new()
 	mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for m in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
@@ -47,7 +32,7 @@ func setup(sh: Node) -> void:
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 4)
 	mc.add_child(vb)
-	for r: Dictionary in ROWS:
+	for r: Dictionary in SettingsApply.desktop_rows():
 		if r.has("sec"):
 			var sec := OsTheme.label(str(r["sec"]), 12, OsTheme.DIM)
 			sec.custom_minimum_size.y = 30.0
@@ -64,6 +49,7 @@ func setup(sh: Node) -> void:
 func _row(r: Dictionary) -> Control:
 	var key := str(r["key"])
 	var kind := str(r["kind"])
+	var fmt := str(r.get("fmt", "x"))
 	var line := HBoxContainer.new()
 	line.custom_minimum_size.y = 32.0
 	line.add_theme_constant_override("separation", 14)
@@ -74,20 +60,20 @@ func _row(r: Dictionary) -> Control:
 		"bar", "range":
 			var lo := float(r.get("min", 0.0))
 			var hi := float(r.get("max", 1.0))
-			var cur := float(Game.get_setting(key, 1.0 if kind == "bar" else 1.0))
+			var cur := float(Game.get_setting(key, 1.0))
 			var sl := OsWidgets.OsSlider.new()
 			sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			sl.set_value_silent((cur - lo) / (hi - lo))
 			var val := OsTheme.label("", 13, OsTheme.DIM)
 			val.custom_minimum_size.x = 52.0
 			val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			val.text = _fmt(kind, cur)
+			val.text = _fmt(kind, cur, fmt)
 			sl.changed.connect(func(v: float) -> void:
 				var nv := lo + v * (hi - lo)
 				if kind == "range":
-					nv = snappedf(nv, 0.1)
+					nv = snappedf(nv, float(r.get("step", 0.1)))
 				_apply(key, nv)
-				val.text = _fmt(kind, nv))
+				val.text = _fmt(kind, nv, fmt))
 			line.add_child(sl)
 			line.add_child(val)
 			_controls[key] = sl
@@ -113,7 +99,7 @@ func _row(r: Dictionary) -> Control:
 			for i in range(choices.size()):
 				var b := Button.new()
 				b.text = str(names[i])
-				b.custom_minimum_size = Vector2(70, 30)
+				b.custom_minimum_size = Vector2(52, 30)
 				OsTheme.style_button(b, is_equal_approx(cur2, float(choices[i])), false, 13)
 				var val_c := float(choices[i])
 				b.pressed.connect(func() -> void:
@@ -123,12 +109,50 @@ func _row(r: Dictionary) -> Control:
 				btns.append(b)
 				line.add_child(b)
 			_controls[key] = btns
+		"choice_str":
+			# botão único que gira o valor (texto livre: resolução, dispositivo de som)
+			var values: Array = r["values"]
+			var names2: Array = r["names"]
+			var sp3 := Control.new()
+			sp3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sp3.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.add_child(sp3)
+			var b3 := Button.new()
+			b3.custom_minimum_size = Vector2(160, 30)
+			OsTheme.style_button(b3, false, false, 13)
+			b3.text = _str_name(key, values, names2) + "  ▸"
+			b3.pressed.connect(func() -> void:
+				var idx := 0
+				for j in range(values.size()):
+					if str(values[j]) == str(Game.get_setting(key, values[0])):
+						idx = j
+				idx = (idx + 1) % values.size()
+				_apply(key, str(values[idx]))
+				b3.text = _str_name(key, values, names2) + "  ▸")
+			line.add_child(b3)
+			_controls[key] = b3
 	return line
 
 
-func _fmt(kind: String, v: float) -> String:
+func _str_name(key: String, values: Array, names: Array) -> String:
+	var cur := str(Game.get_setting(key, values[0] if values.size() > 0 else ""))
+	for j in range(values.size()):
+		if str(values[j]) == cur:
+			return str(names[j])
+	return str(names[0]) if names.size() > 0 else "—"
+
+
+func _fmt(kind: String, v: float, fmt := "x") -> String:
 	if kind == "range":
-		return "%.1f×" % v
+		match fmt:
+			"pct":
+				return "%d%%" % int(round(v * 100.0))
+			"deg":
+				return "%d°" % int(round(v))
+			"lod":
+				return "%.2f×" % v
+			_:
+				return "%.1f×" % v
 	return "%d%%" % int(round(v * 100.0))
 
 
@@ -140,3 +164,17 @@ func _apply(key: String, value: Variant) -> void:
 
 func has_control(key: String) -> bool:
 	return _controls.has(key)
+
+
+## Rola a lista até o controle da chave (usado pelo QA e por "ir para").
+func scroll_to_control(key: String) -> void:
+	if not _controls.has(key) or _scroll == null:
+		return
+	var v: Variant = _controls[key]
+	var c: Control = null
+	if v is Array and (v as Array).size() > 0:
+		c = v[0] as Control
+	elif v is Control:
+		c = v as Control
+	if c != null:
+		_scroll.ensure_control_visible(c)

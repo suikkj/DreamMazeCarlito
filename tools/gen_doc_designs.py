@@ -182,7 +182,14 @@ def footer(d, x, y, w, meta, color=PENCIL):
 
 def save(img, name):
     os.makedirs(OUT, exist_ok=True)
+    # DOC_ONLY="ramais.png,requisicao.png" regera so os designs citados (os demais mantem
+    # o PNG versionado, sem trocar o grao aleatorio do papel a toa).
+    only = os.environ.get("DOC_ONLY", "").strip()
+    if only and name not in [s.strip() for s in only.split(",")]:
+        return
     path = os.path.join(OUT, name)
+    # PNG indexado de 64 cores (sem dither), igual aos designs versionados: ~1/3 do tamanho
+    img = img.convert("RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     img.save(path, "PNG", optimize=True)
     print("ok", name, img.size)
 
@@ -264,15 +271,14 @@ def ficha(name, code, body_lines, stamp_text, stamp_xy, photo=True, name_strike=
 
 
 # ---------------------------------------------------------------- carta manuscrita
-def hand_letter(name, paras, meta, seed=3, sign=None, size=40, paper_tint=PAPER, footer_on=True, crease_ys=None,
-                height=1414, margin_x=110, top=150, gap=30):
-    W, H = 1000, height
+def hand_letter(name, paras, meta, seed=3, sign=None, size=40, paper_tint=PAPER, footer_on=True, crease_ys=None):
+    W, H = 1000, 1414
     img = paper(W, H, tint=paper_tint, seed=seed)
     d = ImageDraw.Draw(img)
-    x, w = margin_x, W - 2 * margin_x
-    y = top
+    x, w = 110, W - 220
+    y = 150
     for p in paras:
-        y = block(d, x, y, p, HAND(size), w, BLUEINK if paper_tint == PAPER else INK, lh=int(size * 1.34)) + gap
+        y = block(d, x, y, p, HAND(size), w, BLUEINK if paper_tint == PAPER else INK, lh=int(size * 1.34)) + 30
     if sign:
         y += 10
         d.text((x + w - d.textlength(sign, font=HAND(size + 12)) - 20, y), sign, font=HAND(size + 12), fill=BLUEINK)
@@ -283,27 +289,11 @@ def hand_letter(name, paras, meta, seed=3, sign=None, size=40, paper_tint=PAPER,
     save(img, name)
 
 
-def bilhete_glados():
-    # Bilhete da Glados (Escritório, mesa do Dr. Lynnus). Texto espelhado em
-    # AsFitasDocs.DOCS["desk_carta_glados"] (scripts/asfitas/documents.gd):
-    # quem mudar um, muda o outro. Regenerar só este: chamar bilhete_glados().
-    hand_letter("bilhete_glados.png",
-                ["Sr. Lynnus,",
-                 "Encontrei a chave do seu armário nos corredores. Creio que tenha caído do seu jaleco.",
-                 "Levei a chave aos Achados e Perdidos, como manda o protocolo. Não é seguro deixar a chave na sua sala.",
-                 "Se o senhor está lendo este bilhete, é porque as coisas não saíram como combinamos.",
-                 "Não confie no que o guia da expedição lembra.",
-                 "Encarecidamente,"],
-                "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO", seed=68, sign="Glados Voltorn", size=50,
-                # folha compacta (1000x1150) e texto maior: o zoom do jogo mostra o papel com ~630 px de altura.
-                height=1150, margin_x=70, top=100, gap=22, crease_ys=[557, 1018])
-
-
 # ---------------------------------------------------------------- gera tudo
 def main():
     # 1. LABIRINTO
     typed_doc("lacre.png", "AVISO",
-              ["Os corredores do setor leste foram lacrados por ordem do Dr. Lynnus. Nenhum funcionário deve permanecer no labirinto depois do sinal.",
+              ["Os corredores do setor leste foram lacrados por ordem do Dr. Linus. Nenhum funcionário deve permanecer no labirinto depois do sinal.",
                "A direção agradece a compreensão."],
               "LABIRINTO  ·  CORREDOR",
               stamp_text="LACRADO", stamp_xy=(560, 900), stamp_angle=-13.0,
@@ -315,7 +305,8 @@ def main():
               "LABIRINTO  ·  MURAL", title_size=52, top=230)
 
     # 2. ESCRITÓRIO
-    # LISTA DE RAMAIS (com linhas pontilhadas e anotação a lápis)
+    # LISTA DE RAMAIS: nome à esquerda e número à direita em colunas de largura fixa; a
+    # observação longa vai em corpo menor NA LINHA DE BAIXO (nunca ao lado, senão colide).
     W, H = 1000, 1300
     img = paper(W, H, seed=21)
     d = ImageDraw.Draw(img)
@@ -323,24 +314,38 @@ def main():
     header(d, x, 84, w, "T.U.R. — TACTICAL UNIT FOR RESTORATION", "T.U.R.", "TACTICAL UNIT FOR RESTORATION  ·  ESTAÇÃO -3")
     d.text((x, 210), "RAMAIS", font=TYPE(64), fill=INK)
     d.line([(x, 300), (x + w, 300)], fill=FADED, width=2)
-    rows = [("Diretoria", "0 (não há externo)"), ("Arquivo Morto", "13 (se não atender, 13 de novo)"),
-            ("Achados e Perdidos", "09"), ("Enfermaria", "04"), ("Capela", "05"), ("Sala de Máquinas", "08")]
-    y = 340
-    for nm, num in rows:
-        f1, f2 = TYPE(38), TYPE(36)
-        d.text((x, y), nm, font=f1, fill=INK)
-        nw = d.textlength(num, font=f2)
-        d.text((x + w - nw, y + 2), num, font=f2, fill=INK)
-        lx = x + d.textlength(nm, font=f1) + 14
-        dots_end = x + w - nw - 14
-        cx = lx
-        while cx < dots_end:
-            d.ellipse([cx, y + 28, cx + 4, y + 32], fill=(140, 126, 100))
+    rows = [("Diretoria", "0", "(não há externo)"),
+            ("Arquivo Morto", "13", "(se não atender, disque 13 de novo)"),
+            ("Achados e Perdidos", "09", ""),
+            ("Enfermaria", "04", ""),
+            ("Capela", "05", ""),
+            ("Sala de Máquinas", "08", "")]
+    f_name, f_num, f_note = TYPE(40), TYPE(40), TYPE(26)
+    num_right = x + w
+    y = 344
+    for nm, num, note in rows:
+        nw = d.textlength(nm, font=f_name)
+        vw = d.textlength(num, font=f_num)
+        d.text((x, y), nm, font=f_name, fill=INK)
+        d.text((num_right - vw, y), num, font=f_num, fill=INK)
+        # pontilhado so entre o fim do nome e o inicio do numero
+        cx = x + nw + 18
+        dots_end = num_right - vw - 18
+        while cx <= dots_end:
+            d.ellipse([cx, y + 30, cx + 4, y + 34], fill=(140, 126, 100))
             cx += 16
-        y += 78
-    d.text((x + w - 520, y + 52), "é o único que ainda atende.", font=HAND(42), fill=PENCIL)
-    d.line([(x + w - 330, y + 22), (x + w - 330, y + 46)], fill=PENCIL, width=2)
-    footer(d, x, H - 100, w, "ESCRITÓRIO  ·  MESA DO LYNNUS")
+        y += 54
+        if note:
+            d.text((x + 28, y), note, font=f_note, fill=FADED)
+            if nm == "Arquivo Morto":
+                # anotacao a lapis na coluna do numero, em duas linhas curtas
+                hand = HAND(40)
+                for i, hl in enumerate(["é o único que", "ainda atende."]):
+                    hw = d.textlength(hl, font=hand)
+                    d.text((num_right - hw, y - 4 + i * 44), hl, font=hand, fill=PENCIL)
+            y += 86
+        y += 34
+    footer(d, x, H - 100, w, "ESCRITÓRIO  ·  MESA DO LINUS")
     save(creases(img, [460, 900]), "ramais.png")
 
     # REQUISIÇÃO
@@ -359,10 +364,12 @@ def main():
     d.line([(x, y), (x + w, y)], fill=(168, 154, 128), width=1)
     y += 24
     y = block(d, x, y, "Justificativa: “A expedição não pediu. Eu pedi.”", TYPE(34), w, INK) + 26
-    y = block(d, x, y, "Despacho: deferido em parte.", TYPE(34), w, INK) + 40
-    d.text((x + 420, y + 30), "Só o café veio.", font=HAND(46), fill=PENCIL)
-    footer(d, x, H - 100, w, "ESCRITÓRIO  ·  MESA DO LYNNUS")
-    img = stamp(img, "DEFERIDO EM PARTE", (430, 900), angle=-7.0, size=40)
+    y = block(d, x, y, "Despacho: deferido em parte.", TYPE(34), w, INK) + 44
+    # anotacao a lapis na margem esquerda; o carimbo vai ABAIXO dela, a direita, sem cruzar texto
+    d.text((x + 36, y), "Só o café veio.", font=HAND(46), fill=PENCIL)
+    d.line([(x + 26, y + 6), (x + 26, y + 54)], fill=PENCIL, width=2)
+    footer(d, x, H - 100, w, "ESCRITÓRIO  ·  MESA DO LINUS")
+    img = stamp(img, "DEFERIDO EM PARTE", (x + w - 482, y + 92), angle=-5.0, size=40)
     save(img, "requisicao.png")
 
     # ANOTAÇÃO DO CARLITO (papel rasgado, letra forte)
@@ -386,8 +393,8 @@ def main():
                "Quem chegar depois não vai encontrar aqui."],
               "ACHADOS E PERDIDOS  ·  BALCÃO", title_size=50)
 
-    # FICHA DE OBJETO — MOCHILA (etiqueta)
-    W, H = 780, 500
+    # FICHA DE OBJETO — MOCHILA (etiqueta) — H=620: o texto inteiro cabe (antes cortava aos 500)
+    W, H = 780, 620
     img = paper(W, H, seed=24)
     d = ImageDraw.Draw(img)
     d.ellipse([36, 36, 74, 74], outline=FADED, width=4)
@@ -430,21 +437,22 @@ def main():
     ficha("ficha_c01.png", "C-01",
           ["Nome: riscado até furar o papel.", "Função: guia.  Estado: fora do arquivo.",
            "Observação: é o primeiro. Todos os outros passam por ele.", "Sem data de entrada."],
-          "FORA DO ARQUIVO", (450, 980), photo=False, name_strike=True, seed=32)
+          "FORA DO ARQUIVO", (356, 980), photo=False, name_strike=True, seed=32)
     ficha("ficha_c13.png", "C-13",
           ["PASCOAL, CARLITO.", "Idade: 34.  Função: guia.  Estado: cooperativo.",
            "Memória recente: 87% intacta.", "Remorso: sim.", "Observação: Clama por Desi às vezes."],
-          "COOPERATIVO", (520, 980), seed=33)
+          "COOPERATIVO", (486, 980), seed=33)
     ficha("ficha_c12.png", "C-12",
           ["NARCISO, ORIBELA.", "Idade: 29.  Entrada: 5874.  Função: Estudante.  Estado: estável.",
            "Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor."],
           "ESTÁVEL", (520, 980), seed=34)
 
-    typed_doc("log_lynnus.png", "LOG — L. LYNNUS",
+    typed_doc("log_lynnus.png", "LOG — L. LINUS",
               ["A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.",
-               "Eu escrevi isso no relatório e ninguém leu. O comitê queria resultados. Eu dei resultados."],
+               "Eu escrevi isso no relatório e ninguém leu. O comitê queria resultados. Eu dei resultados.",
+               "Se você está lendo isto, não olhe para ele. Ele aprende pelo olhar. A câmera é uma testemunha: enquanto ela grava, ele não pode tomar tudo."],
               "ARQUIVO MORTO  ·  LOG", title_size=52,
-              header_small="T.U.R. — REGISTRO INTERNO")
+              header_small="T.U.R. — REGISTRO INTERNO", footnote="— L. Linus, 12/07/5913")
 
     # DIÁRIO DO CARLITO — última página (caderno, letra escura, borrões)
     W, H = 1000, 1320
@@ -478,7 +486,7 @@ def main():
                "Não tentem dialogar com Ele. Ele não parece alguém capaz de compreender o que dizemos.",
                "Tenham coragem cósmica. Não sejam o Pietro da história."],
               "ARQUIVO MORTO  ·  MESA DE LEITURA", title_size=44,
-              header_small="T.U.R. — ANÁLISE DO EXTERIOR", stamp_text="CONFIDENCIAL", stamp_xy=(560, 1010))
+              header_small="T.U.R. — ANÁLISE DO EXTERIOR", stamp_text="CONFIDENCIAL", stamp_xy=(402, 1010))
 
     # QUADRO DE MEDICAÇÃO (tabela com flor e riscos)
     W, H = 1000, 1240
@@ -708,14 +716,16 @@ def main():
     for ln in ["A-0417 — 17/04/5863. Nome coberto pela dobra.",
                "B-1123 — data ilegível; o nome foi apagado.",
                "C-0091 — etiqueta rasgada; não dá para ler o nome."]:
-        d.text((90, yy), ln, font=HAND(50), fill=BLUEINK)
-        yy += 62
+        for sub in wrap(d, ln, HAND(50), W - 190):
+            d.text((90, yy), sub, font=HAND(50), fill=BLUEINK)
+            yy += 62
     yy += 30
     d.line([(70, yy), (W - 70, yy)], fill=FADED, width=1)
     yy += 22
     for ln in ["O verso do A-0417 está ao contrário.", "Tem uma lanterna de mesa aqui do lado.", "A luz pode revelar a grafite.", "A gaveta ao lado: cadeado de 4 dígitos. MMDD."]:
-        d.text((90, yy), ln, font=HAND(46), fill=PENCIL)
-        yy += 56
+        for sub in wrap(d, ln, HAND(46), W - 190):
+            d.text((90, yy), sub, font=HAND(46), fill=PENCIL)
+            yy += 56
     save(img, "caderno_registro.png")
 
     # 11. CARTÃO DE HINO (frente e verso)
@@ -803,7 +813,12 @@ def main():
     save(img, "missal.png")
 
     # 14. BILHETE — G. VOLTORN
-    bilhete_glados()
+    hand_letter("bilhete_glados.png",
+                ["Sr. Lynnus,",
+                 "Encontrei a chave do seu armário nos corredores. Levei-a aos achados e perdidos, como manda o protocolo; não é seguro deixá-la na sua sala.",
+                 "Se o senhor está lendo isto, é porque uma coisa não saiu como combinado. Não confie no que o guia lembra.",
+                 "Encarecidamente,"],
+                "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO", seed=68, sign="Glados Voltorn", size=42, crease_ys=[500, 950])
 
     # 15. CADERNO DE TRANSFERÊNCIAS (GAVETA — VOLTORN)
     W, H = 1000, 1320
@@ -813,7 +828,7 @@ def main():
         d.line([(70, ly), (W - 70, ly)], fill=(170, 168, 158), width=1)
     d.line([(118, 70), (118, H - 60)], fill=(190, 110, 100), width=2)
     yy = 108
-    txt = "Chave do armário do Dr. Lynnus — recebida em 12/07; transferida para o Arquivo Morto, caixa 13. A porta do Arquivo abre com a terceira palavra da oração de Agaleon."
+    txt = "Chave do armário do Dr. Linus — recebida em 12/07; transferida para o Arquivo Morto, caixa 13. A porta do Arquivo abre com a terceira palavra da oração de Agaleon."
     for ln in wrap(d, txt, HAND(44), W - 200):
         d.text((134, yy), ln, font=HAND(44), fill=BLUEINK)
         yy += 54

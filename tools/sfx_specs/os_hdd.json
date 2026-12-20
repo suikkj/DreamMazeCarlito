@@ -1,0 +1,154 @@
+{
+  "name": "os_hdd",
+  "sample_rate": 48000,
+  "length_s": 0.8,
+  "tracks": [
+    {
+      "name": "motor",
+      "kind": "audio",
+      "generator": {
+        "params": {
+          "waveform": 5,
+          "freq": 1000,
+          "level": -10
+        },
+        "start_s": 0.0,
+        "end_s": 0.76
+      },
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 55,
+            "hpf_slope": 1,
+            "lpf_on": 1,
+            "lpf_freq": 380,
+            "lpf_slope": 2,
+            "low_shelf_freq": 120,
+            "low_shelf_gain": 2.0
+          }
+        },
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 4,
+            "mix": 40
+          }
+        }
+      ],
+      "fade_in_ms": 25,
+      "fade_out_ms": 200,
+      "volume_db": -6.0
+    },
+    {
+      "name": "toc",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 2,
+        "osc2_semitones": -12,
+        "osc2_detune": 0,
+        "osc_mix": 25,
+        "cutoff": 240,
+        "resonance": 14,
+        "filter_env_amount": 25,
+        "filter_attack": 1,
+        "filter_decay": 40,
+        "filter_sustain": 0,
+        "filter_release": 30,
+        "amp_attack": 1.5,
+        "amp_decay": 52,
+        "amp_sustain": 0,
+        "amp_release": 35,
+        "level": -4
+      },
+      "notes": [
+        {
+          "pitch": 38,
+          "start_s": 0.03,
+          "length_s": 0.04,
+          "velocity": 112
+        },
+        {
+          "pitch": 38,
+          "start_s": 0.105,
+          "length_s": 0.03,
+          "velocity": 86
+        },
+        {
+          "pitch": 45,
+          "start_s": 0.165,
+          "length_s": 0.04,
+          "velocity": 118
+        },
+        {
+          "pitch": 38,
+          "start_s": 0.25,
+          "length_s": 0.03,
+          "velocity": 92
+        },
+        {
+          "pitch": 41,
+          "start_s": 0.32,
+          "length_s": 0.04,
+          "velocity": 110
+        },
+        {
+          "pitch": 38,
+          "start_s": 0.395,
+          "length_s": 0.03,
+          "velocity": 82
+        },
+        {
+          "pitch": 45,
+          "start_s": 0.47,
+          "length_s": 0.04,
+          "velocity": 104
+        },
+        {
+          "pitch": 38,
+          "start_s": 0.55,
+          "length_s": 0.03,
+          "velocity": 90
+        },
+        {
+          "pitch": 41,
+          "start_s": 0.62,
+          "length_s": 0.04,
+          "velocity": 98
+        },
+        {
+          "pitch": 38,
+          "start_s": 0.69,
+          "length_s": 0.035,
+          "velocity": 84
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 5,
+            "mix": 45
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "lpf_on": 1,
+            "lpf_freq": 800,
+            "lpf_slope": 1
+          }
+        }
+      ],
+      "volume_db": -3.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 1000,
+    "highpass_hz": 40,
+    "fade_out_ms": 35
+  }
+}
