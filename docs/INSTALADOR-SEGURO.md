@@ -128,3 +128,11 @@ Get-AuthenticodeSignature build\DreamMaze.exe, build\installer\DreamMaze_Setup.e
 - Verificação: `Get-AuthenticodeSignature` → **Valid | CN=DreamMaze, O=DreamMaze, C=BR** em `DreamMaze_Setup.exe` e `DreamMaze.exe`; Setup `ProductVersion 2.4.0.0` / `FileVersion 2.4.0.0`.
 - **Novo desde a 2.3**: clipes `assets/video/fita01_t1..t7.ogv` + `.uid` (7 s, 640×480, libtheora, zoom/grão/scanlines), `VideoStreamPlayer` no `AsFitasTapePlayer` (toca o OGV sobre o still de fallback; bloqueados = estática) e método `video_playing()`; QA `c7_vcr` 10/10 e `c6_measure` 5/5 (após reverter a tentativa de divisória/3 cômodos que quebrou a navegação até a maquete).
 
+## Build 2.5 (19/12/2026) — consolidação final: 3 cômodos + overlay CS15
+- `installer/dreammaze.iss`: `MyAppVersion "2.5"`, `VersionInfoVersion=2.5.0.0`, `VersionInfoProductVersion=2.5.0.0`; `README.md` 2.5.
+- `bash tools/build_instalador.sh` + `bash tools/build_linux_installer.sh` (DM_SIGN_THUMBPRINT=55ACA4DBAA90C5340F2D5C4674E9EAAE1E81CE97).
+- Tamanhos (bytes): `build/DreamMaze.exe` **960.753.832** (23:27); `build/linux/DreamMaze.x86_64` **925.132.048** (23:27); `build/installer/DreamMaze_Setup.exe` **636.753.576** (23:28); `build/installer/DreamMaze_Setup_Linux.sh` **852.888.617** (23:28).
+- Verificação: `Get-AuthenticodeSignature` → **Valid | CN=DreamMaze, O=DreamMaze, C=BR** no Setup e no exe; Setup `ProductVersion 2.5.0.0` / `FileVersion 2.5.0.0`.
+- **Novo desde a 2.4**: Quarto? em 3 cômodos (armário `vintage_cabinet` na parede sul, mesa/maquete/luminária no Estúdio NE, divisória z −1,20 com vão de 3,45 m e letreiros ESTÚDIO/QUARTO?, régua com billboard) e CS15 como overlay dedicado (`AsFitasWallCutscene`, 4,2 s, OSD/3 legendas/letterbox, não bloqueia input).
+- **QA final**: `c6_measure` 6/6, `c6_cs15_overlay` 6/6, `c6_cs15` 6/6, `c6_camara` 11/11, `c6_vitrola` 6/6, `quarto_real` 13/13, `c6_cs14` 4/4, `c6_knock` 5/5, `c7_vcr` 10/10, `story` **94/94** (`c6ovs`), `autoplay` **76/76** (`c6room_a2`).
+

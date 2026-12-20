@@ -2214,3 +2214,11 @@ rodando em seguida (mesmo código).
 - **QA nova `c6_cs15_overlay` 6/6 PASS** (`c6ov2`): overlay ativo após `hit_secret_wall`; OSD contém “QUARTO?” e “ANDAR 09”; legenda inicial contém “bancada”; após 1,1 s a legenda contém “Poeira cai do teto”; `_wait_location("crisalida", 3.0)` alcança a Crisálida com o overlay ainda ativo; _w(2.6) e overlay já inativo; cena segue em `crisalida`. Captura `c6_cs15_overlay.png` analisada por visão: barras de letterbox, OSD laranja “REC QUARTO? · ANDAR 09”, “0:01.0 / 0:04.2”, tag “CS15 · A PAREDE”, prompt “ATRAVESSAR A PAREDE” do interato no fundo e legenda “Silêncio. Os objetos se acomodam na bancada.”. `c6_cs15` 6/6 (`c6ov`) segue verde.
 - **Pendências restantes**: só o ajuste de ritmo da perseguição (tempo/densidade do Drifter) com **playtest do autor**; rebuild 2.5 assinado fica para a consolidação (o 2.4 é anterior ao layout de 3 cômodos e ao overlay CS15).
 
+## Build 2.5 — consolidação final 3 cômodos + overlay CS15 (19/12/2026)
+- **Versões**: `installer/dreammaze.iss` → `MyAppVersion "2.5"`, `VersionInfoVersion=2.5.0.0`, `VersionInfoProductVersion=2.5.0.0`; `README.md` 2.5.
+- **Tamanhos (bytes)**: `build/DreamMaze.exe` **960.753.832** (23:27); `build/linux/DreamMaze.x86_64` **925.132.048** (23:27); `build/installer/DreamMaze_Setup.exe` **636.753.576** (23:28); `build/installer/DreamMaze_Setup_Linux.sh` **852.888.617** (23:28).
+- **Assinatura/versão**: `Get-AuthenticodeSignature` em Setup e exe → **Valid | CN=DreamMaze, O=DreamMaze, C=BR**; Setup `ProductVersion 2.5.0.0` / `FileVersion 2.5.0.0`.
+- **Conteúdo novo**: Quarto? em 3 cômodos (`vintage_cabinet` → parede sul, mesa/maquete/luminária no Estúdio NE via `EstudioMesa`/`EstudioLamp`, divisória z −1,20 com vão 3,45 m + pilar x 3,00, letreiros ESTÚDIO/QUARTO?, régua billboard) e CS15 overlay `AsFitasWallCutscene` (letterbox, OSD “● REC QUARTO? · ANDAR 09”, relógio, 3 legendas em 4,2 s, sem capturar input).
+- **QA final**: `c6_measure` 6/6, `c6_cs15_overlay` 6/6 (`c6ov2`), `c6_cs15` 6/6, `c6_camara` 11/11, `c6_vitrola` 6/6, `quarto_real` 13/13, `c6_cs14` 4/4, `c6_knock` 5/5, `c7_vcr` 10/10, `story` **94/94** (`c6ovs`), `autoplay` **76/76** (`c6room_a2`).
+- **Única pendência de escopo**: ajuste de ritmo da perseguição (tempo/densidade do Drifter) com **playtest do autor**.
+
