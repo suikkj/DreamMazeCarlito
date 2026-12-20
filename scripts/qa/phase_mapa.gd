@@ -48,15 +48,16 @@ static func _key_ev(code: int, pressed: bool) -> void:
 
 
 static func _hints_have_text(node: Node, txt: String) -> bool:
-	for ch in node.get_children():
-		if ch is Label and str((ch as Label).text).to_upper().contains(txt):
+	# Label recursivo: a GUI v6 põe a tecla dentro de um keycap (PanelContainer)
+	for ch in node.find_children("*", "Label", true, false):
+		if str((ch as Label).text).to_upper().contains(txt):
 			return true
 	return false
 
 
 static func _has_label(node: Node, txt: String) -> bool:
-	for ch in node.get_children():
-		if ch is Label and str((ch as Label).text) == txt:
+	for ch in node.find_children("*", "Label", true, false):
+		if str((ch as Label).text) == txt:
 			return true
 	return false
 
@@ -217,10 +218,7 @@ static func run(q) -> void:
 	# ---- 9) tecla do mapa lida do InputMap: a dica mostra a tecla e ela fecha o mapa
 	var mkey := AsFitasMap.map_key()
 	var mname := AsFitasMap.map_key_name()
-	var hint_ok := false
-	for ch in mp._hint_keys.get_children():
-		if ch is Label and str((ch as Label).text) == mname:
-			hint_ok = true
+	var hint_ok := _has_label(mp._hint_keys, mname)
 	q._check("dica do rodapé mostra a tecla do InputMap ('%s')" % mname, hint_ok, mname)
 	_key_ev(mkey, true)
 	await q._frames(3)
