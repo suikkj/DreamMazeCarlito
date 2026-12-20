@@ -6272,30 +6272,26 @@ func _phase_ui_docosd() -> void:
 	await _tap(KEY_ESCAPE)
 	await _w(0.4)
 	_check("leitor fecha com ESC", not n.visible, "")
-	# ---- 3) mapa v5: título/andar + lista de andares à esquerda, papel à direita
+	# ---- 3) mapa (reforma a06_mapa): título grande + UMA lista à esquerda, papel reto e claro à direita
 	Game.add_item("mapa")
 	main.toggle_map()
 	await _w(0.6)
 	var lf: int = int(mp.get("_layer_floor"))
 	var tf: Font = mp._title_lbl.get_theme_font("font")
 	var tf_ok: bool = tf is FontVariation and (tf as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf")
-	_check("mapa v5: 'andar <n>' Cinzel 42 e sala em mono 15 à esquerda", mp.is_active() and tf_ok and mp._title_lbl.get_theme_font_size("font_size") == 42 and str(mp._title_lbl.text) == "andar " + Game.floor_label(lf) and mp._sub_lbl.get_theme_font_size("font_size") == 15 and str(mp._sub_lbl.text) != "", str(mp._title_lbl.text))
+	_check("mapa: 'ANDAR <n>' Cinzel 54 e planta em mono 23 à esquerda", mp.is_active() and tf_ok and mp._title_lbl.get_theme_font_size("font_size") == 54 and str(mp._title_lbl.text) == "ANDAR " + Game.floor_label(lf) and mp._sub_lbl.get_theme_font_size("font_size") == 23 and str(mp._sub_lbl.text) != "", str(mp._title_lbl.text))
 	var fb: Dictionary = mp.get("_floor_buttons")
-	var sel_ok := fb.size() > 0
-	for f in fb.keys():
-		var b: Button = fb[f]
-		if int(f) == lf:
-			sel_ok = sel_ok and str(b.text).begins_with("—  ") and b.get_theme_color("font_color").is_equal_approx(HorrorUI.INK)
-	_check("mapa v5: lista de andares em Cormorant 32 com o atual em '—  ' tinta", fb.size() == mp.floors_list().size() and sel_ok and (fb.values()[0] as Button).get_theme_font_size("font_size") == 32, "n=%d" % fb.size())
-	_check("mapa v5: papel à direita inclinado 1,6° e escurecido; '● REC' + dicas M/W/S; sem moldura v3", absf(mp._drawing.rotation_degrees - 1.6) < 0.05 and mp._drawing.modulate.r < 0.8 and absf(mp._drawing.position.x - 220.0) < 2.0 and str(mp._rec.text) == "● REC" and mp._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and mp._hint_keys.get_child_count() >= 4 and (mp.get("_osd") as Dictionary).is_empty(), "rot=%.1f x=%.0f" % [mp._drawing.rotation_degrees, mp._drawing.position.x])
+	var sel_b: Button = fb.get(lf, null) as Button
+	_check("mapa: uma lista de andares (mono 25) com o andar atual em tinta cheia", fb.size() == mp.floors_list().size() and sel_b != null and sel_b.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and (fb.values()[0] as Button).get_theme_font_size("font_size") == 25, "n=%d" % fb.size())
+	_check("mapa: papel reto (0°), claro (sem modulate escuro) e '● REC' + dicas com a tecla do InputMap; sem moldura v3", absf(mp._drawing.rotation_degrees) <= 0.01 and mp._drawing.modulate.r > 0.99 and str(mp._rec.text) == "● REC" and mp._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and mp._hint_keys.get_child_count() >= 4 and (mp.get("_osd") as Dictionary).is_empty(), "rot=%.1f mod=%.2f" % [mp._drawing.rotation_degrees, mp._drawing.modulate.r])
 	await _frames(3)
 	await _shot("ui_doc_map")
 	await _tap(KEY_S)
 	await _w(0.4)
-	_check("mapa v5: S (W/S andar) troca de andar e atualiza o título", mp.is_active() and int(mp.get("_layer_floor")) != lf and str(mp._title_lbl.text) == "andar " + Game.floor_label(int(mp.get("_layer_floor"))), "%d → %d" % [lf, int(mp.get("_layer_floor"))])
-	await _tap(KEY_M)
+	_check("mapa: S (W/S andar) troca de andar e atualiza o título", mp.is_active() and int(mp.get("_layer_floor")) != lf and str(mp._title_lbl.text) == "ANDAR " + Game.floor_label(int(mp.get("_layer_floor"))), "%d → %d" % [lf, int(mp.get("_layer_floor"))])
+	await _tap(AsFitasMap.map_key())
 	await _w(0.4)
-	_check("mapa fecha com M", not mp.is_active(), "")
+	_check("mapa fecha com a tecla do InputMap", not mp.is_active(), "")
 
 
 ## U6 (parte 1): pausa VCR v3 + tela de Opções convencional (azul de VCR).
