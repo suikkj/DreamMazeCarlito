@@ -1089,6 +1089,7 @@ func _phase_c7_vcr() -> void:
 	tp.next()
 	await _w(0.25)
 	_check("trecho 3/7 gravado aparece (gaveta 0712 / Achados)", tp.current_text().contains("0712"))
+	_check("trecho 3/7 tem quadro de imagem (fita01_t3 / still found-footage)", tp.current_has_image())
 	await _shot("c7_vcr_trecho3")
 	tp.prev()
 	await _w(0.15)

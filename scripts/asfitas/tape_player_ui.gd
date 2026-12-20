@@ -18,6 +18,7 @@ const AMBER := Color(0.96, 0.74, 0.34)
 var _active := false
 var _index := 0
 var _root: Control
+var _image: TextureRect
 var _trecho: Label
 var _title: Label
 var _status: Label
@@ -53,6 +54,17 @@ func _build() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(bg)
+	# C7 — quadro "de vídeo" do trecho (still found-footage gerado; locked = estática)
+	_image = TextureRect.new()
+	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_image.anchor_left = 0.20
+	_image.anchor_right = 0.80
+	_image.anchor_top = 0.10
+	_image.anchor_bottom = 0.63
+	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_image.modulate = Color(1, 1, 1, 0.0)
+	_root.add_child(_image)
 	# linhas de varredura VHS
 	for i in range(0, 48):
 		var line := ColorRect.new()
@@ -100,9 +112,13 @@ func _build() -> void:
 	col.add_child(mid)
 	_status = _mk_label("GRAVADO", F_MONO, 16, AMBER)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.add_theme_constant_override("outline_size", 6)
+	_status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 	mid.add_child(_status)
 	_trecho = _mk_label("", F_CORMORANT_I, 40, PAPER, true)
 	_trecho.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_trecho.add_theme_constant_override("outline_size", 10)
+	_trecho.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.96))
 	mid.add_child(_trecho)
 	var footsep := ColorRect.new()
 	footsep.color = Color(1, 1, 1, 0.08)
@@ -145,6 +161,10 @@ func current_text() -> String:
 	return _trecho.text if _trecho != null else ""
 
 
+func current_has_image() -> bool:
+	return _image != null and _image.visible and _image.modulate.a > 0.05 and _image.texture != null
+
+
 func next() -> void:
 	if not _active:
 		return
@@ -172,11 +192,22 @@ func _render() -> void:
 		_status.add_theme_color_override("font_color", AMBER)
 		_trecho.text = str(tr.get("text", ""))
 		_trecho.add_theme_color_override("font_color", PAPER)
+		var tpath := "res://assets/textures/fita01_t%d.png" % n
+		if _image != null and ResourceLoader.exists(tpath):
+			_image.texture = load(tpath)
+			_image.modulate = Color(1, 1, 1, 0.72)
+		else:
+			_image.texture = null
+			_image.modulate = Color(1, 1, 1, 0.0)
 	else:
 		_status.text = "▒▒▒▒▒▒▒"
 		_status.add_theme_color_override("font_color", REC)
 		_trecho.text = "SEM GRAVAÇÃO  ·  ▒▒▒▒▒▒▒"
 		_trecho.add_theme_color_override("font_color", Color(0.50, 0.46, 0.40))
+		var spath := "res://assets/textures/fita01_static.png"
+		if _image != null and ResourceLoader.exists(spath):
+			_image.texture = load(spath)
+			_image.modulate = Color(0.55, 0.55, 0.58, 0.38)
 	_footer.text = "TRECHO %d / 7   ·   GRAVADOS %d/7   ·   %s" % [n, Game.fita01_unlocked_count(), "OK" if opened else "SEM GRAVAÇÃO"]
 	if _trecho != null:
 		_trecho.modulate.a = 0.25
