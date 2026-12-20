@@ -171,6 +171,8 @@ var _maze_respawn_from := ""
 ## testes rodam e tiram prints normalmente pelo viewport sem atrapalhar o PC.
 func _apply_offscreen_qa() -> void:
 	Game.qa_no_capture = true
+	# QA nunca mexe em janela/monitor/resolução (SettingsApply.apply_window)
+	Game.qa_lock_window = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var scr := DisplayServer.window_get_current_screen()
 	var sz := DisplayServer.screen_get_size(scr)
@@ -190,7 +192,7 @@ func _ready() -> void:
 	hud.visible = false
 	hud.set_tape("FITA 01")
 	hud.set_date("17/12/5912  03:13")
-	hud.set_archive("FITA 01  ·  ARQUIVO  ·  TAB MAPA")
+	hud.set_archive("FITA 01  ·  ARQUIVO  ·  " + Game.key_label("map", "M") + " MAPA")
 	note = NoteReader.new()
 	add_child(note)
 	zoom = AsFitasZoom.new()
@@ -366,6 +368,9 @@ func _ready() -> void:
 	# bypass. O jogo normal mantém os gates de história.
 	if _qa_offscreen:
 		_apply_offscreen_qa()
+	# Opções: o ambiente (WorldEnvironment) e o jogador já existem — reaplica
+	# renderização/câmera/teclas (a janela só é tocada fora do QA).
+	SettingsApply.register_main(self)
 	if _smoke or _chain or _travel_test or _doors_test or _doors_rot_test or _map_test or _floor_test or _floor_open_test or _call_test or _map_open_test or _eo_test or _pad_test:
 		Game.story_bypass = true
 	# Os modos de inicialização são resolvidos só depois de ler TODOS os
@@ -674,9 +679,10 @@ func _show_title() -> void:
 	if vhs != null:
 		vhs.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	# reforma 20/12/2026: o título fica em silêncio; a faixa "menu" só entra
-	# depois que o jogador cria (NOVO JOGO) ou entra (CONTINUAR) num jogo.
-	Music.stop(0.8)
+	# a faixa "menu" (music_menu.ogg) toca já no título, com fade-in suave de ~1,5 s
+	# (pedido do autor 20/12/2026: o menu precisa ter música). Boot/desktop mantêm
+	# "menu"; ao entrar no jogo, Music.play("explore") troca a faixa.
+	Music.play("menu", 1.5)
 	_fade_to(0.0, 0.7)
 
 
@@ -1548,8 +1554,8 @@ O papel não é um painel de website. Ele ocupa a tela, tem dobra e a letra é d
 func _inventory_test_close() -> void:
 	await get_tree().create_timer(0.35, true).timeout
 	var first := InputEventKey.new()
-	first.keycode = KEY_I
-	first.physical_keycode = KEY_I
+	first.keycode = KEY_TAB
+	first.physical_keycode = KEY_TAB
 	first.pressed = true
 	Input.parse_input_event(first)
 	await get_tree().process_frame
@@ -1557,16 +1563,16 @@ func _inventory_test_close() -> void:
 	var closed_once := not inventory.visible
 	var hud_once := hud.visible
 	var second := InputEventKey.new()
-	second.keycode = KEY_I
-	second.physical_keycode = KEY_I
+	second.keycode = KEY_TAB
+	second.physical_keycode = KEY_TAB
 	second.pressed = true
 	Input.parse_input_event(second)
 	await get_tree().process_frame
 	await get_tree().create_timer(0.25, true).timeout
 	var opened_again := inventory.visible
 	var third := InputEventKey.new()
-	third.keycode = KEY_I
-	third.physical_keycode = KEY_I
+	third.keycode = KEY_TAB
+	third.physical_keycode = KEY_TAB
 	third.pressed = true
 	Input.parse_input_event(third)
 	await get_tree().process_frame
@@ -1818,7 +1824,7 @@ func _hud_on() -> void:
 	hud.visible = true
 	hud.set_tape("FITA 01")
 	hud.set_date("17/12/5912  03:13")
-	hud.set_archive("FITA 01  ·  TAB MAPA  ·  MIC  ·  R REBOBINAR")
+	hud.set_archive("FITA 01  ·  " + Game.key_label("map", "M") + " MAPA  ·  MIC  ·  R REBOBINAR")
 	hud.set_mic(false)
 	hud.set_floor(Game.current_floor())
 
@@ -2421,8 +2427,8 @@ func _show_note(note_title: String, body: String, meta := "ARQUIVO CONFIDENCIAL 
 
 
 ## Decisão 1-A: "voltar ao último ponto" na pausa usa o rebobinar existente
-## (mesmo caminho da morte: _rebobinar_fita recarrega o local e devolve o
-## jogador ao elevador/último ponto). A pausa já se fechou antes do sinal.
+## (mesmo caminho e mesmo destino da morte: _rebobinar_fita recarrega a sala
+## do último save — a22). A pausa já se fechou antes do sinal.
 func _on_pause_rewind() -> void:
 	if mode != "game":
 		return
@@ -3513,7 +3519,7 @@ func use_phone() -> void:
 
 func open_laptop() -> void:
 	if bool(Game.get_flag("laptop_open", false)):
-		_show_note("DESKTOP DO DR. LYNNUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.", "L. LYNNUS  ·  SESSÃO ATIVA")
+		_show_note("DESKTOP DO DR. LINUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.", "L. LINUS  ·  SESSÃO ATIVA")
 		return
 	lock_context = "laptop"
 	_set_modal(true)
@@ -3535,9 +3541,9 @@ func open_cabinet_unlocked() -> void:
 	Game.add_item("fita_vhs_sem_etiqueta")
 	Game.set_flag("cabinet_open", true)
 	WorldState.set_state("escritorio/cabinet_lock", {"item": "armario_key", "aberto": true})
-	_show_note("DIÁRIO DE LYNNUS — ARMÁRIO DO DR. LINUS", """O armário está aberto. Sem fusível nenhum: alguém esvaziou o painel da caldeira antes.
+	_show_note("DIÁRIO DE LINUS — ARMÁRIO DO DR. LINUS", """O armário está aberto. Sem fusível nenhum: alguém esvaziou o painel da caldeira antes.
 
-No fundo, o diário de Lynnus, com a letra apressada:
+No fundo, o diário de Linus, com a letra apressada:
 “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar 6. Marquei na planta, na parede da Sala de Máquinas.”
 
 Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
@@ -3720,7 +3726,7 @@ func read_machine_blueprint() -> void:
 
 %s
 
-No canto, a letra apressada de Lynnus: “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar. Marquei na planta.”""" % "\n".join(lines), "SALA DE MÁQUINAS  ·  ANDAR 6")
+No canto, a letra apressada de Linus: “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar. Marquei na planta.”""" % "\n".join(lines), "SALA DE MÁQUINAS  ·  ANDAR 6")
 
 
 ## C3 — porta acorrentada do poço de serviço da Enfermaria: sem o cabo de
@@ -4585,7 +4591,7 @@ func _on_lock_accepted(value: String) -> void:
 	if ctx == "laptop":
 		Game.set_flag("laptop_open", true)
 		Game.add_item("diagrama_valvulas")
-		_show_note("DESKTOP DO DR. LYNNUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.\n\nC-13 — PASCOAL, CARLITO.\nC-12 — NARCISO, ORIBELA. Entrada: 5874.", "L. LYNNUS  ·  SESSÃO ATIVA")
+		_show_note("DESKTOP DO DR. LINUS", AsFitasDocs.desktop_text() + "\n\nO diagrama das válvulas está aberto no canto da tela.\n\nC-13 — PASCOAL, CARLITO.\nC-12 — NARCISO, ORIBELA. Entrada: 5874.", "L. LINUS  ·  SESSÃO ATIVA")
 	elif ctx == "box034":
 		Game.set_flag("box034_open", true)
 		notify("O que? O meu video? Por que ele ta aqui?")
@@ -4716,6 +4722,11 @@ O que você faz com a gravação?""", ["Rebobinar a fita", "Sair da gravação"]
 func _on_death_choice(index: int) -> void:
 	_death_choice_open = false
 	_set_modal(false)
+	# a22: o HUD foi escondido para a tela de morte; o preto de death_flash() é
+	# filho do HUD e tem de sair junto — senão cobre a cena depois de renascer
+	# (a cena só aparecia ao pausar, que esconde o HUD).
+	if hud != null:
+		hud.clear_death_flash()
 	if index == 1:
 		# Sair da gravação: volta para o menu da tela do laptop (desktop).
 		player.heal()
@@ -4725,23 +4736,31 @@ func _on_death_choice(index: int) -> void:
 	_rebobinar_fita()
 
 
-## Rebobinar a fita: renasce no elevador do andar onde morreu. O mundo é
-## recarregado, então o Drifter volta ao lugar de origem (spawn do andar) e
-## a caçada recomeça com a carência de chegada.
+## a22 — para onde o jogador renasce: a sala do último save (onde o último
+## objetivo foi concluído). Sem save, ou com um save sem sala válida, volta ao
+## início do jogo: o corredor.
+func _respawn_location() -> String:
+	var room := Game.last_save_room()
+	if room != "" and room != "labirinto" and Game.floor_for_location(room) != -99:
+		return room
+	return "corredor"
+
+
+## Rebobinar a fita / "voltar ao último ponto": renasce na SALA do último save
+## com o estado (objetivos, itens, mundo) como estava nesse save. Sem save,
+## volta ao corredor (início). O mundo é recarregado, então o Drifter volta ao
+## lugar de origem; ao sair da sala para o labirinto a caçada recomeça com a
+## carência de chegada (a regra de quando ele caça é a de _spawn_ai).
 func _rebobinar_fita() -> void:
-	var loc := current_location
+	Game.restore_last_save()
+	var loc := _respawn_location()
 	_load_location(loc, "", false)
 	player.heal()
 	player.set_cinematic(false)
+	hud.clear_death_flash()
 	hud.visible = true
 	if world == null:
 		return
-	if loc == "labirinto":
-		var c: Vector3 = world.elevator_center_point()
-		player.teleport(Vector3(c.x, 0.05, c.z), 0.0)
-		world.open_elevator()
-		if ele != null and is_instance_valid(ele):
-			ele.activate("chase")
 
 
 ## Trilha do labirinto segue a ameaça real: perseguição quando o Drifter está
@@ -5001,26 +5020,28 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		var k := (event as InputEventKey).keycode
-		if k == KEY_TAB:
-			# Consome SEMPRE no jogo (antes do foco da UI): Tab não navega
-			# controles, nem quando outro modal está aberto.
-			if mode == "game":
-				if journal != null and journal.is_active():
-					journal.close()
-				elif map != null and map.is_active():
+		# Teclas lidas do InputMap (Game.ACTIONS): mapa = M, inventário/Acervo =
+		# TAB, diário = J. O remapeamento em Opções acompanha sozinho.
+		if event.is_action_pressed("map"):
+			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
+				if map != null and map.is_active():
 					map.close()
 				elif not _modal:
 					toggle_map()
-			get_viewport().set_input_as_handled()
-		elif k == KEY_J:
-			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
-				if journal != null and journal.is_active():
-					journal.close()
-				else:
-					toggle_journal()
 				get_viewport().set_input_as_handled()
-		elif k == KEY_I:
-			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (inventory != null and inventory.visible) and not (choice != null and choice.visible):
-				toggle_inventory()
+		elif event.is_action_pressed("inventory"):
+			# Consome SEMPRE no jogo (antes do foco da UI): Tab não navega
+			# controles, nem quando outro modal está aberto. Com o mapa aberto,
+			# TAB não faz nada (o mapa fecha só com a tecla dele).
+			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
+				if not (map != null and map.is_active()):
+					toggle_inventory()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("journal"):
+			if mode == "game" and not _ending_cutscene_on and not _death_choice_open and not (choice != null and choice.visible):
+				toggle_journal()
+				get_viewport().set_input_as_handled()
+		elif (event as InputEventKey).keycode == KEY_TAB:
+			# Tab não navega controles da UI enquanto o jogo está em cena.
+			if mode == "game":
 				get_viewport().set_input_as_handled()
