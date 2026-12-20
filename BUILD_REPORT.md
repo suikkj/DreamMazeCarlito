@@ -2174,3 +2174,11 @@ rodando em seguida (mesmo código).
 - **QA `c7_vcr` 9/9 PASS** (`c7h`): novo check “quadro do trecho se move (zoom lento de vídeo)” — `image_scale()` após 0,8 s no trecho 3 é > inicial + 0,002 — todos os checks anteriores (interato, abrir, 1/7 gravado, 2/7 SEM GRAVAÇÃO, 3/7 texto 0712, imagem, prev, fechar) continuam verdes; captura `c7_vcr_trecho3.png` segue legível.
 - **C7/C6 ainda em aberto**: vídeo em movimento real (hoje stills animados com OSD/texto) e ajuste de ritmo da perseguição; C6 Quarto? em 3 cômodos separados e CS15 como overlay dedicado.
 
+## Build 2.3 — consolidação C7 + CS14/CS15 + P1 (19/12/2026)
+- **Versão**: `installer/dreammaze.iss` → `MyAppVersion "2.3"`, `VersionInfoVersion=2.3.0.0`; `README.md` 2.2 → **2.3**. O primeiro compile do Setup saiu com `ProductVersion 2.0.0.0` (linha `VersionInfoProductVersion` antiga): corrigida para **2.3.0.0** e o `DreamMaze_Setup.exe` foi recompilado só com ISCC + `tools/sign_windows.ps1` (sem refazer os exports).
+- **QA completa da consolidação (`f23pre`)**: `story` **94/94**, `autoplay` **76/76**, `c7_vcr` **9/9**, `c7_painel` **4/4**, `c7_fita` **6/6**, `c6_cs14` **4/4**, `c6_cs15` **6/6**, `journal` **13/13**, `ui_kit` **3/3**, `ui_sizes` **19/19** — todas PASS.
+- **Build**: `tools/build_instalador.sh` + `tools/build_linux_installer.sh` com thumbprint 55ACA4…CE97; tamanhos finais: `build/DreamMaze.exe` **958.396.416 B** (21:37), `build/linux/DreamMaze.x86_64` **922.774.632 B** (21:37), `build/installer/DreamMaze_Setup_Linux.sh` **850.777.814 B** (21:40), `build/installer/DreamMaze_Setup.exe` **634.776.288 B** (21:43, recompilado).
+- **Assinatura/versão**: `Get-AuthenticodeSignature` em `DreamMaze_Setup.exe` e `DreamMaze.exe` → **Valid | CN=DreamMaze, O=DreamMaze, C=BR**; `VersionInfo` do Setup → ProductVersion **2.3.0.0**, FileVersion **2.3.0.0**.
+- **Conteúdo**: tudo de 2.2 + C6/C7 novo (Câmara Escura/P2, régua 3D/P1, Vitrola/P3, bancada P1+P2+P3, batidas do Drifter, CS14 overlay, CS15 luz/poeira, FITA 01 no Diário, player VCR com stills animados, mapa de perguntas no elevador).
+- **Pendências criativas restantes**: Quarto? em 3 cômodos separados (Estúdio/Câmara/Quarto), CS15 como overlay dedicado, vídeo em movimento real dos 7 trechos e ajuste de ritmo da perseguição com playtest do autor.
+
