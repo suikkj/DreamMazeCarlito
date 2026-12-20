@@ -233,3 +233,63 @@ static func texture_for(doc_id: String) -> Texture2D:
 	_doc_tex_cache[doc_id] = out
 	return out
 
+
+
+## Verso próprio (opcional) de alguns papéis — chave = título do design (como em
+## DESIGNS). Campos: `stamp` (carimbo, maiúsculas, 1–2 linhas; `stamp_angle`,
+## `stamp_pos`), `note` (anotação a lápis; `note_angle`, `note_pos`). Posições
+## em fração da folha VISTA DE COSTAS ([0,0] = canto superior esquerdo do
+## verso). Papel sem entrada aqui recebe o verso procedural do visor (tinta da
+## frente atravessada + dobras + manchas). Sem spoiler de senha/solução.
+const BACKS := {
+	"AVISO AOS FUNCIONÁRIOS": {
+		"stamp": "RECEBIDO
+SETOR DE PESSOAL",
+		"stamp_pos": [0.70, 0.16],
+		"note": "afixar no mural do corredor — C.",
+		"note_pos": [0.5, 0.72],
+	},
+	"AVISO DE LACRE — SETOR LESTE": {
+		"stamp": "CIENTE
+T.U.R. · DIRETORIA",
+		"stamp_pos": [0.30, 0.80],
+		"stamp_angle": -6.0,
+	},
+	"REQUISIÇÃO DE MATERIAL": {
+		"stamp": "DEFERIDO EM PARTE
+Nº 117/5913",
+		"stamp_pos": [0.66, 0.82],
+		"stamp_angle": -6.0,
+	},
+	"RECIBO DE CONSERTO — JERICÓ": {
+		"stamp": "QUITADO
+12/07/5913",
+		"stamp_pos": [0.70, 0.20],
+		"stamp_angle": -9.0,
+		"note": "obrigado pela paciência. — J.",
+		"note_pos": [0.5, 0.64],
+		"note_angle": 3.5,
+	},
+	"DIÁRIO DA BELA — O. NARCISO": {
+		"stamp": "ACHADOS E PERDIDOS
+ETIQUETA 5874",
+		"stamp_pos": [0.66, 0.15],
+		"note": "encontrado aberto na mochila.",
+		"note_pos": [0.5, 0.76],
+	},
+	"LISTA DE RAMAIS": {
+		"stamp": "CONFERIDO
+12/07/5913",
+		"stamp_pos": [0.70, 0.84],
+		"stamp_angle": -5.0,
+	},
+	"FICHA C-11": {
+		"stamp": "ARQUIVADO
+C-11",
+		"stamp_pos": [0.72, 0.80],
+	},
+}
+
+
+static func back_for_title(title: String) -> Dictionary:
+	return BACKS.get(title, {})
