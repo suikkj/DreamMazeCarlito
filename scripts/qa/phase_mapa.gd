@@ -47,6 +47,20 @@ static func _key_ev(code: int, pressed: bool) -> void:
 	Input.parse_input_event(ev)
 
 
+static func _hints_have_text(node: Node, txt: String) -> bool:
+	for ch in node.get_children():
+		if ch is Label and str((ch as Label).text).to_upper().contains(txt):
+			return true
+	return false
+
+
+static func _has_label(node: Node, txt: String) -> bool:
+	for ch in node.get_children():
+		if ch is Label and str((ch as Label).text) == txt:
+			return true
+	return false
+
+
 static func run(q) -> void:
 	Game.story_bypass = true
 	Game.save_disabled = true
@@ -96,7 +110,7 @@ static func run(q) -> void:
 		if rooms.is_empty() or not str(b.text).contains(str(rooms[0])):
 			room_ok = false
 	q._check("nomes de sala na lista com fonte >= 24 px lógicos (16 px a 720p): %d" % min_fs, min_fs >= 24 and room_ok, "min_fs=%d" % min_fs)
-	q._check("linha do destino (04) em âmbar e a do andar atual (00) em tinta cheia", (fb[4] as Button).get_theme_color("font_color").is_equal_approx(AsFitasMap.AMBER_UI) and (fb[0] as Button).get_theme_color("font_color").is_equal_approx(HorrorUI.INK), "")
+	q._check("linha do destino (04) em vermelho de tinta e a do andar atual (00) em tinta cheia", (fb[4] as Button).get_theme_color("font_color").is_equal_approx(AsFitasMap.RED_UI) and (fb[0] as Button).get_theme_color("font_color").is_equal_approx(HorrorUI.INK), "")
 	q._check("título grande do andar (Cinzel 54): '%s' + linha de destino" % mp._title_lbl.text, mp._title_lbl.text == "ANDAR 00" and mp._title_lbl.get_theme_font_size("font_size") == 54 and mp._dest_lbl.text.contains("ANDAR 04") and mp._dest_lbl.text.contains("ENFERMARIA"), "%s | %s" % [mp._title_lbl.text, mp._dest_lbl.text])
 
 	# ---- 4) planta do corredor: VOCÊ (com direção) e ELEVADOR dentro do desenho
@@ -213,6 +227,23 @@ static func run(q) -> void:
 	_key_ev(mkey, false)
 	await q._frames(3)
 	q._check("a tecla do InputMap ('%s') fecha o mapa" % mname, not mp.is_active(), "")
+	q._check("rodapé usa Game.key_label('map'): '%s' é a tecla viva (M) e nenhuma dica diz TAB" % mname, mname == Game.key_label("map", "M") and mname == "M" and not _hints_have_text(mp._hint_keys, "TAB") and _has_label(mp._hint_keys, "M"), "mname=%s key_label=%s" % [mname, Game.key_label("map", "M")])
+	# remapear 'map' em memória (Opções) → a dica do rodapé acompanha, sem reiniciar
+	var saved_ev: Array = InputMap.action_get_events("map")
+	InputMap.action_erase_events("map")
+	var ev_k := InputEventKey.new()
+	ev_k.physical_keycode = KEY_K
+	ev_k.keycode = KEY_K
+	InputMap.action_add_event("map", ev_k)
+	var k_lbl := AsFitasMap.map_key_name()
+	mp._refresh_hint_texts()
+	var k_shown := _has_label(mp._hint_keys, "K") and not _has_label(mp._hint_keys, "M")
+	q._check("remapear 'map' para K troca a dica do rodapé ('%s') sem reiniciar" % k_lbl, k_lbl == "K" and k_shown and AsFitasMap.map_key() == KEY_K, "%s shown=%s" % [k_lbl, str(k_shown)])
+	InputMap.action_erase_events("map")
+	for ev in saved_ev:
+		InputMap.action_add_event("map", ev)
+	mp._refresh_hint_texts()
+	q._check("InputMap restaurado: a dica volta a '%s'" % mname, AsFitasMap.map_key_name() == mname and _has_label(mp._hint_keys, "M") and not _has_label(mp._hint_keys, "K"), AsFitasMap.map_key_name())
 
 	# ---- 10) OSD 125 % / 150 % e moldura 4:3: nada cortado, lista e legenda sem sobrepor
 	q.main.toggle_map()
@@ -243,8 +274,39 @@ static func run(q) -> void:
 	var pr43: Rect2 = (mp.get("_drawing") as Control).get_global_rect()
 	q._check("moldura 4:3: tudo dentro do quadro 4:3 e papel com %.0f%% da altura" % [pr43.size.y / vp.y * 100.0], bad43.is_empty() and lim43.grow(2.0).encloses(pr43) and pr43.size.y >= 0.70 * vp.y, "bad=%s paper=%s" % [str(bad43.slice(0, 2)), str(pr43)])
 	await q._shot("mapa_moldura43")
-	Game.set_setting("moldura_43", false, false)
+	Game.set_setting("osd_scale", 1.5, false)
 	Game.settings_changed.emit()
+	await q._w(0.4)
+	var bad43b: Array = _ui_outside_rect(mp, lim43.grow(2.0))
+	var pr43b: Rect2 = (mp.get("_drawing") as Control).get_global_rect()
+	q._check("moldura 4:3 + OSD 150%%: tudo dentro do quadro e papel com %.0f%% da altura" % [pr43b.size.y / vp.y * 100.0], bad43b.is_empty() and lim43.grow(2.0).encloses(pr43b) and pr43b.size.y >= 0.70 * vp.y, "bad=%s paper=%s" % [str(bad43b.slice(0, 2)), str(pr43b)])
+	await q._shot("mapa_moldura43_osd150")
+	Game.set_setting("moldura_43", false, false)
+	Game.set_setting("osd_scale", 1.0, false)
+	Game.settings_changed.emit()
+	await q._w(0.3)
+
+	# ---- 11) resoluções reais da janela: 1280x720, 1920x1080 e 2560x1440
+	# (o jogo usa canvas_items + expand: o quadro lógico é 1920x1080 e o layout é o
+	#  mesmo; a janela só muda a densidade de pixels — mede o quadro lógico e o
+	#  que está em px físicos nas capturas)
+	var win0 := DisplayServer.window_get_size()
+	var res_list: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]
+	for rs in res_list:
+		DisplayServer.window_set_size(rs)
+		await q._frames(6)
+		await q._w(0.5)
+		var got := DisplayServer.window_get_size()
+		var vpr: Vector2 = q.main.map.get_viewport().get_visible_rect().size
+		var badr: Array = q._ui_rects_outside(mp, vpr)
+		var prr: Rect2 = (mp.get("_drawing") as Control).get_global_rect()
+		var lr2: Rect2 = (mp.get("_floors_box") as Control).get_global_rect()
+		var gr2: Rect2 = (mp.get("_legend") as Control).get_global_rect()
+		var ok_r: bool = badr.is_empty() and lr2.end.y <= gr2.position.y + 1.0 and gr2.end.y <= vpr.y + 1.0 and prr.size.y >= 0.70 * vpr.y
+		q._check("resolução %dx%d: janela %s, quadro lógico %s, nada cortado, papel %.0f%% da altura e lista/legenda sem sobrepor" % [rs.x, rs.y, str(got), str(vpr), prr.size.y / vpr.y * 100.0], got == rs and ok_r, "bad=%s list_end=%.0f leg_y=%.0f paper=%s" % [str(badr.slice(0, 2)), lr2.end.y, gr2.position.y, str(prr)])
+		await q._shot("mapa_res_%dx%d" % [rs.x, rs.y])
+	DisplayServer.window_set_size(win0)
+	await q._frames(6)
 	await q._w(0.3)
 	mp.close()
 	await q._w(0.3)
