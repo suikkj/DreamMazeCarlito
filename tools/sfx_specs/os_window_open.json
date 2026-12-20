@@ -1,0 +1,68 @@
+{
+  "name": "os_window_open",
+  "sample_rate": 48000,
+  "length_s": 0.3,
+  "tracks": [
+    {
+      "name": "corpo",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 3,
+        "osc2_semitones": 0,
+        "osc2_detune": 5,
+        "osc_mix": 35,
+        "cutoff": 420,
+        "resonance": 12,
+        "filter_env_amount": 45,
+        "filter_attack": 6,
+        "filter_decay": 120,
+        "filter_sustain": 0,
+        "filter_release": 80,
+        "amp_attack": 4,
+        "amp_decay": 105,
+        "amp_sustain": 0,
+        "amp_release": 90,
+        "level": -5
+      },
+      "notes": [
+        {
+          "pitch": 45,
+          "start_s": 0.0,
+          "length_s": 0.068,
+          "velocity": 112
+        },
+        {
+          "pitch": 50,
+          "start_s": 0.06,
+          "length_s": 0.085,
+          "velocity": 112
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 4,
+            "mix": 40
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "lpf_on": 1,
+            "lpf_freq": 1400,
+            "lpf_slope": 1
+          }
+        }
+      ],
+      "volume_db": -2.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 1200,
+    "highpass_hz": 40,
+    "fade_out_ms": 30
+  }
+}

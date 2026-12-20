@@ -33,9 +33,9 @@ instalador único por usuário, sem UAC) e `build/installer/DreamMaze_Setup_Linu
 | Q | microfone |
 | R | rebobinar (voltar ao último ponto) |
 | Z | foco/zoom |
-| I | inventário |
+| TAB | inventário |
 | J | diário de missões (cadeia, passos e dicas sob demanda; ↑/↓ escolhe a missão, Enter pede a próxima dica) |
-| Tab | mapa (marca só o **andar** do destino da missão e o andar em que você está) |
+| M | mapa (marca só o **andar** do destino da missão e o andar em que você está) |
 | Esc | pausa / fechar modal |
 | Backspace | `ui_cancel_alt` (voltar alternativo) |
 
