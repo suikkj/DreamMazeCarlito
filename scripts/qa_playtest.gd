@@ -7485,7 +7485,7 @@ func _phase_ui_sfx() -> void:
 	main._show_title()
 	await _w(0.9)
 	var t: AsFitasTitle = main.title
-	for k in ["hover", "click", "back", "error", "tick"]:
+	for k in ["hover", "click", "back", "error", "tick", "win_open", "win_close", "notify", "hdd", "chime"]:
 		_check("arquivo de som da UI '%s' existe e carrega" % k, Audio.ui_stream_ok(k), "")
 	var pool_ok := true
 	for pl in Audio._ui_pool:
@@ -7832,8 +7832,10 @@ func _phase_desk_windows() -> void:
 	for b in dk.menu_control().find_children("*", "Button", true, false):
 		if (b as Button).text == "Terminal":
 			term_item = b as Button
+	Audio.ui_reset()
 	await _click(term_item)
 	await _w(0.35)
+	_check("F5: abrir uma janela toca 'win_open' (som próprio do KALI-OS)", int(Audio.ui_counts.get("win_open", 0)) == 1, str(Audio.ui_counts))
 	var term: Control = dk.window_node("term")
 	_check("Terminal abre pelo menu, fica ativo e é a janela mais acima", term != null and dk.active_window() == "term" and layer.get_child(layer.get_child_count() - 1) == term, "ativa=%s" % dk.active_window())
 	# clicar noutra janela traz ela para a frente
@@ -7913,6 +7915,15 @@ func _phase_desk_windows() -> void:
 	await _shot("desk_quatro_janelas")
 	var bad := _ui_rects_outside(dk, vp)
 	_check("com 4 janelas abertas nada de texto/botão visível fica fora da tela", bad.is_empty(), str(bad.slice(0, 3)))
+	Audio.ui_reset()
+	dk.close_app("player")
+	await _frames(2)
+	_check("F5: fechar uma janela toca 'win_close'", int(Audio.ui_counts.get("win_close", 0)) == 1, str(Audio.ui_counts))
+	await _w(0.1)
+	Audio.ui_reset()
+	dk.toast("aviso de teste")
+	await _frames(2)
+	_check("F5: um aviso (toast) toca 'notify'", int(Audio.ui_counts.get("notify", 0)) == 1, str(Audio.ui_counts))
 
 
 func _phase_desk_files() -> void:
@@ -8150,8 +8161,10 @@ func _phase_desk_boot() -> void:
 	Game.new_run(20261505)
 	# 1) primeira vez: POST -> login (KALI recusado, ERIS aceito) -> desktop
 	Game.settings["boot_seen"] = false
+	Audio.ui_reset()
 	main._show_boot(false, true, false)
 	await _w(1.4)
+	_check("F5: o POST começa com o ruído do disco ('hdd')", int(Audio.ui_counts.get("hdd", 0)) >= 1, str(Audio.ui_counts))
 	var boot: AsFitasBoot = main.boot
 	_check("boot: modo 'boot' e POST digitando (sem moldura de laptop)", str(main.mode) == "boot" and boot.visible and str((boot.get("_text") as Label).text).contains("KALI-OS 0.13"), str((boot.get("_text") as Label).text).substr(0, 60))
 	await _shot("boot_post")
@@ -8174,6 +8187,7 @@ func _phase_desk_boot() -> void:
 		await _w(0.2)
 		t2 += 0.2
 	_check("boot: ERIS entra (BEM-VINDA, ERIS)", msg.text == "BEM-VINDA, ERIS" and str((boot.get("_user_lbl") as Label).text) == "ERIS", "msg=%s" % msg.text)
+	_check("F5: o login aceito toca o 'chime' do sistema (1x)", int(Audio.ui_counts.get("chime", 0)) == 1, str(Audio.ui_counts))
 	await _shot("boot_login_ok")
 	var t3 := 0.0
 	while t3 < 4.0 and str(main.mode) != "frame":

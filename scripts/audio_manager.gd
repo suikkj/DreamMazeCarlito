@@ -77,7 +77,8 @@ func play_sfx(file: String, volume_db := -8.0, pitch := 1.0) -> void:
 	p.play()
 
 ## ---- SFX de UI global (reforma 20/12/2026, pedido 1 do autor) ----
-## `Audio.ui(kind)`: hover | click | back | error | tick. Botões, LineEdit e
+## `Audio.ui(kind)`: hover | click | back | error | tick (+ KALI-OS, reforma F5: win_open |
+## win_close | notify | hdd | chime — sons de `tools/gen_os_sfx.py`). Botões, LineEdit e
 ## Slider recebem o gancho sozinhos (`node_added`); opt-out com meta `no_ui_sfx`;
 ## `set_meta("ui_sfx", "back")` troca o som do clique de um botão.
 const UI_SOUNDS := {
@@ -86,8 +87,13 @@ const UI_SOUNDS := {
 	"back": ["ui_clunk", -5.0],
 	"error": ["ui_error", -4.0],
 	"tick": ["ui_tick", -3.0],
+	"win_open": ["os_window_open", -9.0],
+	"win_close": ["os_window_close", -9.0],
+	"notify": ["os_notify", -8.0],
+	"hdd": ["os_hdd", -15.0],
+	"chime": ["os_boot_chime", -8.0],
 }
-const UI_GAP_MS := {"hover": 55, "click": 40, "back": 80, "error": 120, "tick": 28}
+const UI_GAP_MS := {"hover": 55, "click": 40, "back": 80, "error": 120, "tick": 28, "win_open": 60, "win_close": 60, "notify": 500, "hdd": 700, "chime": 1500}
 const UI_NAV_ACTIONS := ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev", "ui_page_up", "ui_page_down"]
 
 ## Contadores para QA (fase `ui_sfx`): quantas vezes cada tipo realmente tocou.

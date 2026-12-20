@@ -513,7 +513,7 @@ func open_app(id: String) -> Control:
 	app.call("setup", self)
 	_order.append(id)
 	if not _quiet:
-		Audio.ui("click")
+		Audio.ui("win_open")
 	focus_app(id)
 	return win
 
@@ -554,7 +554,7 @@ func close_app(id: String) -> void:
 	_order.erase(id)
 	win.queue_free()
 	if not _quiet:
-		Audio.ui("back")
+		Audio.ui("win_close")
 	if _active == id:
 		_active = ""
 		for i in range(_order.size() - 1, -1, -1):
@@ -835,6 +835,8 @@ func _open_password_prompt() -> void:
 		return
 	_close_menu()
 	_pw_open = true
+	if not _quiet:
+		Audio.ui("notify")
 	_pw_field.text = ""
 	_pw_error.visible = false
 	_modal.visible = true
@@ -930,6 +932,8 @@ func toast(text: String) -> void:
 	_toast_label.text = text
 	_toast_panel.visible = true
 	_toast_timer = 3.4
+	if not _quiet:
+		Audio.ui("notify")
 
 
 func _toast(text: String) -> void:

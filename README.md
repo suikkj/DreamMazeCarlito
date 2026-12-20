@@ -1,12 +1,14 @@
 # DreamMaze
 
-Survival horror found-footage em primeira pessoa, **Godot 4.7.2** — **versão 2.7**
+Survival horror found-footage em primeira pessoa, **Godot 4.7.2** — **versão 3.0**
 (Capítulo 1, Fita 01: Carlito Pascoal). Jogo privado, feito para Lucas (suikkj) e dois amigos.
 
 O jogo abre em um **Title** com `NOVO JOGO`. O `NOVO JOGO` leva ao frame 3D (fundo “a TV na
 sala escura”, com a figura que se aproxima no idle e flashes subliminares do Drifter), ao boot
 do laptop KALI-OS e ao login da Eris. O desktop do laptop é o menu **in-game**, não o menu
-principal.
+principal: o KALI-OS v6 ocupa a tela inteira, com janelas arrastáveis (minimizar/maximizar/fechar),
+explorador de arquivos, reprodutor de fitas com `REBOBINAR`, editor de texto, terminal e
+configurações.
 
 ## Rodar
 
@@ -32,10 +34,14 @@ instalador único por usuário, sem UAC) e `build/installer/DreamMaze_Setup_Linu
 | R | rebobinar (voltar ao último ponto) |
 | Z | foco/zoom |
 | I | inventário |
-| J | diário de missões |
-| Tab | mapa |
+| J | diário de missões (cadeia, passos e dicas sob demanda; ↑/↓ escolhe a missão, Enter pede a próxima dica) |
+| Tab | mapa (marca só o **andar** do destino da missão e o andar em que você está) |
 | Esc | pausa / fechar modal |
 | Backspace | `ui_cancel_alt` (voltar alternativo) |
+
+O objetivo da missão aparece em **uma linha discreta no canto superior esquerdo** (`▸ TÍTULO` e, abaixo, o
+andar). Em **Opções → objetivo na tela** dá para trocar `SEMPRE` / `AO MUDAR` / `NUNCA`; as opções abrem
+também a partir do título.
 
 Senhas e logins do capítulo: gaveta `0712`; armário do Dr. Linus com a chave do Arquivo;
 caixa de música `31425`; válvulas `C → A → B`; arquivo `PERDICAO` (cadeado de letras
@@ -91,7 +97,11 @@ Detalhes de arquitetura, QA e decisões: `BUILD_REPORT.md`, `docs/DECISOES-DO-AU
 scenes/asfitas.tscn            cena raiz
 scripts/asfitas_main.gd        fluxo, salas, puzzles, VHS, pausa, mapa, áudio/eventos
 scripts/asfitas/               world_builder, desktop_ui, note_reader, lock_ui, pause_ui,
-                               map_ui, choice_ui, floor_panel, ele_presence, ...
+                               map_ui, choice_ui, floor_panel, journal_ui, ele_presence, ...
+scripts/asfitas/os/            KALI-OS v6: os_window, os_app_files/player/text/terminal/settings,
+                               os_theme, os_icon, os_widgets, os_tile, os_wallpaper
+scripts/missions.gd            FONTE ÚNICA das missões do Cap. 1 (tabela CHAIN: título, andar, passos,
+                               3 dicas; o estado sai das flags — nada paralelo no save)
 scripts/interact/              Interactable3D, grab_hinge/slider/rotary, grab_lid, socket,
                                push_button, music_box_keys, dial_word_lock, wheel_lock, door_hinge
 scripts/items/item_def.gd      ItemDef (19 itens ativos em data/items/*.tres) + item_models.gd
@@ -108,15 +118,18 @@ CREDITS.md                     fontes e licenças
 
 ## Estado desta build
 
-Versão **2.7**, capítulo completo e jogável com toda a camada de realismo/interação (R0–R9):
-itens 3D, portas com dobradiça, interações físicas por sala, 6 modelos Blender integrados,
-áudio v2 com reverb/ambiência/oclusão/gestos, ReflectionProbe + decals e FPS medido acima de
-124 fps em 1080p. QA com 61 fases; `story`, `autoplay`, `perf` e as fases de sala passam.
+Versão **3.0**: Capítulo 1 completo (C1–C7: Corredor → Crisálida, Poço de Carga, Lavanderia, Quarto? em
+3 cômodos, FITA 01 e FITA 02) mais a **reforma de GUI/missões de 20/12/2026** (F1–F5):
 
-O próximo escopo em design (ainda **não implementado**) é o novo Capítulo 1 “A Noite de
-Carlito”: `docs/ESCOPO-CAP1-NOITE-DE-CARLITO-2026-12-19.md` e
-`docs/PLANO-CAP1-FLUXO-2026-12-19.md` (sistema de missões, elevador-hub, andar 8 Lavanderia,
-travas cruzadas, trechos de fita em vídeo).
+- menu v8 (título em silêncio, criatura só em flash de 1 quadro), SFX de UI em todos os botões;
+- desktop KALI-OS v6 em tela cheia, boot/login em tela cheia e sons próprios do sistema;
+- missões numa tabela única (`scripts/missions.gd`) com rastreador no HUD, Diário v6 de duas colunas,
+  dicas em 3 níveis, destino da missão no mapa e no painel do elevador;
+- cones/halos de luz suaves, auditoria de luz por sala com métrica (`light_audit`) e correção das salas
+  que fugiam do padrão (corredor da calha estourado; brilho especular duro no Quarto?).
+
+Plano e decisões: `docs/PLANO-REFORMA-GUI-DESKTOP-LUZ-MISSOES-2026-12-20.md`; textos novos para o autor
+revisar: `docs/TEXTOS-NOVOS-REFORMA-2026-12-20.md`; números de QA e instaladores: `BUILD_REPORT.md`.
 
 ## Créditos
 

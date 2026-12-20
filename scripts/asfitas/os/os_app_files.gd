@@ -312,6 +312,7 @@ func activate(tile_id: String) -> void:
 func _go(loc: String) -> void:
 	if loc == location:
 		return
+	Audio.ui("hdd")
 	_hist = _hist.slice(0, _hpos + 1)
 	_hist.append(loc)
 	_hpos = _hist.size() - 1

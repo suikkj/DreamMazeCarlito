@@ -233,6 +233,7 @@ func _run(start_at_login: bool, run_id: int) -> void:
 		_finish()
 		return
 	if not start_at_login:
+		Audio.ui("hdd")   # o disco gira antes das linhas do POST
 		for i in range(POST_LINES):
 			if _done or run_id != _run_id:
 				return
@@ -301,7 +302,7 @@ func _attempt(user: String, ok: bool, run_id: int) -> void:
 	if ok:
 		_msg.add_theme_color_override("font_color", OsTheme.INK)
 		_msg.text = "BEM-VINDA, ERIS"
-		Audio.ui("click")
+		Audio.ui("chime")
 		return
 	_msg.add_theme_color_override("font_color", OsTheme.WARN)
 	_msg.text = "SENHA INCORRETA"
