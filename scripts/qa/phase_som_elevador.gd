@@ -70,7 +70,7 @@ static func run(q) -> void:
 		Audio.play_sfx(name, -12.0)
 		await q._frames(2)
 		var p := _playing_stream(name)
-		var ok := str(Audio.sfx_last) == name and int(Audio.sfx_counts.get(name, 0)) == 1 and p != null and p.bus == &"SFX" and absf(p.volume_db + 12.0) < 0.01
+		var ok: bool = str(Audio.sfx_last) == name and int(Audio.sfx_counts.get(name, 0)) == 1 and p != null and p.bus == &"SFX" and absf(p.volume_db + 12.0) < 0.01
 		q._check("Audio.play_sfx('%s') toca no bus SFX, volume −12 dB, sem aviso" % name, ok, "last=%s counts=%s" % [str(Audio.sfx_last), str(Audio.sfx_counts)])
 		if p != null:
 			p.stop()
