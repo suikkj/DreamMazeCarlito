@@ -24,6 +24,10 @@ var _title: Label
 var _status: Label
 var _footer: Label
 var _clock: Label
+var _t := 0.0
+var _n_now := 1
+var _img_alpha := 0.0
+var _img_tween: Tween = null
 
 
 func _ready() -> void:
@@ -31,6 +35,18 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	visible = false
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if not _active:
+		return
+	_t += delta
+	if _clock != null:
+		_clock.text = "● REC  0:0%d:%02d" % [_n_now, int(_t) % 60]
+	if _image != null and _image.texture != null:
+		var fl := 0.04 if _img_alpha > 0.5 else 0.07
+		_image.modulate = Color(1.0, 1.0, 1.0, clampf(_img_alpha + fl * sin(_t * 19.0), 0.0, 1.0))
 
 
 func _mk_label(text: String, font: Font, size: int, color: Color, wrap := false) -> Label:
@@ -135,9 +151,11 @@ func open() -> void:
 	_active = true
 	_index = 0
 	visible = true
+	_t = 0.0
 	_render()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Audio.play_sfx("vhs_insert", -20.0)
+	set_process(true)
 
 
 func close() -> void:
@@ -145,6 +163,9 @@ func close() -> void:
 		return
 	_active = false
 	visible = false
+	set_process(false)
+	if _img_tween != null and _img_tween.is_valid():
+		_img_tween.kill()
 	Audio.play_sfx("inventory_close", -14.0)
 	closed.emit()
 
@@ -163,6 +184,10 @@ func current_text() -> String:
 
 func current_has_image() -> bool:
 	return _image != null and _image.visible and _image.modulate.a > 0.05 and _image.texture != null
+
+
+func image_scale() -> float:
+	return _image.scale.x if _image != null else 0.0
 
 
 func next() -> void:
@@ -187,6 +212,9 @@ func _render() -> void:
 	var opened := Game.fita01_trecho_open(_index)
 	_title.text = "▶ PLAY  ·  FITA 01 — TRECHO %d/7" % n
 	_clock.text = "● REC  0:0%d:0%d" % [n, (n * 3) % 10]
+	_n_now = n
+	if _img_tween != null and _img_tween.is_valid():
+		_img_tween.kill()
 	if opened:
 		_status.text = "GRAVADO  ·  ▶"
 		_status.add_theme_color_override("font_color", AMBER)
@@ -195,9 +223,11 @@ func _render() -> void:
 		var tpath := "res://assets/textures/fita01_t%d.png" % n
 		if _image != null and ResourceLoader.exists(tpath):
 			_image.texture = load(tpath)
+			_img_alpha = 0.72
 			_image.modulate = Color(1, 1, 1, 0.72)
 		else:
 			_image.texture = null
+			_img_alpha = 0.0
 			_image.modulate = Color(1, 1, 1, 0.0)
 	else:
 		_status.text = "▒▒▒▒▒▒▒"
@@ -207,12 +237,28 @@ func _render() -> void:
 		var spath := "res://assets/textures/fita01_static.png"
 		if _image != null and ResourceLoader.exists(spath):
 			_image.texture = load(spath)
+			_img_alpha = 0.38
 			_image.modulate = Color(0.55, 0.55, 0.58, 0.38)
 	_footer.text = "TRECHO %d / 7   ·   GRAVADOS %d/7   ·   %s" % [n, Game.fita01_unlocked_count(), "OK" if opened else "SEM GRAVAÇÃO"]
+	call_deferred("_start_image_move", opened)
 	if _trecho != null:
 		_trecho.modulate.a = 0.25
 		var tw := create_tween()
 		tw.tween_property(_trecho, "modulate:a", 1.0, 0.22)
+
+
+func _start_image_move(opened: bool) -> void:
+	if _image == null or not is_instance_valid(_image):
+		return
+	_image.pivot_offset = _image.size * 0.5
+	if _img_tween != null and _img_tween.is_valid():
+		_img_tween.kill()
+	if opened:
+		_image.scale = Vector2(1.02, 1.02)
+		_img_tween = create_tween()
+		_img_tween.tween_property(_image, "scale", Vector2(1.075, 1.075), 8.0).set_trans(Tween.TRANS_LINEAR)
+	else:
+		_image.scale = Vector2(1.0, 1.0)
 
 
 func _input(event: InputEvent) -> void:
