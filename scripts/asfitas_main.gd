@@ -671,9 +671,10 @@ func _show_title() -> void:
 	if vhs != null:
 		vhs.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	# reforma 20/12/2026: o título fica em silêncio; a faixa "menu" só entra
-	# depois que o jogador cria (NOVO JOGO) ou entra (CONTINUAR) num jogo.
-	Music.stop(0.8)
+	# a faixa "menu" (music_menu.ogg) toca já no título, com fade-in suave de ~1,5 s
+	# (pedido do autor 20/12/2026: o menu precisa ter música). Boot/desktop mantêm
+	# "menu"; ao entrar no jogo, Music.play("explore") troca a faixa.
+	Music.play("menu", 1.5)
 	_fade_to(0.0, 0.7)
 
 

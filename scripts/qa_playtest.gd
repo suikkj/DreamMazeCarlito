@@ -5685,7 +5685,7 @@ func _phase_ui_menu() -> void:
 			var paper: bool = sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.LABEL_PAPER)
 			tag_ok = fp != null and fp.resource_path.ends_with("SpecialElite-Regular.ttf") and paper
 	_check("sem a frase de subtítulo", t.find_child("TapeLine", true, false) == null, "")
-	_check("título em silêncio: nenhuma faixa de música tocando (pedido 6)", str(Music.state) == "", "state=%s" % str(Music.state))
+	_check("título toca a faixa 'menu' (pedido a01_menu_audio 20/12/2026: música no menu)", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
 	var hint_found := false
 	for hn in t.find_children("*", "Label", true, false):
 		if str((hn as Label).text).to_lower().contains("não fique parado"):
@@ -7585,23 +7585,92 @@ func _phase_ui_sfx() -> void:
 	focus_prog.queue_free()
 
 
-## Reforma 20/12/2026, pedido 6: título em silêncio; a faixa 'menu' só entra
-## depois de NOVO JOGO / CONTINUAR; voltar ao título silencia de novo.
+## Faixa de música `state` realmente audível: algum player do autoload `Music` tocando
+## acima de -60 dB (usado por `ui_menu` e `menu_audio`).
+func _music_audible() -> bool:
+	for pl in Music.get("_players"):
+		if pl is AudioStreamPlayer and (pl as AudioStreamPlayer).playing and (pl as AudioStreamPlayer).volume_db > -60.0:
+			return true
+	return false
+
+
+## Volume (dB) do player ativo do autoload `Music` (para medir o fade-in).
+func _active_music_db() -> float:
+	var pls: Array = Music.get("_players")
+	var act: int = int(Music.get("_active"))
+	if pls.is_empty() or act < 0 or act >= pls.size() or pls[act] == null:
+		return -80.0
+	return float((pls[act] as AudioStreamPlayer).volume_db)
+
+
+## Pedido a01_menu_audio (20/12/2026): o título toca a faixa 'menu' (music_menu.ogg)
+## com fade-in de ~1,5 s; a faixa continua em Opções, no boot e no desktop, e
+## para/troca ao entrar no jogo (intro/explore). A pausa não mexe na trilha.
 func _phase_menu_audio() -> void:
 	Game.story_bypass = true
 	main._show_title()
 	await _w(0.8)
-	_check("título em silêncio (Music.state vazio)", str(Music.state) == "", "state=%s" % str(Music.state))
+	var streams: Dictionary = Music.get("_streams")
+	var menu_stream: AudioStream = streams.get("menu")
+	_check("título toca a faixa 'menu' (Music.state == menu)", str(Music.state) == "menu", "state=%s" % str(Music.state))
+	_check("faixa do título é assets/audio/music_menu.ogg", menu_stream != null and menu_stream.resource_path == "res://assets/audio/music_menu.ogg", str(menu_stream.resource_path if menu_stream != null else "nil"))
+	_check("título: player da faixa 'menu' tocando e audível (fade-in em andamento)", _music_audible() and _active_music_db() > -60.0, "db=%.1f" % _active_music_db())
+	await _w(1.0)
+	var db_alvo: float = _active_music_db()
+	_check("fade-in ~1,5 s: volume chega ao alvo (-15 dB)", absf(db_alvo - (-15.0)) <= 0.6 and _music_audible(), "db=%.1f" % db_alvo)
+	# Opções abertas no título não param nem reiniciam a faixa
+	main.title._show_options()
+	await _w(0.4)
+	_check("Opções abertas no título: a faixa 'menu' continua tocando", main.title.options_open() and str(Music.state) == "menu" and _music_audible() and absf(_active_music_db() - (-15.0)) <= 0.6, "state=%s db=%.1f" % [str(Music.state), _active_music_db()])
+	main.title._options.close()
+	await _w(0.3)
+	# NOVO JOGO → boot do Kali: a mesma faixa continua (play não reinicia)
 	main._on_title_new_game()
 	await _w(0.8)
-	_check("depois de NOVO JOGO (boot do Kali) a faixa 'menu' entra", str(Music.state) == "menu" and str(main.mode) == "boot", "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	_check("NOVO JOGO → boot: faixa 'menu' continua e o modo é boot", str(Music.state) == "menu" and str(main.mode) == "boot" and _music_audible(), "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	# voltar ao título NÃO silencia mais
+	main._show_title()
+	await _w(0.5)
+	_check("voltar ao título: a faixa 'menu' continua", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
+	# desktop do Kali (CONTINUAR sem local / após o boot): a faixa 'menu' continua
+	Game.new_run(20261401)
+	main._show_desktop()
+	await _w(0.5)
+	_check("desktop do Kali: a faixa 'menu' continua", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
+	# abrir a fita (intro): a faixa 'menu' para
+	main._start_chapter()
+	await _w(0.5)
+	_check("abrir a fita (intro): a faixa 'menu' para", str(main.mode) == "intro" and str(Music.state) == "" and not _music_audible(), "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	main.intro.visible = false
+	main.intro.set("_running", false)
+	# CONTINUAR a partir do título (save com local salvo): entra no jogo e troca para 'explore'
+	Game.new_run(20261401)
+	Game.set_flag("location", "corredor")
 	main._show_title()
 	await _w(0.8)
-	_check("voltar ao título silencia de novo", str(Music.state) == "", "state=%s" % str(Music.state))
+	_check("título com save: faixa 'menu' antes de CONTINUAR", Game.has_save and str(Music.state) == "menu" and _music_audible(), "state=%s has_save=%s" % [str(Music.state), str(Game.has_save)])
+	main._on_title_continue()
+	await _w(0.8)
+	_check("CONTINUAR no título: entra no jogo e a faixa troca para 'explore'", str(main.mode) == "game" and str(Music.state) == "explore", "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	# entrar no mundo: 'explore' entra e 'menu' sai
 	Game.new_run(20261401)
 	main._start_immediate("corredor", false)
-	await _w(1.0)
-	_check("entrar no mundo toca a faixa de exploração", str(Music.state) == "explore", "state=%s" % str(Music.state))
+	await _w(0.7)
+	_check("entrar no mundo: 'explore' entra e 'menu' sai", str(Music.state) == "explore" and _music_audible(), "state=%s" % str(Music.state))
+	# pausa dentro do jogo: a trilha não muda (comportamento atual mantido)
+	main.toggle_pause()
+	await _w(0.5)
+	_check("pausa aberta: a trilha do jogo continua em 'explore'", main.pause.visible and str(Music.state) == "explore" and _music_audible(), "state=%s" % str(Music.state))
+	main.pause.resume()
+	await _w(0.3)
+	_check("retomar da pausa: a trilha segue em 'explore'", str(Music.state) == "explore", "state=%s" % str(Music.state))
+	# sair da gravação para o desktop: a faixa 'menu' volta
+	main._to_desktop()
+	await _w(0.6)
+	_check("sair da gravação para o desktop: a faixa 'menu' volta", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
+	main._show_title()
+	await _w(0.4)
+	_check("título de novo: a faixa 'menu' segue tocando", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
 
 
 func _bright_fraction(path: String, thr: float) -> float:
