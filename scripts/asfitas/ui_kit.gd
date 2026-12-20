@@ -54,11 +54,30 @@ static func sentence(s: String) -> String:
 	return t.substr(0, 1).to_upper() + t.substr(1)
 
 
-## sentence case + siglas do jogo em caixa alta ("osd legível" → "OSD legível").
+## sentence case + siglas do jogo em caixa alta ("osd legível" → "OSD legível", "msaa 3d" → "MSAA 3D").
+const ACRONYMS := {
+	"osd": "OSD", "sfx": "SFX", "vhs": "VHS", "fps": "FPS", "3d": "3D", "2d": "2D",
+	"msaa": "MSAA", "ssao": "SSAO", "ssr": "SSR", "fov": "FOV", "lod": "LOD", "ui": "UI",
+	"vsync": "VSync", "fxaa": "FXAA", "taa": "TAA", "fsr": "FSR", "hud": "HUD",
+	"discord": "Discord", "drifter": "Drifter", "y": "Y",
+}
+
+
 static func pretty(s: String) -> String:
 	var t := sentence(s)
-	t = t.replace("Osd", "OSD").replace("Sfx", "SFX").replace("Vhs", "VHS").replace("discord", "Discord")
-	return t
+	var out := PackedStringArray()
+	for raw in t.split(" ", false):
+		var w := raw
+		var pre := ""
+		var suf := ""
+		while w.length() > 0 and w[0] in ["(", "[", "«", "\""]:
+			pre += w[0]
+			w = w.substr(1)
+		while w.length() > 0 and w[w.length() - 1] in [")", "]", "»", ",", ".", ":", ";", "?"]:
+			suf = w.substr(w.length() - 1) + suf
+			w = w.substr(0, w.length() - 1)
+		out.append(pre + str(ACRONYMS.get(w.to_lower(), w)) + suf)
+	return " ".join(out)
 
 
 static func ease_out(t: float) -> float:

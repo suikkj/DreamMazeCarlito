@@ -2,7 +2,9 @@ extends RefCounted
 ## Fase de QA "gui_kit" (pedido a03_gui, reforma 20/12/2026): o kit de GUI v6.
 ## Verifica que cada widget (UiButton, UiSlider, UiToggle, UiChoice, UiPanel, UiModal)
 ## responde a hover / foco / pressão / teclado E sai do hover; que título, pausa, opções,
-## Acervo, escolha/morte e modal não têm texto cortado nem sobreposição (rects dos filhos).
+## Acervo, escolha/morte e modal não têm texto cortado nem sobreposição (rects dos filhos);
+## e que a tela de Opções (contrato de dados do a02: section/bar/range/choice/choice_str/
+## toggle/keybind/action) funciona com os widgets do kit.
 ## Rode com:  bash C:/dm-work/agents/tools/qa_slot.sh <tag> gui_kit
 
 
@@ -12,6 +14,15 @@ static func _opt_idx(o: Node, key: String) -> int:
 		if str((d[k] as Dictionary).get("key", "")) == key:
 			return k
 	return -1
+
+
+static func _opt_row(o: Node, key: String) -> int:
+	var i := _opt_idx(o, key)
+	return int(o.call("row_of", i)) if i >= 0 else -1
+
+
+static func slwr_abs(c: Control) -> Rect2:
+	return c.get_global_rect()
 
 
 ## Controls visíveis fora do viewport (entende rolagem: dentro dela só checa vazamento
@@ -303,7 +314,7 @@ static func run(q) -> void:
 	await q._w(0.3)
 	q._check("Modal: Esc fecha e o foco volta ao botão de origem", not t._modal.visible and q.main.get_viewport().gui_get_focus_owner() == t._buttons[0], str(q.main.get_viewport().gui_get_focus_owner()))
 
-	# ================================================= 4) Opções (teclado, rolagem, tipos)
+	# ================================================= 4) Opções (contrato do a02 + kit)
 	(t._buttons[2] as Button).grab_focus()
 	await q._frames(2)
 	await q._tap(KEY_ENTER)
@@ -312,14 +323,20 @@ static func run(q) -> void:
 	q._check("Opções: abre pelo título com UiPanel + lista rolável", o != null and o.visible and o._panel is UiPanel and o._scroll is ScrollContainer, "")
 	_audit(q, "opções", o, vp)
 	await q._shot("gui_kit_opcoes")
-	q._check("Opções: foco inicial em 'Volume geral' e o UiButton está aceso", o._rows[0].has_focus() and o._rows[0] is UiButton and (o._rows[0] as UiButton).hover_amount > 0.5, str(o._rows[0].text))
 	var orig: Dictionary = Game.settings.duplicate(true)
+	var wa: int = _opt_idx(o, "window_mode")
+	var ra: int = _opt_row(o, "window_mode")
+	q._check("Opções: foco inicial em 'Modo de janela' (1ª linha, pulando a seção 'Tela') e o UiButton está aceso", o._selected == wa and o._rows[ra].has_focus() and o._rows[ra] is UiButton and (o._rows[ra] as UiButton).hover_amount > 0.5 and str(o._rows[ra].text) == "Modo de janela", "sel=%d txt=%s" % [o._selected, str(o._rows[ra].text)])
 	await q._tap(KEY_DOWN)
 	await q._w(0.22)
-	q._check("Opções: ↓ leva o foco para 'Música' (UiButton) e o anterior apaga", o._selected == 1 and o._rows[1].has_focus() and (o._rows[0] as UiButton).hover_amount < 0.1, "sel=%d h0=%.2f foco1=%s" % [o._selected, (o._rows[0] as UiButton).hover_amount, str(o._rows[1].has_focus())])
+	q._check("Opções: ↓ leva o foco para 'Tamanho da janela' (UiButton) e o anterior apaga", o._selected == wa + 1 and o._rows[ra + 1].has_focus() and (o._rows[ra] as UiButton).hover_amount < 0.1, "sel=%d h0=%.2f foco1=%s" % [o._selected, (o._rows[ra] as UiButton).hover_amount, str(o._rows[ra + 1].has_focus())])
 	await q._tap(KEY_UP)
 	await q._frames(2)
-	q._check("Opções: ↑ volta para 'Volume geral'", o._selected == 0 and o._rows[0].has_focus(), "sel=%d" % o._selected)
+	q._check("Opções: ↑ volta para 'Modo de janela'", o._selected == wa and o._rows[ra].has_focus(), "sel=%d" % o._selected)
+	# UiSlider no teclado (volume geral, tipo "bar")
+	var ma: int = _opt_idx(o, "master")
+	o.focus_key("master")
+	await q._frames(3)
 	var m0 := float(Game.get_setting("master", 0.85))
 	await q._tap(KEY_RIGHT)
 	await q._w(0.2)
@@ -327,51 +344,105 @@ static func run(q) -> void:
 	await q._tap(KEY_LEFT)
 	await q._w(0.2)
 	var m2 := float(Game.get_setting("master", 0.85))
-	q._check("Opções: → sobe e ← desce o UiSlider pelo teclado (e volta ao valor original)", absf(m1 - clampf(snappedf(m0 + 0.1, 0.01), 0.0, 1.0)) < 0.001 and absf(m2 - m0) < 0.001 and str(o._values[0].text).contains("%"), "%.2f→%.2f→%.2f" % [m0, m1, m2])
+	q._check("Opções: → sobe e ← desce o UiSlider pelo teclado (e volta ao valor original)", absf(m1 - clampf(snappedf(m0 + 0.1, 0.01), 0.0, 1.0)) < 0.001 and absf(m2 - m0) < 0.001 and o._widgets[o.row_of(ma)] is UiSlider and str(o._values[o.row_of(ma)].text).contains("%"), "%.2f→%.2f→%.2f" % [m0, m1, m2])
+	# UiSlider no mouse (arrasta para ~90 %)
+	var slw := o._widgets[o.row_of(ma)] as UiSlider
+	var slwr := slwr_abs(slw)
+	await q._click_at(slwr.position + Vector2(slwr.size.x * 0.9, slwr.size.y * 0.5))
+	await q._w(0.25)
+	q._check("Opções: clique do mouse no UiSlider de 'Volume geral' define o volume (≈ 90 %) e grava em Game.settings", float(Game.get_setting("master", 0.85)) > 0.8 and absf(slw.value - float(Game.get_setting("master", 0.85))) < 0.02 and str(o._values[o.row_of(ma)].text).contains("%"), "v=%.2f txt=%s rect=%s scroll=%s hov=%s" % [float(Game.get_setting("master", 0.85)), str(o._values[o.row_of(ma)].text), str(slwr), str(o._scroll.get_global_rect()), str(q.main.get_viewport().gui_get_hovered_control())])
+	# UiChoice no teclado em item pesado (modo de janela): fica pendente e volta
+	o.focus_key("window_mode")
+	await q._frames(2)
+	await q._tap(KEY_RIGHT)
+	await q._w(0.2)
+	q._check("Opções: → em 'Modo de janela' (UiChoice pesado) deixa pendente e o valor ganha '· pendente'", int(o._pending.get("window_mode", -1)) == 1 and str(o._value_text(wa)).begins_with("TELA CHEIA") and str(o._value_text(wa)).contains("pendente") and str(o._values[o.row_of(wa)].text).contains("pendente") and o._widgets[o.row_of(wa)] is UiChoice, str(o._values[o.row_of(wa)].text))
+	await q._tap(KEY_LEFT)
+	await q._w(0.2)
+	q._check("Opções: ← devolve 'JANELA' e tira a pendência", o._pending.is_empty() and str(o._value_text(wa)) == "JANELA", str(o._value_text(wa)))
+	# End / Home com rolagem
 	var precisa_rolar: bool = o._list.size.y > o._scroll.size.y + 4.0
 	await q._tap(KEY_END)
-	await q._w(0.25)
-	q._check("Opções: End vai à última linha e o foco acompanha (e rola, se a lista não couber)", o._selected == o._descs.size() - 1 and o._rows[o._selected].has_focus() and (not precisa_rolar or o._scroll.scroll_vertical > 0), "sel=%d lista=%.0f area=%.0f scroll=%d" % [o._selected, o._list.size.y, o._scroll.size.y, o._scroll.scroll_vertical])
+	await q._w(0.3)
+	var last_d: int = o._row_of_desc.size() - 1
+	var last_r: int = o.row_of(last_d)
+	q._check("Opções: End vai à última linha ('Restaurar padrões'), foca e rola até ela", o._selected == last_d and o._rows[last_r].has_focus() and (not precisa_rolar or o._scroll.scroll_vertical > 0) and str(o._rows[last_r].text) == "Restaurar padrões", "sel=%d lista=%.0f area=%.0f scroll=%d" % [o._selected, o._list.size.y, o._scroll.size.y, o._scroll.scroll_vertical])
 	await q._shot("gui_kit_opcoes_fim")
 	await q._tap(KEY_HOME)
-	await q._w(0.25)
-	q._check("Opções: Home volta à primeira linha e ao topo da rolagem", o._selected == 0 and o._rows[0].has_focus() and o._scroll.scroll_vertical == 0, "sel=%d scroll=%d" % [o._selected, o._scroll.scroll_vertical])
-	# toggle pelo teclado (Enter)
-	var il := _opt_idx(o, "legendas")
-	o._selected = il
-	o._focus_selected()
+	await q._w(0.3)
+	q._check("Opções: Home volta à primeira linha ('Modo de janela') e ao topo da rolagem", o._selected == wa and o._rows[ra].has_focus() and o._scroll.scroll_vertical == 0, "sel=%d scroll=%d" % [o._selected, o._scroll.scroll_vertical])
+	# UiToggle pelo teclado (Enter em 'Legendas')
+	var il: int = _opt_idx(o, "legendas")
+	var rl: int = _opt_row(o, "legendas")
+	o.focus_key("legendas")
 	await q._frames(3)
 	var l0 := bool(Game.get_setting("legendas", true))
 	await q._tap(KEY_ENTER)
-	await q._w(0.2)
+	await q._w(0.25)
 	var l1 := bool(Game.get_setting("legendas", true))
-	q._check("Opções: Enter alterna o UiToggle de 'Legendas' e o rótulo vira 'desligado'/'ligado'", l1 != l0 and str(o._values[il].text) == ("ligado" if l1 else "desligado") and (o._widgets[il] as UiToggle).on == l1, "%s→%s" % [str(l0), str(l1)])
-	# UiChoice nas setas do mouse
-	var ic := _opt_idx(o, "osd_scale")
-	o._selected = ic
-	o._focus_selected()
-	await q._frames(3)
-	var ch_obj: UiChoice = o._widgets[ic] as UiChoice
-	var ch_r := ch_obj.get_global_rect()
-	var s0 := float(Game.get_setting("osd_scale", 1.0))
-	await q._click_at(ch_r.position + Vector2(14.0, ch_r.size.y * 0.5))
-	await q._w(0.25)
-	var s1 := float(Game.get_setting("osd_scale", 1.0))
-	q._check("Opções: seta esquerda do UiChoice gira a escala de OSD (100%% → 150%%) e o valor acompanha", absf(s1 - 1.5) < 0.001 and str(o._values[ic].text) == "150%" and s0 != s1, "%.2f→%.2f (%s)" % [s0, s1, str(o._values[ic].text)])
-	await q._click_at(ch_obj.get_global_rect().position + Vector2(ch_obj.size.x - 14.0, ch_obj.size.y * 0.5))
-	await q._w(0.25)
-	q._check("Opções: seta direita do UiChoice gira de volta (150%% → 100%%)", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.0) < 0.001, str(o._values[ic].text))
-	# UiToggle direto no mouse
-	var it := _opt_idx(o, "osd_legivel")
-	var tg_obj: UiToggle = o._widgets[it] as UiToggle
+	q._check("Opções: Enter alterna o UiToggle de 'Legendas' e o rótulo vira 'desligado'/'ligado'", l1 != l0 and o._widgets[rl] is UiToggle and (o._widgets[rl] as UiToggle).on == l1 and str(o._values[rl].text) == ("ligado" if l1 else "desligado"), "%s→%s txt=%s" % [str(l0), str(l1), str(o._values[rl].text)])
+	# UiToggle no mouse
+	var itl: int = _opt_idx(o, "osd_legivel")
+	o.focus_key("osd_legivel")
+	await q._frames(4)
+	await q._w(0.2)
+	var tg_obj: UiToggle = o._widgets[_opt_row(o, "osd_legivel")] as UiToggle
 	var tg0 := tg_obj.on
 	await q._click(tg_obj)
 	await q._w(0.2)
-	q._check("Opções: clique do mouse no UiToggle alterna 'Osd legível' e grava em Game.settings", tg_obj.on != tg0 and bool(Game.get_setting("osd_legivel", false)) == tg_obj.on, str(tg_obj.on))
+	q._check("Opções: clique do mouse no UiToggle alterna 'OSD legível' e grava em Game.settings", tg_obj.on != tg0 and bool(Game.get_setting("osd_legivel", false)) == tg_obj.on, str(tg_obj.on))
+	# UiChoice nas setas do mouse ('Escala de OSD')
+	var ic: int = _opt_idx(o, "osd_scale")
+	var rc: int = _opt_row(o, "osd_scale")
+	o.focus_key("osd_scale")
+	await q._frames(3)
+	var ch_obj: UiChoice = o._widgets[rc] as UiChoice
+	var ch_r := ch_obj.get_global_rect()
+	var s0 := float(Game.get_setting("osd_scale", 1.0))
+	await q._click_at(ch_r.position + Vector2(14.0, ch_r.size.y * 0.5))
+	await q._w(0.3)
+	var s1 := float(Game.get_setting("osd_scale", 1.0))
+	q._check("Opções: seta esquerda do UiChoice gira a escala de OSD (100%% → 150%%) e o valor acompanha", absf(s1 - 1.5) < 0.001 and str(o._values[rc].text) == "150%" and s0 != s1 and str(o._value_text(ic)) == "150%", "%.2f→%.2f (%s)" % [s0, s1, str(o._values[rc].text)])
+	await q._frames(4)
+	await q._w(0.2)
+	var cr2 := ch_obj.get_global_rect()
+	var vis2: bool = o._scroll.get_global_rect().encloses(cr2)
+	await q._click_at(cr2.position + Vector2(cr2.size.x - 14.0, cr2.size.y * 0.5))
+	await q._w(0.3)
+	q._check("Opções: seta direita do UiChoice gira de volta (150%% → 100%%) e a linha continua visível depois de a moldura mudar", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.0) < 0.001 and str(o._values[rc].text) == "100%" and vis2, "txt=%s rect=%s scroll=%s vis=%s" % [str(o._values[rc].text), str(cr2), str(o._scroll.get_global_rect()), str(vis2)])
+	# Keybind: Enter escuta a tecla; K rebinda 'interagir'; pedestal do keycap mostra a tecla
+	var ib: int = _opt_idx(o, "bind:interact")
+	var rb: int = _opt_row(o, "bind:interact")
+	o.focus_key("bind:interact")
+	await q._frames(3)
+	await q._tap(KEY_ENTER)
+	await q._w(0.2)
+	q._check("Opções: Enter em 'Interagir' (keybind) entra em escuta — keycap vira 'pressione uma tecla…' e a ajuda pede Esc", o._capture_action == "interact" and str(o._values[rb].text) == "pressione uma tecla…" and o._help.text.contains("esc cancela"), "cap=%s val=%s" % [o._capture_action, str(o._values[rb].text)])
+	await q._shot("gui_kit_opcoes_captura")
+	await q._tap(KEY_K)
+	await q._w(0.3)
+	q._check("Opções: tecla K rebinda 'Interagir' — keycap mostra 'K', InputMap e settings['keys'] acompanham", o._capture_action == "" and str(o._values[rb].text) == "K" and SettingsApply.key_raw("interact") == KEY_K and int((Game.settings["keys"] as Dictionary).get("interact", 0)) == KEY_K, "val=%s raw=%d" % [str(o._values[rb].text), SettingsApply.key_raw("interact")])
+	# Action: Enter em 'Restaurar padrões' abre a confirmação com UiPanel e dois UiButtons
+	var ar: int = _opt_row(o, "act:reset")
+	o.focus_key("act:reset")
+	await q._frames(3)
+	await q._tap(KEY_ENTER)
+	await q._w(0.25)
+	q._check("Opções: Enter em 'Restaurar padrões' (action) abre a confirmação com UiPanel e dois UiButtons (sem mexer em nada ainda)", o._confirm_mode == "reset" and o._confirm.visible and o._confirm_panel is UiPanel and o._confirm_yes is UiButton and o._confirm_no is UiButton and absf(float(Game.get_setting("master", 0.85)) - m0) < 0.12, "mode=%s master=%.2f" % [o._confirm_mode, float(Game.get_setting("master", 0.85))])
+	await q._shot("gui_kit_opcoes_confirmar")
+	await q._tap(KEY_ESCAPE)
+	await q._w(0.25)
+	q._check("Opções: Esc cancela a restauração, a confirmação fecha e a tela continua aberta com foco na linha", o._confirm_mode == "" and not o._confirm.visible and o.visible and o._rows[ar].has_focus(), "mode=%s vis=%s" % [o._confirm_mode, str(o.visible)])
+	# restaura estado real (tecla + settings) e fecha
+	o.run_action("reset_keys")
+	await q._w(0.2)
 	for k in orig.keys():
 		Game.settings[k] = orig[k]
+	Game.save_settings()
+	Game.apply_settings()
 	Game.settings_changed.emit()
-	await q._frames(2)
+	await q._frames(3)
+	q._check("Opções: 'Restaurar teclas padrão' devolve 'Interagir' para E e limpa settings['keys']", SettingsApply.key_raw("interact") == KEY_E and (Game.settings["keys"] as Dictionary).is_empty() and str(o._values[rb].text) == "E", "raw=%d keys=%s" % [SettingsApply.key_raw("interact"), str(Game.settings["keys"])])
 	await q._tap(KEY_ESCAPE)
 	await q._w(0.35)
 	q._check("Opções: Esc fecha e volta ao título", not o.visible and t.visible, "")
@@ -382,7 +453,11 @@ static func run(q) -> void:
 	var p: AsFitasPause = q.main.pause
 	p.open()
 	await q._w(0.4)
-	q._check("Pausa: 4 UiButtons (painel/borda), sem '—' e sem a frase 'ele não pausa.'", p._resume_button is UiButton and p._resume_button.get_theme_stylebox("normal") is StyleBoxFlat and str(p._resume_button.text) == "Continuar" and not str(p._resume_button.text).begins_with("—") and not p._corner_lbl.visible, str(p._resume_button.text))
+	var frase_pausa := ""
+	for nl in p.find_children("*", "Label", true, false):
+		if str((nl as Label).text).to_lower().contains("não " + "pausa"):
+			frase_pausa = str((nl as Label).text)
+	q._check("Pausa: 4 UiButtons (painel/borda), sem '—' e sem a frase de canto (pedido do autor)", p._resume_button is UiButton and p._resume_button.get_theme_stylebox("normal") is StyleBoxFlat and str(p._resume_button.text) == "Continuar" and not str(p._resume_button.text).begins_with("—") and p.get("_corner_lbl") == null and frase_pausa == "" and p._menu_panel is UiPanel, "frase='%s'" % frase_pausa)
 	_audit(q, "pausa", p, vp)
 	await q._shot("gui_kit_pausa")
 	var ps := p._settings_button as UiButton
@@ -397,103 +472,6 @@ static func run(q) -> void:
 	await q._w(0.2)
 	q._check("Pausa: ao sair do hover o botão volta ao repouso", ps.hover_amount < 0.05, "h=%.2f" % ps.hover_amount)
 	p.resume()
-	await q._frames(2)
-
-	# ================================================= 5b) Opções no formato do a02 (seções/ação/teclas + rolagem)
-	var o2 := AsFitasOptions.new()
-	q.main.add_child(o2)
-	await q._frames(2)
-	var descs_backup: Array[Dictionary] = o2._descs.duplicate(true)
-	var keys_backup: Variant = Game.get_setting("keys", null)
-	o2._descs = [
-		{"kind": "section", "label": "áudio"},
-		{"key": "master", "kind": "bar", "label": "volume geral"},
-		{"key": "music", "kind": "bar", "label": "música"},
-		{"key": "sfx", "kind": "bar", "label": "sfx"},
-		{"kind": "section", "label": "imagem"},
-		{"key": "osd_scale", "kind": "choice", "label": "escala de osd", "choices": [1.0, 1.25, 1.5], "names": ["100%", "125%", "150%"]},
-		{"key": "osd_legivel", "kind": "toggle", "label": "osd legível"},
-		{"key": "fotossensibilidade", "kind": "toggle", "label": "fotossensibilidade"},
-		{"key": "reduzir_vhs", "kind": "toggle", "label": "reduzir vhs"},
-		{"key": "moldura_43", "kind": "toggle", "label": "moldura 4:3 original"},
-		{"key": "legendas", "kind": "toggle", "label": "legendas"},
-		{"kind": "section", "label": "controles"},
-		{"key": "sensitivity", "kind": "range", "label": "sensibilidade do mouse", "min": 0.2, "max": 2.5, "step": 0.1},
-		{"key": "bind_map", "kind": "keybind", "label": "mapa", "action": "map"},
-		{"key": "bind_inv", "kind": "keybind", "label": "inventário", "action": "inventory"},
-		{"key": "bind_journal", "kind": "keybind", "label": "diário", "action": "journal"},
-		{"key": "bind_pause", "kind": "keybind", "label": "pausa", "action": "pause"},
-		{"kind": "section", "label": "dados"},
-		{"key": "discord_presence", "kind": "toggle", "label": "presença no discord"},
-		{"key": "reset", "kind": "action", "label": "restaurar padrões", "action": "reset_options", "hint": "Enter"},
-	]
-	o2.rebuild()
-	o2.open()
-	await q._w(0.45)
-	q._check("Opções (formato a02): 4 seções não selecionáveis + 16 linhas selecionáveis", o2._selectable_count() == 16 and o2._descs.size() == 20 and o2._rows[0] == null and o2._rows[4] == null, "sel=%d descs=%d" % [o2._selectable_count(), o2._descs.size()])
-	q._check("Opções (formato a02): foco inicial pula a seção 'Áudio' e cai em 'Volume geral'", o2._selected == 1 and o2._rows[1].has_focus() and str(o2._rows[1].text) == "Volume geral", "sel=%d txt=%s" % [o2._selected, str(o2._rows[1].text)])
-	await q._tap(KEY_DOWN)
-	await q._tap(KEY_DOWN)
-	await q._w(0.15)
-	await q._tap(KEY_DOWN)
-	await q._w(0.2)
-	q._check("Opções (formato a02): ↓ pula a seção 'Imagem' e para em 'Escala de OSD'", o2._selected == 5 and o2._rows[5].has_focus(), "sel=%d" % o2._selected)
-	var lista_h := o2._list.size.y
-	var area_h := o2._scroll.size.y
-	q._check("Opções (formato a02): com 20 linhas a lista passa da área visível (vira rolável)", lista_h > area_h + 4.0, "lista=%.0f area=%.0f" % [lista_h, area_h])
-	await q._tap(KEY_END)
-	await q._w(0.3)
-	q._check("Opções (formato a02): End seleciona a última ação, rola até ela e foca o botão", o2._selected == 19 and o2._rows[19].has_focus() and o2._scroll.scroll_vertical > 0, "sel=%d scroll=%d" % [o2._selected, o2._scroll.scroll_vertical])
-	await q._shot("gui_kit_opcoes_secoes_rolada")
-	var acted := [""]
-	o2.action_requested.connect(func(id: String) -> void: acted[0] = id)
-	await q._tap(KEY_ENTER)
-	await q._w(0.2)
-	q._check("Opções (formato a02): Enter numa linha 'action' dispara action_requested com o id", acted[0] == "reset_options", str(acted[0]))
-	await q._tap(KEY_HOME)
-	await q._w(0.25)
-	q._check("Opções (formato a02): Home volta ao topo (primeira linha selecionável, scroll 0)", o2._selected == 1 and o2._rows[1].has_focus() and o2._scroll.scroll_vertical == 0, "sel=%d scroll=%d" % [o2._selected, o2._scroll.scroll_vertical])
-	# keybind: Enter escuta a tecla, rebinda o InputMap e persiste em Game.settings["keys"]
-	var ib := 13
-	o2._selected = ib
-	o2._focus_selected()
-	await q._frames(3)
-	var mapa_antes := ""
-	for ev in InputMap.action_get_events("map"):
-		if ev is InputEventKey and (ev as InputEventKey).physical_keycode != KEY_NONE:
-			mapa_antes = OS.get_keycode_string((ev as InputEventKey).physical_keycode)
-			break
-	var kb_got := []
-	o2.keybind_changed.connect(func(a: String, kc: int) -> void: kb_got.append([a, kc]))
-	await q._tap(KEY_ENTER)
-	await q._w(0.15)
-	q._check("Opções (formato a02): Enter numa linha 'keybind' entra em escuta (valor vira '…' e a ajuda pede a tecla)", o2._listening == ib and str(o2._values[ib].text) == "…" and o2._help_lbl.text.contains("Pressione a nova tecla"), "listen=%d val=%s" % [o2._listening, str(o2._values[ib].text)])
-	await q._tap(KEY_K)
-	await q._w(0.25)
-	var mapa_depois := false
-	for ev2 in InputMap.action_get_events("map"):
-		if ev2 is InputEventKey and (ev2 as InputEventKey).physical_keycode == KEY_K:
-			mapa_depois = true
-	var keys_now: Variant = Game.get_setting("keys", {})
-	q._check("Opções (formato a02): tecla K rebinda a ação 'map', mostra 'K', persiste em settings['keys'] e emite keybind_changed", mapa_depois and o2._listening == -1 and str(o2._values[ib].text) == "K" and keys_now is Dictionary and int((keys_now as Dictionary).get("map", 0)) == KEY_K and kb_got.size() == 1, "antes=%s depois=%s keys=%s" % [mapa_antes, str(mapa_depois), str(keys_now)])
-	# restaura InputMap e settings
-	if mapa_antes != "":
-		var old_code: int = OS.find_keycode_from_string(mapa_antes)
-		for ev3 in InputMap.action_get_events("map"):
-			InputMap.action_erase_event("map", ev3)
-		var evr := InputEventKey.new()
-		evr.physical_keycode = old_code
-		InputMap.action_add_event("map", evr)
-	if keys_backup == null:
-		Game.settings.erase("keys")
-	else:
-		Game.settings["keys"] = keys_backup
-	Game.settings_changed.emit()
-	await q._frames(2)
-	o2.close()
-	await q._frames(2)
-	o2._descs = descs_backup
-	o2.queue_free()
 	await q._frames(2)
 
 	# ================================================= 6) Acervo

@@ -1,45 +1,57 @@
 class_name AsFitasOptions
 extends CanvasLayer
-## Opções — GUI v5 "a TV na sala escura" (mesma linguagem do menu v7/pausa):
-## fundo preto + vinheta + degradê lateral, título `opções` em Cinzel 54,
-## linhas em Cormorant Garamond 32 (selecionada = tinta + `—  ` vermelho; não
-## selecionada 36 %), valor ao lado em Plex Mono 15 (36 %), lista ROLÁVEL com
-## seções. A tela é orientada a dados: `_descs` (ver `SettingsApply.option_descs()`)
-## com tipos `section`, `bar`, `range`, `choice`, `choice_str`, `toggle`,
-## `keybind` e `action`.
+## Opções — GUI v6 "fita de venda" (reforma 20/12/2026, pedido do autor: botões
+## de verdade, animação de hover; sem o traço de seleção). Tela com moldura
+## (UiPanel), título `Opções` em Cinzel 54, linha de ajuda do item selecionado,
+## lista ROLÁVEL de linhas orientadas a dados (`_descs`, ver
+## `SettingsApply.option_descs()`), com seções e widgets de verdade:
+##   • kind "bar"       → UiSlider (medidor de 12 células) + valor em %
+##   • kind "range"     → UiSlider (trilho + cursor) + valor ("1,0×", "74°"…)
+##   • kind "choice"    → UiChoice (‹ valor ›) clicável nas setas
+##   • kind "choice_str"→ UiChoice (‹ valor ›) clicável nas setas
+##   • kind "toggle"    → UiToggle + "ligado/desligado"
+##   • kind "keybind"   → tecla em "keycap"; Enter/clique entra em escuta
+##   • kind "action"    → botão de ação com seta à direita (executa ao ativar)
+##   • kind "section"   → rótulo de seção (não focável)
+## Teclado: ↑↓ (W/S) seleciona · ←→ (A/D) ajusta · Enter/Espaço avança · PgUp/PgDn
+## salta · Home/End extremos · Esc volta. Mouse: hover acende o botão, clique
+## ativa, roda rola a lista, widgets respondem ao clique/arrasto.
 ##
 ## Persistência em `dreammaze_settings.json` via `Game.set_setting()` (emite
 ## `settings_changed`; `SettingsApply` aplica no motor). Itens pesados (modo de
 ## janela, tamanho, monitor) ficam PENDENTES em `_pending` até "aplicar alterações
 ## de tela": aplica → "manter alterações?" com 10 s para reverter.
 ##
-## Teclado: ↑↓ (W/S) seleciona · ←→ (A/D) ajusta · Enter/Espaço avança · PgUp/PgDn
-## salta · Esc volta. Mouse: roda rola; clique seleciona; clique de novo avança.
-## API/QA: `_rows`, `_values`, `_descs`, `_selected`, `_margin`, `_scroll`,
-## `_pending`, `_confirm_mode`, `_confirm_left`, `_capture_action`, `_status`,
-## `_style()`, `_adjust()`, `_value_text()`, `desc_index()`, `row_of()`,
-## `focus_key()`, `set_pending()`, `apply_pending()`, `confirm_keep()`,
-## `confirm_revert()`, `run_action()`, `begin_capture()`, `open()`, `close()`,
-## `closed`.
+## API/QA: `_rows` (par por linha selecionável), `_values` (Label do valor por
+## linha), `_widgets` (UiSlider/UiChoice/UiToggle por linha, ou null), `_descs`,
+## `_selected`, `_margin`, `_scroll`, `_list`, `_help`, `_pending`,
+## `_confirm_mode`, `_confirm_left`, `_capture_action`, `_status`, `_style()`,
+## `_adjust()`, `_value_text()`, `desc_index()`, `row_of()`, `focus_key()`,
+## `set_pending()`, `apply_pending()`, `confirm_keep()`, `confirm_revert()`,
+## `run_action()`, `begin_capture()`, `open()`, `close()`, `closed`.
 
 signal closed
 
-const ROW_W := 600.0
 const CONFIRM_SECONDS := 10.0
+const CONTROL_W := 320.0
 
 var _root: Control
 var _margin: MarginContainer
+var _panel: UiPanel
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _rows: Array[Button] = []
 var _values: Array[Label] = []
+var _widgets: Array[Control] = []
 var _selected := 0
 var _descs: Array[Dictionary] = []
 var _row_of_desc: Array[int] = []
 var _desc_of_row: Array[int] = []
 var _help: Label
+var _pos_lbl: Label
 var _status: Label
 var _confirm: Control
+var _confirm_panel: UiPanel
 var _confirm_title: Label
 var _confirm_body: Label
 var _confirm_count: Label
@@ -71,7 +83,7 @@ func _apply_margins() -> void:
 	_margin.add_theme_constant_override("margin_left", mx)
 	_margin.add_theme_constant_override("margin_right", mx)
 	_margin.add_theme_constant_override("margin_top", int(56.0 * s))
-	_margin.add_theme_constant_override("margin_bottom", int(60.0 * s))
+	_margin.add_theme_constant_override("margin_bottom", int(56.0 * s))
 
 
 func _build() -> void:
@@ -80,7 +92,7 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 
-	# mockup: fundo escuro + vinheta + degradê lateral; nada de cor de tela azul.
+	# fundo escuro + vinheta + degradê lateral (a sala escura continua; agora com corpo)
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0.012, 0.011, 0.010, 1.0)
@@ -106,37 +118,75 @@ func _build() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_margin.add_child(col)
 
+	# ---- cabeçalho: título + indicador de fita
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 22)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
-	var ttl := HorrorUI.title("opções", 54)
+	var ttl := HorrorUI.title("Opções", 54)
 	ttl.name = "TituloOpcoesV5"
 	top.add_child(ttl)
 	var top_space := Control.new()
 	top_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(top_space)
-	var tag := HorrorUI.mono("fita 01 · ajustes", 15, HorrorUI.DIM)
+	var tag := HorrorUI.mono("● REC   fita 01 · ajustes", 15, HorrorUI.DIM)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(tag)
 
-	# linha de ajuda do item selecionado ("o que cada item custa")
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 12
+	gap.custom_minimum_size.y = 14
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
-	_help = HorrorUI.mono("", 15, HorrorUI.DIM)
-	_help.custom_minimum_size.y = 22
-	_help.clip_text = true
-	_help.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+	# ---- painel com a lista rolável + ajuda do item
+	_panel = UiKit.panel({"bg": Color(0.045, 0.043, 0.038, 0.84), "border": Color(UiKit.INK, 0.22),
+		"pad_x": 22, "pad_y": 16, "bracket_len": 16})
+	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(_panel)
+
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 0)
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(inner)
+
+	# linha de ajuda do item selecionado ("o que cada item custa")
+	var help_row := HBoxContainer.new()
+	help_row.add_theme_constant_override("separation", 16)
+	help_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(help_row)
+	_help = Label.new()
+	_help.text = ""
+	_help.add_theme_font_override("font", HorrorUI.font_italic())
+	_help.add_theme_font_size_override("font_size", 24)
+	_help.add_theme_color_override("font_color", Color(UiKit.INK, 0.82))
+	_help.add_theme_constant_override("line_spacing", 4)
+	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_help.custom_minimum_size = Vector2(0, 62)
 	_help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_help.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_help)
-	var gap2 := Control.new()
-	gap2.custom_minimum_size.y = 10
-	gap2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(gap2)
+	help_row.add_child(_help)
+	_pos_lbl = HorrorUI.mono("", 15, HorrorUI.DIM)
+	_pos_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pos_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_pos_lbl.custom_minimum_size.x = 84
+	help_row.add_child(_pos_lbl)
+
+	var gap_a := Control.new()
+	gap_a.custom_minimum_size.y = 8
+	gap_a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(gap_a)
+	var rule := ColorRect.new()
+	rule.color = Color(UiKit.INK, 0.12)
+	rule.custom_minimum_size = Vector2(0, 1)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(rule)
+	var gap_b := Control.new()
+	gap_b.custom_minimum_size.y = 8
+	gap_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(gap_b)
 
 	# lista rolável (cabe em 1280×720 e 1920×1080; a lógica é 1920×1080)
 	_scroll = ScrollContainer.new()
@@ -146,54 +196,16 @@ func _build() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.follow_focus = true
-	col.add_child(_scroll)
+	_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	inner.add_child(_scroll)
 
 	_list = VBoxContainer.new()
+	_list.name = "Linhas"
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 0)
+	_list.add_theme_constant_override("separation", 6)
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scroll.add_child(_list)
-
-	for i in _descs.size():
-		var d: Dictionary = _descs[i]
-		var kind := str(d["kind"])
-		if kind == "section":
-			_row_of_desc.append(-1)
-			if _list.get_child_count() > 0:
-				var sg := Control.new()
-				sg.custom_minimum_size.y = 18
-				sg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				_list.add_child(sg)
-			var sec := HorrorUI.mono(str(d["label"]).to_upper(), 15, HorrorUI.INK)
-			sec.name = "Secao_" + str(d["label"])
-			sec.custom_minimum_size.y = 30.0
-			sec.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-			sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_list.add_child(sec)
-			continue
-		_row_of_desc.append(_rows.size())
-		_desc_of_row.append(i)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 20)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_list.add_child(row)
-		var b := Button.new()
-		b.text = str(d["label"])
-		b.focus_mode = Control.FOCUS_ALL
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		b.custom_minimum_size = Vector2(ROW_W, 44)
-		b.set_meta("label", str(d["label"]))
-		HorrorUI.style_button(b, 32)
-		b.focus_entered.connect(_on_row_focus.bind(i))
-		b.pressed.connect(_on_row_pressed.bind(i))
-		row.add_child(b)
-		_rows.append(b)
-		var v := HorrorUI.mono("", 15, HorrorUI.DIM)
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(v)
-		_values.append(v)
+	_build_rows()
 
 	var gap_s := Control.new()
 	gap_s.custom_minimum_size.y = 8
@@ -206,15 +218,177 @@ func _build() -> void:
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_status)
-	var gap_b := Control.new()
-	gap_b.custom_minimum_size.y = 8
-	gap_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(gap_b)
+	var gap_c := Control.new()
+	gap_c.custom_minimum_size.y = 6
+	gap_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap_c)
 
-	var hints := HorrorUI.key_hints(["↑↓", "selecionar", "←→", "ajustar", "enter", "alternar", "esc", "voltar"])
+	var hints := HorrorUI.key_hints(["↑↓", "selecionar", "←→", "ajustar", "Enter", "ativar", "Esc", "voltar"])
 	col.add_child(hints)
 
 	_build_confirm()
+
+
+## Cria as linhas (botões + widgets) a partir de `_descs`.
+func _build_rows() -> void:
+	_rows.clear()
+	_values.clear()
+	_widgets.clear()
+	_row_of_desc.clear()
+	_desc_of_row.clear()
+	for i in _descs.size():
+		var d: Dictionary = _descs[i]
+		var kind := str(d.get("kind", "toggle"))
+		if kind == "section":
+			_row_of_desc.append(-1)
+			if _list.get_child_count() > 0:
+				var pre := Control.new()
+				pre.custom_minimum_size.y = 12
+				pre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_list.add_child(pre)
+			var sec := UiKit.section(str(d.get("label", "")))
+			sec.name = "Secao_" + str(d.get("label", ""))
+			sec.custom_minimum_size.y = 34
+			_list.add_child(sec)
+			continue
+		_row_of_desc.append(_rows.size())
+		_desc_of_row.append(i)
+		var key := str(d.get("key", str(i)))
+		var row := HBoxContainer.new()
+		row.name = "Linha_%s" % key
+		row.add_theme_constant_override("separation", 12)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.custom_minimum_size.y = 56
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_list.add_child(row)
+
+		var b := UiKit.button(str(d.get("label", "")), "opt", 32)
+		b.text = UiKit.pretty(str(d.get("label", "")))
+		b.fit()
+		b.name = "Botao_%s" % key
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 52)
+		b.focus_entered.connect(_on_row_focus.bind(i))
+		b.pressed.connect(_on_row_pressed.bind(i))
+		if kind == "action":
+			b.set_arrow(true)
+		row.add_child(b)
+
+		var col := HBoxContainer.new()
+		col.name = "Controle"
+		col.custom_minimum_size = Vector2(CONTROL_W, 44)
+		col.size_flags_horizontal = Control.SIZE_SHRINK_END
+		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		col.alignment = BoxContainer.ALIGNMENT_END
+		col.add_theme_constant_override("separation", 10)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(col)
+
+		var val: Label = null
+		var w: Control = null
+		match kind:
+			"bar":
+				var sl := UiSlider.new()
+				sl.setup("bar", 0.0, 1.0, 0.01, float(_val(d)))   # 1%: acompanha valores como 0,85 sem arredondar
+				sl.focus_mode = Control.FOCUS_NONE
+				sl.custom_minimum_size = Vector2(200, 40)
+				sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				sl.value_changed.connect(_on_slider_value.bind(i))
+				col.add_child(sl)
+				w = sl
+				val = _value_label(100)
+				col.add_child(val)
+			"range":
+				var sl2 := UiSlider.new()
+				sl2.setup("range", float(d.get("min", 0.0)), float(d.get("max", 1.0)), float(d.get("step", 0.1)), float(_val(d)))
+				sl2.focus_mode = Control.FOCUS_NONE
+				sl2.custom_minimum_size = Vector2(200, 40)
+				sl2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				sl2.value_changed.connect(_on_slider_value.bind(i))
+				col.add_child(sl2)
+				w = sl2
+				val = _value_label(100)
+				col.add_child(val)
+			"choice", "choice_str":
+				var ch := UiChoice.new()
+				ch.focus_mode = Control.FOCUS_NONE
+				ch.size_flags_horizontal = Control.SIZE_SHRINK_END
+				ch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				ch.stepped.connect(_on_choice_step.bind(i))
+				ch.value_label.add_theme_font_override("font", HorrorUI.font_mono())
+				ch.value_label.add_theme_font_size_override("font_size", 18)
+				ch.value_label.add_theme_color_override("font_color", UiKit.INK)
+				col.add_child(ch)
+				w = ch
+				val = ch.value_label
+			"toggle":
+				var tg := UiToggle.new()
+				tg.focus_mode = Control.FOCUS_NONE
+				tg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				tg.toggled.connect(_on_toggle_value.bind(i))
+				col.add_child(tg)
+				w = tg
+				val = _value_label(124)
+				col.add_child(val)
+			"keybind":
+				var cap := _keycap()
+				cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				col.add_child(cap)
+				val = cap.get_meta("value_label") as Label
+			_:
+				val = _value_label(int(CONTROL_W))
+				col.add_child(val)
+		if w != null:
+			w.mouse_entered.connect(_on_widget_hover.bind(i))
+		_rows.append(b)
+		_values.append(val)
+		_widgets.append(w)
+
+
+## Reconstrói as linhas a partir de `_descs` (QA e telas que trocam a tabela).
+func rebuild() -> void:
+	for c in _list.get_children():
+		c.queue_free()
+	_build_rows()
+	_selected = clampi(_selected, 0, maxi(_descs.size() - 1, 0))
+	_style()
+
+
+func _value_label(width: int) -> Label:
+	var v := HorrorUI.mono("", 18, UiKit.INK)
+	v.custom_minimum_size.x = width
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.size_flags_horizontal = Control.SIZE_SHRINK_END
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return v
+
+
+func _keycap() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.033, 0.030, 0.88)
+	sb.border_color = Color(UiKit.INK, 0.42)
+	sb.set_border_width_all(1)
+	sb.border_width_bottom = 2
+	sb.set_corner_radius_all(0)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 5
+	p.add_theme_stylebox_override("panel", sb)
+	var l := Label.new()
+	l.add_theme_font_override("font", HorrorUI.font_mono())
+	l.add_theme_font_size_override("font_size", 18)
+	l.add_theme_color_override("font_color", UiKit.INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(96, 0)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	p.set_meta("value_label", l)
+	return p
 
 
 ## Cartão de confirmação (véu escuro + pergunta + contagem): "manter alterações?
@@ -235,33 +409,36 @@ func _build_confirm() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_confirm.add_child(center)
+	_confirm_panel = UiKit.panel({"bg": Color(0.045, 0.043, 0.038, 0.98), "border": Color(UiKit.INK, 0.30),
+		"pad_x": 42, "pad_y": 30, "bracket_len": 18})
+	_confirm_panel.custom_minimum_size = Vector2(820, 0)
+	center.add_child(_confirm_panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 20)
-	box.custom_minimum_size.x = 820
+	box.add_theme_constant_override("separation", 16)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(box)
+	_confirm_panel.add_child(box)
+	var eyebrow := HorrorUI.mono("fita 01  ·  confirmação", 15, UiKit.AMBER)
+	box.add_child(eyebrow)
 	_confirm_title = HorrorUI.title("manter alterações?", 44)
 	box.add_child(_confirm_title)
-	_confirm_body = HorrorUI.text("", 30, HorrorUI.INK)
+	_confirm_body = HorrorUI.text("", 30, UiKit.INK)
 	_confirm_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_confirm_body.custom_minimum_size.x = 820
+	_confirm_body.custom_minimum_size.x = 736
 	box.add_child(_confirm_body)
 	_confirm_count = HorrorUI.mono("", 15, HorrorUI.DIM)
 	box.add_child(_confirm_count)
 	var btns := HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 64)
+	btns.add_theme_constant_override("separation", 28)
 	btns.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(btns)
-	_confirm_yes = Button.new()
-	_confirm_yes.focus_mode = Control.FOCUS_ALL
+	_confirm_yes = UiKit.button("Manter", "primary", 32)
 	_confirm_yes.set_meta("label", "manter")
-	HorrorUI.style_button(_confirm_yes, 32)
+	_confirm_yes.custom_minimum_size = Vector2(340, 56)
 	_confirm_yes.pressed.connect(_on_confirm_yes)
 	btns.add_child(_confirm_yes)
-	_confirm_no = Button.new()
-	_confirm_no.focus_mode = Control.FOCUS_ALL
+	_confirm_no = UiKit.button("Reverter agora", "ghost", 32)
 	_confirm_no.set_meta("label", "reverter agora")
-	HorrorUI.style_button(_confirm_no, 32)
+	_confirm_no.custom_minimum_size = Vector2(340, 56)
 	_confirm_no.pressed.connect(_on_confirm_no)
 	btns.add_child(_confirm_no)
 
@@ -296,8 +473,7 @@ func _value_text(i: int) -> String:
 	match kind:
 		"bar":
 			var v := clampf(float(_val(d)), 0.0, 1.0)
-			var n := int(round(v * 5.0))
-			return "[" + "#".repeat(n) + "-".repeat(5 - n) + "]  %d%%" % int(round(v * 100.0))
+			return "%d%%" % int(round(v * 100.0))
 		"range":
 			var rv := float(_val(d))
 			match str(d.get("fmt", "x")):
@@ -350,10 +526,30 @@ func _value_text(i: int) -> String:
 
 func _style() -> void:
 	for i in _descs.size():
+		var d: Dictionary = _descs[i]
+		var kind := str(d.get("kind", ""))
+		if kind == "section":
+			continue
 		var r := _row_of_desc[i]
 		if r < 0:
 			continue
-		_values[r].text = _value_text(i)
+		var val: Label = _values[r] if r < _values.size() else null
+		var w: Control = _widgets[r] if r < _widgets.size() else null
+		var t := _value_text(i)
+		match kind:
+			"bar":
+				if w is UiSlider:
+					(w as UiSlider).set_value(clampf(float(_val(d)), 0.0, 1.0), false)
+			"range":
+				if w is UiSlider:
+					(w as UiSlider).set_value(float(_val(d)), false)
+			"toggle":
+				if w is UiToggle:
+					(w as UiToggle).set_instant(bool(_val(d)))
+		if kind in ["choice", "choice_str"] and w is UiChoice:
+			(w as UiChoice).set_text(t)
+		elif val != null:
+			val.text = t
 	_update_help()
 
 
@@ -366,6 +562,10 @@ func _update_help() -> void:
 	if _capture_action != "":
 		h = "pressione a tecla nova — esc cancela"
 	_help.text = h
+	if _pos_lbl != null:
+		var s := _selectable()
+		var pos := s.find(_selected)
+		_pos_lbl.text = "%02d / %02d" % [pos + 1, s.size()] if pos >= 0 else ""
 
 
 func _refresh() -> void:
@@ -373,6 +573,20 @@ func _refresh() -> void:
 		return
 	_apply_margins()
 	_style()
+	call_deferred("_ensure_visible")
+
+
+## Mantém a linha selecionada dentro da área visível (o osd_scale muda a moldura e,
+## com ela, a altura da lista; sem isto a linha em foco pode sair de vista). Espera
+## alguns quadros para o layout assentar depois da troca de margens.
+func _ensure_visible() -> void:
+	for _k in 4:
+		await get_tree().process_frame
+		if not visible or _scroll == null:
+			return
+		var r := row_of(_selected)
+		if r >= 0 and r < _rows.size() and is_instance_valid(_rows[r]) and _rows[r].is_visible_in_tree() and _rows[r].has_focus():
+			_scroll.ensure_control_visible(_rows[r])
 
 
 func _set_status(text: String) -> void:
@@ -381,6 +595,18 @@ func _set_status(text: String) -> void:
 
 
 # ------------------------------------------------------------------ navegação
+
+func _selectable() -> Array[int]:
+	var out: Array[int] = []
+	for i in _descs.size():
+		if str(_descs[i].get("kind", "toggle")) != "section":
+			out.append(i)
+	return out
+
+
+func _selectable_count() -> int:
+	return _rows.size()
+
 
 func desc_index(key: String) -> int:
 	for i in _descs.size():
@@ -446,7 +672,7 @@ func _on_row_focus(i: int) -> void:
 		# sair da linha com captura ativa cancela a captura; o foco veio de outro
 		# caminho (mouse/teclado), então a captura não faz mais sentido
 		_capture_action = ""
-	_set_status("")
+		_set_status("")
 	_update_help()
 
 
@@ -455,9 +681,15 @@ func _on_row_pressed(i: int) -> void:
 		_adjust(i, 1)
 		return
 	_selected = i
-	var r := row_of(i)
-	if r >= 0:
-		_rows[r].grab_focus()
+	_grab_selected()
+
+
+## Hover num widget (slider/choice/toggle) seleciona a linha dele e foca o botão.
+func _on_widget_hover(i: int) -> void:
+	if i < 0 or i >= _descs.size() or i == _selected:
+		return
+	_selected = i
+	_grab_selected()
 
 
 # ------------------------------------------------------------------ ajuste
@@ -605,7 +837,7 @@ func confirm_revert() -> void:
 		Audio.play_sfx("ui_clunk", -18.0)
 	elif mode == "reset":
 		_set_status("restauração cancelada")
-	_refresh()
+		_refresh()
 
 
 func run_action(id: String) -> void:
@@ -707,6 +939,42 @@ func _process(delta: float) -> void:
 		confirm_revert()
 
 
+# ------------------------------------------------------------------ widgets (mouse)
+
+func _on_slider_value(v: float, i: int) -> void:
+	if i < 0 or i >= _descs.size():
+		return
+	var d: Dictionary = _descs[i]
+	_selected = i
+	_update_help()
+	if _is_heavy(d):
+		_set_option_value(d, v)
+	else:
+		_set_status("")
+		Game.set_setting(str(d["key"]), v, true)
+	_refresh()
+
+
+func _on_choice_step(dir: int, i: int) -> void:
+	_selected = i
+	_adjust(i, dir)
+	_update_help()
+
+
+func _on_toggle_value(on: bool, i: int) -> void:
+	if i < 0 or i >= _descs.size():
+		return
+	var d: Dictionary = _descs[i]
+	_selected = i
+	_set_status("")
+	if _is_heavy(d):
+		_set_option_value(d, on)
+	else:
+		Game.set_setting(str(d["key"]), on, true)
+	_refresh()
+	Audio.play_sfx("ui_clunk", -20.0)
+
+
 # ------------------------------------------------------------------ teclado
 
 ## O Main lê Esc por polling (`Input.is_key_pressed`): um Esc consumido aqui
@@ -754,6 +1022,18 @@ func _input(event: InputEvent) -> void:
 			_move(-8)
 		KEY_PAGEDOWN:
 			_move(8)
+		KEY_HOME:
+			_selected = _first_interactive()
+			_grab_selected()
+			if _scroll != null:
+				_scroll.set_deferred("scroll_vertical", 0)
+		KEY_END:
+			var s := _selectable()
+			if not s.is_empty():
+				_selected = s[s.size() - 1]
+				_grab_selected()
+				if _scroll != null:
+					_scroll.set_deferred("scroll_vertical", maxi(0, int(_list.size.y - _scroll.size.y) + 80))
 		KEY_LEFT, KEY_A:
 			_adjust(_selected, -1)
 		KEY_RIGHT, KEY_D, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E:
@@ -796,6 +1076,7 @@ func open() -> void:
 		# o follow_focus do ScrollContainer ajusta com o layout ainda velho no
 		# primeiro open(); volta ao topo depois que o layout assenta
 		_scroll.set_deferred("scroll_vertical", 0)
+	UiKit.enter(_root, _panel)
 	Audio.play_sfx("ui_clunk", -14.0)
 
 
