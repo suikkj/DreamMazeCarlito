@@ -4,9 +4,14 @@ extends RefCounted
 ## Rode:   bash C:/dm-work/agents/tools/qa_slot.sh <tag> armario
 ##
 ## Poses fixas (antes/depois):
-##  - "armario_fechado"/"armario_aberto": mesma pose de --look=cabinet;
+##  - "armario_fechado"/"armario_aberto": mesma pose 3/4 de jogador (POSE);
 ##  - "armario_devlight": luz de inspeção, câmera livre 45° — só evidência.
 
+## Pose "de jogador" para o antes/depois: de frente para o armário, na mesma
+## pose usada nas capturas do "antes" (baseline) — a 70° as duas folhas abrem
+## em V simétrico para a frente, o interior aparece no vão central e a placa
+## fica legível. (Poses 3/4 à direita põem a folha direita na frente do vão e
+## escondem metade do interior; as 3/4 de inspeção ficam nas _inspection_shots.)
 const POSE := Vector3(-3.45, 0.05, -0.10)
 const POSE_YAW := 0.0
 const POSE_PITCH := -0.08
@@ -160,9 +165,9 @@ static func _inspection_shots(q, cab: Node) -> void:
 	if c == Vector3.ZERO:
 		return
 	_set_inspect(q, true)
-	# frente 3/4 (quase de frente, um pouco à direita): as duas folhas em V, com
-	# a esquerda mostrando a face interna e a direita a face externa + puxador
-	await _free_shot(q, c + Vector3(0.62, 0.46, 2.55), c + Vector3(0.0, 0.05, 0.0), "armario_devlight")
+	# 3/4 a ~30° da direita: a folha direita mostra a face externa + puxador, a
+	# esquerda a face interna, e as duas aparecem como painéis (não de perfil)
+	await _free_shot(q, c + Vector3(1.25, 0.45, 2.10), c + Vector3(0.0, 0.05, 0.0), "armario_devlight")
 	# rente à boca do armário: prateleiras e o que está guardado
 	await _free_shot(q, c + Vector3(0.08, 0.30, 1.35), c + Vector3(0.0, 0.0, -0.15), "armario_devlight_interior")
 	# de longe: o armário em relação às paredes, estante, relógio e chão
