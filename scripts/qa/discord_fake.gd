@@ -95,6 +95,9 @@ class DiscordFakeUds extends DiscordFake:
 		rise += 1
 		frames.clear()
 		rx.clear()
+		if peer != null:
+			peer.disconnect_from_host()
+			peer = null
 		DirAccess.make_dir_recursive_absolute(dir)
 		if FileAccess.file_exists(_path()):
 			DirAccess.remove_absolute(_path())

@@ -536,7 +536,7 @@ func _on_rejected(text: String) -> void:
 
 
 func _close_reason_is_bad_id(text: String) -> bool:
-	return text.contains("\"code\":%d" % CLOSE_INVALID_CLIENT) or text.contains("\"code\": %d" % CLOSE_INVALID_CLIENT)
+	return text.replace(" ", "").contains("\"code\":%d" % CLOSE_INVALID_CLIENT)
 
 
 func _process(_delta: float) -> void:
@@ -699,11 +699,33 @@ func _env_dirs() -> PackedStringArray:
 	return out
 
 
+## Sockets do prefixo que existem agora (lista as pastas; não tenta conectar em caminho inexistente — cada
+## connect falho imprime um ERROR no Godot). Snap e Flatpak incluídos.
+func list_uds(bases: PackedStringArray, prefix: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for b in bases:
+		if b == "":
+			continue
+		var base := b.rstrip("/")
+		for sub in ["", "/snap.discord", "/app/com.discordapp.Discord", "/app/com.discordapp.DiscordCanary", "/snap.discord-canary"]:
+			var dir: String = base + sub
+			var d := DirAccess.open(dir)
+			if d == null:
+				continue
+			for f in d.get_files():
+				if f.begins_with(prefix):
+					out.append(dir + "/" + f)
+	out.sort()
+	return out
+
+
 func _uds_start() -> void:
 	if not ClassDB.class_exists("StreamPeerUDS"):
 		_set_status("no_transport")
 		return
-	_uds_candidates = uds_candidates(_env_dirs(), _prefix_in_use)
+	_uds_candidates = list_uds(_env_dirs(), _prefix_in_use)
+	if _uds_candidates.is_empty():
+		_uds_candidates = uds_candidates(_env_dirs(), _prefix_in_use)   # fallback: tenta os caminhos padrão
 	_uds_index = 0
 	transport = "uds"
 	_set_status("starting")
