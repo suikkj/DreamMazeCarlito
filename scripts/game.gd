@@ -193,6 +193,13 @@ func _ready() -> void:
 	has_save = FileAccess.file_exists(SAVE_PATH)
 	run = _fresh_run(START_SEED)
 	load_settings()
+	# QA em segundo plano (--qa-*): trava a janela JÁ, antes de aplicar — este autoload
+	# roda antes do _apply_offscreen_qa() do main; sem isto o apply_window redimensionaria
+	# a janela de teste (ignorando o --resolution) e a moveria para o centro da tela.
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("--qa"):
+			qa_lock_window = true
+			break
 	# toda mudança de opção reaplica no motor (SettingsApply), venha de onde vier
 	if not settings_changed.is_connected(_on_settings_changed):
 		settings_changed.connect(_on_settings_changed)
