@@ -14,7 +14,9 @@ Uso: python tools/static_checks.py  (sai 1 se achar problema)
 """
 from __future__ import annotations
 
+import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -208,6 +210,12 @@ def documents() -> None:
         body = m.group(3).encode("utf-8").decode("unicode_escape") if "\\n" in m.group(3) else m.group(3)
         if len(m.group(3)) > 1300:
             infos.append(f"[docs] texto longo: {m.group(1)} ({len(m.group(3))} chars escapados)")
+    # grafia canônica do dono do escritório: "Linus" (o bilhete/carta da Glados é do a19_glados)
+    for m in re.finditer(r'\t"([a-z0-9_]+)": \{\n\t\t"title": "([^"]*)",\n\t\t"meta": "([^"]*)",\n\t\t"body": "((?:[^"\\]|\\.)*)"', dg):
+        if m.group(1) == "desk_carta_glados":
+            continue
+        if "lynnus" in (m.group(2) + m.group(3) + m.group(4)).lower():
+            add(f"[docs] '{m.group(1)}' ainda grafa 'Lynnus' (a grafia canônica é 'Linus')")
 
 
 def designs() -> None:
@@ -228,6 +236,86 @@ def designs() -> None:
             add(f"[design] imagem do design não existe: {rel} ({title})")
         if title not in show_titles and title not in doc_titles:
             add(f"[design] título com design mas sem _show_note/documento: {title}")
+
+
+def doc_layout() -> None:
+    """Layout dos designs de documentos: data/doc_layout.json x PNGs x AsFitasDocs.DESIGNS.
+
+    O manifesto é gerado por `tools/doc_layout_audit.py` (roda o gen_doc_designs.py e grava o
+    retângulo de cada texto e de cada carimbo). Aqui, sem Pillow, confere-se: todo design
+    gerado está no manifesto; o tamanho do PNG bate; nenhuma caixa sai da margem de 20 px nem
+    invade outra; e o MESMO detector ACUSA a fixture antiga (`data/doc_layout_antigo.json`) —
+    sem isso a checagem não provaria nada (o "Ramais" antigo tinha texto sobreposto).
+    """
+    mpath = ROOT / "data" / "doc_layout.json"
+    fpath = ROOT / "data" / "doc_layout_antigo.json"
+    if not mpath.exists() or not fpath.exists():
+        add("[layout] data/doc_layout.json ou data/doc_layout_antigo.json não existe (rode tools/doc_layout_audit.py)")
+        return
+    try:
+        man = json.loads(read(mpath))
+        old = json.loads(read(fpath))
+    except Exception as e:  # noqa: BLE001
+        add(f"[layout] JSON inválido em data/doc_layout*.json: {e}")
+        return
+    margin = float(man.get("margem_px", 20.0))
+    tol = float(man.get("tolerancia_px", 3.0))
+    mdesigns: dict = man.get("designs", {})
+
+    def problemas(entry: dict, w: float, h: float) -> tuple[int, int]:
+        boxes = entry.get("boxes", [])
+        ov = oob = 0
+        for i, a in enumerate(boxes):
+            if a[0] < margin or a[1] < margin or a[2] > w - margin or a[3] > h - margin:
+                oob += 1
+            for b in boxes[i + 1:]:
+                if min(a[2], b[2]) - max(a[0], b[0]) >= tol and min(a[3], b[3]) - max(a[1], b[1]) >= tol:
+                    ov += 1
+        return ov, oob
+
+    dg = read(SCRIPTS / "asfitas" / "documents.gd")
+    m = re.search(r"const DESIGNS := \{(.*?)\n\}", dg, re.S)
+    pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"res://([^"]+)"', m.group(1)) if m else []
+    for title, rel in pairs:
+        if rel.startswith("assets/docs/") and ("res://" + rel) not in mdesigns:
+            add(f"[layout] design fora do manifesto data/doc_layout.json: {rel} ({title})")
+    for path, entry in mdesigns.items():
+        png = ROOT / str(path).replace("res://", "")
+        if not png.exists():
+            add(f"[layout] PNG do manifesto não existe: {path}")
+            continue
+        head = png.read_bytes()[:24]
+        if head[:8] != b"\x89PNG\r\n\x1a\n":
+            add(f"[layout] não é PNG: {path}")
+            continue
+        w, h = struct.unpack(">II", head[16:24])
+        sz = entry.get("size", [0, 0])
+        if [w, h] != [int(sz[0]), int(sz[1])]:
+            add(f"[layout] {path}: PNG {w}x{h} != manifesto {sz} (regenere com tools/doc_layout_audit.py)")
+        ov, oob = problemas(entry, w, h)
+        if ov:
+            add(f"[layout] {path}: {ov} texto(s) sobreposto(s) no manifesto")
+        if oob:
+            add(f"[layout] {path}: {oob} texto(s) vazando da margem de {margin:.0f} px")
+        if not entry.get("boxes"):
+            add(f"[layout] {path}: sem caixas de texto no manifesto")
+        if str(path).endswith("bilhete_glados.png"):
+            continue  # bilhete da Glados: a19_glados
+        for b in entry.get("boxes", []):
+            if len(b) > 5 and "lynnus" in str(b[5]).lower():
+                add(f"[layout] {path}: texto com a grafia antiga 'Lynnus': {str(b[5])[:40]}")
+    acusados = 0
+    ramais_ov = 0
+    for path, entry in old.get("designs", {}).items():
+        sz = entry.get("size", [0, 0])
+        ov, oob = problemas(entry, float(sz[0]), float(sz[1]))
+        if ov or oob:
+            acusados += 1
+        if str(path).endswith("/ramais.png"):
+            ramais_ov = ov
+    if ramais_ov < 1 or acusados < 7:
+        add(f"[layout] a fixture antiga não é acusada pelo detector (ramais_ov={ramais_ov}, acusados={acusados}/7): a checagem não prova nada")
+    info(f"layout dos documentos: {len(mdesigns)} designs no manifesto; fixture antiga acusada em {acusados}/7 PNGs")
 
 
 def ui_tokens() -> None:
@@ -371,6 +459,7 @@ def main() -> int:
     prompts()
     documents()
     designs()
+    doc_layout()
     ui_tokens()
     fx_policy()
     missions()
