@@ -19,6 +19,8 @@ var _active := false
 var _index := 0
 var _root: Control
 var _image: TextureRect
+var _video: VideoStreamPlayer
+var _video_loaded := false
 var _trecho: Label
 var _title: Label
 var _status: Label
@@ -47,6 +49,8 @@ func _process(delta: float) -> void:
 	if _image != null and _image.texture != null:
 		var fl := 0.04 if _img_alpha > 0.5 else 0.07
 		_image.modulate = Color(1.0, 1.0, 1.0, clampf(_img_alpha + fl * sin(_t * 19.0), 0.0, 1.0))
+	if _video != null and _video.visible and _video_loaded:
+		_video.modulate = Color(1.0, 1.0, 1.0, clampf(0.82 + 0.035 * sin(_t * 15.0), 0.0, 1.0))
 
 
 func _mk_label(text: String, font: Font, size: int, color: Color, wrap := false) -> Label:
@@ -81,6 +85,18 @@ func _build() -> void:
 	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_image.modulate = Color(1, 1, 1, 0.0)
 	_root.add_child(_image)
+	# C7 — vídeo OGV real do trecho (zoom/noise animados) por cima do still
+	_video = VideoStreamPlayer.new()
+	_video.anchor_left = 0.20
+	_video.anchor_right = 0.80
+	_video.anchor_top = 0.10
+	_video.anchor_bottom = 0.63
+	_video.expand = true
+	_video.loop = true
+	_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_video.modulate = Color(1, 1, 1, 0.0)
+	_video.visible = false
+	_root.add_child(_video)
 	# linhas de varredura VHS
 	for i in range(0, 48):
 		var line := ColorRect.new()
@@ -166,6 +182,10 @@ func close() -> void:
 	set_process(false)
 	if _img_tween != null and _img_tween.is_valid():
 		_img_tween.kill()
+	if _video != null:
+		_video.stop()
+		_video.visible = false
+		_video_loaded = false
 	Audio.play_sfx("inventory_close", -14.0)
 	closed.emit()
 
@@ -184,6 +204,10 @@ func current_text() -> String:
 
 func current_has_image() -> bool:
 	return _image != null and _image.visible and _image.modulate.a > 0.05 and _image.texture != null
+
+
+func video_playing() -> bool:
+	return _video != null and _video.visible and _video_loaded and _video.stream != null
 
 
 func image_scale() -> float:
@@ -223,12 +247,26 @@ func _render() -> void:
 		var tpath := "res://assets/textures/fita01_t%d.png" % n
 		if _image != null and ResourceLoader.exists(tpath):
 			_image.texture = load(tpath)
-			_img_alpha = 0.72
-			_image.modulate = Color(1, 1, 1, 0.72)
+			_img_alpha = 0.36
+			_image.modulate = Color(1, 1, 1, 0.36)
 		else:
 			_image.texture = null
 			_img_alpha = 0.0
 			_image.modulate = Color(1, 1, 1, 0.0)
+		var vpath := "res://assets/video/fita01_t%d.ogv" % n
+		if _video != null and ResourceLoader.exists(vpath):
+			_video.stream = load(vpath)
+			_video.visible = true
+			_video.modulate = Color(1, 1, 1, 0.82)
+			_video.play()
+			_video_loaded = true
+			if _image.texture == null:
+				_img_alpha = 0.0
+		else:
+			_video_loaded = false
+			if _video != null:
+				_video.stop()
+				_video.visible = false
 	else:
 		_status.text = "▒▒▒▒▒▒▒"
 		_status.add_theme_color_override("font_color", REC)
@@ -239,6 +277,10 @@ func _render() -> void:
 			_image.texture = load(spath)
 			_img_alpha = 0.38
 			_image.modulate = Color(0.55, 0.55, 0.58, 0.38)
+		_video_loaded = false
+		if _video != null:
+			_video.stop()
+			_video.visible = false
 	_footer.text = "TRECHO %d / 7   ·   GRAVADOS %d/7   ·   %s" % [n, Game.fita01_unlocked_count(), "OK" if opened else "SEM GRAVAÇÃO"]
 	call_deferred("_start_image_move", opened)
 	if _trecho != null:
