@@ -15,6 +15,8 @@ var _cam_red_light: OmniLight3D = null
 var _cam_photo: Node3D = null
 var _cam_rev_mat: StandardMaterial3D = null
 var _maq_ruler: Node3D = null
+var _cs15_light: OmniLight3D = null
+var _cs15_dust: Array = []
 var _cam_fix_mat: StandardMaterial3D = null
 var _poco_chaser: Node3D = null
 var _poco_chase_active := false
@@ -4347,8 +4349,22 @@ func _open_secret_wall(panel: Node3D) -> void:
 		return
 	_secret_wall_opening = true
 	WorldState.set_state("quarto/secret_wall", {"open": true})
+	Game.set_flag("cs15_seen", true)
+	if _cs15_light != null and is_instance_valid(_cs15_light):
+		var tl := create_tween()
+		tl.tween_property(_cs15_light, "light_energy", 2.4, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for di in range(_cs15_dust.size()):
+		var db: MeshInstance3D = _cs15_dust[di] as MeshInstance3D
+		if db == null or not is_instance_valid(db):
+			continue
+		db.visible = true
+		var td := db.create_tween()
+		td.set_parallel(true)
+		td.tween_property(db, "position:y", db.position.y - (1.15 + (di % 3) * 0.35), 1.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		td.tween_property(db, "position:x", db.position.x + 0.10 * sin(float(di) * 1.7), 1.25)
 	if main != null:
 		main.notify("A parede desliza para dentro e para o lado. O corredor de metal e ouro se abre.")
+		main.notify("Poeira cai do teto. Uma luz quente entra pelo vão.")
 	if panel != null:
 		var tw := panel.create_tween()
 		tw.set_parallel(true)
@@ -4727,6 +4743,22 @@ func _build_quarto() -> void:
 	box(Vector3(0.035, 1.75, 0.02), Vector3(1.06, 1.1, -3.81), _mat_dark_metal, false)
 	box(Vector3(2.1, 0.035, 0.02), Vector3(0, 1.92, -3.81), _mat_dark_metal, false)
 	interact("secret_wall", Vector3(0, 1.1, -3.5), Vector3(2.6, 2.2, 0.5), "ATRAVESSAR A PAREDE", func() -> void: _open_secret_wall(secret))
+	# C6/CS15 — luz quente do corredor + poeira que cai quando a parede desliza
+	_cs15_light = _lamp(Vector3(0.0, 1.9, -3.25), Color(1.0, 0.72, 0.30), 0.0, 5.5, false)
+	_cs15_dust = []
+	var dust_mat := StandardMaterial3D.new()
+	dust_mat.albedo_color = Color(0.78, 0.72, 0.60)
+	dust_mat.roughness = 1.0
+	for di in range(14):
+		var db := MeshInstance3D.new()
+		var dm := BoxMesh.new()
+		dm.size = Vector3(0.020 + (di % 3) * 0.010, 0.020, 0.020)
+		db.mesh = dm
+		db.material_override = dust_mat
+		db.position = Vector3(-1.05 + (di * 0.16), 2.62 - (di % 4) * 0.03, -3.15 + (di % 3) * 0.07)
+		db.visible = false
+		add_child(db)
+		_cs15_dust.append(db)
 	# fotos na parede
 	for i in range(4):
 		box(Vector3(0.38, 0.28, 0.012), Vector3(-1.4 + i * 0.46, 1.75, -4.0), _mat_paper, false)

@@ -131,6 +131,8 @@ func run() -> bool:
 			await _phase_c7_painel()
 		"c6_cs14":
 			await _phase_c6_cs14()
+		"c6_cs15":
+			await _phase_c6_cs15()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -1009,6 +1011,34 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C6/CS15 — parede do Quarto? desliza: luz quente do corredor sobe, poeira
+## cai do teto (partículas), flag cs15_seen, avisos e a entrada na Crisálida
+## continua acontecendo depois da animação.
+func _phase_c6_cs15() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261395)
+	Game.set_flag("memory_done", true)
+	main._load_location("quarto", "", false)
+	await _w(0.9)
+	_connect_player()
+	_check("antes: cs15_seen falso", not bool(Game.get_flag("cs15_seen", false)))
+	var light: OmniLight3D = main.world.get("_cs15_light") as OmniLight3D
+	_check("luz do corredor começa apagada (energia ~0)", light != null and light.light_energy < 0.05, str(light.light_energy) if light != null else "sem luz")
+	await _use_id("secret_wall", "PAREDE")
+	await _w(0.40)
+	_check("CS15: parede desliza marca cs15_seen", bool(Game.get_flag("cs15_seen", false)))
+	_check("luz quente do corredor sobe durante o slide", light != null and light.light_energy > 0.15, str(light.light_energy) if light != null else "sem luz")
+	var dust_vis := 0
+	for d in main.world.get("_cs15_dust"):
+		if d != null and is_instance_valid(d) and (d as Node3D).visible:
+			dust_vis += 1
+	_check("poeira cai do teto (partículas visíveis)", dust_vis >= 8, str(dust_vis))
+	await _shot("c6_cs15_parede_deslizando")
+	await _wait_location("crisalida", 5.0)
+	_check("slide termina e entra na Crisálida", _loc() == "crisalida", _loc())
 
 
 ## C6/CS14 — overlay da polaroid revelada (8 s): só abre com camara_revelada;
