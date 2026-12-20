@@ -18,7 +18,8 @@ extends Node
 ##  - a OmniLight (em h−1,05) passa a ser filha do corpo, no PIVÔ do balanço (o soquete):
 ##    a luz não anda nem 1 mm e a cúpula gira em volta dela, então as poças de luz, os
 ##    brilhos no chão molhado e o padrão de sombra ficam praticamente parados — o topo do
-##    cabo apenas desliza ≤ 8 mm na laje (antes o topo varria ±10 cm). A intensidade da
+##    cabo desliza ~5 mm para cada lado (medido: 1,0 cm de ponta a ponta; antes o topo
+##    varria ±10 cm, 20,6 cm de ponta a ponta). A intensidade da
 ##    luz fica constante (sem flicker): o que se mexe é só o corpo, de leve.
 ## Sem `class_name` de propósito: o WorldBuilder chama por preload (evita mexer no cache de
 ## classes global e no arquivo disputado além das poucas linhas da lâmpada).

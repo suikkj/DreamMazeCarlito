@@ -12,10 +12,13 @@ extends RefCounted
 ##   - a variação da luminância média da mancha e de cada terço lateral (o feixe varrendo);
 ##   - a inclinação do CORPO da lâmpada em relação à vertical (graus), se o FEIXE fx_* e a
 ##     OmniLight ficaram parados (≤ 1 mm) e se o topo do cabo continua na laje (≤ 2 cm).
-## Antes do conserto (tween de ±2° no holder, pivô no chão do cone, cone junto, topo do cabo
-## varrendo 20 cm): centróide da mancha 31,4 px (pose início) e 5,5 px (pose autor); luma
-## por terço oscilando até 0,083. Depois: 2,5 / 2,1 px e ≤ 0,007 (o resíduo é a borda da
-## sombra da cúpula cruzando o ROI, não a luz — a luz fica parada). Ver REPORT_a05_luz_corredor.md.
+## Medido na base ui-v2 (01d6593), 25 quadros em 8 s por pose:
+##  ANTES (tween de ±2° no holder, pivô no chão do cone, cone junto, topo do cabo varrendo
+##  20,6 cm): centróide da mancha 29,5 px (início) e 8,5 px (pose autor); mancha com
+##  oscilação 0,044/0,014 e terços até 0,093.
+##  DEPOIS: 1,6 / 1,5 px (-94,6 % / -82,5 %), mancha 0,005/0,002, terços ≤ 0,008, corpo
+##  0,28°/0,24°, topo do cabo 1,0 cm, feixe/luz 0,0000 (o resíduo é a borda da sombra da
+##  cúpula cruzando o ROI, não a luz — a luz fica parada). Ver REPORT_a05_luz_corredor.md.
 ## Aceite: centroide ≤ MAX_SHIFT_PX, luz estável (≤ MAX_MEAN_SPAN / MAX_THIRD_SPAN),
 ## corpo ≤ MAX_LAMP_DEG, feixe/luz parados e topo do cabo na laje.
 
@@ -31,12 +34,12 @@ const POSES := [
 	{"tag": "inicio", "pos": Vector3(0.0, 0.05, 4.8), "roi": Rect2(0.43, 0.34, 0.14, 0.34)},
 	{"tag": "autor", "pos": Vector3(0.0, 0.05, -3.4), "roi": Rect2(0.39, 0.19, 0.22, 0.60)},
 ]
-const MAX_SHIFT_PX := 3.5     # desloc. máx. do centróide da mancha em relação à média (px 1280×720; antes 31/5,5)
-const MAX_MEAN_SPAN := 0.010  # oscilação máx. da luminância média da mancha (antes 0,039/0,015)
+const MAX_SHIFT_PX := 3.5     # desloc. máx. do centróide da mancha em relação à média (px 1280×720; antes 29,5/8,5)
+const MAX_MEAN_SPAN := 0.010  # oscilação máx. da luminância média da mancha (antes 0,044/0,014)
 const MAX_THIRD_SPAN := 0.012 # oscilação máx. de cada terço lateral (antes até 0,083)
 const MAX_LAMP_DEG := 0.70    # amplitude máx. do corpo da lâmpada (graus; antes 2,0°)
 const MIN_LAMP_DEG := 0.12    # e o corpo continua vivo (não virou estátua)
-const MAX_TOP_M := 0.020      # o topo do cabo não descola da laje (m; antes 0,206 m)
+const MAX_TOP_M := 0.020      # o topo do cabo não descola da laje (m; antes 0,207 m)
 const MIN_MEAN := 0.050       # mancha legível (média de luminância da ROI)
 const SAVE_AT := [0, 8, 16]
 
