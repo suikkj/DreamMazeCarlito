@@ -580,8 +580,77 @@ func _show_stage_model(id: String) -> void:
 	if id == "":
 		_stage_vpc.visible = false
 		return
-	_stage_slot.add_child(ItemModels.build(id))
+	var model: Node3D = ItemModels.build(id)
+	_stage_slot.add_child(model)
 	_stage_vpc.visible = true
+	_fit_stage_model(model)
+
+
+## Enquadra o modelo no palco: centraliza pelo AABB, inclina as folhas finas em
+## direção à câmera (de perfil viravam um traço) e acha a escala pela PROJEÇÃO dos
+## 8 cantos na câmera real — a planta/diagrama (0,46–0,50 m) saíam cortados nas
+## laterais com a escala fixa de 1,35. Itens pequenos ficam em 1,35 (nunca amplia mais).
+const STAGE_FILL := 0.74          # fração da meia-largura/altura que o modelo pode ocupar
+const STAGE_MAX_SCALE := 1.35
+const STAGE_MIN_SCALE := 0.45
+const STAGE_YAW := 24.0
+const STAGE_FLAT_PITCH := 60.0    # inclinação das folhas finas
+const STAGE_FLAT_RATIO := 0.22    # espessura / maior lado abaixo disso = folha
+
+
+func _fit_stage_model(model: Node3D) -> void:
+	var box := _model_aabb(model, Transform3D.IDENTITY)
+	if box.size.length() < 0.001:
+		_stage_slot.rotation_degrees = Vector3(0.0, -STAGE_YAW, 0.0)
+		_stage_slot.scale = Vector3.ONE * STAGE_MAX_SCALE
+		return
+	var flat := box.size.y < STAGE_FLAT_RATIO * maxf(box.size.x, box.size.z)
+	_stage_slot.rotation_degrees = Vector3(STAGE_FLAT_PITCH if flat else 0.0, -STAGE_YAW, 0.0)
+	model.position = -box.get_center()
+	var cam: Camera3D = _stage_vp.get_camera_3d()
+	if cam == null:
+		_stage_slot.scale = Vector3.ONE * STAGE_MAX_SCALE
+		return
+	var vp := Vector2(_stage_vp.size)
+	if _stage_vpc.size.x >= 8.0 and _stage_vpc.size.y >= 8.0:
+		vp = _stage_vpc.size
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	var th := tan(deg_to_rad(cam.fov * 0.5))
+	var inv_cam := cam.global_transform.affine_inverse()
+	var k := STAGE_MAX_SCALE
+	for _it in 3:
+		_stage_slot.scale = Vector3.ONE * k
+		var xf := model.global_transform
+		var worst := 0.0
+		for ci in 8:
+			var q: Vector3 = inv_cam * (xf * box.get_endpoint(ci))
+			if q.z > -0.02:
+				continue
+			worst = maxf(worst, absf(q.x / -q.z) / th / aspect)
+			worst = maxf(worst, absf(q.y / -q.z) / th)
+		if worst < 0.0001:
+			break
+		k = clampf(k * STAGE_FILL / worst, STAGE_MIN_SCALE, STAGE_MAX_SCALE)
+	_stage_slot.scale = Vector3.ONE * k
+
+
+## AABB de todas as malhas do modelo, no espaço do nó raiz.
+static func _model_aabb(n: Node3D, xf: Transform3D) -> AABB:
+	var out := AABB()
+	var have := false
+	for c in n.get_children():
+		if not (c is Node3D):
+			continue
+		var cx: Transform3D = xf * (c as Node3D).transform
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			var b: AABB = cx * (c as MeshInstance3D).get_aabb()
+			out = b if not have else out.merge(b)
+			have = true
+		var deeper := _model_aabb(c as Node3D, cx)
+		if deeper.size != Vector3.ZERO:
+			out = deeper if not have else out.merge(deeper)
+			have = true
+	return out
 
 
 func _on_row_pressed(real_idx: int) -> void:
@@ -671,10 +740,15 @@ func _process(delta: float) -> void:
 		_rec.modulate.a = 1.0 if fmod(_t, 1.0) < 0.5 else 0.35
 
 
+## Brilho frio atrás da prévia. Era uma pilha de 6 círculos chapados (anéis visíveis,
+## G5); agora um degradê radial contínuo (helper central em HorrorUI) + ruído de 1/255
+## no alfa (sem banding).
 class _TvGlow extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		material = HorrorUI.dither_material()
+
 	func _draw() -> void:
 		var c := Vector2(size.x * 0.56, size.y * 0.48)
-		var r0 := minf(size.x * 0.22, size.y * 0.34)
-		for i in 6:
-			var k := 1.0 - float(i) / 6.0
-			draw_circle(c, r0 * k, Color(HorrorUI.TV, 0.05 * k))
+		var r := minf(size.x * 0.30, size.y * 0.47)
+		draw_texture_rect(HorrorUI.soft_glow_texture(HorrorUI.TV, 0.15), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false)

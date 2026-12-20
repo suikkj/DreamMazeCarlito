@@ -13,6 +13,7 @@ extends CanvasLayer
 signal new_game_requested
 signal continue_requested
 
+const Missions := preload("res://scripts/missions.gd")
 const SAVE_PATH := "user://dreammaze_save.json"
 const INTRO_TIME := 0.6
 
@@ -23,6 +24,9 @@ var _menu: VBoxContainer
 var _buttons: Array[Button] = []
 var _continue_button: Button
 var _continue_meta: Label
+var _continue_obj: Label
+var _options: AsFitasOptions
+var _options_origin: Button
 var _pause_lbl: Label
 var _date_lbl: Label
 var _intro_wrap: Control
@@ -72,7 +76,7 @@ func _ready() -> void:
 ## Outlast, Signalis): uma imagem forte em 3D e quase nada de interface. Título serifado
 ## enorme, itens em texto puro (sem caixas), o selecionado ganha um traço e fica branco.
 const INK := Color(0.86, 0.84, 0.78)
-const DIM := Color(0.86, 0.84, 0.78, 0.34)
+const DIM := Color(0.86, 0.84, 0.78, 0.72)
 const BLOOD := Color(0.72, 0.08, 0.06)
 
 
@@ -154,9 +158,17 @@ func _build() -> void:
 	_continue_meta = Label.new()
 	_continue_meta.add_theme_font_override("font", FoundFootageUI.font_mono())
 	_continue_meta.add_theme_font_size_override("font_size", 16)
-	_continue_meta.add_theme_color_override("font_color", Color(INK, 0.4))
+	_continue_meta.add_theme_color_override("font_color", Color(INK, 0.72))
 	_continue_meta.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_continue_button.get_parent().add_child(_continue_meta)
+	# F3: a missão em que a gravação parou, numa linha discreta sob o CONTINUAR
+	_continue_obj = Label.new()
+	_continue_obj.add_theme_font_override("font", FoundFootageUI.font_mono())
+	_continue_obj.add_theme_font_size_override("font_size", 16)
+	_continue_obj.add_theme_color_override("font_color", Color(INK, 0.80))
+	_continue_obj.visible = false
+	_menu.add_child(_continue_obj)
+	_menu.move_child(_continue_obj, _continue_button.get_parent().get_index() + 1)
 	_add_action("3  OPÇÕES", _show_options).name = "OptionsAction"
 	_add_action("4  CRÉDITOS", _show_credits).name = "CreditsAction"
 	_add_action("5  SAIR", _confirm_quit).name = "QuitAction"
@@ -540,6 +552,8 @@ func _refresh_save() -> void:
 	_continue_button.disabled = not has
 	_fita02_open = false
 	_refresh_tapes("")
+	if _continue_obj != null:
+		_continue_obj.visible = false
 	if not has:
 		_continue_meta.text = "SEM GRAVAÇÃO"
 		_apply_focus_modes()
@@ -559,7 +573,12 @@ func _refresh_save() -> void:
 			var total := int(float(d.get("playtime", 0.0)))
 			var mm := int(float(total) / 60.0)
 			var ss := total % 60
-			summary = "FITA 01 · %s · %02d:%02d" % [loc.to_upper() if loc != "" else "ARQUIVO", mm, ss]
+			var room_name := str(Game.ROOM_NAMES.get(loc, loc.to_upper())) if loc != "" else "ARQUIVO"
+			summary = "FITA 01 · %s · %02d:%02d" % [room_name, mm, ss]
+			var obj := Missions.current_title(flags)
+			if _continue_obj != null and obj != "":
+				_continue_obj.text = obj
+				_continue_obj.visible = true
 	_continue_meta.text = summary
 	_refresh_tapes("")
 	_apply_focus_modes()
@@ -585,12 +604,25 @@ func _on_continue() -> void:
 	continue_requested.emit()
 
 
+## F3 (G11): as opções reais abrem já no título — volume, legendas, objetivo na
+## tela… — em vez de um aviso dizendo que ficam "no desktop durante a fita".
 func _show_options() -> void:
-	_open_modal(
-		"OPÇÕES",
-		"VÍDEO · ÁUDIO · CONTROLES · ACESSIBILIDADE\n\nOs controles de acessibilidade e áudio ficam no desktop do KALI-OS durante a fita.",
-		"VOLTAR",
-		func() -> void: _close_modal())
+	if _options == null:
+		_options = AsFitasOptions.new()
+		_options.closed.connect(_on_options_closed)
+		add_child(_options)
+	var fo: Control = get_viewport().gui_get_focus_owner()
+	_options_origin = fo as Button
+	_options.open()
+
+
+func _on_options_closed() -> void:
+	if _options_origin != null and is_instance_valid(_options_origin) and visible:
+		_options_origin.grab_focus()
+
+
+func options_open() -> bool:
+	return _options != null and _options.visible
 
 
 func _show_credits() -> void:
@@ -744,6 +776,8 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if _options != null and _options.visible:
+		return   # as opções têm o próprio Esc
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = (event as InputEventKey).keycode
 		if k == KEY_ESCAPE:

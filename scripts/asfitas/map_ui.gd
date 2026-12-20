@@ -1,6 +1,10 @@
 class_name AsFitasMap
 extends CanvasLayer
 ## Planta de papel do arquivo. Sem minimapa, sem ícone do inimigo.
+## F3 (20/12/2026): pinos vetoriais — losango âmbar = destino da missão ativa (só o
+## ANDAR, nunca o caminho: decisão D7) e anel azul = onde você está — e texto maior.
+
+const Missions := preload("res://scripts/missions.gd")
 
 signal closed
 
@@ -186,8 +190,7 @@ func open(location: String, visited: Array[String], objective := "") -> void:
 	_player_pos = p.global_position if p != null and location == "labirinto" else Vector3.ZERO
 	_player_yaw = p.rotation.y if p != null and location == "labirinto" else 0.0
 	_layer_floor = _player_floor
-	var obj_room := Game.current_story_room()
-	objective_floor = Game.floor_for_location(obj_room) if obj_room != "" else -99
+	objective_floor = Missions.active_floor()
 	_update_layer_label()
 	_set_drawing_pose()
 	call_deferred("_apply_paper_pose")
@@ -347,6 +350,19 @@ class MapPaper extends Control:
 		if map_view != null and map_view.visible:
 			queue_redraw()
 
+	func _pin_diamond(c: Vector2, r: float, col: Color) -> void:
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), col)
+
+	func _dest_tag(font: Font, area: Rect2, red: Color, floor_num: int) -> void:
+		var obj_floor: int = int(map_view.objective_floor) if map_view != null else -99
+		if floor_num != obj_floor:
+			return
+		var label := "DESTINO DA MISSÃO"
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var x1 := area.position.x + area.size.x - 6.0
+		_pin_diamond(Vector2(x1 - w - 18.0, area.position.y + 20.0), 7.0, red)
+		draw_string(font, Vector2(x1 - w, area.position.y + 26.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, red)
+
 	func _draw() -> void:
 		var r := get_rect()
 		var page := Rect2(Vector2(48, 26), r.size - Vector2(96, 82))
@@ -356,23 +372,35 @@ class MapPaper extends Control:
 		var ink := Color(0.14, 0.12, 0.08)
 		var red := Color(0.45, 0.12, 0.06)
 		# ---- índice de andares (um mapa por andar)
-		var list_w := 250.0
+		var list_w := 300.0
 		draw_line(page.position + Vector2(list_w, 14), page.position + Vector2(list_w, page.size.y - 14), ink, 1.0)
-		draw_string(font, page.position + Vector2(16, 32), "ANDARES", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
+		draw_string(font, page.position + Vector2(16, 34), "ANDARES", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
 		var floors: Array = map_view.floors_list() if map_view != null else []
 		var obj_floor: int = int(map_view.objective_floor) if map_view != null else -99
-		var fy := 58.0
+		var fy := 66.0
 		for f in floors:
 			var fl := int(f)
 			var locf := Game.location_for_floor(fl)
 			var nmf := str(Game.ROOM_NAMES.get(locf, locf.to_upper()))
 			if fl == layer_floor:
-				draw_rect(Rect2(page.position + Vector2(8, fy - 15), Vector2(list_w - 16, 22)), Color(0.55, 0.47, 0.30, 0.6))
+				draw_rect(Rect2(page.position + Vector2(8, fy - 19), Vector2(list_w - 16, 27)), Color(0.55, 0.47, 0.30, 0.6))
 			var is_obj := fl == obj_floor
-			var txt := "%s  %s%s" % [Game.floor_label(fl), nmf, "  ◆" if is_obj else ""]
-			draw_string(font, page.position + Vector2(16, fy), txt, HORIZONTAL_ALIGNMENT_LEFT, list_w - 26, 13, red if is_obj else ink)
-			fy += 23.0
-		draw_string(font, page.position + Vector2(16, page.size.y - 18), "◆ OBJETIVO · ← → TROCAR ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
+			var txt := "%s  %s" % [Game.floor_label(fl), nmf]
+			draw_string(font, page.position + Vector2(16, fy), txt, HORIZONTAL_ALIGNMENT_LEFT, list_w - 62, 17, red if is_obj else ink)
+			if is_obj:
+				_pin_diamond(page.position + Vector2(list_w - 40, fy - 6), 7.0, red)
+			if fl == player_floor:
+				draw_arc(page.position + Vector2(list_w - 20, fy - 6), 6.0, 0.0, TAU, 20, Color(0.10, 0.50, 0.60), 2.4, true)
+				draw_circle(page.position + Vector2(list_w - 20, fy - 6), 2.6, Color(0.10, 0.50, 0.60))
+			fy += 28.0
+		# legenda (vetor: a fonte não tem ◆/●)
+		var ly := page.size.y - 22.0
+		_pin_diamond(page.position + Vector2(24, ly - 5), 7.0, red)
+		draw_string(font, page.position + Vector2(38, ly), "DESTINO", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, red)
+		draw_arc(page.position + Vector2(138, ly - 5), 6.0, 0.0, TAU, 20, Color(0.10, 0.50, 0.60), 2.4, true)
+		draw_circle(page.position + Vector2(138, ly - 5), 2.6, Color(0.10, 0.50, 0.60))
+		draw_string(font, page.position + Vector2(152, ly), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.10, 0.36, 0.42))
+		draw_string(font, page.position + Vector2(16, ly - 26), "← → TROCAR ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
 		# ---- área do desenho da camada escolhida
 		var area := Rect2(page.position + Vector2(list_w + 18, 14), page.size - Vector2(list_w + 34, 30))
 		if layer_floor == 0:
@@ -490,6 +518,7 @@ class MapPaper extends Control:
 			title = "ANDAR %s  ·  LABIRINTO  +  %s" % [Game.floor_label(floor_num), room_nm]
 		draw_string(font, area.position + Vector2(4, 26), title, HORIZONTAL_ALIGNMENT_LEFT, area.size.x - 8, 22, ink)
 		draw_line(area.position + Vector2(4, 38), area.position + Vector2(area.size.x - 4, 38), ink, 1.0)
+		_dest_tag(font, area, red, floor_num)
 		var plan: Dictionary = _maze_plan(floor_num)
 		if plan.is_empty():
 			draw_string(font, area.position + Vector2(4, 80), "PLANTA INDISPONÍVEL", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
@@ -499,7 +528,7 @@ class MapPaper extends Control:
 		var walls: Array = plan.get("walls", [])
 		var ecol := int(plan.get("ecol", ELEV_COL))
 		var dcol := int(plan.get("dcol", -1))
-		var top_pad := 70.0 if has_room else 44.0
+		var top_pad := 100.0 if has_room else 44.0
 		var box := Rect2(area.position + Vector2(30, top_pad), area.size - Vector2(60, top_pad + 40))
 		var cs := minf(box.size.x / float(cols), box.size.y / float(rows))
 		cs = minf(cs, 44.0)
@@ -568,12 +597,12 @@ class MapPaper extends Control:
 			draw_line(pp, pp + dir * 18.0, Color(0.92, 0.98, 1.0), 2.5)
 			draw_circle(pp, 8.0, Color(0.10, 0.72, 0.82))
 			draw_arc(pp, 11.0, 0.0, TAU, 24, Color(0.92, 0.98, 1.0), 2.0)
-			draw_string(font, pp + Vector2(14, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.10, 0.30, 0.36))
-			draw_string(font, pp + Vector2(15, -9), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.98, 1.0))
+			draw_string(font, pp + Vector2(14, -10), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.10, 0.30, 0.36))
+			draw_string(font, pp + Vector2(15, -9), "VOCÊ", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.92, 0.98, 1.0))
 		# rodapé
-		draw_string(font, Vector2(area.position.x + 4, area.position.y + area.size.y - 8), "PLANTA DO LABIRINTO · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+		draw_string(font, Vector2(area.position.x + 4, area.position.y + area.size.y - 8), "PLANTA DO LABIRINTO · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
 		if player_floor == floor_num:
-			draw_string(font, Vector2(area.position.x + area.size.x - 215, area.position.y + area.size.y - 8), "VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, red)
+			draw_string(font, Vector2(area.position.x + area.size.x - 262, area.position.y + area.size.y - 8), "VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, red)
 
 	func _draw_room(font: Font, area: Rect2, ink: Color, red: Color) -> void:
 		var loc := Game.location_for_floor(layer_floor)
@@ -582,12 +611,13 @@ class MapPaper extends Control:
 		draw_string(font, area.position + Vector2(4, 26),
 			"ANDAR %s  ·  %s" % [Game.floor_label(layer_floor), nm], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 		draw_line(area.position + Vector2(4, 38), area.position + Vector2(area.size.x - 4, 38), ink, 1.0)
+		_dest_tag(font, area, red, layer_floor)
 		var data: Variant = Game.room_plans.get(loc, null)
 		if not data is Dictionary:
 			draw_string(font, area.position + Vector2(4, 80),
 				"PLANTA NÃO MAPEADA — VISITE ESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
 			if player_floor == layer_floor:
-				draw_string(font, area.position + Vector2(4, area.size.y - 12), "VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, red)
+				draw_string(font, area.position + Vector2(4, area.size.y - 12), "VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, red)
 			return
 		var spec: Dictionary = data
 		var walls: Array = spec.get("walls", [])
@@ -634,7 +664,7 @@ class MapPaper extends Control:
 			draw_rect(er, red, false, 2.0)
 			draw_string(font, er.position + Vector2(4, er.size.y - 3), "ELEVADOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
 		draw_string(font, area.position + Vector2(4, area.position.y + area.size.y - 8),
-			"PLANTA DO ANDAR · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+			"PLANTA DO ANDAR · SEM ESCALA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
 		if player_floor == layer_floor:
-			draw_string(font, Vector2(area.position.x + area.size.x - 215, area.position.y + area.size.y - 8),
-				"VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, red)
+			draw_string(font, Vector2(area.position.x + area.size.x - 262, area.position.y + area.size.y - 8),
+				"VOCÊ ESTÁ NESTE ANDAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, red)

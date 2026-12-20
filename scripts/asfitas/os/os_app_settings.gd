@@ -14,6 +14,7 @@ const ROWS := [
 	{"key": "sensitivity", "kind": "range", "label": "Sensibilidade do mouse", "min": 0.2, "max": 2.5},
 	{"sec": "TELA E ACESSIBILIDADE"},
 	{"key": "osd_scale", "kind": "choice", "label": "Escala do OSD", "choices": [1.0, 1.25, 1.5], "names": ["100%", "125%", "150%"]},
+	{"key": "objetivo_hud", "kind": "choice", "label": "Objetivo na tela", "choices": [0.0, 1.0, 2.0], "names": ["Sempre", "Ao mudar", "Nunca"]},
 	{"key": "vhs_intensity", "kind": "bar", "label": "Intensidade VHS"},
 	{"key": "legendas", "kind": "toggle", "label": "Legendas"},
 	{"key": "osd_legivel", "kind": "toggle", "label": "OSD legível"},

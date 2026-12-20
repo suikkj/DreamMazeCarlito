@@ -8,7 +8,11 @@ extends RefCounted
 ## timecode(), vignette(), side_gradient(), key_hints().
 
 const INK := Color(0.86, 0.84, 0.78)        # #DBD6CB
-const DIM := Color(0.86, 0.84, 0.78, 0.36)
+## Texto de interface NÃO selecionado (itens de menu, abas, linhas de opções): 72 % de tinta. Medido na
+## captura real (haste fina da Cormorant + filtro VHS) dá ≥ 4,5:1; os 36 % anteriores davam 1,8:1.
+const DIM := Color(0.86, 0.84, 0.78, 0.72)
+## OSD ambiente do HUD (data, bateria, andar, MIC): decorativo e discreto de propósito (a direção v5 quer assim).
+const AMBIENT := Color(0.86, 0.84, 0.78, 0.36)
 const FAINT := Color(0.86, 0.84, 0.78, 0.14)
 const OFF := Color(0.86, 0.84, 0.78, 0.13)
 const BLOOD := Color(0.72, 0.08, 0.06)      # #B8140F
@@ -176,6 +180,96 @@ static func remap_label(b: Button, new_text: String) -> void:
 
 
 ## Vinheta radial (CSS `.vig`): centro livre (0.60, 0.50), escuro até 93 %.
+## Ruído de 1/255 no alfa dos degradês escuros: some com os anéis (banding) que
+## o 8 bits faz na vinheta e no degradê lateral. Um único material compartilhado.
+static var _dither_mat: ShaderMaterial = null
+
+
+static func dither_material() -> ShaderMaterial:
+	if _dither_mat == null:
+		var sh := Shader.new()
+		sh.code = """shader_type canvas_item;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float n = hash(floor(FRAGCOORD.xy)) - 0.5;
+	COLOR = vec4(c.rgb, clamp(c.a + n * (1.6 / 255.0), 0.0, 1.0));
+}
+"""
+		_dither_mat = ShaderMaterial.new()
+		_dither_mat.shader = sh
+	return _dither_mat
+
+
+## Botão de contorno fino do idioma v6 (sem caixa verde): painel do elevador e
+## tablet. kind: "plain" · "current" (andar atual, preenchido) · "dest" (âmbar).
+static func outline_button(b: Button, kind := "plain", size := 18) -> void:
+	var amber := Color(0.95, 0.72, 0.32)
+	b.add_theme_font_override("font", font_mono())
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_color_override("font_color", INK)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_focus_color", Color.WHITE)
+	b.add_theme_color_override("font_disabled_color", Color(INK, 0.30))
+	var states := {
+		"normal": [Color(INK, 0.035), Color(INK, 0.22), 1],
+		"hover": [Color(INK, 0.09), Color(INK, 0.85), 1],
+		"pressed": [Color(INK, 0.16), Color(INK, 1.0), 1],
+		"focus": [Color(INK, 0.07), Color(amber, 0.95), 2],
+		"disabled": [Color(0, 0, 0, 0.0), Color(INK, 0.08), 1],
+	}
+	for sn in states.keys():
+		var spec: Array = states[sn]
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = spec[0]
+		sb.border_color = spec[1]
+		sb.set_border_width_all(int(spec[2]))
+		match kind:
+			"current":
+				if sn in ["normal", "disabled"]:
+					sb.bg_color = Color(INK, 0.13)
+					sb.border_color = Color(INK, 0.55)
+			"dest":
+				if sn in ["normal", "disabled"]:
+					sb.border_color = Color(amber, 0.95)
+					sb.set_border_width_all(2)
+					sb.bg_color = Color(amber, 0.07)
+				elif sn == "hover":
+					sb.border_color = Color(amber, 1.0)
+		sb.content_margin_left = 8
+		sb.content_margin_right = 8
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
+		b.add_theme_stylebox_override(sn, sb)
+
+
+static var _glow_cache: Dictionary = {}
+
+
+## Brilho radial suave (alfa decai do centro à borda), 512×512, em cache por cor. Os
+## degradês de UI moram aqui de propósito (static_checks `ui_tokens`): quem precisar
+## de um brilho (ex.: a TV atrás da prévia do Acervo) chama este helper. Desenhe com
+## `dither_material()` para não ter anéis (banding).
+static func soft_glow_texture(tint: Color, center_alpha := 0.15) -> GradientTexture2D:
+	var key := "%s|%.3f" % [tint.to_html(false), center_alpha]
+	if _glow_cache.has(key):
+		return _glow_cache[key]
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+	g.colors = PackedColorArray([
+		Color(tint, center_alpha), Color(tint, center_alpha * 0.57),
+		Color(tint, center_alpha * 0.17), Color(tint, 0.0)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 512
+	t.height = 512
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	_glow_cache[key] = t
+	return t
+
+
 static func vignette(center := Vector2(0.60, 0.50)) -> TextureRect:
 	var g := Gradient.new()
 	g.colors = PackedColorArray([Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.93)])
@@ -193,6 +287,7 @@ static func vignette(center := Vector2(0.60, 0.50)) -> TextureRect:
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_SCALE
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.material = dither_material()
 	return r
 
 
@@ -218,6 +313,7 @@ static func side_gradient(right_dark := false) -> TextureRect:
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_SCALE
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.material = dither_material()
 	return r
 
 

@@ -17,8 +17,11 @@ extends Node
 ## Uso (janela, não headless):
 ##   Godot --path . -- --qa-playtest --qa-phase=story --qa-out=C:/.../qa2/story
 
+const Missions := preload("res://scripts/missions.gd")
 const CELL := 0.25
 const VIEW_ROOMS := ["corredor", "escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "quarto", "crisalida", "labirinto", "floor_7"]
+## F4: salas da auditoria de luz (as 11 de VIEW_ROOMS + as 4 do trecho novo).
+const LIGHT_ROOMS := ["corredor", "escritorio", "achados", "arquivo", "enfermaria", "capela", "maquinas", "poco_carga", "lavanderia", "corredor_calha", "camara_escura", "quarto", "crisalida", "floor_7", "labirinto"]
 const MAZE_BOUNDS := Rect2(7.0, 5.0, 72.0, 55.0)   # layout 35x26 + vão do elevador (x 8..78, z 6..58.9)
 
 var main: Variant
@@ -30,6 +33,7 @@ var bugs: Array = []
 var steps: Array = []
 var shots: Array = []
 var perf: Array = []
+var light: Array = []
 var notify_log: Array = []
 var deaths: Array = []
 var drifter_samples: Array = []
@@ -221,6 +225,20 @@ func run() -> bool:
 			await _phase_mudancas()
 		"fitas2":
 			await _phase_fitas2()
+		"missions_table":
+			await _phase_missions_table()
+		"hud_objective":
+			await _phase_hud_objective()
+		"journal_v6":
+			await _phase_journal_v6()
+		"map_pins":
+			await _phase_map_pins()
+		"nav_misc":
+			await _phase_nav_misc()
+		"light_audit":
+			await _phase_light_audit()
+		"light_probe":
+			await _phase_light_probe()
 		"desk_shell":
 			await _phase_desk_shell()
 		"desk_windows":
@@ -897,7 +915,7 @@ func _phase_journal() -> void:
 	var sus := Game.get_clues("suspeita")
 	_check("pistas por descoberta registradas (mapa, bilhete, laptop, gaveta)", pistas.size() >= 4, "n=%d" % pistas.size())
 	_check("suspeita derivada de bilhete+laptop", sus.size() >= 1 and str((sus[0] as Dictionary).get("id", "")) == "sus_lynnus", "n=%d" % sus.size())
-	_check("objetivo atual continua vindo do fluxo legado (compatível com story/mission-test)", Game.current_objective() != "" and Game.current_objective() in Game.STORY_OBJECTIVES.values(), Game.current_objective())
+	_check("objetivo atual vem da tabela única de missões (e é um título dela)", Game.current_objective() != "" and Game.current_objective() == Missions.current_title() and Game.current_objective() in Missions.CHAIN.map(func(m: Dictionary) -> String: return str(m["title"])), Game.current_objective())
 	_check("histórico de objetivos registra o passo corrente", Game.get_objectives().size() >= 1, "n=%d" % Game.get_objectives().size())
 	_check("contadores do diário batem com as listas", ("PISTAS %d" % pistas.size()) in str(j._counts.text) and ("SUSPEITAS %d" % sus.size()) in str(j._counts.text), str(j._counts.text))
 	var joined := ""
@@ -1248,11 +1266,13 @@ func _phase_c7_fita() -> void:
 			has_title = true
 		if txt.contains("1/7") and txt.contains("filmadora liga"):
 			has_t1 = true
-		if txt.contains("▒▒▒▒▒▒▒"):
+		if txt.contains("▒▒▒▒▒▒▒") or txt.contains("sem gravação"):
 			has_locked = true
 	_check("Diário [J] mostra a seção FITA 01 — 7 TRECHOS", has_title)
 	_check("trecho 1 aparece por extenso", has_t1)
-	_check("trechos bloqueados aparecem como ▒▒▒▒▒▒▒", has_locked)
+	_check("F3: sem linhas de placeholder para os trechos ainda não gravados (a barra mostra o progresso)", not has_locked)
+	var bars: Array = main.journal.find_children("*", "Control", true, false).filter(func(n: Node) -> bool: return n.get_script() != null and n.get("total") != null and n.get("filled") != null)
+	_check("F3: barra de 7 trechos com 5 preenchidos (gaveta + Arquivo + Máquinas + Quarto + trecho 1)", bars.size() == 1 and int(bars[0].get("total")) == 7 and int(bars[0].get("filled")) == 5, "barras=%d" % bars.size())
 	await _shot("c7_fita_journal")
 	main.journal.close()
 	await _w(0.2)
@@ -5112,6 +5132,7 @@ func _write_report() -> void:
 		"maze_segments": maze_segments,
 		"bypasses": bypasses,
 		"perf": perf,
+		"light": light,
 		"notify_log": notify_log,
 		"steps": steps,
 		"shots": shots,
@@ -5848,7 +5869,7 @@ func _phase_ui_hud() -> void:
 	if h == null:
 		return
 	_check("v5: '● REC' VCR OSD 22 sangue no topo direito + timecode VCR 18 a 36%", str(h._rec_text.text) == "● REC" and h._rec_text.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf") and h._rec_text.get_theme_font_size("font_size") == 22 and h._rec_text.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and str(h._timecode.text).begins_with("0:") and h._timecode.get_theme_font_size("font_size") == 18, str(h._rec_text.text))
-	_check("v5: objetivo continua no texto p/ QA mas NÃO aparece na tela", str(h._objective.text).contains("OBJETIVO") and not h._objective.visible, str(h._objective.text))
+	_check("F3: o rótulo do objetivo é o título do rastreador (sem o prefixo 'OBJETIVO ·')", not str(h._objective.text).begins_with("OBJETIVO"), str(h._objective.text))
 	_check("v5: data da câmera segue 17/12/5912 03:13 (oculta) e margem 96×62 (osd_scale)", str(h._date.text) == "17/12/5912  03:13" and not h._date.visible and int(h._margin.get_theme_constant("margin_left")) == 96 and int(h._margin.get_theme_constant("margin_top")) == 62, "ml=%s mt=%s" % [str(h._margin.get_theme_constant("margin_left")), str(h._margin.get_theme_constant("margin_top"))])
 	var trs := h.find_children("*", "TextureRect", true, false)
 	var only_vig := true
@@ -5883,7 +5904,7 @@ func _phase_ui_hud() -> void:
 	else:
 		nm_ok = h._prompt_name.text == pr.to_lower() and h._prompt_text.text == "examinar"
 	_check("v5: prompt sob o centro = nome em itálico + 'E' + ação em mono", pr != "" and h._prompt_root.visible and nm_ok and str(h._prompt_key.text) == "E", "prompt='%s' nome='%s' acao='%s'" % [pr, h._prompt_name.text, h._prompt_text.text])
-	_check("v5: nome do prompt em Cormorant itálico 34 e tecla/ação em Plex Mono 15", h._prompt_name.get_theme_font("font").resource_path.ends_with("CormorantGaramond-Italic.ttf") and h._prompt_name.get_theme_font_size("font_size") == 34 and h._prompt_key.get_theme_font_size("font_size") == 15 and h._prompt_text.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Regular.ttf"), "")
+	_check("v5/G1: nome do prompt em Cormorant itálico 34 e tecla/ação em Plex Mono 20 (mínimo legível a 1080p)", h._prompt_name.get_theme_font("font").resource_path.ends_with("CormorantGaramond-Italic.ttf") and h._prompt_name.get_theme_font_size("font_size") == 34 and h._prompt_key.get_theme_font_size("font_size") == 20 and h._prompt_text.get_theme_font_size("font_size") == 20 and h._prompt_text.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Regular.ttf"), "")
 	_check("retícula = ponto 4 px ativo sob a mira", h._reticle != null and h._reticle.active, "")
 	await _shot("ui_hud_corredor")
 	# estados discretos + bateria baixa
@@ -5964,7 +5985,7 @@ func _phase_ui_acervo() -> void:
 	_check("itens preservados (_items)", items.has("mapa") and items.has("doc_ramais"), str(items))
 	var f_cz: Font = inv._tab_itens.get_theme_font("font")
 	var t_cz: bool = f_cz is FontVariation and (f_cz as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf")
-	_check("v5: abas itens/escritos/memórias em Cinzel 26 — ativa tinta, inativas 36%", t_cz and inv._tab_itens.get_theme_font_size("font_size") == 26 and inv._tab_itens.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and inv._tab_escritos.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_memorias.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_itens.get_theme_stylebox("normal") is StyleBoxEmpty, "")
+	_check("v5: abas itens/escritos/memórias em Cinzel 26 — ativa tinta, inativas 72% (contraste ≥ 4,5:1)", t_cz and inv._tab_itens.get_theme_font_size("font_size") == 26 and inv._tab_itens.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and inv._tab_escritos.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_memorias.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and inv._tab_itens.get_theme_stylebox("normal") is StyleBoxEmpty, "")
 	_check("v5: 'provas 01/26' em mono 15 e '● REC' VCR OSD 22 sangue", str(inv._provas.text) == "provas 01/%02d" % AsFitasDocs.DOCS.size() and inv._provas.get_theme_font_size("font_size") == 15 and str(inv._rec.text) == "● REC" and inv._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD), str(inv._provas.text))
 	var rows: Array = inv.get("_rows")
 	var btns: Array = inv.get("_row_buttons")
@@ -6004,6 +6025,44 @@ func _phase_ui_acervo() -> void:
 	var mdl: Node3D = inv._stage_slot.get_child(0) if inv._stage_slot.get_child_count() > 0 else null
 	_check("v5: item 'mapa' mostra modelo 3D low-poly no palco (SubViewport próprio, luz fria) e esconde 'sem registro'", inv._stage_vpc.visible and mdl != null and mdl.get_child_count() >= 3 and not inv._monitor_empty.visible and not inv._monitor_tex.visible, "filhos=%s" % str(mdl.get_child_count() if mdl != null else -1))
 	await _shot("ui_acervo_item3d")
+	# G5/F3: o enquadramento é automático — NENHUM modelo de item pode sair cortado no palco
+	var cam3: Camera3D = inv._stage_vp.get_camera_3d()
+	var vps: Vector2 = Vector2(inv._stage_vp.size)
+	var n_models := 0
+	var worst_id := ""
+	var worst_over := -INF
+	for iid in AsFitasInventory.ITEM_NAMES.keys():
+		inv.call("_show_stage_model", "")
+		inv.call("_show_stage_model", str(iid))
+		await _frames(2)
+		if inv._stage_slot.get_child_count() == 0:
+			continue
+		await RenderingServer.frame_post_draw
+		var stage_img: Image = inv._stage_vp.get_texture().get_image()
+		stage_img.save_png(out_dir.path_join("stage_%s.png" % str(iid)))
+		var m3: Node3D = inv._stage_slot.get_child(0)
+		var bx: AABB = inv._model_aabb(m3, Transform3D.IDENTITY)
+		if bx.size.length() < 0.001:
+			continue
+		n_models += 1
+		var mn := Vector2(INF, INF)
+		var mx := Vector2(-INF, -INF)
+		for ci in 8:
+			var pt3: Vector3 = m3.global_transform * bx.get_endpoint(ci)
+			var sp: Vector2 = cam3.unproject_position(pt3)
+			mn = Vector2(minf(mn.x, sp.x), minf(mn.y, sp.y))
+			mx = Vector2(maxf(mx.x, sp.x), maxf(mx.y, sp.y))
+		var over := maxf(maxf(0.02 * vps.x - mn.x, mx.x - 0.98 * vps.x), maxf(0.02 * vps.y - mn.y, mx.y - 0.98 * vps.y))
+		if over > worst_over:
+			worst_over = over
+			worst_id = str(iid)
+	_check("G5: todos os %d modelos de item cabem no palco 3D (margem 2 %%, nada cortado)" % n_models, n_models >= 15 and worst_over <= 0.0, "pior=%s excesso=%.1fpx (palco %dx%d)" % [worst_id, worst_over, int(vps.x), int(vps.y)])
+	inv.call("_show_stage_model", "")
+	inv.set("_selected", items.find("mapa"))
+	inv.call("_style_slots")
+	inv.call("_refresh_info")
+	await _frames(3)
+	await _shot("ui_acervo_item3d_mapa")
 	# papel sem design continua 'sem registro'
 	inv.open(["doc_sem_arte"])
 	await _frames(3)
@@ -6168,7 +6227,7 @@ func _phase_ui_pauseopts() -> void:
 	if p == null or not p.visible:
 		return
 	_check("pausa v5: 'pausado' em Cinzel 54 (título, sem caixa)", str(p._pause_lbl.text) == "pausado" and p._pause_lbl.get_theme_font_size("font_size") == 54 and ((p._pause_lbl.get_theme_font("font") is FontVariation and (p._pause_lbl.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf"))), str(p._pause_lbl.text))
-	_check("pausa v5: metadado 'fita 01 · sala · 0:00:0x' em Plex Mono 15 a 36%", str(p._meta.text).begins_with("fita 01 · ") and str(p._meta.text).contains("· 0:") and p._meta.get_theme_font_size("font_size") == 15 and p._meta.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and p._meta.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Regular.ttf"), str(p._meta.text))
+	_check("pausa v5: metadado 'fita 01 · sala · 0:00:0x' em Plex Mono 15 a 72%", str(p._meta.text).begins_with("fita 01 · ") and str(p._meta.text).contains("· 0:") and p._meta.get_theme_font_size("font_size") == 15 and p._meta.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and p._meta.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Regular.ttf"), str(p._meta.text))
 	_check("pausa v5: frase de canto 'ele não pausa.' (14%) e '● REC' vermelho em VCR OSD", str(p._corner_lbl.text) == "ele não pausa." and p._corner_lbl.get_theme_color("font_color").is_equal_approx(HorrorUI.FAINT) and str(p._osd_rec.text) == "● REC" and p._osd_rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and p._osd_rec.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), "")
 	_check("pausa v5: lista continuar / opções / voltar ao último ponto (habilitado — decisão 1-A) / sair para o menu", str(p._resume_button.get_meta("label")) == "continuar" and str(p._settings_button.get_meta("label")) == "opções" and str(p._quit_button.get_meta("label")) == "sair para o menu" and str(p._rewind_button.get_meta("label")) == "voltar ao último ponto" and not p._rewind_button.disabled and p._rewind_button.focus_mode != Control.FOCUS_NONE and p.rewind_requested.is_connected(Callable(main, "_on_pause_rewind")), "")
 	_check("pausa v5: opções em Cormorant Garamond 44 e foco inicial em continuar", p._resume_button.has_focus() and p._resume_button.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf") and p._resume_button.get_theme_font_size("font_size") == 44, "")
@@ -6199,7 +6258,7 @@ func _phase_ui_pauseopts() -> void:
 		var l := n as Label
 		if l.text == "opções" and l.get_theme_font("font") is FontVariation and (l.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf") and l.get_theme_font_size("font_size") == 54:
 			title_ok = true
-	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + 10 linhas", bg_v5 and title_ok and o._rows.size() == 10, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
+	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + 11 linhas (a 5ª é 'objetivo na tela')", bg_v5 and title_ok and o._rows.size() == 11, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
 	_check("Opções v5: 1ª linha focada = '—  volume geral' em Cormorant 32 + valor em mono", o._rows[0].has_focus() and str(o._rows[0].text).begins_with("—  volume geral") and o._rows[0].get_theme_font_size("font_size") == 32 and o._rows[0].get_theme_stylebox("normal") is StyleBoxEmpty and str(o._values[0].text).contains("%"), str(o._rows[0].text))
 	await _shot("ui_options")
 	# ajustar volume geral (←→) persiste em Game.settings
@@ -6208,42 +6267,42 @@ func _phase_ui_pauseopts() -> void:
 	await _w(0.2)
 	var m1: float = float(Game.get_setting("master", 0.85))
 	_check("←→ ajusta volume geral e persiste em Game.settings", absf(m1 - clampf(m0 + 0.1, 0.0, 1.0)) < 0.001 and str(o._values[0].text).contains("%"), "%.2f→%.2f" % [m0, m1])
-	# escala de OSD (linha 4): 100% → 125% e margem da pausa 96→120
-	o._selected = 4
+	# escala de OSD: 100% → 125% e margem da pausa 96→120
+	o._selected = _opt_idx(o, "osd_scale")
 	o._style()
 	await _frames(1)
 	await _tap(KEY_RIGHT)
 	await _w(0.25)
-	_check("escala de osd 100% → 125% (osd_scale 1.25, margem 120)", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.25) < 0.001 and int(p._margin.get_theme_constant("margin_left")) == 120 and str(o._values[4].text) == "125%", "scale=%.2f ml=%d" % [float(Game.get_setting("osd_scale", 1.0)), int(p._margin.get_theme_constant("margin_left"))])
-	# legendas (linha 5): alterna ON→OFF espelhando subtitles
-	o._selected = 5
+	_check("escala de osd 100% → 125% (osd_scale 1.25, margem 120)", absf(float(Game.get_setting("osd_scale", 1.0)) - 1.25) < 0.001 and int(p._margin.get_theme_constant("margin_left")) == 120 and str(o._values[_opt_idx(o, "osd_scale")].text) == "125%", "scale=%.2f ml=%d" % [float(Game.get_setting("osd_scale", 1.0)), int(p._margin.get_theme_constant("margin_left"))])
+	# legendas: alterna ON→OFF espelhando subtitles
+	o._selected = _opt_idx(o, "legendas")
 	o._style()
 	await _frames(1)
 	await _tap(KEY_ENTER)
 	await _w(0.2)
-	_check("legendas alterna e espelha subtitles", bool(Game.get_setting("legendas", true)) == false and bool(Game.get_setting("subtitles", true)) == false and str(o._values[5].text) == "desligado", str(o._values[5].text))
-	# OSD legível (linha 6) e fotossensibilidade (linha 7)
-	o._selected = 6
+	_check("legendas alterna e espelha subtitles", bool(Game.get_setting("legendas", true)) == false and bool(Game.get_setting("subtitles", true)) == false and str(o._values[_opt_idx(o, "legendas")].text) == "desligado", str(o._values[_opt_idx(o, "legendas")].text))
+	# OSD legível e fotossensibilidade
+	o._selected = _opt_idx(o, "osd_legivel")
 	o._style()
 	await _frames(1)
 	await _tap(KEY_ENTER)
 	await _w(0.2)
-	_check("osd legível liga e reduz o grão do VHS", bool(Game.get_setting("osd_legivel", false)) == true and absf(float(main.vhs_overlay.mat.get_shader_parameter("grain")) - 0.015) < 0.002 and str(o._values[6].text) == "ligado", "grain=%.3f" % float(main.vhs_overlay.mat.get_shader_parameter("grain")))
-	o._selected = 7
+	_check("osd legível liga e reduz o grão do VHS", bool(Game.get_setting("osd_legivel", false)) == true and absf(float(main.vhs_overlay.mat.get_shader_parameter("grain")) - 0.015) < 0.002 and str(o._values[_opt_idx(o, "osd_legivel")].text) == "ligado", "grain=%.3f" % float(main.vhs_overlay.mat.get_shader_parameter("grain")))
+	o._selected = _opt_idx(o, "fotossensibilidade")
 	o._style()
 	await _frames(1)
 	await _tap(KEY_ENTER)
 	await _w(0.2)
 	_check("FOTOSSENSIBILIDADE liga e espelha photosensitivity", bool(Game.get_setting("fotossensibilidade", false)) == true and bool(Game.get_setting("photosensitivity", false)) == true, "")
-	# reduzir VHS (linha 8)
-	o._selected = 8
+	# reduzir VHS
+	o._selected = _opt_idx(o, "reduzir_vhs")
 	o._style()
 	await _frames(1)
 	await _tap(KEY_ENTER)
 	await _w(0.2)
 	_check("REDUZIR VHS liga (motion=0 no shader)", bool(Game.get_setting("reduzir_vhs", false)) == true and float(main.vhs_overlay.mat.get_shader_parameter("motion")) == 0.0, "")
-	# moldura 4:3 (linha 9): pilares pretos no main
-	o._selected = 9
+	# moldura 4:3: pilares pretos no main
+	o._selected = _opt_idx(o, "moldura_43")
 	o._style()
 	await _frames(1)
 	await _tap(KEY_ENTER)
@@ -6374,6 +6433,39 @@ func _ui_rects_outside(node: Node, vp: Vector2) -> Array:
 	return bad
 
 
+## Como _ui_rects_outside, mas entende ScrollContainer: o que está rolado para fora
+## não conta; o que está dentro de uma rolagem só não pode vazar na horizontal.
+func _ui_rects_outside_scroll(node: Node, vp: Vector2) -> Array:
+	var bad: Array = []
+	var lim := Rect2(Vector2.ZERO, vp).grow(2.0)
+	for n in node.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree():
+			continue
+		var sc: ScrollContainer = null
+		var p := c.get_parent()
+		while p != null and p != node:
+			if p is ScrollContainer:
+				sc = p as ScrollContainer
+				break
+			p = p.get_parent()
+		if sc != null:
+			if c is Label and c.get_global_rect().end.x > sc.get_global_rect().end.x + 2.0:
+				bad.append("vaza na horizontal '%s'" % str((c as Label).text).substr(0, 20))
+			continue
+		if c is ScrollContainer and not lim.encloses(c.get_global_rect()):
+			bad.append("rolagem fora da tela r=%s" % str(c.get_global_rect()))
+			continue
+		if not (c is Label or c is Button):
+			continue
+		var r := c.get_global_rect()
+		if r.size.x < 1.0 or r.size.y < 1.0:
+			continue
+		if not lim.encloses(r):
+			bad.append("%s '%s' r=%s" % [c.get_class(), str(c.get("text")).substr(0, 18), str(r)])
+	return bad
+
+
 func _ui_has_teal(node: Node) -> bool:
 	for n in node.find_children("*", "Control", true, false):
 		var c := n as Control
@@ -6413,7 +6505,7 @@ func _phase_ui_sizes() -> void:
 		await _w(0.3)
 		var mol := int(o.get("_margin").get_theme_constant("margin_left"))
 		var bad_o := _ui_rects_outside(o, vp)
-		_check("OSD %d%%: opções margem %d e 10 linhas sem corte" % [int(sc * 100), int(96 * sc)], mol == int(96 * sc) and o.visible and bad_o.is_empty(), "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
+		_check("OSD %d%%: opções margem %d e 11 linhas sem corte" % [int(sc * 100), int(96 * sc)], mol == int(96 * sc) and o.visible and bad_o.is_empty(), "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
 		await _shot("ui_scale_o%d" % int(sc * 100))
 		o.close()
 		p.resume()
@@ -8100,3 +8192,722 @@ func _phase_desk_boot() -> void:
 		t4 += 0.2
 	_check("boot (já visto): abre o desktop em ~1,5 s", str(main.mode) == "frame" and main.desktop.visible, "t=%.1f" % t4)
 	Game.settings["boot_seen"] = false
+
+
+# ============================================================================
+# F3 — missões + HUD (reforma de 20/12/2026)
+# ============================================================================
+
+func _step_mission(flags: Array, want_id: String, want_word: String, want_step: int, label: String) -> void:
+	for f in flags:
+		if str(f).begins_with("loc:"):
+			Game.set_location(str(f).substr(4))
+		elif str(f).begins_with("n:"):
+			var kv := str(f).substr(2).split("=")
+			Game.set_flag(kv[0], int(kv[1]))
+		else:
+			Game.set_flag(str(f), true)
+	var act: Dictionary = Missions.active()
+	var oid := str(act.get("id", ""))
+	_check("%s → missão '%s' com '%s'" % [label, want_id, want_word], oid == want_id and Game.current_objective().contains(want_word) and Game.story_step() == want_step, "id=%s obj=%s step=%d (esperado %d)" % [oid, Game.current_objective(), Game.story_step(), want_step])
+
+
+func _phase_missions_table() -> void:
+	Game.story_bypass = false
+	Game.save_disabled = true
+	Game.new_run(20261601)
+	# ---- integridade da tabela
+	var ids := {}
+	var bad: Array = []
+	var forbidden := ["FITA 04", "MORTES", "SEED %", "— Kali", "não fique parado"]
+	for m: Dictionary in Missions.CHAIN:
+		var id := str(m.get("id", ""))
+		if id == "" or ids.has(id):
+			bad.append("id:" + id)
+		ids[id] = true
+		if str(m.get("title", "")).strip_edges() == "":
+			bad.append("título:" + id)
+		var hints: Array = m.get("hints", [])
+		if hints.size() != 3:
+			bad.append("dicas:" + id)
+		for h in hints:
+			if str(h).strip_edges() == "":
+				bad.append("dica vazia:" + id)
+			for w in forbidden:
+				if str(h).contains(w):
+					bad.append("proibido:" + id)
+		for w in forbidden:
+			if str(m.get("title", "")).contains(w):
+				bad.append("proibido título:" + id)
+		if (m.get("done", []) as Array).is_empty():
+			bad.append("done:" + id)
+		if not Game.ROOM_NAMES.has(str(m.get("room", ""))):
+			bad.append("sala:" + id)
+		var fl := int(m.get("floor", -99))
+		if fl != -99 and not (fl in Game.FLOOR_ORDER):
+			bad.append("andar:" + id)
+		if str(m.get("section", "")) == "":
+			bad.append("seção:" + id)
+	_check("tabela: %d missões; ids únicos, título, 3 dicas, done, sala, andar e seção válidos; sem texto proibido" % Missions.CHAIN.size(), bad.is_empty(), str(bad))
+	_check("tabela: a sequência cobre Poço de Carga, Lavanderia/calha, Câmara Escura e Quarto?", ids.has("poco") and ids.has("descer") and ids.has("calha") and ids.has("camara") and ids.has("maquete") and ids.has("vitrola") and ids.has("bancada") and ids.has("tambor"), str(ids.keys()))
+	# ---- a cadeia inteira, flag a flag (mesmas palavras que story/autoplay/--mission-test esperam)
+	_check("início: missão 'mapa' e passo 0 da história", str(Missions.active().get("id", "")) == "mapa" and Game.story_step() == 0 and Game.current_objective().contains("MAPA"), Game.current_objective())
+	_check("início: só uma missão aberta (sem '+N')", Missions.extra_active() == 0, str(Missions.extra_active()))
+	await _step_mission(["map_taken"], "elevador", "ELEVADOR", 0, "mapa retirado")
+	await _step_mission(["elevator_used"], "bilhete", "ESCRITÓRIO", 1, "elevador usado")
+	await _step_mission(["office_note_read"], "gaveta", "ACHADOS", 2, "bilhete lido")
+	await _step_mission(["drawer_open"], "arquivo_acesso", "ARQUIVO", 3, "gaveta aberta")
+	await _step_mission(["archive_open"], "caixa13", "CAIXA 13", 3, "porta do arquivo aberta")
+	await _step_mission(["archive_box_open"], "armario", "ARMÁRIO", 3, "caixa 13 aberta")
+	await _step_mission(["cabinet_open"], "caixa_musica", "ENFERMARIA", 4, "armário aberto")
+	await _step_mission(["music_box_open"], "velas", "CAPELA", 5, "caixa de música aberta")
+	await _step_mission(["candles_done"], "cabo", "CABO", 5, "velas acesas")
+	await _step_mission(["cabo_taken"], "fusiveis", "MÁQUINAS", 6, "cabo pego")
+	_check("fusíveis: progresso 0/4 e depois 3/4 ao pegar os três do labirinto", Missions.progress_text(Missions.mission("fusiveis")) == "0/4", Missions.progress_text(Missions.mission("fusiveis")))
+	for i in [1, 2, 3]:
+		Game.set_flag("maze_fuse_%d_taken" % i, true)
+	_check("fusíveis: 3/4 (falta inserir no painel)", Missions.progress_text(Missions.mission("fusiveis")) == "3/4" and str(Missions.active().get("id", "")) == "fusiveis", Missions.progress_text(Missions.mission("fusiveis")))
+	await _step_mission(["fuses_inserted"], "valvulas", "VÁLVULA", 6, "fusíveis no painel")
+	await _step_mission(["valves_done"], "carga", "ELEVADOR", 7, "válvulas fechadas")
+	_check("antes de entrar no poço o objetivo continua sendo o elevador de carga (nenhuma flag seen_)", not bool(Game.get_flag("seen_poco_carga", false)), "")
+	await _step_mission(["loc:poco_carga"], "poco", "POÇO", 7, "entrou no Poço de Carga")
+	_check("Game.set_location grava seen_poco_carga (monotônico)", bool(Game.get_flag("seen_poco_carga", false)), "")
+	Game.set_location("maquinas")
+	_check("voltar à Sala de Máquinas não reabre 'entre no elevador de carga'", str(Missions.active().get("id", "")) == "poco", str(Missions.active().get("id", "")))
+	Game.set_location("poco_carga")
+	Game.set_flag("poco_breaker_done", true)
+	_check("poço: 1/3 após o disjuntor", Missions.progress_text(Missions.mission("poco")) == "1/3", Missions.progress_text(Missions.mission("poco")))
+	Game.set_flag("poco_gate_done", true)
+	Game.set_flag("poco_crank_steps", 2)
+	_check("poço: 2/3 com a manivela em 2 voltas (ainda falta a 3ª)", Missions.progress_text(Missions.mission("poco")) == "2/3", Missions.progress_text(Missions.mission("poco")))
+	Game.set_flag("poco_crank_steps", 3)
+	Game.set_flag("poco_carga_done", true)
+	_check("poço concluído → 'desça pela plataforma'", str(Missions.active().get("id", "")) == "descer" and Game.current_objective().contains("PLATAFORMA"), Game.current_objective())
+	await _step_mission(["cs11_seen", "loc:lavanderia"], "calha", "CALHA", 7, "desceu para a Lavanderia")
+	var st := Missions.states()
+	_check("Lavanderia: o tambor 02 fica 'open' (opcional) e nunca vira o objetivo", str(st[Missions.index_of("tambor")]) == "open" and str(Missions.active().get("id", "")) != "tambor", str(st[Missions.index_of("tambor")]))
+	Game.set_flag("washer_done", true)
+	_check("tambor aberto → 'done' e a pista da FITA 02 nasce na hora (não só no epílogo)", str(Missions.states()[Missions.index_of("tambor")]) == "done" and Game.get_clues("pista").any(func(c: Dictionary) -> bool: return str(c.get("id", "")) == "fita02"), "")
+	await _step_mission(["calha_open"], "corredor_calha", "QUARTO?", 7, "calha aberta")
+	await _step_mission(["cs13_seen", "loc:quarto"], "camara", "CÂMARA ESCURA", 7, "porta do Quarto? aberta")
+	_check("Quarto?: três pistas em paralelo (camara, maquete, vitrola) → '+2 em aberto'", Missions.extra_active() == 2, str(Missions.extra_active()))
+	Game.set_flag("vitrola_played", true)
+	_check("vitrola tocada antes da câmara: a câmara continua ativa e sobra '+1' (grupo não é cascata)", str(Missions.active().get("id", "")) == "camara" and Missions.extra_active() == 1 and str(Missions.states()[Missions.index_of("vitrola")]) == "done" and str(Missions.states()[Missions.index_of("maquete")]) == "active", "id=%s extra=%d" % [str(Missions.active().get("id", "")), Missions.extra_active()])
+	Game.set_flag("camara_step", 2)
+	_check("câmara: 2/3 com revelador e interruptor", Missions.progress_text(Missions.mission("camara")) == "2/3", Missions.progress_text(Missions.mission("camara")))
+	Game.set_flag("camara_revelada", true)
+	_check("câmara revelada → resta a maquete", str(Missions.active().get("id", "")) == "maquete" and Missions.extra_active() == 0, str(Missions.active().get("id", "")))
+	Game.set_flag("eo04_plan", true)
+	_check("maquete: 1/2 com a planta lida", Missions.progress_text(Missions.mission("maquete")) == "1/2", Missions.progress_text(Missions.mission("maquete")))
+	await _step_mission(["eo04_solved"], "bancada", "BANCADA", 7, "maquete medida")
+	await _step_mission(["memory_done"], "atravesse", "CRISÁLIDA", 8, "memória revelada")
+	await _step_mission(["loc:crisalida"], "crisalida", "CRISÁLIDA", 8, "dentro da Crisálida")
+	Game.set_flag("tape01_done", true)
+	_check("fim da fita: cadeia concluída, sem objetivo e passo 9", Missions.active().is_empty() and Game.current_objective() == "" and Game.story_step() == 9, "obj='%s'" % Game.current_objective())
+	_check("cadeia concluída: todas as principais 'done' (%d/%d)" % [Missions.done_main(), Missions.total_main()], Missions.done_main() == Missions.total_main(), "%d/%d" % [Missions.done_main(), Missions.total_main()])
+	# ---- saves antigos: flags de etapas posteriores desbloqueiam as anteriores
+	Game.new_run(20261602)
+	for f in ["map_taken", "office_note_read", "drawer_open", "archive_box_open", "music_box_open"]:
+		Game.set_flag(f, true)
+	_check("save antigo (flags soltas): cai direto em 'velas' e não volta ao corredor", str(Missions.active().get("id", "")) == "velas" and Game.story_step() == 5, str(Missions.active().get("id", "")))
+	Game.set_flag("valves_done", true)
+	Game.set_flag("candles_done", true)
+	_check("valves_done sozinha (sem poço/lavanderia): vai para 'entre no elevador de carga' (cascata)", str(Missions.active().get("id", "")) == "carga" and Game.story_step() == 7, str(Missions.active().get("id", "")))
+	Game.set_flag("memory_done", true)
+	_check("memory_done sozinha: 'atravesse a parede até a Crisálida' (tem 'CRISÁLIDA')", str(Missions.active().get("id", "")) == "atravesse" and Game.current_objective().contains("CRISÁLIDA"), Game.current_objective())
+	Game.set_flag("location", "floor_7")
+	_check("Andar 7: o objetivo da fita não aparece (a sala tem o próprio)", Game.current_objective() == "", Game.current_objective())
+	Game.set_flag("location", "corredor")
+	# ---- dicas sob demanda
+	Game.new_run(20261603)
+	_check("dicas: nível 0 no início e a run nasce com 'mission_hints' vazio", Missions.hint_level("mapa") == 0 and Game.run.has("mission_hints") and (Game.run["mission_hints"] as Dictionary).is_empty(), "")
+	var h1 := Missions.reveal_hint("mapa")
+	var h2 := Missions.reveal_hint("mapa")
+	var h3 := Missions.reveal_hint("mapa")
+	var h4 := Missions.reveal_hint("mapa")
+	_check("dicas: 3 níveis em ordem (vago → explícito) e a 4ª não existe", h1 == str(Missions.mission("mapa")["hints"][0]) and h2 == str(Missions.mission("mapa")["hints"][1]) and h3 == str(Missions.mission("mapa")["hints"][2]) and h4 == "" and Missions.hint_level("mapa") == 3, "%s | %s | %s | '%s'" % [h1, h2, h3, h4])
+	var snap := Game.run.duplicate(true)
+	_check("dicas ficam em run.mission_hints (entram no save e no rebobinar)", int((snap["mission_hints"] as Dictionary).get("mapa", 0)) == 3, str(snap.get("mission_hints", {})))
+	var vw := Missions.view()
+	var first: Dictionary = (vw["rows"] as Array)[0]
+	_check("view(): a missão ativa traz as 3 dicas reveladas e os futuros só como contagem", str(first["state"]) == "active" and (first["hints"] as Array).size() == 3 and int(vw["upcoming"]) == Missions.total_main() - 1 and (vw["rows"] as Array).size() == 1, "rows=%d upcoming=%d" % [(vw["rows"] as Array).size(), int(vw["upcoming"])])
+	Game.save_disabled = false
+
+
+func _phase_hud_objective() -> void:
+	Game.story_bypass = false
+	Game.save_disabled = true
+	main.debug_noai = true
+	Game.new_run(20261604)
+	Game.set_setting("objetivo_hud", 0.0, false)
+	Game.set_setting("osd_scale", 1.0, false)
+	main._load_location("corredor", "", false)
+	await _w(5.5)   # cartão da sala (2,5 s + 0,4 s) sai e o rastreador entra
+	_connect_player()
+	var h: Hud = main.hud
+	_check("HUD tem o rastreador (rótulo do título, marcador vetorial e linha de destino)", h != null and h._objective != null and h._trk_mark != null and h._trk_where != null, "")
+	if h == null:
+		return
+	_check("modo 'sempre': o título 'RETIRE O MAPA DA PAREDE' está visível no topo esquerdo", h.tracker_visible() and str(h._objective.text) == "RETIRE O MAPA DA PAREDE", "texto='%s' alfa=%.2f" % [str(h._objective.text), h._trk_alpha])
+	var r: Rect2 = h._objective.get_global_rect()
+	_check("rastreador alinhado à margem esquerda (96 px) e abaixo da margem de 62 px", r.position.x > 96.0 and r.position.x < 160.0 and r.position.y >= 60.0 and r.position.y < 110.0, str(r))
+	_check("sem 'destino' enquanto a missão está no andar atual (corredor, andar 00)", h.tracker_where() == "", "'%s'" % h.tracker_where())
+	var ink_ok := h._objective.get_theme_color("font_color").a >= 0.9 and h._objective.get_theme_font_size("font_size") == 19
+	_check("título em 19 px, tinta cheia (contraste alto); prompt de interação em 20 px", ink_ok and h._prompt_key.get_theme_font_size("font_size") == 20 and h._prompt_text.get_theme_font_size("font_size") == 20, "")
+	await _shot("hud_tracker_sempre")
+	# mudança de objetivo = pulso + (modo ao mudar) reaparece
+	Game.set_flag("map_taken", true)
+	await _w(0.2)
+	_check("ao mudar o objetivo o título troca e o rastreador pulsa", str(h._objective.text) == "ENTRE NO ELEVADOR E APERTE O PAINEL" and h._trk_pulse > 0.3, "texto='%s' pulso=%.2f" % [str(h._objective.text), h._trk_pulse])
+	Game.set_flag("elevator_used", true)
+	await _w(0.3)
+	_check("missão em outro andar mostra o destino em cinza ('ANDAR 01'; o nome da sala some quando o título já o cita)", h.tracker_where() == "ANDAR 01", "'%s'" % h.tracker_where())
+	await _shot("hud_tracker_destino")
+	# cartão da sala esconde o rastreador e ele volta
+	h.set_room("ANDAR 00 · CORREDOR")
+	await _w(0.9)
+	_check("enquanto o cartão da sala aparece o rastreador some", not h.tracker_visible(), "alfa=%.2f" % h._trk_alpha)
+	await _w(3.6)
+	_check("depois do cartão da sala o rastreador volta", h.tracker_visible(), "alfa=%.2f" % h._trk_alpha)
+	# opção: nunca / ao mudar
+	Game.set_setting("objetivo_hud", 2.0, false)
+	await _w(0.9)
+	_check("opção 'nunca': o rastreador some e continua sem aparecer ao mudar o objetivo", not h.tracker_visible(), "")
+	Game.set_flag("office_note_read", true)
+	await _w(0.5)
+	_check("opção 'nunca': mesmo mudando de objetivo continua oculto", not h.tracker_visible() and str(h._objective.text) == "ACHADOS E PERDIDOS: ABRA A GAVETA", str(h._objective.text))
+	Game.set_setting("objetivo_hud", 1.0, false)
+	h._trk_show_t = 0.0
+	await _w(0.9)
+	_check("opção 'ao mudar': sem mudança recente, fica oculto", not h.tracker_visible(), "alfa=%.2f show=%.1f" % [h._trk_alpha, h._trk_show_t])
+	Game.set_flag("drawer_open", true)
+	await _w(0.9)
+	_check("opção 'ao mudar': ao mudar o objetivo aparece por alguns segundos", h.tracker_visible() and h._trk_show_t > 3.0, "alfa=%.2f show=%.1f" % [h._trk_alpha, h._trk_show_t])
+	await _w(9.5)
+	_check("opção 'ao mudar': some sozinho depois do tempo", not h.tracker_visible(), "alfa=%.2f" % h._trk_alpha)
+	# escala do OSD
+	Game.set_setting("objetivo_hud", 0.0, false)
+	Game.set_setting("osd_scale", 1.5, false)
+	h._apply_margins()
+	await _w(0.8)
+	_check("OSD 150%: título 29 px, destino 24 px, prompt 30 px e margem 144 px", h._objective.get_theme_font_size("font_size") == 29 and h._trk_where.get_theme_font_size("font_size") == 24 and h._prompt_key.get_theme_font_size("font_size") == 30 and int(h._trk_margin.get_theme_constant("margin_left")) == 144, "%d/%d/%d" % [h._objective.get_theme_font_size("font_size"), h._trk_where.get_theme_font_size("font_size"), h._prompt_key.get_theme_font_size("font_size")])
+	await _w(0.5)   # o HUD refaz o layout; a captura anterior saía ainda em 100 %
+	await _shot("hud_tracker_osd150")
+	Game.set_setting("osd_scale", 1.0, false)
+	h._apply_margins()
+	# fim da cadeia / andar 7 → usa o objetivo da sala
+	Game.set_flag("tape01_done", true)
+	await _w(0.3)
+	_check("cadeia concluída: o rastreador mostra o objetivo da própria sala (sem 'ANDAR … · …')", str(h._objective.text) == str(main.world.objective) or str(h._objective.text) == "", "texto='%s' sala='%s'" % [str(h._objective.text), str(main.world.objective)])
+	Game.save_disabled = false
+
+
+func _flags_to(upto: String) -> void:
+	## Liga as flags da cadeia até a missão `upto` (exclusive): o que o jogador já fez.
+	for m: Dictionary in Missions.CHAIN:
+		if str(m["id"]) == upto:
+			return
+		if bool(m.get("optional", false)):
+			continue
+		for t in m["done"]:
+			var tk := str(t)
+			if tk.begins_with("ge:"):
+				var p := tk.split(":")
+				Game.set_flag(p[1], int(p[2]))
+			elif tk.begins_with("seen_"):
+				Game.set_location(tk.substr(5))
+			else:
+				Game.set_flag(tk, true)
+
+
+func _journal_rows_text(j: Node) -> Array:
+	var out: Array = []
+	for n in j._list.get_children():
+		for l in n.find_children("*", "Label", true, false):
+			out.append(str((l as Label).text))
+		if n is Label:
+			out.append(str((n as Label).text))
+	return out
+
+
+func _phase_journal_v6() -> void:
+	Game.story_bypass = false
+	Game.save_disabled = true
+	main.debug_noai = true
+	Game.new_run(20261605)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	Game.story_bypass = false
+	var j: Variant = main.journal
+	var vp := get_viewport().get_visible_rect().size
+	# ---------------------------------------------------------------- início
+	await _tap(KEY_J)
+	await _w(0.5)
+	_check("J abre o Diário v6 (modal + pausa)", bool(j.visible) and bool(main._modal) and get_tree().paused, "")
+	_check("início: só a missão 'mapa' aparece na cadeia (futuras escondidas) e está selecionada", j.row_ids() == ["mapa"] and j.selected_id() == "mapa", str(j.row_ids()))
+	var txts: Array = _journal_rows_text(j)
+	var more := ""
+	for t in txts:
+		if str(t).begins_with("+ "):
+			more = str(t)
+	_check("início: '+ N a descobrir' com N = missões restantes (sem revelar os nomes)", more == "+ %d a descobrir" % (Missions.total_main() - 1), more)
+	_check("início: nenhuma missão futura vaza no texto da lista (ex.: 'POÇO', 'LAVANDERIA', 'CRISÁLIDA')", not " ".join(txts).contains("POÇO") and not " ".join(txts).contains("LAVANDERIA") and not " ".join(txts).contains("CRISÁLIDA"), "")
+	_check("detalhe: rótulo OBJETIVO ATUAL + título 'RETIRE O MAPA DA PAREDE' + andar", j._objective != null and str(j._objective.text) == "RETIRE O MAPA DA PAREDE" and j._where != null and str(j._where.text).contains("ANDAR 00"), str(j._where.text) if j._where != null else "nil")
+	var hb: Button = j.hint_button()
+	_check("botão de dica começa em (0/3)", hb != null and hb.text.contains("(0/3)") and not hb.disabled, hb.text if hb != null else "nil")
+	await _shot("journal_v6_inicio")
+	await _tap(KEY_ENTER)
+	await _w(0.3)
+	_check("ENTER revela a 1ª dica (vaga) e o nível vira 1/3 na run", Missions.hint_level("mapa") == 1 and " ".join(_journal_rows_text(j)).length() > 0 and j.hint_button() != null and j.hint_button().text.contains("(1/3)"), "nível=%d" % Missions.hint_level("mapa"))
+	var detail_txt := ""
+	for l in j._detail.find_children("*", "Label", true, false):
+		detail_txt += str((l as Label).text) + "\n"
+	_check("a dica 1 aparece no detalhe e as dicas 2 e 3 ainda não", detail_txt.contains(str(Missions.mission("mapa")["hints"][0])) and not detail_txt.contains(str(Missions.mission("mapa")["hints"][1])), "")
+	await _click(j.hint_button())
+	await _w(0.2)
+	await _tap(KEY_SPACE)
+	await _w(0.3)
+	_check("clique + ESPAÇO revelam as dicas 2 e 3; depois só 'SEM MAIS DICAS' (desabilitado)", Missions.hint_level("mapa") == 3 and j.hint_button() != null and j.hint_button().disabled and j.hint_button().text == "SEM MAIS DICAS", "nível=%d" % Missions.hint_level("mapa"))
+	await _shot("journal_v6_dicas")
+	await _tap(KEY_J)
+	await _w(0.4)
+	_check("J fecha e devolve modal/pausa/HUD", not bool(j.visible) and not bool(main._modal) and not get_tree().paused and main.hud.visible, "")
+	# ---------------------------------------------------------------- meio da noite
+	_flags_to("poco")
+	Game.set_location("poco_carga")
+	Game.set_flag("poco_breaker_done", true)
+	Game.set_flag("poco_crank_steps", 1)
+	await _tap(KEY_J)
+	await _w(0.5)
+	_check("poço em andamento: a missão ativa é 'poco' e a lista traz as concluídas antes", j.selected_id() == "poco" and j.row_ids().size() >= 10 and j.row_ids().has("mapa") and j.row_ids().has("carga"), "sel=%s n=%d" % [j.selected_id(), j.row_ids().size()])
+	var txt2 := " ".join(_journal_rows_text(j))
+	_check("seções por lugar na lista (CORREDOR, ARQUIVO MORTO, SALA DE MÁQUINAS, POÇO DE CARGA)", txt2.contains("CORREDOR") and txt2.contains("ARQUIVO MORTO") and txt2.contains("SALA DE MÁQUINAS") and txt2.contains("POÇO DE CARGA"), "")
+	var steps_txt := ""
+	for l in j._detail.find_children("*", "Label", true, false):
+		steps_txt += str((l as Label).text) + "|"
+	_check("detalhe do poço lista os passos (disjuntor, grade, manivela) e o progresso 1/3 aparece na linha", steps_txt.contains("disjuntor") and steps_txt.contains("grade pantográfica") and steps_txt.contains("manivela") and txt2.contains("1/3"), steps_txt.substr(0, 160))
+	await _shot("journal_v6_poco")
+	var bad := _ui_rects_outside_scroll(j, vp)
+	_check("Diário v6: nenhum texto/botão fora da tela e nada vaza na horizontal (%dx%d)" % [int(vp.x), int(vp.y)], bad.is_empty(), str(bad.slice(0, 3)))
+	# clique numa missão feita
+	var done_row: Control = j.row_control("fusiveis")
+	await _click(done_row)
+	await _w(0.3)
+	_check("clicar numa missão feita mostra o detalhe dela (FEITA, sem botão de dica)", j.selected_id() == "fusiveis" and j.hint_button() == null and str(j._objective.text).contains("FUSÍVEIS"), j.selected_id())
+	var tag_txt := ""
+	for l in j._detail.find_children("*", "Label", true, false):
+		tag_txt += str((l as Label).text) + "|"
+	_check("missão feita mostra os 4 passos (todos concluídos) e a etiqueta FEITA", tag_txt.contains("FEITA") and tag_txt.contains("painel das máquinas") and tag_txt.contains("fusível 3"), tag_txt.substr(0, 140))
+	await _tap(KEY_DOWN)
+	await _w(0.2)
+	_check("↓ seleciona a missão seguinte na lista", j.selected_id() == "valvulas", j.selected_id())
+	await _tap(KEY_UP)
+	await _tap(KEY_UP)
+	await _w(0.2)
+	_check("↑ volta duas (fusiveis → cabo)", j.selected_id() == "cabo", j.selected_id())
+	await _tap(KEY_ESCAPE)
+	await _w(0.4)
+	_check("Esc fecha o Diário", not bool(j.visible) and not bool(main._modal), "")
+	# ---------------------------------------------------------------- Quarto? em paralelo
+	_flags_to("camara")
+	Game.set_location("quarto")
+	Game.set_flag("vitrola_played", true)
+	await _tap(KEY_J)
+	await _w(0.5)
+	var active_n := 0
+	for rid in j.row_ids():
+		if str(Missions.states()[Missions.index_of(str(rid))]) == "active":
+			active_n += 1
+	_check("Quarto?: câmara e maquete aparecem ativas lado a lado (a vitrola já está feita)", active_n == 2 and j.selected_id() == "camara", "ativas=%d sel=%s" % [active_n, j.selected_id()])
+	await _shot("journal_v6_quarto")
+	await _tap(KEY_J)
+	await _w(0.4)
+	# ---------------------------------------------------------------- opcional + fim
+	Game.set_flag("camara_revelada", true)
+	Game.set_flag("eo04_solved", true)
+	Game.set_flag("memory_done", true)
+	Game.set_location("crisalida")
+	Game.set_flag("tape01_done", true)
+	Game.set_flag("washer_done", false)
+	await _tap(KEY_J)
+	await _w(0.5)
+	var final_txt := " ".join(_journal_rows_text(j))
+	_check("fim da fita: nenhuma missão ativa; o tambor 02 (opcional) segue 'opcional' na lista", j.row_ids().has("tambor") and final_txt.contains("(opcional)") and Missions.active().is_empty(), "")
+	_check("fim da fita: não sobra '+ N a descobrir'", not final_txt.contains("a descobrir"), "")
+	await _shot("journal_v6_fim")
+	# ---------------------------------------------------------------- OSD 150 %
+	await _tap(KEY_J)
+	await _w(0.4)
+	Game.set_setting("osd_scale", 1.5, false)
+	await _tap(KEY_J)
+	await _w(0.6)
+	var bad150 := _ui_rects_outside_scroll(j, vp)
+	_check("OSD 150 %: o Diário continua dentro da tela", bad150.is_empty(), str(bad150.slice(0, 3)))
+	await _shot("journal_v6_osd150")
+	await _tap(KEY_J)
+	Game.set_setting("osd_scale", 1.0, false)
+	Game.save_disabled = false
+
+
+func _phase_map_pins() -> void:
+	Game.story_bypass = false
+	Game.save_disabled = true
+	main.debug_noai = true
+	Game.new_run(20261606)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	Game.story_bypass = false
+	Game.add_item("mapa")
+	_flags_to("caixa_musica")
+	Game.set_flag("elevator_fallen", false)
+	_check("missão ativa = caixa de música (andar 4)", str(Missions.active().get("id", "")) == "caixa_musica" and Missions.active_floor() == 4, str(Missions.active().get("id", "")))
+	# ---- mapa [Tab]
+	await _tap(KEY_TAB)
+	await _w(0.6)
+	var mp: AsFitasMap = main.map
+	_check("Tab abre o mapa com o destino vindo da tabela de missões (andar 4)", mp.is_active() and mp.objective_floor == 4, "obj=%d" % mp.objective_floor)
+	await _shot("map_pins_andar0")
+	mp._select_floor(4)
+	await _w(0.5)
+	await _shot("map_pins_andar4")
+	await _tap(KEY_TAB)
+	await _w(0.4)
+	_check("Tab fecha o mapa", not mp.is_active(), "")
+	# ---- painel do elevador
+	main.open_elevator_panel()
+	await _w(0.5)
+	var fp: AsFitasFloorPanel = main.floor_panel
+	_check("painel: destaque no andar da missão (04) com losango âmbar", fp.dest_floor() == 4 and _floor_btn(fp, 4).get_child_count() >= 1, "dest=%d" % fp.dest_floor())
+	_check("painel: texto padrão escreve o destino da missão", fp.reason_text().contains("DESTINO DA MISSÃO") and fp.reason_text().contains("ANDAR 04") and fp.reason_text().contains("ENFERMARIA"), fp.reason_text())
+	_check("painel: sem caixa verde (idioma v5) — nenhum StyleBox do painel usa o verde antigo", not _fp_has_old_green(fp), "")
+	await _shot("floors_dest_enfermaria")
+	var i9 := Game.FLOOR_ORDER.find(9)
+	fp._show_reason(i9)
+	_check("painel: passar o mouse no 09 escreve o motivo (só pelo elevador de carga)", fp.reason_text().contains("elevador de carga"), fp.reason_text())
+	var i11 := Game.FLOOR_ORDER.find(11)
+	fp._show_reason(i11)
+	_check("painel: o 11 escreve 'SEM CARGA'", fp.reason_text().contains("SEM CARGA"), fp.reason_text())
+	fp._show_default_reason()
+	main.floor_panel.close()
+	await _w(0.3)
+	# ---- destino bloqueado: a missão leva ao 03 (SOBRECARGA) → o motivo vem junto do destino
+	Game.new_run(20261607)
+	Game.add_item("mapa")
+	_flags_to("arquivo_acesso")
+	Game.set_flag("archive_open", false)
+	main.open_elevator_panel()
+	await _w(0.4)
+	_check("painel: destino bloqueado mostra destino + motivo (SOBRECARGA no 03)", fp.dest_floor() == 3 and fp.reason_text().contains("DESTINO DA MISSÃO") and fp.reason_text().contains("SOBRECARGA"), fp.reason_text())
+	await _shot("floors_dest_bloqueado")
+	main.floor_panel.close()
+	await _w(0.3)
+	# ---- elevador caído: o texto padrão explica o caminho
+	Game.set_flag("elevator_fallen", true)
+	main.open_elevator_panel()
+	await _w(0.4)
+	_check("painel após a queda: texto padrão explica o elevador de carga", fp.reason_text().contains("QUEDA") and fp.reason_text().contains("elevador de carga"), fp.reason_text())
+	main.floor_panel.close()
+	await _w(0.3)
+	Game.save_disabled = false
+
+
+func _floor_btn(fp: AsFitasFloorPanel, n: int) -> Button:
+	var i := Game.FLOOR_ORDER.find(n)
+	var bs: Array = fp.get("_buttons")
+	return bs[i] as Button
+
+
+func _fp_has_old_green(fp: Node) -> bool:
+	for n in fp.find_children("*", "Control", true, false):
+		var c := n as Control
+		for sb_name in ["panel", "normal", "focus", "hover"]:
+			if not c.has_theme_stylebox_override(sb_name):
+				continue
+			var sb: StyleBox = c.get_theme_stylebox(sb_name)
+			if sb is StyleBoxFlat:
+				var col: Color = (sb as StyleBoxFlat).border_color
+				if col.a > 0.5 and absf(col.r - 0.34) < 0.03 and absf(col.g - 0.46) < 0.03 and absf(col.b - 0.31) < 0.03:
+					return true
+	return false
+
+
+func _phase_nav_misc() -> void:
+	Game.story_bypass = false
+	Game.save_disabled = true
+	main.debug_noai = true
+	Game.new_run(20261608)
+	_flags_to("poco")
+	main._load_location("lavanderia", "", false)
+	await _w(1.2)
+	_connect_player()
+	Game.story_bypass = false
+	# ---- pausa mostra sala certa + a missão
+	await _tap(KEY_ESCAPE)
+	await _w(0.5)
+	var p: AsFitasPause = main.pause
+	_check("pausa abre na Lavanderia", p != null and p.visible and get_tree().paused, "")
+	_check("pausa: o metadado usa o nome certo da sala ('lavanderia', antes caía em 'corredor')", str(p._meta.text).contains("lavanderia") and not str(p._meta.text).contains("corredor"), str(p._meta.text))
+	_check("pausa: linha da missão em curso ('objetivo · …')", p._obj_lbl.visible and str(p._obj_lbl.text) == "objetivo  ·  " + Game.current_objective().to_lower(), str(p._obj_lbl.text))
+	await _shot("pause_missao")
+	_check("G4: a pausa esconde o HUD (cartão da sala e rastreador não vazam atrás dela)", not main.hud.visible, "")
+	await _tap(KEY_ESCAPE)
+	await _w(0.5)
+	await _tap(KEY_I)
+	await _w(0.6)
+	_check("G4: o Acervo [I] também esconde o HUD", main.inventory.visible and not main.hud.visible, "inv=%s hud=%s" % [str(main.inventory.visible), str(main.hud.visible)])
+	await _shot("acervo_sem_hud")
+	await _tap(KEY_I)
+	await _w(0.4)
+	# ---- tablet no idioma v6 (sem caixa verde)
+	main.tablet.open()
+	await _w(0.5)
+	var green := false
+	for n in main.tablet.find_children("*", "PanelContainer", true, false):
+		var sb: StyleBox = (n as Control).get_theme_stylebox("panel")
+		if sb is StyleBoxFlat and absf((sb as StyleBoxFlat).border_color.g - 0.36) < 0.02 and absf((sb as StyleBoxFlat).border_color.r - 0.30) < 0.02:
+			green = true
+	_check("tablet: sem a caixa de borda verde antiga", not green, "")
+	await _shot("tablet_v6")
+	main.tablet.close()
+	await _w(0.3)
+	# ---- título: opções reais + CONTINUAR com a missão
+	Game.save_disabled = false
+	main._show_title()
+	await _w(1.2)
+	var t: AsFitasTitle = main.title
+	_check("título: CONTINUAR mostra o local por extenso (sem sublinhado/ID cru)", not str(t._continue_meta.text).contains("_") and str(t._continue_meta.text).begins_with("FITA 01"), str(t._continue_meta.text))
+	_check("título: linha da missão sob o CONTINUAR (título do objetivo da gravação)", t._continue_obj.visible and str(t._continue_obj.text) != "", "'%s' vis=%s" % [str(t._continue_obj.text), str(t._continue_obj.visible)])
+	await _shot("title_continue_missao")
+	var bo: Button = t._buttons[2] as Button
+	bo.pressed.emit()
+	await _w(0.5)
+	_check("título: OPÇÕES abre a tela de opções real (não mais o aviso 'ficam no desktop')", t.options_open() and not t._modal.visible, "")
+	var o: AsFitasOptions = t._options
+	var has_obj_row := false
+	for d in o._descs:
+		if str(d["key"]) == "objetivo_hud":
+			has_obj_row = true
+	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._rows.size() == 11, "rows=%d" % o._rows.size())
+	await _shot("title_opcoes_reais")
+	var oi := 0
+	for k in o._descs.size():
+		if str(o._descs[k]["key"]) == "objetivo_hud":
+			oi = k
+	o._selected = oi
+	o._adjust(oi, 1)
+	await _w(0.2)
+	_check("opções: 'objetivo na tela' gira SEMPRE → AO MUDAR e grava em Game.settings", int(round(float(Game.get_setting("objetivo_hud", 0.0)))) == 1 and str(o._value_text(oi)) == "AO MUDAR", str(o._value_text(oi)))
+	o._adjust(oi, 1)
+	o._adjust(oi, 1)
+	_check("opções: o ciclo volta para SEMPRE", int(round(float(Game.get_setting("objetivo_hud", 0.0)))) == 0, str(Game.get_setting("objetivo_hud", 0.0)))
+	await _tap(KEY_ESCAPE)
+	await _w(0.4)
+	_check("ESC fecha as opções e o título continua aberto (sem abrir o 'ENCERRAR A GRAVAÇÃO?')", not t.options_open() and t.visible and not t._modal.visible, "")
+	Game.save_disabled = true
+	Game.set_setting("objetivo_hud", 0.0, false)
+
+
+## Índice da linha de opções pela chave (não pela posição: a ordem já mudou uma vez).
+func _opt_idx(o: Node, key: String) -> int:
+	var d: Array = o.get("_descs")
+	for k in d.size():
+		if str((d[k] as Dictionary)["key"]) == key:
+			return k
+	return -1
+
+
+# ------------------------------------------------------------------ F4: auditoria de luz
+
+## Luminância (0..1, espaço de exibição) numa grade reduzida de 256×144: média, fração
+## esmagada (< 0,03), fração estourada (> 0,92) e a maior mancha clara contígua (> 0,85),
+## sempre como fração do quadro. É o que separa "escuro de clima" de "luz defeituosa".
+@warning_ignore("integer_division")
+func _luma_stats(img: Image) -> Dictionary:
+	var im: Image = img.duplicate()
+	im.convert(Image.FORMAT_RGB8)
+	im.resize(256, 144, Image.INTERPOLATE_BILINEAR)
+	var w := im.get_width()
+	var h := im.get_height()
+	var n := w * h
+	var sum := 0.0
+	var dark := 0
+	var hi := 0
+	var bright := PackedByteArray()
+	bright.resize(n)
+	for y in h:
+		for x in w:
+			var c := im.get_pixel(x, y)
+			var l := 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+			sum += l
+			if l < 0.03:
+				dark += 1
+			if l > 0.92:
+				hi += 1
+			if l > 0.85:
+				bright[y * w + x] = 1
+	var best := 0
+	var seen := PackedByteArray()
+	seen.resize(n)
+	for s0 in n:
+		if bright[s0] == 0 or seen[s0] == 1:
+			continue
+		var stack: Array[int] = [s0]
+		seen[s0] = 1
+		var cnt := 0
+		while not stack.is_empty():
+			var p: int = stack.pop_back()
+			cnt += 1
+			var px := p % w
+			var py := p / w
+			if px > 0 and bright[p - 1] == 1 and seen[p - 1] == 0:
+				seen[p - 1] = 1
+				stack.append(p - 1)
+			if px < w - 1 and bright[p + 1] == 1 and seen[p + 1] == 0:
+				seen[p + 1] = 1
+				stack.append(p + 1)
+			if py > 0 and bright[p - w] == 1 and seen[p - w] == 0:
+				seen[p - w] = 1
+				stack.append(p - w)
+			if py < h - 1 and bright[p + w] == 1 and seen[p + w] == 0:
+				seen[p + w] = 1
+				stack.append(p + w)
+		best = maxi(best, cnt)
+	return {"mean": sum / float(n), "dark": float(dark) / float(n), "hi": float(hi) / float(n), "blob": float(best) / float(n)}
+
+
+## Superfícies `fx_*` ativas na sala: {material: {n, soft}} — "soft" = ShaderMaterial aditivo
+## (o que _tame_fx instala); alpha-scissor remanescente é o que vira recorte duro na tela.
+func _fx_inventory() -> Dictionary:
+	var inv: Dictionary = {}
+	for m in main.world.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var mat: Material = mi.get_active_material(i)
+			if mat == null:
+				continue
+			var nm := mat.resource_name
+			if nm.begins_with("fx_soft_"):
+				nm = "fx_soft"
+			elif not nm.begins_with("fx_"):
+				continue
+			var e: Dictionary = inv.get(nm, {"n": 0, "soft": mat is ShaderMaterial})
+			e["n"] = int(e["n"]) + 1
+			inv[nm] = e
+	return inv
+
+
+func _quiet_screen() -> void:
+	if main.hud != null:
+		main.hud.visible = false
+	if main.vhs != null:
+		main.vhs.visible = false
+
+
+func _grab_scene() -> Image:
+	await RenderingServer.frame_post_draw
+	return main.get_viewport().get_texture().get_image()
+
+
+func _phase_light_audit() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261221)
+	for loc in LIGHT_ROOMS:
+		main._load_location(loc, "", false)
+		await _w(1.8)
+		_quiet_screen()
+		var base_yaw: float = main.player.rotation.y
+		var base_pos: Vector3 = main.player.global_position
+		var worst := {"mean": 1.0, "dark": 0.0, "hi": 0.0, "blob": 0.0}
+		var poses: Array = []
+		for k in 3:
+			main.player.teleport(base_pos, base_yaw + float(k) * TAU / 3.0)
+			main.player.set_pitch(-0.08)
+			await _w(0.5)
+			_quiet_screen()
+			var img: Image = await _grab_scene()
+			img.save_png(out_dir.path_join("light_%s_%d.png" % [loc, k]))
+			var st: Dictionary = _luma_stats(img)
+			poses.append(st)
+			worst["mean"] = minf(float(worst["mean"]), float(st["mean"]))
+			worst["dark"] = maxf(float(worst["dark"]), float(st["dark"]))
+			worst["hi"] = maxf(float(worst["hi"]), float(st["hi"]))
+			worst["blob"] = maxf(float(worst["blob"]), float(st["blob"]))
+		var fx := _fx_inventory()
+		var hard := 0
+		for nm in fx.keys():
+			if nm != "fx_soft" and not bool((fx[nm] as Dictionary)["soft"]) and nm in ["fx_light_cone", "fx_glow_halo", "fx_lampshade_glow"]:
+				hard += int((fx[nm] as Dictionary)["n"])
+		light.append({"room": loc, "poses": poses, "worst": worst, "fx": fx, "fx_hard": hard})
+		print("[LIGHT] %-15s mean_min=%.3f dark_max=%.2f hi_max=%.3f blob_max=%.3f fx=%s" % [loc, worst["mean"], worst["dark"], worst["hi"], worst["blob"], str(fx)])
+		_check("luz %s: sem estouro (pixels > 0,92 ≤ 6 %%) e sem mancha clara contígua > 5 %% do quadro" % loc, float(worst["hi"]) <= 0.06 and float(worst["blob"]) <= 0.05, "hi=%.3f blob=%.3f" % [worst["hi"], worst["blob"]])
+		_check("luz %s: legível (média ≥ 0,012) e não quase toda preta (esmagado ≤ 92 %%)" % loc, float(worst["mean"]) >= 0.012 and float(worst["dark"]) <= 0.92, "mean=%.3f dark=%.2f" % [worst["mean"], worst["dark"]])
+		_check("luz %s: nenhum cone/halo de luz com recorte duro (fx_* alpha-scissor)" % loc, hard == 0, "duros=%d fx=%s" % [hard, str(fx)])
+
+
+## Sonda A/B: esconde (a) todas as OmniLight3D, (b) as vermelhas, (c) as malhas fx_*, (d) sombras
+## e salva o mesmo quadro de cada variante. Serve para isolar a origem de um defeito de luz.
+func _phase_light_probe() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261222)
+	for loc in ["quarto", "capela"]:
+		main._load_location(loc, "", false)
+		await _w(1.8)
+		_quiet_screen()
+		var base_yaw: float = main.player.rotation.y
+		var base_pos: Vector3 = main.player.global_position
+		var omnis: Array = main.world.find_children("*", "OmniLight3D", true, false)
+		var spots: Array = main.world.find_children("*", "SpotLight3D", true, false)
+		var fxs: Array = []
+		for m in main.world.find_children("*", "MeshInstance3D", true, false):
+			var mi := m as MeshInstance3D
+			if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+				var mt: Material = mi.get_active_material(0)
+				if mt != null and mt.resource_name.begins_with("fx_"):
+					fxs.append(mi)
+		print("[PROBE] %s: %d omni, %d spot, %d fx" % [loc, omnis.size(), spots.size(), fxs.size()])
+		for l in omnis:
+			var ol := l as OmniLight3D
+			print("[PROBE]   omni %s pos=%s cor=(%.2f,%.2f,%.2f) energia=%.2f alcance=%.1f sombra=%s" % [str(ol.name), str(ol.position), ol.light_color.r, ol.light_color.g, ol.light_color.b, ol.light_energy, ol.omni_range, str(ol.shadow_enabled)])
+		var yaws: Array = [0.0, PI * 0.5, PI] if loc == "quarto" else [0.0]
+		for yi in yaws.size():
+			main.player.teleport(base_pos, base_yaw + float(yaws[yi]))
+			main.player.set_pitch(-0.08)
+			await _w(0.5)
+			_quiet_screen()
+			(await _grab_scene()).save_png(out_dir.path_join("probe_%s_%d_normal.png" % [loc, yi]))
+			for l in omnis:
+				(l as Node3D).visible = false
+			await _w(0.3)
+			(await _grab_scene()).save_png(out_dir.path_join("probe_%s_%d_sem_omni.png" % [loc, yi]))
+			for l in omnis:
+				(l as Node3D).visible = true
+			for f in fxs:
+				(f as Node3D).visible = false
+			await _w(0.3)
+			(await _grab_scene()).save_png(out_dir.path_join("probe_%s_%d_sem_fx.png" % [loc, yi]))
+			for f in fxs:
+				(f as Node3D).visible = true
+			var shadow_state: Array = []
+			for l in omnis:
+				shadow_state.append((l as OmniLight3D).shadow_enabled)
+				(l as OmniLight3D).shadow_enabled = false
+			await _w(0.3)
+			(await _grab_scene()).save_png(out_dir.path_join("probe_%s_%d_sem_sombra.png" % [loc, yi]))
+			for i in omnis.size():
+				(omnis[i] as OmniLight3D).shadow_enabled = bool(shadow_state[i])
+			# variante: sem brilho especular (hipótese: o 'ponto' duro nas paredes lustrosas)
+			var spec_state: Array = []
+			for l in omnis:
+				spec_state.append((l as OmniLight3D).light_specular)
+				(l as OmniLight3D).light_specular = 0.0
+			await _w(0.3)
+			(await _grab_scene()).save_png(out_dir.path_join("probe_%s_%d_sem_especular.png" % [loc, yi]))
+			for i in omnis.size():
+				(omnis[i] as OmniLight3D).light_specular = float(spec_state[i])
+	_check("sonda de luz gravou os quadros A/B", true, "")

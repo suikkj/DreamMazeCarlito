@@ -20,6 +20,7 @@ var _root: Control
 var _margin: MarginContainer
 var _pause_lbl: Label
 var _meta: Label
+var _obj_lbl: Label
 var _corner_lbl: Label
 var _osd_rec: Label
 var _resume_button: Button
@@ -111,6 +112,11 @@ func _build() -> void:
 	_meta = HorrorUI.mono("fita 01 · corredor · 0:00:00", 15, HorrorUI.DIM)
 	_meta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(_meta)
+	# F3: a missão em curso (a última anotação do diário) também aparece na pausa
+	_obj_lbl = HorrorUI.mono("", 17, Color(HorrorUI.INK, 0.7))
+	_obj_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_obj_lbl.visible = false
+	col.add_child(_obj_lbl)
 
 	var g2 := Control.new()
 	g2.custom_minimum_size.y = 44
@@ -184,12 +190,17 @@ func _room_name() -> String:
 	var par := get_parent()
 	if par != null and par.get("current_location") != null:
 		loc = str(par.get("current_location"))
-	return str(ROOM_NAMES.get(loc, "corredor"))
+	# nomes completos do jogo (inclui poço de carga, lavanderia, câmara escura…)
+	return str(Game.ROOM_NAMES.get(loc, str(ROOM_NAMES.get(loc, "corredor")))).to_lower()
 
 
 func _refresh_meta() -> void:
 	if _meta != null:
 		_meta.text = "fita 01 · %s · %s" % [_room_name(), _time_text]
+	if _obj_lbl != null:
+		var obj := Game.current_objective()
+		_obj_lbl.text = "objetivo  ·  " + obj.to_lower() if obj != "" else ""
+		_obj_lbl.visible = obj != ""
 
 
 func _wire_focus() -> void:

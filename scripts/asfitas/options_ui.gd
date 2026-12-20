@@ -29,6 +29,7 @@ func _ready() -> void:
 		{"key": "sfx", "kind": "bar", "label": "sfx"},
 		{"key": "sensitivity", "kind": "range", "label": "sensibilidade do mouse", "min": 0.2, "max": 2.5, "step": 0.1},
 		{"key": "osd_scale", "kind": "choice", "label": "escala de osd", "choices": [1.0, 1.25, 1.5], "names": ["100%", "125%", "150%"]},
+		{"key": "objetivo_hud", "kind": "choice", "label": "objetivo na tela", "choices": [0.0, 1.0, 2.0], "names": ["SEMPRE", "AO MUDAR", "NUNCA"]},
 		{"key": "legendas", "kind": "toggle", "label": "legendas"},
 		{"key": "osd_legivel", "kind": "toggle", "label": "osd legível"},
 		{"key": "fotossensibilidade", "kind": "toggle", "label": "fotossensibilidade"},

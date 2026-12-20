@@ -281,6 +281,87 @@ def fx_policy() -> None:
     info("fx_policy: política de efeitos de luz presente")
 
 
+# ------------------------------------------------------------------ missões (F3)
+def missions() -> None:
+    """scripts/missions.gd é a fonte única do objetivo. Os tokens são strings numa
+    tabela, então um typo de flag lá não seria pego por flags(): confere aqui."""
+    src = read(SCRIPTS / "missions.gd")
+    game = read(SCRIPTS / "game.gd")
+    a = src.index("const CHAIN")
+    b = src.index("const MAX_HINT")
+    chain = src[a:b]
+    floors = {int(x) for x in re.findall(r"-?\d+", re.search(r"const FLOOR_ORDER\s*:?=\s*\[([^\]]*)\]", game).group(1))}
+    rn = re.search(r"const ROOM_NAMES\s*:?=\s*\{(.*?)\n\}", game, re.S).group(1)
+    rooms = set(re.findall(r'"(\w+)"\s*:', rn))
+    seen_locs = re.findall(r'"(\w+)"', re.search(r"const SEEN_LOCATIONS[^=]*=\s*\[([^\]]*)\]", src).group(1))
+    for loc in seen_locs:
+        if loc not in rooms:
+            add(f"[missões] SEEN_LOCATIONS tem '{loc}', que não existe em Game.ROOM_NAMES")
+    if '"seen_" + loc' not in game:
+        add("[missões] game.gd não grava mais seen_<local> em set_location (missões 'chegue a…' travariam)")
+    written = ""
+    for q in RUNTIME:
+        if q.name != "missions.gd":
+            written += read(q) + "\n"
+    # set_flag("maze_fuse_%d_taken" % i): vira um padrão (%d → dígitos, %s → palavra)
+    dyn: list[re.Pattern[str]] = []
+    for m in re.finditer(r'set_flag\(\s*"([^"]*%[ds][^"]*)"', written):
+        pat = re.escape(m.group(1)).replace("%d", r"\d+").replace("%s", r"\w+")
+        dyn.append(re.compile(pat))
+    recs = re.split(r"\n\t\{\n", chain)[1:]
+    ids: list[str] = []
+    titles: list[str] = []
+    for r in recs:
+        rid = re.search(r'"id":\s*"(\w+)"', r)
+        title = re.search(r'"title":\s*"((?:[^"\\]|\\.)*)"', r)
+        if not rid or not title:
+            add("[missões] registro sem id/title em CHAIN")
+            continue
+        rid, title = rid.group(1), title.group(1)
+        ids.append(rid)
+        titles.append(title)
+        fl = re.search(r'"floor":\s*(-?\d+)', r)
+        rm = re.search(r'"room":\s*"(\w+)"', r)
+        if not fl or int(fl.group(1)) not in floors:
+            add(f"[missões] '{rid}': andar inválido ({fl.group(1) if fl else 'ausente'})")
+        if not rm or rm.group(1) not in rooms:
+            add(f"[missões] '{rid}': sala inválida ({rm.group(1) if rm else 'ausente'})")
+        hb = re.search(r'"hints":\s*\[(.*?)\n\t\t\]', r, re.S)
+        hints = re.findall(r'"((?:[^"\\]|\\.)*)"', hb.group(1)) if hb else []
+        if len(hints) != 3:
+            add(f"[missões] '{rid}': precisa de exatamente 3 dicas (tem {len(hints)})")
+        for h in hints:
+            if not h.strip() or len(h) > 220:
+                add(f"[missões] '{rid}': dica vazia ou longa demais ({len(h)} caracteres)")
+        toks: list[str] = []
+        dn = re.search(r'"done":\s*\[([^\]]*)\]', r)
+        if not dn:
+            add(f"[missões] '{rid}': sem 'done'")
+        else:
+            toks += re.findall(r'"([^"]+)"', dn.group(1))
+        toks += re.findall(r'"tok":\s*"([^"]+)"', r)
+        for tk in toks:
+            name = tk
+            if tk.startswith("ge:"):
+                name = tk.split(":")[1]
+            if name.startswith("seen_"):
+                if name[5:] not in seen_locs:
+                    add(f"[missões] '{rid}': ficha '{tk}' usa um local fora de SEEN_LOCATIONS")
+                continue
+            if not re.search(r'set_flag\(\s*"%s"' % re.escape(name), written):
+                if any(d.fullmatch(name) for d in dyn):
+                    continue
+                if f'"{name}"' in written:
+                    info(f"[missões] '{rid}': flag '{name}' só é gravada por nome dinâmico")
+                else:
+                    add(f"[missões] '{rid}': a flag '{name}' não é gravada em lugar nenhum (typo?)")
+    for label, lst in (("id", ids), ("título", titles)):
+        dup = sorted({x for x in lst if lst.count(x) > 1})
+        if dup:
+            add(f"[missões] {label} repetido: {dup}")
+    info(f"missões: {len(ids)} registros conferidos (ids, títulos, andares, salas, 3 dicas, fichas)")
+
+
 def main() -> int:
     flags()
     items()
@@ -292,6 +373,7 @@ def main() -> int:
     designs()
     ui_tokens()
     fx_policy()
+    missions()
     print(f"INFO (não bloqueia): {len(infos)}")
     for i in infos:
         print("  .", i)

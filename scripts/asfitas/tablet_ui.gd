@@ -30,40 +30,27 @@ func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.theme = ArchiveTheme.theme()
 	add_child(_root)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0, 0, 0, 0.92)
+	dim.color = Color(0.008, 0.008, 0.01, 0.94)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
+	var vig := HorrorUI.vignette(Vector2(0.50, 0.50))
+	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(vig)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(center)
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(980, 760)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.012, 0.016, 0.014, 0.98)
-	style.border_color = Color(0.30, 0.36, 0.28, 0.8)
-	style.set_border_width_all(1)
-	style.shadow_color = Color(0, 0, 0, 0.8)
-	style.shadow_size = 30
-	panel.add_theme_stylebox_override("panel", style)
-	center.add_child(panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	panel.add_child(margin)
-
+	# F3 (G7): sem caixa verde — só o vídeo com contorno fino de tinta (idioma v6)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	margin.add_child(col)
+	col.custom_minimum_size = Vector2(900, 0)
+	col.add_theme_constant_override("separation", 10)
+	center.add_child(col)
 
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
@@ -72,24 +59,40 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = "EXPEDIÇÃO 03 - CASA ESTRANHA // ARQUIVO DE VÍDEO"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title.add_theme_font_override("font", UiFonts.mono())
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", HorrorUI.INK)
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color(HorrorUI.INK, 0.86))
 	header.add_child(title)
 
 	var close := Button.new()
 	close.text = "FECHAR  [ESC]"
-	close.add_theme_font_override("font", UiFonts.mono())
-	close.add_theme_font_size_override("font_size", 12)
+	HorrorUI.outline_button(close, "plain", 16)
 	close.pressed.connect(_on_close)
 	header.add_child(close)
+
+	var rule := ColorRect.new()
+	rule.custom_minimum_size.y = 1
+	rule.color = Color(0.56, 0.14, 0.11, 0.65)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(rule)
+
+	var frame := PanelContainer.new()
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color(0, 0, 0, 1)
+	fs.border_color = Color(HorrorUI.INK, 0.26)
+	fs.set_border_width_all(1)
+	fs.shadow_color = Color(0, 0, 0, 0.8)
+	fs.shadow_size = 22
+	frame.add_theme_stylebox_override("panel", fs)
+	col.add_child(frame)
 
 	var video_box := AspectRatioContainer.new()
 	video_box.ratio = 4.0 / 3.0
 	video_box.stretch_mode = AspectRatioContainer.STRETCH_FIT
-	video_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	video_box.custom_minimum_size = Vector2(900, 600)
 	video_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(video_box)
+	frame.add_child(video_box)
 
 	_player = VideoStreamPlayer.new()
 	_player.expand = true
@@ -103,16 +106,16 @@ func _build() -> void:
 	_fallback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_fallback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_fallback.add_theme_font_override("font", UiFonts.mono())
-	_fallback.add_theme_font_size_override("font_size", 16)
-	_fallback.add_theme_color_override("font_color", HorrorUI.DIM)
+	_fallback.add_theme_font_size_override("font_size", 18)
+	_fallback.add_theme_color_override("font_color", Color(HorrorUI.INK, 0.7))
 	video_box.add_child(_fallback)
 
 	var line := Label.new()
 	line.text = "“O que? O meu video? Por que ele ta aqui?”"
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_theme_font_override("font", UiFonts.mono())
-	line.add_theme_font_size_override("font_size", 14)
-	line.add_theme_color_override("font_color", HorrorUI.DIM)
+	line.add_theme_font_size_override("font_size", 16)
+	line.add_theme_color_override("font_color", Color(HorrorUI.INK, 0.68))
 	col.add_child(line)
 
 	var actions := HBoxContainer.new()
@@ -122,15 +125,13 @@ func _build() -> void:
 
 	_assist = Button.new()
 	_assist.text = "ASSISTIR"
-	_assist.add_theme_font_override("font", UiFonts.mono())
-	_assist.add_theme_font_size_override("font_size", 14)
+	HorrorUI.outline_button(_assist, "plain", 17)
 	_assist.pressed.connect(_on_assist)
 	actions.add_child(_assist)
 
 	_store = Button.new()
 	_store.text = "GUARDAR NO INVENTÁRIO"
-	_store.add_theme_font_override("font", UiFonts.mono())
-	_store.add_theme_font_size_override("font_size", 14)
+	HorrorUI.outline_button(_store, "plain", 17)
 	_store.pressed.connect(_on_store)
 	actions.add_child(_store)
 

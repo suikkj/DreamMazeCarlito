@@ -18,6 +18,7 @@ const SAVE_PATH := "user://dreammaze_save.json"
 const SETTINGS_PATH := "user://dreammaze_settings.json"
 const SAVE_VERSION := 3
 const MIN_SAVE_VERSION := 2
+const Missions := preload("res://scripts/missions.gd")
 const START_SEED := 19740612
 
 ## Progressão linear de Lote 2. A ordem canônica é uma [PROPOSTA] e pode ser
@@ -103,6 +104,8 @@ var settings: Dictionary = {
 	"osd_scale": 1.0,
 	"legendas": true,
 	"moldura_43": false,
+	# F3: rastreador de objetivo no HUD — 0 sempre · 1 ao mudar · 2 nunca
+	"objetivo_hud": 0.0,
 }
 
 ## Chaves espelhadas (UI v3 ↔ UI v2) para não quebrar opções antigas.
@@ -280,6 +283,8 @@ static func floor_label(n: int) -> String:
 func set_location(loc: String) -> int:
 	var flags: Dictionary = run.get("flags", {})
 	flags["location"] = loc
+	if loc in Missions.SEEN_LOCATIONS:
+		flags["seen_" + loc] = true   # monotônico: as missões de "chegar a…" não piscam
 	run["flags"] = flags
 	var mapped := floor_for_location(loc)
 	if loc == "labirinto":
@@ -388,51 +393,12 @@ func story_objective(room_id := "") -> String:
 
 
 ## Objetivo persistente da etapa atual. Não depende da sala em que o jogador
-## está: sala concluída não pode sobrescrever a missão corrente.
+## está: sala concluída não pode sobrescrever a missão corrente. A fonte é a
+## tabela única de scripts/missions.gd (cobre do Corredor à Crisálida).
 func current_objective() -> String:
 	if str(get_flag("location", "")) == "floor_7":
 		return ""
-	var room := current_story_room()
-	match room:
-		"corredor":
-			if not bool(get_flag("map_taken", false)):
-				return "RETIRE O MAPA DA PAREDE"
-			if not bool(get_flag("elevator_used", false)):
-				return "ENTRE NO ELEVADOR E APERTE O PAINEL"
-			return "VÁ PARA O ESCRITÓRIO"
-		"escritorio":
-			return "ESCRITÓRIO: LEIA O BILHETE DE GLADOS"
-		"achados":
-			return "ACHADOS E PERDIDOS: ABRA A GAVETA"
-		"arquivo":
-			if not bool(get_flag("archive_box_open", false)):
-				return "ARQUIVO MORTO: ABRA A CAIXA 13"
-			if not bool(get_flag("cabinet_open", false)):
-				return "VOLTE AO ESCRITÓRIO E ABRA O ARMÁRIO"
-			return "VÁ PARA A ENFERMARIA"
-		"enfermaria":
-			return "ENFERMARIA: ABRA A CAIXA DE MÚSICA"
-		"capela":
-			if not bool(get_flag("candles_done", false)):
-				return "CAPELA: ACENDA AS VELAS NA ORDEM"
-			if not bool(get_flag("cabo_taken", false)):
-				return "CAPELA: PEGUE O CABO DA VÁLVULA"
-			return "VÁ PARA A SALA DE MÁQUINAS"
-		"maquinas":
-			if not bool(get_flag("fuses_inserted", false)):
-				return "SALA DE MÁQUINAS: REÚNA OS TRÊS FUSÍVEIS"
-			if not bool(get_flag("valves_done", false)):
-				return "FECHE A VÁLVULA: C → A → B"
-			return "ENTRE NO ELEVADOR DE CARGA"
-		"quarto":
-			if str(get_flag("location", "")) != "quarto":
-				return "ENTRE NO ELEVADOR DE CARGA"
-			if not bool(get_flag("memory_done", false)):
-				return "QUARTO?: REVELE A MEMÓRIA NA BANCADA"
-			return "ATRAVESSE A PAREDE"
-		"crisalida":
-			return "CRISÁLIDA: ENCARE O QUE RESTA"
-	return ""
+	return Missions.current_title()
 
 
 func story_progress_text() -> String:
@@ -605,6 +571,7 @@ func _fresh_run(seed_value: int) -> Dictionary:
 		"room_plans": {},      # plantas baixas vistas (mapa multilayer)
 		"maze_floor": -2,      # andar do labirinto atual (-2 = B2 fixo; N = gerado)
 		"run_saves": [],       # pontos de rebobinar da run (um por objetivo)
+		"mission_hints": {},   # F3: nível de dica revelado por missão {id: 0..3}
 	}
 
 
@@ -1104,7 +1071,7 @@ const CLUE_DEFS := [
 	{"id": "energia", "flag": "valves_done", "text": "As válvulas na ordem C → A → B religaram a energia do prédio.", "source": "Sala de Máquinas", "target": "elevador de carga"},
 	{"id": "poco", "flag": "poco_carga_done", "text": "As três etapas do poço de carga destravaram a plataforma do elevador de carga.", "source": "Poço de carga", "target": "plataforma de descida"},
 	{"id": "queda", "flag": "elevator_fallen", "text": "Quando o gerador ligou, o elevador principal rangeu e o cabo arrebentou: a cabine ficou presa. O caminho agora é o elevador de carga.", "source": "Sala de Máquinas", "target": "elevador de carga"},
-	{"id": "fita02", "flag": "tape02_unlocked", "text": "A FITA 02 — O. NARCISO estava dentro da máquina de lavar: lençóis com sangue e macacões com o nome Jericó.", "source": "Lavanderia (8)", "target": "Quarto? (9)"},
+	{"id": "fita02", "flag": "washer_done", "text": "A FITA 02 — O. NARCISO estava dentro da máquina de lavar: lençóis com sangue e macacões com o nome Jericó.", "source": "Lavanderia (8)", "target": "Quarto? (9)"},
 	{"id": "memoria", "flag": "memory_done", "text": "Os três encaixes da bancada do Quarto? revelaram a memória — a parede deslizou para a Crisálida.", "source": "bancada do Quarto?", "target": "Crisálida (10)"},
 	{"id": "crisalida", "flag": "tape01_done", "text": "A Crisálida se abriu: o que restou de Carlito estava lá dentro desde aquela noite.", "source": "Crisálida", "target": "final"},
 ]

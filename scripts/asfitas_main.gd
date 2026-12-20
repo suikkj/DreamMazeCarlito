@@ -1914,7 +1914,7 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	var objective_text := Game.current_objective()
 	if objective_text == "" or Game.story_bypass:
 		objective_text = world.objective
-	hud.set_objective("OBJETIVO · " + objective_text)
+	hud.set_objective(objective_text, true)
 	_save_if_objective_done()
 	if discord != null:
 		discord.set_activity("DreamMaze — Fita 01", "Explorando: " + world.title)
@@ -2272,7 +2272,9 @@ func _on_progress_changed() -> void:
 	if hud == null:
 		return
 	var text := Game.current_objective()
-	hud.set_objective("OBJETIVO · " + text if text != "" else "")
+	if text == "" and world != null and is_instance_valid(world) and mode == "game":
+		text = str(world.objective)   # andar 7 / fim da cadeia: o objetivo é o da sala
+	hud.set_objective(text)
 
 
 func _drifter_unlocked() -> bool:

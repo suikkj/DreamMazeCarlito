@@ -360,13 +360,16 @@ func _desk_paper(x: float, y: float, z: float, yaw := 0.0) -> MeshInstance3D:
 	return mi
 
 
-func _lamp(pos: Vector3, color: Color, energy: float, range_m: float, shadow := true, flicker := false) -> OmniLight3D:
+## `specular` < 1 tira o "ponto" duro que uma luz pontual flutuante desenha em paredes/pisos
+## lustrosos (a causa das "bolhas" do Quarto?, achada na auditoria de luz F4).
+func _lamp(pos: Vector3, color: Color, energy: float, range_m: float, shadow := true, flicker := false, specular := 1.0) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.position = pos
 	l.light_color = color
 	l.light_energy = energy
 	l.omni_range = range_m
 	l.omni_attenuation = 1.35
+	l.light_specular = specular
 	l.shadow_enabled = shadow
 	add_child(l)
 	if flicker:
@@ -3535,11 +3538,11 @@ func _build_corredor_calha() -> void:
 	_cs13_door_pos = Vector3(0, 1.05, -d * 0.5 + 0.16)
 	# luz quente de corredor de casa (duas lâmpadas + luminária de teto)
 	_lav_lamps = []
-	_lav_lamps.append(_lamp(Vector3(0, h - 0.22, 1.35), Color(0.99, 0.84, 0.58), 2.7, 7.5, false))
-	_lav_lamps.append(_lamp(Vector3(0, h - 0.38, -1.75), Color(1.0, 0.82, 0.54), 1.6, 4.8, false))
+	_lav_lamps.append(_lamp(Vector3(0, h - 0.22, 1.35), Color(0.99, 0.84, 0.58), 1.35, 7.5, false, false, 0.35))
+	_lav_lamps.append(_lamp(Vector3(0, h - 0.38, -1.75), Color(1.0, 0.82, 0.54), 0.85, 4.8, false, false, 0.35))
 	_fixture(Vector3(0, h - 0.10, 1.35), Vector3(0.78, 0.04, 0.15), Color(1.0, 0.88, 0.64), null, 2.4)
 	var paper_mat := StandardMaterial3D.new()
-	paper_mat.albedo_color = Color(0.84, 0.84, 0.72)
+	paper_mat.albedo_color = Color(0.60, 0.57, 0.44)   # papel envelhecido (era 0,84: estourava a 0,85 m da lâmpada)
 	paper_mat.roughness = 0.96
 	# papel de parede infantil nas duas paredes (faixas claras + estrelas)
 	for side in [-1.0, 1.0]:
@@ -4585,7 +4588,7 @@ func _build_quarto() -> void:
 		msk.connect("filled", func(_id: String) -> void: main.memory_socket_filled(s_idx))
 	# RECIBO DE CONSERTO — JERICÓ na ponta direita da bancada
 	doc_flat("recibo_jerico", Vector3(1.42, 0.9625, -2.35), -0.12, Vector3(1.42, 1.00, -2.30), Vector3(0.38, 0.18, 0.38), "LER O RECIBO DE CONSERTO", true, Vector2(0.20, 0.28))
-	_lamp(Vector3(1.25, 1.70, -2.20), Color(0.94, 0.40, 0.18), 0.55, 2.4, false)
+	_lamp(Vector3(1.25, 1.70, -2.20), Color(0.94, 0.40, 0.18), 0.55, 2.4, false, false, 0.10)
 	var mesa_i := get_child_count()
 	# mesa de apoio da maquete: planta, modelo e fita reversa
 	box(Vector3(2.2, 0.78, 0.95), Vector3(2.4, 0.39, 1.0), _mat_wood, true)
@@ -4737,7 +4740,7 @@ func _build_quarto() -> void:
 	shade.material_override = _mat_metal
 	shade.position = Vector3(2.0, 1.22, 0.65)
 	add_child(shade)
-	_lamp(Vector3(2.0, 1.28, 0.65), Color(1.0, 0.86, 0.58), 0.55, 2.8, false)
+	_lamp(Vector3(2.0, 1.28, 0.65), Color(1.0, 0.86, 0.58), 0.55, 2.8, false, false, 0.10)
 	var lamp_kids := get_children().slice(lamp_i)
 	var lamp_root := Node3D.new()
 	lamp_root.name = "EstudioLamp"
@@ -4749,7 +4752,7 @@ func _build_quarto() -> void:
 	# F7: colchão no chão em GLB (asy_mattress_floor nativo 1,226×0,199×1,941 →
 	# fit width 1,35: 1,35×0,22×2,14 m, centro z 0,70); caixote e cabeceira saíram.
 	AssetLibrary.place(self, "asy_mattress_floor", Vector3(-2.8, 0.0, 0.70), 0.0, {"fit": "width", "size": 1.35, "collide": true})
-	_lamp(Vector3(-2.8, 1.25, 1.25), Color(0.86, 0.66, 0.42), 0.90, 3.6, false)
+	_lamp(Vector3(-2.8, 1.25, 1.25), Color(0.86, 0.66, 0.42), 0.90, 3.6, false, false, 0.10)
 	# F7: armário em GLB (vintage_cabinet nativo 2,022×2,235×0,670 → fit height
 	# 2,0: 1,81×2,0×0,60 m); o painel secreto (secret_wall) e a parede falsa
 	# atrás da bancada ficam exatamente como estavam.
@@ -4760,8 +4763,8 @@ func _build_quarto() -> void:
 	for i in range(5):
 		AssetLibrary.place(self, "asy_camera_bellows", Vector3(-3.4 + i * 0.48, 1.85 + (i % 2) * 0.22, -3.72), 0.0, {"fit": "height", "size": 0.55, "anchor": "center", "collide": false})
 	# luz vermelha de darkroom
-	_lamp(Vector3(0.0, 2.7, 0.0), Color(0.80, 0.12, 0.08), 1.9, 7.0, true)
-	_lamp(Vector3(0.0, 1.9, -2.6), Color(0.92, 0.30, 0.12), 1.0, 3.5, false)
+	_lamp(Vector3(0.0, 2.7, 0.0), Color(0.80, 0.12, 0.08), 1.9, 7.0, true, false, 0.10)
+	_lamp(Vector3(0.0, 1.9, -2.6), Color(0.92, 0.30, 0.12), 1.0, 3.5, false, false, 0.10)
 	# parede secreta atrás da bancada: painel, não porta de sala
 	var secret := box(Vector3(2.4, 2.2, 0.12), Vector3(0, 1.1, -d * 0.5 + 0.12), _mat_wood, false)
 	secret.set_meta("secret_wall", true)

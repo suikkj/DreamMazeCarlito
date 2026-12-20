@@ -7,13 +7,25 @@ extends CanvasLayer
 ## `anotado` + itálico 34); `● REC` + timecode VCR OSD no topo direito;
 ## `bateria` (mono 15) + barra fina de 2 px no rodapé direito (preenchimento
 ## sangue). Sem data âmbar, sem barra de objetivo visível, sem molduras.
-## API preservada: `_subtitle`, `_objective` (texto p/ QA), `_date` (oculta),
+## F3 (20/12/2026): rastreador de objetivo de 1 linha no topo esquerdo (`▸ TÍTULO` +
+## andar de destino em cinza), com a opção `objetivo_hud` (sempre / ao mudar /
+## nunca). `_objective` é o rótulo do título (texto p/ QA).
+## API preservada: `_subtitle`, `_objective` (título do objetivo), `_date` (oculta),
 ## `_margin` (96×62×92 × osd_scale), `_prompt_root/_prompt_text/_prompt_name/
 ## _prompt_key`, `_reticle`, `_battery`, `_rec_text`, `_saved_label`,
 ## `_room_box/_room_label`, setters e `death_flash()`/`toast()`/`subtitle()`.
 
+const Missions := preload("res://scripts/missions.gd")
+
 var _root: Control
 var _margin: MarginContainer
+var _trk_margin: MarginContainer
+var _trk_mark: _TrkMark
+var _trk_where: Label
+var _trk_title := ""
+var _trk_alpha := 0.0
+var _trk_pulse := 0.0
+var _trk_show_t := 0.0
 var _rec_text: Label
 var _rec_dot: Label
 var _timecode: Label
@@ -108,9 +120,9 @@ func _build() -> void:
 	prow.add_theme_constant_override("separation", 8)
 	prow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_root.add_child(prow)
-	_prompt_key = HorrorUI.mono("E", 15, HorrorUI.INK)
+	_prompt_key = HorrorUI.mono("E", 20, HorrorUI.INK)
 	prow.add_child(_prompt_key)
-	_prompt_text = HorrorUI.mono("", 15, HorrorUI.DIM)
+	_prompt_text = HorrorUI.mono("", 20, Color(HorrorUI.INK, 0.72))
 	prow.add_child(_prompt_text)
 	var pbot := Control.new()
 	pbot.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -157,7 +169,7 @@ func _build() -> void:
 	_nv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_nv.visible = false
 	tr.add_child(_nv)
-	_mic = HorrorUI.mono("MIC OFF", 15, HorrorUI.DIM)
+	_mic = HorrorUI.mono("MIC OFF", 15, HorrorUI.AMBIENT)
 	_mic.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_mic.visible = false
 	tr.add_child(_mic)
@@ -183,7 +195,7 @@ func _build() -> void:
 	bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(bl)
-	_sub_note = HorrorUI.mono("anotado", 15, HorrorUI.DIM)
+	_sub_note = HorrorUI.mono("anotado", 15, HorrorUI.AMBIENT)
 	_sub_note.visible = false
 	bl.add_child(_sub_note)
 	_subtitle = HorrorUI.italic("", 34, HorrorUI.INK)
@@ -195,16 +207,13 @@ func _build() -> void:
 	_saved_label = HorrorUI.mono("● salvo", 15, HorrorUI.INK)
 	_saved_label.visible = false
 	bl.add_child(_saved_label)
-	_objective = HorrorUI.mono("", 15, HorrorUI.DIM)
-	_objective.visible = false
-	bl.add_child(_objective)
-	_date = HorrorUI.mono("17/12/5912  03:13", 15, HorrorUI.DIM)
+	_date = HorrorUI.mono("17/12/5912  03:13", 15, HorrorUI.AMBIENT)
 	_date.visible = false
 	bl.add_child(_date)
-	_archive = HorrorUI.mono("", 15, HorrorUI.DIM)
+	_archive = HorrorUI.mono("", 15, HorrorUI.AMBIENT)
 	_archive.visible = false
 	bl.add_child(_archive)
-	_floor = HorrorUI.mono("", 15, HorrorUI.DIM)
+	_floor = HorrorUI.mono("", 15, HorrorUI.AMBIENT)
 	_floor.visible = false
 	bl.add_child(_floor)
 
@@ -214,7 +223,7 @@ func _build() -> void:
 	br.size_flags_vertical = Control.SIZE_SHRINK_END
 	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(br)
-	_battery_label = HorrorUI.mono("bateria", 15, HorrorUI.DIM)
+	_battery_label = HorrorUI.mono("bateria", 15, HorrorUI.AMBIENT)
 	_battery_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	br.add_child(_battery_label)
 	_battery = _BatteryOSD.new()
@@ -258,6 +267,7 @@ func _build() -> void:
 	_death_sub.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_root.add_child(_death_sub)
 	_threat_rect.visible = false
+	_build_tracker()
 	# ajustes finos de posição dos overlays de morte após entrar na árvore
 	call_deferred("_place_overlay_labels")
 
@@ -278,6 +288,17 @@ func _apply_margins() -> void:
 	_margin.add_theme_constant_override("margin_right", mx)
 	_margin.add_theme_constant_override("margin_top", int(62.0 * s))
 	_margin.add_theme_constant_override("margin_bottom", int(92.0 * s))
+	if _prompt_key != null:
+		_prompt_key.add_theme_font_size_override("font_size", int(round(20.0 * s)))
+		_prompt_text.add_theme_font_size_override("font_size", int(round(20.0 * s)))
+	if _trk_margin != null:
+		_trk_margin.add_theme_constant_override("margin_left", mx)
+		_trk_margin.add_theme_constant_override("margin_right", mx)
+		_trk_margin.add_theme_constant_override("margin_top", int(62.0 * s))
+		_objective.add_theme_font_size_override("font_size", int(round(19.0 * s)))
+		_trk_where.add_theme_font_size_override("font_size", int(round(16.0 * s)))
+		_trk_mark.custom_minimum_size = Vector2(20.0 * s, 24.0 * s)
+		_trk_mark.queue_redraw()
 
 
 func set_time(t: String) -> void:
@@ -321,7 +342,7 @@ func set_battery(ratio: float) -> void:
 		_battery.low = ratio <= 0.2
 		_battery.queue_redraw()
 	if _battery_label != null:
-		_battery_label.add_theme_color_override("font_color", HorrorUI.BLOOD if ratio <= 0.2 else HorrorUI.DIM)
+		_battery_label.add_theme_color_override("font_color", HorrorUI.BLOOD if ratio <= 0.2 else HorrorUI.AMBIENT)
 
 
 static func _split_prompt(text: String) -> Array:
@@ -414,12 +435,87 @@ func subtitle(text: String, seconds: float = 4.0) -> void:
 	_sub_timer = maxf(seconds, 0.1)
 
 
-func set_objective(text: String) -> void:
+## Rastreador do objetivo (F3). `text` pode vir com o prefixo antigo "OBJETIVO · ".
+func set_objective(text: String, show := false) -> void:
 	if _objective == null:
 		return
-	_objective.text = str(text)
-	# v5: o objetivo não aparece na tela (continua exposto para QA/autoplay)
-	_objective.visible = false
+	var t := str(text).strip_edges()
+	if t.begins_with("OBJETIVO · "):
+		t = t.substr(11)
+	var before := _trk_title
+	_trk_title = t
+	_objective.text = t
+	var where := ""
+	if t != "":
+		var info: Dictionary = Missions.hud()
+		if not info.is_empty() and str(info.get("title", "")) == t:
+			if int(info.get("floor", -99)) != Game.current_floor() and str(info.get("where", "")) != "":
+				where = str(info["where"])
+			var extra := int(info.get("extra", 0))
+			if extra > 0:
+				where = (where + "   " if where != "" else "") + "+%d em aberto" % extra
+	_trk_where.text = where
+	_trk_where.visible = where != ""
+	if t == "":
+		return
+	if before != "" and before != t:
+		# o objetivo mudou de verdade: pulso + folha virando (regra C1: "anotado")
+		_trk_pulse = 1.0
+		_trk_show_t = 9.0
+		Audio.play_sfx("page_turn", -24.0)
+	elif show:
+		_trk_show_t = maxf(_trk_show_t, 6.0)
+
+
+## Modo da opção: 0 sempre · 1 ao mudar · 2 nunca.
+func _trk_mode() -> int:
+	return clampi(int(round(float(Game.get_setting("objetivo_hud", 0.0)))), 0, 2)
+
+
+## Visível agora? (QA) — alfa do rastreador acima de 0,5.
+func tracker_visible() -> bool:
+	return _trk_margin != null and _trk_margin.visible and _trk_alpha > 0.5
+
+
+func tracker_where() -> String:
+	return _trk_where.text if _trk_where != null else ""
+
+
+func _build_tracker() -> void:
+	_trk_margin = MarginContainer.new()
+	_trk_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ign(_trk_margin)
+	_root.add_child(_trk_margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_ign(box)
+	_trk_margin.add_child(box)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_ign(row)
+	box.add_child(row)
+	_trk_mark = _TrkMark.new()
+	row.add_child(_trk_mark)
+	_objective = HorrorUI.mono("", 19, HorrorUI.INK)
+	_objective.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_objective.add_theme_constant_override("outline_size", 3)
+	row.add_child(_objective)
+	var line2 := HBoxContainer.new()
+	_ign(line2)
+	box.add_child(line2)
+	var indent := Control.new()
+	indent.custom_minimum_size.x = 28
+	_ign(indent)
+	line2.add_child(indent)
+	_trk_where = HorrorUI.mono("", 16, Color(HorrorUI.INK, 0.78))
+	_trk_where.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_trk_where.add_theme_constant_override("outline_size", 3)
+	_trk_where.visible = false
+	line2.add_child(_trk_where)
+	_trk_margin.modulate.a = 0.0
+	_apply_margins()
 
 
 func death_flash() -> void:
@@ -464,9 +560,36 @@ func _process(delta: float) -> void:
 			_room_box.modulate.a = clampf(_room_fade, 0.0, 1.0)
 			if _room_fade <= 0.0:
 				_room_box.visible = false
+	if _trk_margin != null:
+		if _trk_show_t > 0.0:
+			_trk_show_t -= delta
+		var mode := _trk_mode()
+		var want := 0.0
+		if _trk_title != "" and mode != 2 and not (_room_box != null and _room_box.visible):
+			if mode == 0 or _trk_show_t > 0.0:
+				want = 1.0
+		_trk_alpha = move_toward(_trk_alpha, want, delta * 3.0)
+		_trk_pulse = maxf(0.0, _trk_pulse - delta / 1.3)
+		var glow := 1.0 + 0.55 * _trk_pulse
+		_trk_margin.modulate = Color(glow, glow, glow * 0.92, _trk_alpha * 0.94)
+		_trk_margin.visible = _trk_alpha > 0.01
 	if _threat_rect != null and _threat > 0.02:
 		var p := 0.55 + 0.25 * sin(_blink_t * TAU * 0.9)
 		_threat_rect.color = Color(HorrorUI.BLOOD, 0.10 * _threat * p)
+
+
+class _TrkMark extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(20, 24)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var h := minf(size.y, size.x * 1.2) * 0.26
+		var w := h * 0.95
+		var col := Color(HorrorUI.INK, 0.95)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.55, -h), c + Vector2(w * 0.9, 0.0), c + Vector2(-w * 0.55, h)]), Color(0, 0, 0, 0.55))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.55 - 0.5, -h - 0.5), c + Vector2(w * 0.9 - 0.5, -0.5), c + Vector2(-w * 0.55 - 0.5, h - 0.5)]), col)
 
 
 class _BatteryOSD extends Control:
