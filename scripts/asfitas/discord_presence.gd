@@ -719,13 +719,23 @@ func list_uds(bases: PackedStringArray, prefix: String) -> PackedStringArray:
 	return out
 
 
+## Só os caminhos que existem (stat). É o que evita os ERROR "Connection to remote host failed!" de tentar
+## conectar em caminho que não existe (o DirAccess não lista sockets unix em todo sistema).
+static func uds_existing(bases: PackedStringArray, prefix: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for c in uds_candidates(bases, prefix):
+		if FileAccess.file_exists(c):
+			out.append(c)
+	return out
+
+
 func _uds_start() -> void:
 	if not ClassDB.class_exists("StreamPeerUDS"):
 		_set_status("no_transport")
 		return
 	_uds_candidates = list_uds(_env_dirs(), _prefix_in_use)
 	if _uds_candidates.is_empty():
-		_uds_candidates = uds_candidates(_env_dirs(), _prefix_in_use)   # fallback: tenta os caminhos padrão
+		_uds_candidates = uds_existing(_env_dirs(), _prefix_in_use)
 	_uds_index = 0
 	transport = "uds"
 	_set_status("starting")
