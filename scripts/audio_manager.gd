@@ -59,9 +59,48 @@ func duck_music(on: bool, duration: float = 0.25) -> void:
 	)
 
 
+## ---- porta trancada (pedido a09): três variações sintetizadas no SoundCraft ----
+## `play_sfx("door_locked")` sorteia uma das três (sem repetir a mesma duas vezes seguidas) e varia
+## levemente o tom (±2,5 %); qualquer outro `file` toca o arquivo pedido, como antes.
+const DOOR_LOCKED_VARIANTS := ["door_locked", "door_locked_b", "door_locked_c"]
+var _door_locked_last := ""
+## QA (fase `som_porta`): último arquivo resolvido em play_sfx e quantas vezes cada um tocou.
+var sfx_last := ""
+var sfx_counts: Dictionary = {}
+
+
+func sfx_reset() -> void:
+	sfx_last = ""
+	sfx_counts.clear()
+
+
+## variações de porta trancada que existem de fato (para o sorteio e para o QA).
+func door_locked_variants() -> Array:
+	var out: Array = []
+	for v in DOOR_LOCKED_VARIANTS:
+		if ResourceLoader.exists("res://assets/audio/%s.ogg" % v):
+			out.append(v)
+	return out
+
+
+func _pick_door_locked() -> String:
+	var avail: Array = []
+	for v in DOOR_LOCKED_VARIANTS:
+		if v != _door_locked_last and ResourceLoader.exists("res://assets/audio/%s.ogg" % v):
+			avail.append(v)
+	if avail.is_empty():
+		return DOOR_LOCKED_VARIANTS[0]
+	var pick: String = avail[randi() % avail.size()]
+	_door_locked_last = pick
+	return pick
+
+
 func play_sfx(file: String, volume_db := -8.0, pitch := 1.0) -> void:
 	var path := file
 	if not path.begins_with("res://"):
+		if file == "door_locked":
+			file = _pick_door_locked()
+			pitch *= randf_range(0.975, 1.025)
 		path = "res://assets/audio/%s.ogg" % file
 		if not ResourceLoader.exists(path):
 			path = "res://assets/audio/%s.wav" % file
@@ -75,6 +114,8 @@ func play_sfx(file: String, volume_db := -8.0, pitch := 1.0) -> void:
 	add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
+	sfx_last = path.get_file().get_basename()
+	sfx_counts[sfx_last] = int(sfx_counts.get(sfx_last, 0)) + 1
 
 ## ---- SFX de UI global (reforma 20/12/2026, pedido 1 do autor) ----
 ## `Audio.ui(kind)`: hover | click | back | error | tick (+ KALI-OS, reforma F5: win_open |
