@@ -5,8 +5,9 @@ extends CanvasLayer
 ## sob o centro em duas linhas (nome do objeto em itálico Cormorant 34 + `E` em
 ## Plex Mono 15 na frente da ação); anotação/legenda no rodapé esquerdo (mono
 ## `anotado` + itálico 34); `● REC` + timecode VCR OSD no topo direito;
-## `bateria` (mono 15) + barra fina de 2 px no rodapé direito (preenchimento
-## sangue). Sem data âmbar, sem barra de objetivo visível, sem molduras.
+## ícone de bateria (`BatteryWidget`, 5 células; scripts/asfitas/battery_widget.gd)
+## com legenda mono 15 no rodapé direito. Sem data âmbar, sem barra de objetivo
+## visível, sem molduras.
 ## F3 (20/12/2026): rastreador de objetivo de 1 linha no topo esquerdo (`▸ TÍTULO` +
 ## andar de destino em cinza), com a opção `objetivo_hud` (sempre / ao mudar /
 ## nunca). `_objective` é o rótulo do título (texto p/ QA).
@@ -16,6 +17,7 @@ extends CanvasLayer
 ## `_room_box/_room_label`, setters e `death_flash()`/`toast()`/`subtitle()`.
 
 const Missions := preload("res://scripts/missions.gd")
+const BatteryWidget := preload("res://scripts/asfitas/battery_widget.gd")
 
 var _root: Control
 var _margin: MarginContainer
@@ -29,8 +31,7 @@ var _trk_show_t := 0.0
 var _rec_text: Label
 var _rec_dot: Label
 var _timecode: Label
-var _battery: _BatteryOSD
-var _battery_label: Label
+var _battery: BatteryWidget
 var _nv: Label
 var _mic: Label
 var _focus: Label
@@ -164,11 +165,8 @@ func _build() -> void:
 	_timecode.add_theme_font_size_override("font_size", 18)
 	_timecode.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(_timecode)
-	# estados discretos (NV/MIC/FOCO/PRENDE) em mono 15 — só quando ligados
-	_nv = HorrorUI.mono("● NV", 15, HorrorUI.INK)
-	_nv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_nv.visible = false
-	tr.add_child(_nv)
+	# estados discretos (MIC/FOCO/PRENDE) em mono 15 — só quando ligados; o "● NV"
+	# mora no widget da bateria, acima do ícone (ver _battery/set_night_vision).
 	_mic = HorrorUI.mono("MIC OFF", 15, HorrorUI.AMBIENT)
 	_mic.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_mic.visible = false
@@ -217,19 +215,10 @@ func _build() -> void:
 	_floor.visible = false
 	bl.add_child(_floor)
 
-	var br := VBoxContainer.new()
-	br.add_theme_constant_override("separation", 6)
-	br.custom_minimum_size.x = 120
-	br.size_flags_vertical = Control.SIZE_SHRINK_END
-	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(br)
-	_battery_label = HorrorUI.mono("bateria", 15, HorrorUI.AMBIENT)
-	_battery_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	br.add_child(_battery_label)
-	_battery = _BatteryOSD.new()
-	_battery.custom_minimum_size = Vector2(120, 8)
-	_ign(_battery)
-	br.add_child(_battery)
+	# bateria: ícone de verdade (5 células) + legenda, no rodapé direito
+	_battery = BatteryWidget.new()
+	bottom.add_child(_battery)
+	_nv = _battery.nv_label
 
 	# título de lugar (transitório, canto superior esquerdo) e overlays
 	_room_box = VBoxContainer.new()
@@ -291,6 +280,8 @@ func _apply_margins() -> void:
 	if _prompt_key != null:
 		_prompt_key.add_theme_font_size_override("font_size", int(round(20.0 * s)))
 		_prompt_text.add_theme_font_size_override("font_size", int(round(20.0 * s)))
+	if _battery != null:
+		_battery.set_ui_scale(s)
 	if _trk_margin != null:
 		_trk_margin.add_theme_constant_override("margin_left", mx)
 		_trk_margin.add_theme_constant_override("margin_right", mx)
@@ -338,11 +329,7 @@ func set_archive(t: String) -> void:
 
 func set_battery(ratio: float) -> void:
 	if _battery != null:
-		_battery.ratio = clampf(ratio, 0.0, 1.0)
-		_battery.low = ratio <= 0.2
-		_battery.queue_redraw()
-	if _battery_label != null:
-		_battery_label.add_theme_color_override("font_color", HorrorUI.BLOOD if ratio <= 0.2 else HorrorUI.AMBIENT)
+		_battery.set_ratio(ratio)
 
 
 static func _split_prompt(text: String) -> Array:
@@ -590,16 +577,6 @@ class _TrkMark extends Control:
 		var col := Color(HorrorUI.INK, 0.95)
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.55, -h), c + Vector2(w * 0.9, 0.0), c + Vector2(-w * 0.55, h)]), Color(0, 0, 0, 0.55))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.55 - 0.5, -h - 0.5), c + Vector2(w * 0.9 - 0.5, -0.5), c + Vector2(-w * 0.55 - 0.5, h - 0.5)]), col)
-
-
-class _BatteryOSD extends Control:
-	var ratio := 0.85
-	var low := false
-
-	func _draw() -> void:
-		var w := size.x
-		draw_rect(Rect2(0, 0, w, 2), Color(HorrorUI.INK, 0.14))
-		draw_rect(Rect2(0, 0, w * clampf(ratio, 0.0, 1.0), 2), HorrorUI.BLOOD)
 
 
 class _Reticle extends Control:
