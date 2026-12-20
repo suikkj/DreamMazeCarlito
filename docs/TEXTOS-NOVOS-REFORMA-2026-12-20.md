@@ -194,10 +194,10 @@ _24 missões · 72 dicas · 5 dicas finais com a senha/ordem literal (⚠)._
 | Opções (`scripts/asfitas/options_ui.gd`) | **objetivo na tela**: `SEMPRE` · `AO MUDAR` · `NUNCA` |
 | Diário [J] (`scripts/asfitas/journal_ui.gd`) | `DIÁRIO DE MISSÕES` · `A NOITE DE CARLITO · 13 DE DEZEMBRO · FITA 01 · T.U.R. / KALI-OS` · `PERGUNTA` · `MISSÕES n/N` · `+ N a descobrir` · `OBJETIVO ATUAL` / `FEITA` / `OPCIONAL` · `DICAS` · `[ENTER] PEDIR A PRIMEIRA DICA (0/3)` / `PEDIR OUTRA DICA` / `SEM MAIS DICAS` · `PISTAS` · `SUSPEITAS` · `FITA 01 — 7 TRECHOS` · `n/7` |
 | Diário, estados vazios | `Nenhuma pista ainda. Explore as salas com [E] e leia os papéis.` · `Ainda sem suspeitas. Cruze duas pistas para formar uma.` · `A noite acabou. Não há mais o que fazer aqui.` |
-| Diário, rodapé de teclas | `[J] / [Esc] fechar · [↑] [↓] missões · [Enter] dica · [Tab] mapa · [I] inventário · [R] rebobinar` |
+| Diário, rodapé de teclas | `[J] / [Esc] fechar · [↑] [↓] missões · [Enter] dica · [M] mapa · [TAB] inventário · [R] rebobinar` |
 | Painel do elevador (`floor_panel.gd`) | `DESTINO DA MISSÃO · ANDAR 04 · ENFERMARIA` · `DESTINO DA MISSÃO · você já está no andar certo` · `Escolha um andar.` |
 | Elevador, motivos de bloqueio | `SOBRECARGA — o elevador não para no andar 3. Use a escada de emergência dos Achados.` · `SOBRECARGA — religue o painel no Arquivo Morto primeiro.` · `QUEDA — o elevador principal está fora de serviço. O caminho é o elevador de carga, na Sala de Máquinas.` (os demais já existiam: `PRECISA DO MAPA`, `SEM CARGA — O ELEVADOR RECUSA`, `CARGA — Quarto? só pelo elevador de carga`, `LAVANDERIA — SEM CARGA (religue a energia)`) |
-| Mapa [Tab] (`map_ui.gd`) | `ANDARES` · legenda `DESTINO` / `VOCÊ` · `DESTINO DA MISSÃO` · `← → TROCAR ANDAR` |
+| Mapa [M] (`map_ui.gd`) | `ANDARES` · legenda `DESTINO` / `VOCÊ` · `DESTINO DA MISSÃO` · `← → TROCAR ANDAR` |
 | Pausa (`pause_ui.gd`) | linha `objetivo · <título em minúsculas>` abaixo de `fita 01 · <sala> · <tempo>` |
 | Título → CONTINUAR (`title_ui.gd`) | `FITA 01 · <SALA POR EXTENSO> · mm:ss` e, numa linha pequena abaixo, o título da missão em que a gravação parou |
 | Título → OPÇÕES | agora abre a tela de opções de verdade (antes: um aviso dizendo que ficavam "no desktop durante a fita") |

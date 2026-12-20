@@ -55,6 +55,7 @@ var _wall_evidence := 0
 var _ride_click := 0
 var _ride_lock_seen := false
 var _ride_deaths := 0
+var _death_floor := -99   # a22: andar do labirinto onde o jogador morreu (para voltar pra lá no QA)
 var _approach_shots := 0
 var music_by_loc := {}
 var _corr_music := {}
@@ -729,7 +730,7 @@ func _phase_map2() -> void:
 	await _w(0.4)
 	main.toggle_map()
 	await _w(0.6)
-	_check("mapa abre com Tab", bool(main.map.is_active()))
+	_check("mapa abre com M (toggle_map)", bool(main.map.is_active()))
 	await _shot("mapa_corredor")
 	var fl: Array = main.map.floors_list()
 	_check("mapa multilayer lista os andares com sala", fl.has(-2) and fl.has(0) and fl.has(1) and fl.has(2) and fl.has(10), str(fl))
@@ -2800,6 +2801,9 @@ func _force_death() -> void:
 
 
 ## Morte: "SINAL PERDIDO" + escolha (Rebobinar a fita / Sair da gravação).
+## a22: "Rebobinar a fita" renasce na SALA do último save (antes era no elevador
+## do andar onde morreu). Aqui o save é registrado no corredor e a morte é no
+## labirinto do andar 1 → o destino do renascer é o corredor, vivo e no controle.
 func _phase_death() -> void:
 	Game.story_bypass = true
 	main.debug_noai = false
@@ -2809,6 +2813,7 @@ func _phase_death() -> void:
 	_connect_player()
 	await _use_id("map_board", "MAPA")
 	await _close_modals()
+	Game.record_objective_save()          # save do objetivo concluído no corredor
 	Game.run["maze_floor"] = 1
 	main._load_location("labirinto", "escritorio", false)   # como se voltasse do escritório
 	await _w(1.0)
@@ -2840,15 +2845,16 @@ func _phase_death() -> void:
 	await _click(bt[0])
 	await _w(0.8)
 	await _wait_control(4.0)
-	var ep: Vector3 = main.world.elevator_center_point()
-	var dp := Vector2(main.player.global_position.x - ep.x, main.player.global_position.z - ep.z).length()
-	_check("Rebobinar a fita: renasce no elevador do andar onde morreu", _loc() == "labirinto" and dp < 1.2 and int(Game.current_floor()) == 1 and bool(main.player.alive), "loc=%s d=%.2f floor=%d alive=%s" % [_loc(), dp, int(Game.current_floor()), str(main.player.alive)])
-	var ed := 999.0
-	if main.ele != null and is_instance_valid(main.ele):
-		ed = Vector2(main.ele.global_position.x - main.player.global_position.x, main.ele.global_position.z - main.player.global_position.z).length()
-	_check("Rebobinar a fita: Drifter de volta ao lugar de origem (longe do elevador)", ed > 8.0, "dist=%.1f" % ed)
+	await _w(1.6)
+	_check("Rebobinar a fita: renasce na sala do último save (corredor), vivo e no controle", _loc() == "corredor" and bool(main.player.alive) and str(main.mode) == "game" and not get_tree().paused and not bool(main.player.cinematic), "loc=%s alive=%s mode=%s" % [_loc(), str(bool(main.player.alive)), str(main.mode)])
+	_check("Rebobinar a fita: sem tela preta (death_flash limpo no HUD e fade aberto)", _hud_death_alpha() < 0.01 and main.fade != null and main.fade.color.a < 0.05, "death_a=%.2f fade=%.2f" % [_hud_death_alpha(), main.fade.color.a if main.fade != null else -1.0])
 	await _shot("death_rebobinar")
-	# --- 2ª morte: escolhe "Sair da gravação"
+	# --- 2ª morte (labirinto do andar 1): escolhe "Sair da gravação"
+	Game.run["maze_floor"] = 1
+	main._load_location("labirinto", "escritorio", false)
+	await _w(1.0)
+	_connect_player()
+	await _wait_control(3.0)
 	await _force_death()
 	guard = 0.0
 	while not (main.choice != null and main.choice.visible) and guard < 12.0:
@@ -2860,7 +2866,7 @@ func _phase_death() -> void:
 		if bt2.size() > 1:
 			await _click(bt2[1])
 	await _w(1.2)
-	_check("Sair da gravação: volta ao menu do laptop (desktop)", str(main.mode) == "frame" and bool(main.desktop.visible) and not main.choice.visible, "mode=%s desktop=%s" % [str(main.mode), str(main.desktop.visible)])
+	_check("Sair da gravação: volta ao menu do laptop (desktop)", str(main.mode) == "frame" and bool(main.desktop.visible) and not main.choice.visible, "mode=%s desktop=%s" % [str(main.mode), str(bool(main.desktop.visible))])
 	await _shot("death_desktop")
 
 
@@ -3271,20 +3277,23 @@ func _phase_keys() -> void:
 	await _tap(KEY_ESCAPE)
 	await _w(0.7)
 	_check("ESC fecha a pausa", not main.pause.visible and not get_tree().paused)
-	await _tap(KEY_TAB)
+	await _tap(KEY_M)
 	await _w(0.7)
-	_check("TAB abre o mapa", main.map.is_active())
+	_check("M abre o mapa", main.map.is_active())
 	await _shot("keys_map")
+	await _tap(KEY_M)
+	await _w(0.6)
+	_check("M fecha o mapa", not main.map.is_active())
 	await _tap(KEY_TAB)
 	await _w(0.6)
-	_check("TAB fecha o mapa", not main.map.is_active())
-	await _tap(KEY_I)
-	await _w(0.6)
-	_check("I abre o inventário", main.inventory.visible)
+	_check("TAB abre o inventário/Acervo", main.inventory.visible)
 	await _shot("keys_inventory")
+	await _tap(KEY_TAB)
+	await _w(0.6)
+	_check("TAB fecha o inventário/Acervo", not main.inventory.visible and not get_tree().paused)
 	await _tap(KEY_I)
 	await _w(0.6)
-	_check("I fecha o inventário", not main.inventory.visible and not get_tree().paused)
+	_check("I não abre mais o inventário (nem o mapa)", not main.inventory.visible and not main.map.is_active())
 	await _tap(KEY_F)
 	await _w(1.2)
 	_check("F liga a visão noturna", bool(main.player.night_vision))
@@ -4141,6 +4150,16 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 				await _w(0.25)
 				t2 += 0.25
 		await _w(1.3)
+	# a22: morreu durante a tentativa (o modal de morte foi clicado por
+	# _use_area -> _wait_control): renasce na sala do save, volta ao labirinto
+	# e tenta a viagem de novo (antes seguia no corredor e acusava bug).
+	if _death_floor >= -2 or not bool(main.player.alive) or main.world != w or (main.choice != null and main.choice.visible):
+		await _wait_respawn()
+		_ride_deaths = int(_ride_deaths) + 1
+		if int(_ride_deaths) <= 3:
+			await _w(0.6)
+			await _ride_elevator(floor_num, expect_loc)
+		return
 	if not _check("portas do elevador abrem", bool(main.world.get("_elevator_open"))):
 		await _bug("CRÍTICA", "Progressão", "Elevador do corredor não abre depois do mapa", "prompt=%s" % main.player.current_prompt)
 		await _bypass("abrir elevador", func() -> void: main.world.open_elevator())
@@ -4793,6 +4812,43 @@ func _wait_respawn() -> void:
 				and not (main.choice != null and main.choice.visible):
 			break
 	await _w(0.2)
+	await _reenter_maze_after_respawn()
+
+
+## a22 — desde que morrer devolve o jogador à sala do último save (ou ao
+## corredor, sem save), os testes que continuam no labirinto precisam voltar ao
+## labirinto do andar onde morreram depois de clicar em "Rebobinar a fita":
+## sala → porta → labirinto (ou corredor → elevador) e, se preciso, elevador
+## até o andar da morte. Só age quando o QA registrou uma morte no labirinto.
+func _reenter_maze_after_respawn() -> void:
+	if _death_floor < -2:
+		return
+	var floor_death := _death_floor
+	_death_floor = -99
+	if _loc() == "labirinto" or main.world == null:
+		return
+	if main.player == null or not is_instance_valid(main.player) or not bool(main.player.alive):
+		return
+	await _wait_control(3.0)
+	if _loc() != "corredor":
+		var door := _area_prefix("door_labirinto_")
+		if door != null:
+			await _use_area(door, "LABIRINTO", false, "porta para o labirinto")
+			await _wait_location("labirinto", 4.0)
+			await _wait_control(3.0)
+	if _loc() == "labirinto":
+		if int(Game.current_floor()) != floor_death:
+			await _ride_elevator(floor_death, "labirinto")
+	elif _area("elevator") != null and Game.has_item("mapa"):
+		await _ride_elevator(floor_death, "labirinto")
+
+
+## Transparência do ColorRect preto da morte no HUD (death_flash): 1 = preto.
+func _hud_death_alpha() -> float:
+	if main == null or main.hud == null:
+		return -1.0
+	var r: Variant = main.hud.get("_death")
+	return (r as ColorRect).color.a if r is ColorRect else -1.0
 
 
 ## Na tela de morte ("SINAL PERDIDO") clica em "Rebobinar a fita" (botão 0).
@@ -4827,6 +4883,8 @@ func _on_caught() -> void:
 	if main.ele != null and is_instance_valid(main.ele):
 		var e: Vector3 = main.ele.global_position
 		row["drifter"] = [snappedf(e.x, 0.01), snappedf(e.z, 0.01)]
+	if str(row["loc"]) == "labirinto":
+		_death_floor = int(Game.current_floor())
 	deaths.append(row)
 	print("[QA2] DEATH #%d %s" % [deaths.size(), str(row)])
 	_death_shot.call_deferred(deaths.size())
@@ -5196,9 +5254,9 @@ func _phase_mudancas() -> void:
 	main.read_doc("ramais")
 	await _w(0.5)
 	_check("papel com design abre o zoom", main.zoom != null and main.zoom.visible, "")
-	await _tap(KEY_I)
+	await _tap(KEY_TAB)
 	await _w(0.4)
-	_check("I abre o inventário mesmo com o zoom aberto", main.inventory != null and main.inventory.visible, "")
+	_check("TAB abre o inventário/Acervo mesmo com o zoom aberto", main.inventory != null and main.inventory.visible, "")
 	# 3) item de papel é interagível: USAR abre o design de novo
 	var inv_items: Variant = main.inventory.get("_items")
 	if inv_items is Array:
@@ -5253,9 +5311,16 @@ func _phase_mudancas() -> void:
 	_check("Drifter aparece depois do objetivo do Escritório", main.ele != null, "")
 	main.debug_noai = true
 	# 7) porta do elevador do labirinto some de verdade (longe e de costas)
+	# a11_elevador: o sumiço só vale no andar da missão ativa — põe a missão
+	# "bilhete" (andar 1) e o labirinto do andar 1 para exercitar a regra.
 	Game.story_bypass = true
 	Game.save_disabled = true
 	Game.new_run(20261304)
+	Game.set_flag("map_taken", true)
+	Game.set_flag("elevator_used", true)
+	Game.run["floor"] = 1
+	Game.run["elevator_floor"] = 1
+	Game.run["maze_floor"] = 1
 	main.debug_noai = true
 	main._load_location("labirinto", "", false)
 	await _w(1.0)
@@ -5682,7 +5747,7 @@ func _phase_ui_menu() -> void:
 			var paper: bool = sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.LABEL_PAPER)
 			tag_ok = fp != null and fp.resource_path.ends_with("SpecialElite-Regular.ttf") and paper
 	_check("sem a frase de subtítulo", t.find_child("TapeLine", true, false) == null, "")
-	_check("título em silêncio: nenhuma faixa de música tocando (pedido 6)", str(Music.state) == "", "state=%s" % str(Music.state))
+	_check("título toca a faixa 'menu' (pedido a01_menu_audio 20/12/2026: música no menu)", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
 	var hint_found := false
 	for hn in t.find_children("*", "Label", true, false):
 		if str((hn as Label).text).to_lower().contains("não fique parado"):
@@ -5922,7 +5987,9 @@ func _phase_ui_hud() -> void:
 	h.set_breath(true)
 	h.set_battery(0.12)
 	await _frames(2)
-	_check("v5: estados NV/MIC/FOCO/PRENDE em mono 15 e bateria vermelha em 12%", h._nv.visible and h._mic.visible and h._focus.visible and h._breath.visible and h._battery.low and h._battery_label.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD), "")
+	var bcol: Color = h._battery.level_color()
+	var ccol: Color = h._battery.caption.get_theme_color("font_color")
+	_check("v5: estados NV/MIC/FOCO/PRENDE em mono 15 e bateria no widget de células em vermelho/baixa (12%)", h._nv.visible and h._mic.visible and h._focus.visible and h._breath.visible and h._battery.low and h._battery.state == "low" and bcol.r > 0.75 and bcol.g < 0.35 and ccol.r > 0.75 and ccol.g < 0.35, "estado=%s cor=%s" % [str(h._battery.state), str(bcol)])
 	await _shot("ui_hud_estado")
 	h.set_night_vision(false)
 	h.set_mic(false)
@@ -6128,26 +6195,39 @@ func _phase_ui_docosd() -> void:
 	ev_w.position = vpz * 0.5
 	Input.parse_input_event(ev_w)
 	await _frames(2)
+	# a18 (visor 3D): SEM botão o mouse gira o papel (yaw no rig); botão esquerdo
+	# segurado arrasta o papel (pan) e não gira
+	var ev_m := InputEventMouseMotion.new()
+	ev_m.position = vpz * 0.5 + Vector2(90, 0)
+	ev_m.relative = Vector2(90, 0)
+	Input.parse_input_event(ev_m)
+	await _frames(2)
+	_check("zoom v5: roda aproxima e o mouse (sem botão) gira o papel 3D", z._zoom > 1.0 and absf(z._rot) > 0.05 and z._rig != null and absf(z._rig.rotation.y) > 0.01, "zoom=%.2f rot=%.2f" % [z._zoom, z._rot])
+	var r0: float = z._rot
 	var ev_d := InputEventMouseButton.new()
 	ev_d.button_index = MOUSE_BUTTON_LEFT
 	ev_d.pressed = true
 	ev_d.position = vpz * 0.5
 	Input.parse_input_event(ev_d)
 	await _frames(1)
-	var ev_m := InputEventMouseMotion.new()
-	ev_m.position = vpz * 0.5 + Vector2(90, 0)
-	ev_m.relative = Vector2(90, 0)
-	Input.parse_input_event(ev_m)
+	var ev_p := InputEventMouseMotion.new()
+	ev_p.position = vpz * 0.5 + Vector2(0, -60)
+	ev_p.relative = Vector2(0, -60)
+	ev_p.button_mask = MOUSE_BUTTON_MASK_LEFT
+	Input.parse_input_event(ev_p)
 	await _frames(2)
-	_check("zoom v5: roda aproxima e arrastar com o mouse gira a imagem", z._zoom > 1.0 and absf(z._rot) > 0.05 and absf(z._holder.rotation) > 0.01, "zoom=%.2f rot=%.2f" % [z._zoom, z._rot])
+	_check("zoom v5: botão esquerdo + arrastar move o papel (pan vertical) e não gira", absf(z._pan.y) > 5.0 and is_equal_approx(z._rot, r0), "pan.y=%.1f rot=%.2f" % [z._pan.y, z._rot])
 	var ev_u := InputEventMouseButton.new()
 	ev_u.button_index = MOUSE_BUTTON_LEFT
 	ev_u.pressed = false
-	ev_u.position = vpz * 0.5 + Vector2(90, 0)
+	ev_u.position = vpz * 0.5 + Vector2(0, -60)
 	Input.parse_input_event(ev_u)
 	await _frames(2)
 	z._zoom = 1.0
 	z._rot = 0.0
+	z._pitch = 0.0
+	z._pan = Vector2.ZERO
+	z._pan_vel = Vector2.ZERO
 	z.call("_apply_pose")
 	await _frames(2)
 	await _shot("ui_doc_zoom")
@@ -6192,30 +6272,26 @@ func _phase_ui_docosd() -> void:
 	await _tap(KEY_ESCAPE)
 	await _w(0.4)
 	_check("leitor fecha com ESC", not n.visible, "")
-	# ---- 3) mapa v5: título/andar + lista de andares à esquerda, papel à direita
+	# ---- 3) mapa (reforma a06_mapa): título grande + UMA lista à esquerda, papel reto e claro à direita
 	Game.add_item("mapa")
 	main.toggle_map()
 	await _w(0.6)
 	var lf: int = int(mp.get("_layer_floor"))
 	var tf: Font = mp._title_lbl.get_theme_font("font")
 	var tf_ok: bool = tf is FontVariation and (tf as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf")
-	_check("mapa v5: 'andar <n>' Cinzel 42 e sala em mono 15 à esquerda", mp.is_active() and tf_ok and mp._title_lbl.get_theme_font_size("font_size") == 42 and str(mp._title_lbl.text) == "andar " + Game.floor_label(lf) and mp._sub_lbl.get_theme_font_size("font_size") == 15 and str(mp._sub_lbl.text) != "", str(mp._title_lbl.text))
+	_check("mapa: 'ANDAR <n>' Cinzel 54 e planta em mono 23 à esquerda", mp.is_active() and tf_ok and mp._title_lbl.get_theme_font_size("font_size") == 54 and str(mp._title_lbl.text) == "ANDAR " + Game.floor_label(lf) and mp._sub_lbl.get_theme_font_size("font_size") == 23 and str(mp._sub_lbl.text) != "", str(mp._title_lbl.text))
 	var fb: Dictionary = mp.get("_floor_buttons")
-	var sel_ok := fb.size() > 0
-	for f in fb.keys():
-		var b: Button = fb[f]
-		if int(f) == lf:
-			sel_ok = sel_ok and str(b.text).begins_with("—  ") and b.get_theme_color("font_color").is_equal_approx(HorrorUI.INK)
-	_check("mapa v5: lista de andares em Cormorant 32 com o atual em '—  ' tinta", fb.size() == mp.floors_list().size() and sel_ok and (fb.values()[0] as Button).get_theme_font_size("font_size") == 32, "n=%d" % fb.size())
-	_check("mapa v5: papel à direita inclinado 1,6° e escurecido; '● REC' + dicas M/W/S; sem moldura v3", absf(mp._drawing.rotation_degrees - 1.6) < 0.05 and mp._drawing.modulate.r < 0.8 and absf(mp._drawing.position.x - 220.0) < 2.0 and str(mp._rec.text) == "● REC" and mp._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and mp._hint_keys.get_child_count() >= 4 and (mp.get("_osd") as Dictionary).is_empty(), "rot=%.1f x=%.0f" % [mp._drawing.rotation_degrees, mp._drawing.position.x])
+	var sel_b: Button = fb.get(lf, null) as Button
+	_check("mapa: uma lista de andares (mono 25) com o andar atual em tinta cheia", fb.size() == mp.floors_list().size() and sel_b != null and sel_b.get_theme_color("font_color").is_equal_approx(HorrorUI.INK) and (fb.values()[0] as Button).get_theme_font_size("font_size") == 25, "n=%d" % fb.size())
+	_check("mapa: papel reto (0°), claro (sem modulate escuro) e '● REC' + dicas com a tecla do InputMap; sem moldura v3", absf(mp._drawing.rotation_degrees) <= 0.01 and mp._drawing.modulate.r > 0.99 and str(mp._rec.text) == "● REC" and mp._rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and mp._hint_keys.get_child_count() >= 4 and (mp.get("_osd") as Dictionary).is_empty(), "rot=%.1f mod=%.2f" % [mp._drawing.rotation_degrees, mp._drawing.modulate.r])
 	await _frames(3)
 	await _shot("ui_doc_map")
 	await _tap(KEY_S)
 	await _w(0.4)
-	_check("mapa v5: S (W/S andar) troca de andar e atualiza o título", mp.is_active() and int(mp.get("_layer_floor")) != lf and str(mp._title_lbl.text) == "andar " + Game.floor_label(int(mp.get("_layer_floor"))), "%d → %d" % [lf, int(mp.get("_layer_floor"))])
-	await _tap(KEY_M)
+	_check("mapa: S (W/S andar) troca de andar e atualiza o título", mp.is_active() and int(mp.get("_layer_floor")) != lf and str(mp._title_lbl.text) == "ANDAR " + Game.floor_label(int(mp.get("_layer_floor"))), "%d → %d" % [lf, int(mp.get("_layer_floor"))])
+	await _tap(AsFitasMap.map_key())
 	await _w(0.4)
-	_check("mapa fecha com M", not mp.is_active(), "")
+	_check("mapa fecha com a tecla do InputMap", not mp.is_active(), "")
 
 
 ## U6 (parte 1): pausa VCR v3 + tela de Opções convencional (azul de VCR).
@@ -6235,7 +6311,13 @@ func _phase_ui_pauseopts() -> void:
 		return
 	_check("pausa v5: 'pausado' em Cinzel 54 (título, sem caixa)", str(p._pause_lbl.text) == "pausado" and p._pause_lbl.get_theme_font_size("font_size") == 54 and ((p._pause_lbl.get_theme_font("font") is FontVariation and (p._pause_lbl.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf"))), str(p._pause_lbl.text))
 	_check("pausa v5: metadado 'fita 01 · sala · 0:00:0x' em Plex Mono 15 a 72%", str(p._meta.text).begins_with("fita 01 · ") and str(p._meta.text).contains("· 0:") and p._meta.get_theme_font_size("font_size") == 15 and p._meta.get_theme_color("font_color").is_equal_approx(HorrorUI.DIM) and p._meta.get_theme_font("font").resource_path.ends_with("IBMPlexMono-Regular.ttf"), str(p._meta.text))
-	_check("pausa v5: frase de canto 'ele não pausa.' (14%) e '● REC' vermelho em VCR OSD", str(p._corner_lbl.text) == "ele não pausa." and p._corner_lbl.get_theme_color("font_color").is_equal_approx(HorrorUI.FAINT) and str(p._osd_rec.text) == "● REC" and p._osd_rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and p._osd_rec.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), "")
+	_check("pausa v5: '● REC' vermelho em VCR OSD", str(p._osd_rec.text) == "● REC" and p._osd_rec.get_theme_color("font_color").is_equal_approx(HorrorUI.BLOOD) and p._osd_rec.get_theme_font("font").resource_path.ends_with("VCR_OSD_MONO_1.001.ttf"), "")
+	# pedido do autor (20/12/2026): o texto de canto da pausa (frase com "não pausa") saiu e não pode voltar.
+	var frase_pausa := ""
+	for nl in p.find_children("*", "Label", true, false):
+		if str((nl as Label).text).to_lower().contains("não pausa"):
+			frase_pausa = str((nl as Label).text)
+	_check("pausa v5: sem o texto de canto da pausa (nenhum Label com 'não pausa'; _corner_lbl não existe mais)", p.get("_corner_lbl") == null and frase_pausa == "", "frase='%s'" % frase_pausa)
 	_check("pausa v5: lista continuar / opções / voltar ao último ponto (habilitado — decisão 1-A) / sair para o menu", str(p._resume_button.get_meta("label")) == "continuar" and str(p._settings_button.get_meta("label")) == "opções" and str(p._quit_button.get_meta("label")) == "sair para o menu" and str(p._rewind_button.get_meta("label")) == "voltar ao último ponto" and not p._rewind_button.disabled and p._rewind_button.focus_mode != Control.FOCUS_NONE and p.rewind_requested.is_connected(Callable(main, "_on_pause_rewind")), "")
 	_check("pausa v5: opções em Cormorant Garamond 44 e foco inicial em continuar", p._resume_button.has_focus() and p._resume_button.get_theme_font("font").resource_path.ends_with("CormorantGaramond.ttf") and p._resume_button.get_theme_font_size("font_size") == 44, "")
 	var lo := 1.0
@@ -6265,15 +6347,19 @@ func _phase_ui_pauseopts() -> void:
 		var l := n as Label
 		if l.text == "opções" and l.get_theme_font("font") is FontVariation and (l.get_theme_font("font") as FontVariation).base_font.resource_path.ends_with("Cinzel.ttf") and l.get_theme_font_size("font_size") == 54:
 			title_ok = true
-	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + 12 linhas (a 5ª é 'objetivo na tela', a última 'presença no discord')", bg_v5 and title_ok and o._rows.size() == 12, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
-	_check("Opções v5: 1ª linha focada = '—  volume geral' em Cormorant 32 + valor em mono", o._rows[0].has_focus() and str(o._rows[0].text).begins_with("—  volume geral") and o._rows[0].get_theme_font_size("font_size") == 32 and o._rows[0].get_theme_stylebox("normal") is StyleBoxEmpty and str(o._values[0].text).contains("%"), str(o._rows[0].text))
+	_check("Opções v5: fundo escuro + título 'opções' Cinzel 54 + lista completa rolável (seções tela/renderização/som/controles/teclas/acessibilidade/sistema)", bg_v5 and title_ok and o._rows.size() == o._values.size() and o._rows.size() >= 40 and _opt_idx(o, "objetivo_hud") >= 0 and _opt_idx(o, "discord_presence") >= 0, "rows=%d bg=%s title=%s" % [o._rows.size(), str(bg_v5), str(title_ok)])
+	var mi := _opt_idx(o, "master")
+	o.focus_key("master")
+	await _frames(2)
+	var mrow: Button = o._rows[o.row_of(mi)]
+	_check("Opções v5: linha 'volume geral' focada = '—  volume geral' em Cormorant 32 + valor em mono", mrow.has_focus() and str(mrow.text).begins_with("—  volume geral") and mrow.get_theme_font_size("font_size") == 32 and mrow.get_theme_stylebox("normal") is StyleBoxEmpty and str(o._values[o.row_of(mi)].text).contains("%"), str(mrow.text))
 	await _shot("ui_options")
 	# ajustar volume geral (←→) persiste em Game.settings
 	var m0: float = float(Game.get_setting("master", 0.85))
 	await _tap(KEY_RIGHT)
 	await _w(0.2)
 	var m1: float = float(Game.get_setting("master", 0.85))
-	_check("←→ ajusta volume geral e persiste em Game.settings", absf(m1 - clampf(m0 + 0.1, 0.0, 1.0)) < 0.001 and str(o._values[0].text).contains("%"), "%.2f→%.2f" % [m0, m1])
+	_check("←→ ajusta volume geral e persiste em Game.settings", absf(m1 - clampf(m0 + 0.1, 0.0, 1.0)) < 0.001 and str(o._values[o.row_of(mi)].text).contains("%"), "%.2f→%.2f" % [m0, m1])
 	# escala de OSD: 100% → 125% e margem da pausa 96→120
 	o._selected = _opt_idx(o, "osd_scale")
 	o._style()
@@ -6511,8 +6597,8 @@ func _phase_ui_sizes() -> void:
 		p.open_settings()
 		await _w(0.3)
 		var mol := int(o.get("_margin").get_theme_constant("margin_left"))
-		var bad_o := _ui_rects_outside(o, vp)
-		_check("OSD %d%%: opções margem %d e 11 linhas sem corte" % [int(sc * 100), int(96 * sc)], mol == int(96 * sc) and o.visible and bad_o.is_empty(), "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
+		var bad_o := _ui_rects_outside_scroll(o, vp)
+		_check("OSD %d%%: opções margem %d e lista rolável sem corte (nada vaza na horizontal)" % [int(sc * 100), int(96 * sc)], mol == int(96 * sc) and o.visible and bad_o.is_empty() and o._scroll.get_global_rect().end.x <= vp.x + 1.0, "ml=%d bad=%s" % [mol, str(bad_o.slice(0, 2))])
 		await _shot("ui_scale_o%d" % int(sc * 100))
 		o.close()
 		p.resume()
@@ -6568,7 +6654,7 @@ func _ui_found_audit(tag: String, node: Node, vp: Vector2, need_focus := false) 
 					has_pause = true
 				if up.begins_with("PLAY") or up.contains("PLAY ▶"):
 					has_play = true
-	var bad := _ui_rects_outside(node, vp)
+	var bad := _ui_rects_outside_scroll(node, vp)
 	var fo := get_viewport().gui_get_focus_owner()
 	_check("%s: Label visível, tudo dentro do viewport, sem teal" % tag, n_lbl >= 1 and bad.is_empty() and not _ui_has_teal(node), "labels=%d bad=%s teal=%s" % [n_lbl, str(bad.slice(0, 2)), str(_ui_has_teal(node))])
 	_check("%s: PAUSE e PLAY não coexistem" % tag, not (has_pause and has_play), "")
@@ -7582,23 +7668,92 @@ func _phase_ui_sfx() -> void:
 	focus_prog.queue_free()
 
 
-## Reforma 20/12/2026, pedido 6: título em silêncio; a faixa 'menu' só entra
-## depois de NOVO JOGO / CONTINUAR; voltar ao título silencia de novo.
+## Faixa de música `state` realmente audível: algum player do autoload `Music` tocando
+## acima de -60 dB (usado por `ui_menu` e `menu_audio`).
+func _music_audible() -> bool:
+	for pl in Music.get("_players"):
+		if pl is AudioStreamPlayer and (pl as AudioStreamPlayer).playing and (pl as AudioStreamPlayer).volume_db > -60.0:
+			return true
+	return false
+
+
+## Volume (dB) do player ativo do autoload `Music` (para medir o fade-in).
+func _active_music_db() -> float:
+	var pls: Array = Music.get("_players")
+	var act: int = int(Music.get("_active"))
+	if pls.is_empty() or act < 0 or act >= pls.size() or pls[act] == null:
+		return -80.0
+	return float((pls[act] as AudioStreamPlayer).volume_db)
+
+
+## Pedido a01_menu_audio (20/12/2026): o título toca a faixa 'menu' (music_menu.ogg)
+## com fade-in de ~1,5 s; a faixa continua em Opções, no boot e no desktop, e
+## para/troca ao entrar no jogo (intro/explore). A pausa não mexe na trilha.
 func _phase_menu_audio() -> void:
 	Game.story_bypass = true
 	main._show_title()
 	await _w(0.8)
-	_check("título em silêncio (Music.state vazio)", str(Music.state) == "", "state=%s" % str(Music.state))
+	var streams: Dictionary = Music.get("_streams")
+	var menu_stream: AudioStream = streams.get("menu")
+	_check("título toca a faixa 'menu' (Music.state == menu)", str(Music.state) == "menu", "state=%s" % str(Music.state))
+	_check("faixa do título é assets/audio/music_menu.ogg", menu_stream != null and menu_stream.resource_path == "res://assets/audio/music_menu.ogg", str(menu_stream.resource_path if menu_stream != null else "nil"))
+	_check("título: player da faixa 'menu' tocando e audível (fade-in em andamento)", _music_audible() and _active_music_db() > -60.0, "db=%.1f" % _active_music_db())
+	await _w(1.0)
+	var db_alvo: float = _active_music_db()
+	_check("fade-in ~1,5 s: volume chega ao alvo (-15 dB)", absf(db_alvo - (-15.0)) <= 0.6 and _music_audible(), "db=%.1f" % db_alvo)
+	# Opções abertas no título não param nem reiniciam a faixa
+	main.title._show_options()
+	await _w(0.4)
+	_check("Opções abertas no título: a faixa 'menu' continua tocando", main.title.options_open() and str(Music.state) == "menu" and _music_audible() and absf(_active_music_db() - (-15.0)) <= 0.6, "state=%s db=%.1f" % [str(Music.state), _active_music_db()])
+	main.title._options.close()
+	await _w(0.3)
+	# NOVO JOGO → boot do Kali: a mesma faixa continua (play não reinicia)
 	main._on_title_new_game()
 	await _w(0.8)
-	_check("depois de NOVO JOGO (boot do Kali) a faixa 'menu' entra", str(Music.state) == "menu" and str(main.mode) == "boot", "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	_check("NOVO JOGO → boot: faixa 'menu' continua e o modo é boot", str(Music.state) == "menu" and str(main.mode) == "boot" and _music_audible(), "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	# voltar ao título NÃO silencia mais
+	main._show_title()
+	await _w(0.5)
+	_check("voltar ao título: a faixa 'menu' continua", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
+	# desktop do Kali (CONTINUAR sem local / após o boot): a faixa 'menu' continua
+	Game.new_run(20261401)
+	main._show_desktop()
+	await _w(0.5)
+	_check("desktop do Kali: a faixa 'menu' continua", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
+	# abrir a fita (intro): a faixa 'menu' para
+	main._start_chapter()
+	await _w(0.5)
+	_check("abrir a fita (intro): a faixa 'menu' para", str(main.mode) == "intro" and str(Music.state) == "" and not _music_audible(), "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	main.intro.visible = false
+	main.intro.set("_running", false)
+	# CONTINUAR a partir do título (save com local salvo): entra no jogo e troca para 'explore'
+	Game.new_run(20261401)
+	Game.set_flag("location", "corredor")
 	main._show_title()
 	await _w(0.8)
-	_check("voltar ao título silencia de novo", str(Music.state) == "", "state=%s" % str(Music.state))
+	_check("título com save: faixa 'menu' antes de CONTINUAR", Game.has_save and str(Music.state) == "menu" and _music_audible(), "state=%s has_save=%s" % [str(Music.state), str(Game.has_save)])
+	main._on_title_continue()
+	await _w(0.8)
+	_check("CONTINUAR no título: entra no jogo e a faixa troca para 'explore'", str(main.mode) == "game" and str(Music.state) == "explore", "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	# entrar no mundo: 'explore' entra e 'menu' sai
 	Game.new_run(20261401)
 	main._start_immediate("corredor", false)
-	await _w(1.0)
-	_check("entrar no mundo toca a faixa de exploração", str(Music.state) == "explore", "state=%s" % str(Music.state))
+	await _w(0.7)
+	_check("entrar no mundo: 'explore' entra e 'menu' sai", str(Music.state) == "explore" and _music_audible(), "state=%s" % str(Music.state))
+	# pausa dentro do jogo: a trilha não muda (comportamento atual mantido)
+	main.toggle_pause()
+	await _w(0.5)
+	_check("pausa aberta: a trilha do jogo continua em 'explore'", main.pause.visible and str(Music.state) == "explore" and _music_audible(), "state=%s" % str(Music.state))
+	main.pause.resume()
+	await _w(0.3)
+	_check("retomar da pausa: a trilha segue em 'explore'", str(Music.state) == "explore", "state=%s" % str(Music.state))
+	# sair da gravação para o desktop: a faixa 'menu' volta
+	main._to_desktop()
+	await _w(0.6)
+	_check("sair da gravação para o desktop: a faixa 'menu' volta", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
+	main._show_title()
+	await _w(0.4)
+	_check("título de novo: a faixa 'menu' segue tocando", str(Music.state) == "menu" and _music_audible(), "state=%s" % str(Music.state))
 
 
 func _bright_fraction(path: String, thr: float) -> float:
@@ -7920,7 +8075,7 @@ func _phase_desk_windows() -> void:
 	dk.open_app("player")
 	await _w(0.4)
 	await _shot("desk_quatro_janelas")
-	var bad := _ui_rects_outside(dk, vp)
+	var bad := _ui_rects_outside_scroll(dk, vp)
 	_check("com 4 janelas abertas nada de texto/botão visível fica fora da tela", bad.is_empty(), str(bad.slice(0, 3)))
 	Audio.ui_reset()
 	dk.close_app("player")
@@ -8113,11 +8268,15 @@ func _phase_desk_apps() -> void:
 		_check("configurações: controle '%s' existe" % k, bool(st.call("has_control", k)), "")
 	var sw: Control = (st.get("_controls") as Dictionary)["legendas"]
 	var before: bool = bool(Game.get_setting("legendas", true))
+	st.call("scroll_to_control", "legendas")
+	await _frames(2)
 	await _click(sw)
 	await _w(0.2)
 	_check("configurações: o interruptor 'Legendas' muda a configuração e o alias 'subtitles'", bool(Game.get_setting("legendas", true)) == (not before) and bool(Game.settings.get("subtitles", true)) == (not before), "antes=%s depois=%s" % [str(before), str(Game.get_setting("legendas", true))])
 	var sl: Control = (st.get("_controls") as Dictionary)["master"]
 	var vol0: float = float(Game.get_setting("master", 0.85))
+	st.call("scroll_to_control", "master")
+	await _frames(2)
 	var rc := sl.get_global_rect()
 	await _click_at(Vector2(rc.position.x + 8.0 + (rc.size.x - 16.0) * 0.20, rc.get_center().y))
 	await _w(0.2)
@@ -8584,18 +8743,18 @@ func _phase_map_pins() -> void:
 	_flags_to("caixa_musica")
 	Game.set_flag("elevator_fallen", false)
 	_check("missão ativa = caixa de música (andar 4)", str(Missions.active().get("id", "")) == "caixa_musica" and Missions.active_floor() == 4, str(Missions.active().get("id", "")))
-	# ---- mapa [Tab]
-	await _tap(KEY_TAB)
+	# ---- mapa [M]
+	await _tap(KEY_M)
 	await _w(0.6)
 	var mp: AsFitasMap = main.map
-	_check("Tab abre o mapa com o destino vindo da tabela de missões (andar 4)", mp.is_active() and mp.objective_floor == 4, "obj=%d" % mp.objective_floor)
+	_check("M abre o mapa com o destino vindo da tabela de missões (andar 4)", mp.is_active() and mp.objective_floor == 4, "obj=%d" % mp.objective_floor)
 	await _shot("map_pins_andar0")
 	mp._select_floor(4)
 	await _w(0.5)
 	await _shot("map_pins_andar4")
-	await _tap(KEY_TAB)
+	await _tap(KEY_M)
 	await _w(0.4)
-	_check("Tab fecha o mapa", not mp.is_active(), "")
+	_check("M fecha o mapa", not mp.is_active(), "")
 	# ---- painel do elevador
 	main.open_elevator_panel()
 	await _w(0.5)
@@ -8675,11 +8834,11 @@ func _phase_nav_misc() -> void:
 	_check("G4: a pausa esconde o HUD (cartão da sala e rastreador não vazam atrás dela)", not main.hud.visible, "")
 	await _tap(KEY_ESCAPE)
 	await _w(0.5)
-	await _tap(KEY_I)
+	await _tap(KEY_TAB)
 	await _w(0.6)
-	_check("G4: o Acervo [I] também esconde o HUD", main.inventory.visible and not main.hud.visible, "inv=%s hud=%s" % [str(main.inventory.visible), str(main.hud.visible)])
+	_check("G4: o Acervo [TAB] também esconde o HUD", main.inventory.visible and not main.hud.visible, "inv=%s hud=%s" % [str(main.inventory.visible), str(main.hud.visible)])
 	await _shot("acervo_sem_hud")
-	await _tap(KEY_I)
+	await _tap(KEY_TAB)
 	await _w(0.4)
 	# ---- tablet no idioma v6 (sem caixa verde)
 	main.tablet.open()
@@ -8710,7 +8869,7 @@ func _phase_nav_misc() -> void:
 	for d in o._descs:
 		if str(d["key"]) == "objetivo_hud":
 			has_obj_row = true
-	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._rows.size() == 12, "rows=%d" % o._rows.size())
+	_check("opções: linha 'objetivo na tela' (sempre / ao mudar / nunca)", has_obj_row and o._rows.size() >= 40, "rows=%d" % o._rows.size())
 	await _shot("title_opcoes_reais")
 	var oi := 0
 	for k in o._descs.size():
@@ -8734,7 +8893,7 @@ func _phase_nav_misc() -> void:
 func _opt_idx(o: Node, key: String) -> int:
 	var d: Array = o.get("_descs")
 	for k in d.size():
-		if str((d[k] as Dictionary)["key"]) == key:
+		if str((d[k] as Dictionary).get("key", "")) == key:
 			return k
 	return -1
 
