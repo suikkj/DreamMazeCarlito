@@ -269,7 +269,9 @@ func _play_whistle() -> void:
 	whistle_last_state = state
 	var gap := randf_range(float(config.get("whistle_gap_min", 4.0)), float(config.get("whistle_gap_max", 12.0)))
 	whistle_gap_last = gap
-	_whistle_clock = st.get_length() / maxf(_whistle_player.pitch_scale, 0.01) + gap
+	# `_whistle_clock` só corre com o player parado (ver _tick_whistle): é a pausa,
+	# de verdade, entre o fim desta frase e o começo da próxima.
+	_whistle_clock = gap
 	if whistle_log:
 		var dist := _flat_distance(player.global_position) if player != null and is_instance_valid(player) else -1.0
 		print("[DRIFTER] assobio %s (estado %d, jogador a %.1f m, próxima pausa %.1f s)" % [

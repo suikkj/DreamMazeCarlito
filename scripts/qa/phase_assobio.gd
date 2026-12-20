@@ -1,6 +1,6 @@
 extends RefCounted
 ## Fase de QA `assobio` (a20_assobio) — o Drifter assovia de verdade no labirinto.
-##   bash C:/dm-work/agents/tools/qa_slot.sh <tag> assob io   →  o nome é "assobio"
+##   bash C:/dm-work/agents/tools/qa_slot.sh <tag> assobio
 ## Mede de verdade, com AudioEffectCapture:
 ##   · o assobio é um AudioStreamPlayer3D no nó do Drifter, bus Creature, altura da cabeça;
 ##   · o volume cai com a distância (2,6 m → 26 m) e some além de max_distance;
@@ -13,20 +13,91 @@ const WHISTLE_FILES := ["drifter_whistle_a", "drifter_whistle_b", "drifter_whist
 const DISTS := [2.6, 6.0, 13.0, 26.0, 36.0]
 
 
-## RMS em dB e "brilho" (energia das diferenças / energia total ≈ passa-altas de 1ª ordem).
+## FFT radix-2 no lugar (1024 pontos, Hann): RMS (dBFS), energia acima de
+## 1,5 kHz (dB, mesma normalização nos dois casos) e centroide espectral (Hz).
+## O "brilho" antigo (diferença entre amostras / total) não servia aqui: o
+## assobio é quase senoide em ~0,9-1,2 kHz, então o passa-baixa de 850 Hz baixa
+## o nível inteiro e o brilho relativo quase não muda — quem muda é o centroide.
+static func _fft(re: PackedFloat32Array, im: PackedFloat32Array) -> void:
+	var n := re.size()
+	var j := 0
+	for i in range(1, n):
+		var bit := n >> 1
+		while (j & bit) != 0:
+			j ^= bit
+			bit >>= 1
+		j ^= bit
+		if i < j:
+			var tr := re[i]
+			re[i] = re[j]
+			re[j] = tr
+			var ti := im[i]
+			im[i] = im[j]
+			im[j] = ti
+	var length := 2
+	while length <= n:
+		var ang := -TAU / float(length)
+		var wr := cos(ang)
+		var wi := sin(ang)
+		var half := length >> 1
+		var base := 0
+		while base < n:
+			var cr := 1.0
+			var ci := 0.0
+			for k in half:
+				var ur := re[base + k]
+				var ui := im[base + k]
+				var vr := re[base + k + half] * cr - im[base + k + half] * ci
+				var vi := re[base + k + half] * ci + im[base + k + half] * cr
+				re[base + k] = ur + vr
+				im[base + k] = ui + vi
+				re[base + k + half] = ur - vr
+				im[base + k + half] = ui - vi
+				var ncr := cr * wr - ci * wi
+				ci = cr * wi + ci * wr
+				cr = ncr
+			base += length
+		length <<= 1
+
+
 static func _measure(buf: PackedVector2Array, n: int) -> Dictionary:
-	if n < 64:
-		return {"rms": -120.0, "hf": 0.0, "n": n}
+	if n < 1024:
+		return {"rms": -120.0, "hi": -180.0, "cent": 0.0, "n": n}
 	var acc := 0.0
-	var hf := 0.0
-	var prev := 0.0
 	for i in n:
 		var v: float = buf[i].x
 		acc += v * v
-		var d: float = v - prev
-		hf += d * d
-		prev = v
-	return {"rms": 10.0 * log(acc / float(n) + 1e-12) / log(10.0), "hf": hf / (acc + 1e-12), "n": n}
+	var rms_db: float = 10.0 * log(acc / float(n) + 1e-12) / log(10.0)
+	var nf := 1024
+	var sr := AudioServer.get_mix_rate()
+	var step := maxi(nf, int(n / 8.0))
+	var lo := 0.0
+	var tot := 0.0
+	var cen := 0.0
+	var wins := 0
+	var start := 0
+	while start + nf <= n and wins < 8:
+		var re := PackedFloat32Array()
+		var im := PackedFloat32Array()
+		re.resize(nf)
+		im.resize(nf)
+		for i in nf:
+			var w := 0.5 - 0.5 * cos(TAU * float(i) / float(nf - 1))
+			re[i] = buf[start + i].x * w
+			im[i] = 0.0
+		_fft(re, im)
+		for k in range(1, nf >> 1):
+			var p: float = re[k] * re[k] + im[k] * im[k]
+			var f := float(k) * sr / float(nf)
+			tot += p
+			cen += f * p
+			if f >= 1500.0:
+				lo += p
+		wins += 1
+		start += step
+	if wins == 0 or tot <= 0.0:
+		return {"rms": rms_db, "hi": -180.0, "cent": 0.0, "n": n}
+	return {"rms": rms_db, "hi": 10.0 * log(lo / float(wins) + 1e-18) / log(10.0), "cent": cen / tot, "n": n}
 
 
 static func run(q) -> void:
@@ -114,25 +185,33 @@ static func run(q) -> void:
 	test2.global_position = cam.global_position + Vector3(0.0, 0.0, -3.0)
 	Audio.set_occlusion(false)
 	await q._w(0.2)
+	cap2.clear_buffer()   # sem isso o buffer de 2 s estoura e volta zerado
 	test2.play()
-	await q._w(1.0)
+	await q._w(0.8)
 	var b_open := cap2.get_buffer(cap2.get_frames_available())
 	cap2.clear_buffer()
 	var m_open := _measure(b_open, b_open.size())
+	test2.stop()
+	await q._w(0.15)
 	Audio.set_occlusion(true)
 	await q._w(0.2)
-	test2.stop()
+	cap2.clear_buffer()
 	test2.play()
-	await q._w(1.0)
+	await q._w(0.8)
 	var b_wall := cap2.get_buffer(cap2.get_frames_available())
 	cap2.clear_buffer()
 	var m_wall := _measure(b_wall, b_wall.size())
-	print("[A20] oclusão: sem parede n=%d rms %.1f dB brilho %.4f · com parede n=%d rms %.1f dB brilho %.4f" % [
-		int(m_open["n"]), float(m_open["rms"]), float(m_open["hf"]), int(m_wall["n"]), float(m_wall["rms"]), float(m_wall["hf"])])
+	print("[A20] oclusão: sem parede n=%d rms %.1f dB · >1,5 kHz %.1f dB · centroide %.0f Hz | com parede n=%d rms %.1f dB · >1,5 kHz %.1f dB · centroide %.0f Hz" % [
+		int(m_open["n"]), float(m_open["rms"]), float(m_open["hi"]), float(m_open["cent"]),
+		int(m_wall["n"]), float(m_wall["rms"]), float(m_wall["hi"]), float(m_wall["cent"])])
 	q._check("parede no meio (Audio.set_occlusion): o nível do assobio cai (>= 3 dB)", float(m_open["rms"]) - float(m_wall["rms"]) >= 3.0,
 		"nível %.1f→%.1f dB" % [float(m_open["rms"]), float(m_wall["rms"])])
-	q._check("com parede o brilho (>1,5 kHz) desaba (<= 50% do aberto)", float(m_wall["hf"]) <= 0.5 * float(m_open["hf"]),
-		"brilho %.4f→%.4f" % [float(m_open["hf"]), float(m_wall["hf"])])
+	q._check("com parede a energia acima de 1,5 kHz cai (>= 3 dB)", float(m_open["hi"]) - float(m_wall["hi"]) >= 3.0,
+		">1,5 kHz %.1f→%.1f dB" % [float(m_open["hi"]), float(m_wall["hi"])])
+	# abafado = passa-baixa: o agudo (>1,5 kHz) tem de cair mais que o nível total
+	var rel_drop: float = (float(m_open["hi"]) - float(m_open["rms"])) - (float(m_wall["hi"]) - float(m_wall["rms"]))
+	q._check("com parede o som fica abafado: o agudo cai >= 3 dB mais que o nível total", rel_drop >= 3.0,
+		"agudo relativo -%.1f dB (total -%.1f dB, >1,5 kHz -%.1f dB)" % [rel_drop, float(m_open["rms"]) - float(m_wall["rms"]), float(m_open["hi"]) - float(m_wall["hi"])])
 	Audio.set_occlusion(false)
 	test2.queue_free()
 	AudioServer.remove_bus_effect(cidx, AudioServer.get_bus_effect_count(cidx) - 1)
@@ -162,8 +241,9 @@ static func run(q) -> void:
 
 	# deixa ele patrulhando e assoviando em intervalo curto (determinístico)
 	ele.configure({"whistle_gap_min": 1.0, "whistle_gap_max": 1.4, "vision_range": 0.0, "hearing_range": 0.0,
-		"patrol_wait": 0.15, "hunt_delay": 0.0, "arrival_grace": 30.0})
+		"patrol_wait": 0.15, "hunt": false, "hunt_delay": 0.0, "arrival_grace": 30.0})
 	ele.set_dormant()
+	ele._hunt_wait = 0.0   # o labirinto nasce caçando (hunt_delay 6 s); senão vira CHASE no meio do laço
 	ele.activate("patrol")
 	ele._whistle_clock = 0.3
 	await q._w(0.6)
