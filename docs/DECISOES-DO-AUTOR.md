@@ -30,7 +30,7 @@
 ## Regras já firmadas (não mudam)
 - PT-BR em tudo (código, HUD, falas, docs, commits); nome só “DreamMaze”; strings proibidas `FITA 04`, `MORTES`, `SEED %`, `— Kali`.
 - Drifter: só no labirinto, spawn o mais longe possível e sempre virado para o jogador; não commitar/`gitignore`, não redistribuir; jogo só para Lucas + 2 amigos.
-- Save real não pode mudar (`sha256 377fd57248ac0f1fa19c7cd1926511db596c4ee5e84aa142a7a52258e3dd9869`); QA sempre com `--qa-offscreen` + APPDATA isolado.
+- Save real: QA e build **nunca** escrevem nele (QA sempre com `--qa-offscreen` + APPDATA isolado). O arquivo muda legitimamente quando o autor joga: o sha `377fd572…9869` era a referência de 15/12 e ficou defasado (em 20/12 o save foi regravado às 01:11:43 por uma partida normal no jogo real; o `godot.log` dessa sessão não tem nenhuma linha `[QA2]`). A conferência é **antes/depois de cada rodada** (hash + data de gravação), nunca contra um sha fixo; **não restaurar backups antigos por causa de um sha diferente**.
 - Nunca `git add -A`; nunca `git init/clone/worktree` em `C:/Users/lucas`; nunca registrar credenciais (usar `[REDACTED]`).
 - Cada tela UI v5 e cada sala de assets só fecha com **gate verde + captura aprovada pelo autor**; depois de cada milestone registrar em `BUILD_REPORT.md` (feito, como verificado, o que falta, riscos).
 - “O mínimo de romanização”: arte é do autor (texturas pintadas por ele quando for o caso); assistente cuida de pipeline/código/encodagem.

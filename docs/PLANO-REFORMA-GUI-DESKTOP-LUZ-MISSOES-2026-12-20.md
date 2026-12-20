@@ -2,7 +2,7 @@
 
 > **Base:** build 2.6 assinado, branch `ui-v2`, commit `7cca40a`.
 > **Origem:** feedback do autor de 20/12/2026 (9 itens + prints) e pedido de reanálise geral (GUI, missões, "como elas deveriam aparecer").
-> **Status (20/12/2026):** **Fase 1 implementada e verificada** (ver §4, F1). As Fases 2–6 esperam sua aprovação do mockup do desktop (`docs/gui-conceito-html/11-desktop-kali-os-v6.html`, arquivo local fora do git como os demais mockups; abre no navegador) e as respostas da §7.
+> **Status (20/12/2026, noite):** **Fases 1–5 implementadas e verificadas** — F1 `3ced110` (menu, SFX, luz de cone), F2 `67b84c2` (desktop KALI-OS v6), F3+F4 `b067f09` (missões, HUD, Diário v6, mapa/elevador, auditoria de luz), F5 `acc720e` (sons do KALI-OS). **F6** (varredura total + build 3.0 assinado) está registrada no `BUILD_REPORT.md`. Pendências que só o autor resolve: ver §7 e `docs/TEXTOS-NOVOS-REFORMA-2026-12-20.md`. O mockup do desktop (`docs/gui-conceito-html/11-desktop-kali-os-v6.html`) fica local, fora do git, como os demais.
 > **Regra do projeto:** nenhuma fase fecha sem gate de QA verde **e** captura analisada. Textos novos passam pelo autor antes do commit (decisão 11).
 
 ---
@@ -184,7 +184,7 @@ Tamanho: P ≈ meio dia · M ≈ 1 dia · G ≈ 2–3 dias de trabalho contínuo
 - (Opcional, P2) chiado baixo de TV no título — só se você quiser algo além do silêncio.
 
 ### Fase 6 — QA total e entrega (M)
-- Varredura completa (87+ execuções) em 4 processos, `diag` 100/100, `static_checks` OK, save real com o mesmo sha.
+- Varredura completa (87+ execuções) em 4 processos, `diag` 100/100, `static_checks` OK, save real intacto (hash e data de gravação iguais antes/depois).
 - README/BUILD_REPORT/INSTALADOR-SEGURO atualizados; versão **3.0.0.0**; instaladores Windows e Linux assinados; commit + push.
 
 ---
@@ -202,7 +202,7 @@ Tamanho: P ≈ meio dia · M ≈ 1 dia · G ≈ 2–3 dias de trabalho contínuo
 | `missions_table`, `hud_objective`, `journal_v6`, `map_pins` (novas) | modelo, HUD, diário, mapa | log + capturas |
 | Regressão | `story` 94/94, `autoplay` 76/76, `diag` 100/100, `ui_sizes`, `static_checks` | log |
 
-Regras: QA sempre com `--qa-offscreen` e APPDATA isolado; o save real (`sha256 377fd572…9869`) não pode mudar.
+Regras: QA sempre com `--qa-offscreen` e APPDATA isolado; QA e build não escrevem no save real (conferência por hash + data de gravação antes/depois da rodada). O sha `377fd572…` citado antes era de 15/12 e está defasado: o autor jogou em 20/12 às 01:06–01:11 e o save passou a `caa33ac5…`, que ficou intacto durante toda a reforma.
 
 ---
 
@@ -226,6 +226,8 @@ Regras: QA sempre com `--qa-offscreen` e APPDATA isolado; o save real (`sha256 3
 | P3 | Terminal do Kali entra (D5)? | Sim, com comandos de flavor |
 | P4 | Objetivo sempre visível (D6) ou só ao mudar? | Sempre, discreto |
 | P5 | Textos novos (missões, terminal, notificações, diálogos) — revisão antes do commit (decisão 11) | Entrego em lote para revisão |
+
+**Como ficou:** como o autor delegou as decisões, valeram os **padrões** — P1 = D1 (título em silêncio; música só depois de NOVO JOGO/CONTINUAR), P2 = silêncio total, P3 = terminal incluído (F2), P4 = objetivo sempre visível e discreto, com a opção `sempre / ao mudar / nunca` (F3), P5 = textos entregues em lote em `docs/TEXTOS-NOVOS-REFORMA-2026-12-20.md` (as dicas marcadas com ⚠ entregam a resposta; o autor decide se mantém). Qualquer padrão pode ser revertido sem refatorar: P1 em `title_ui.gd`/`audio_director.gd`, P4 em Opções.
 
 ---
 
