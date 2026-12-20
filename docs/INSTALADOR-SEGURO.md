@@ -144,3 +144,9 @@ Get-AuthenticodeSignature build\DreamMaze.exe, build\installer\DreamMaze_Setup.e
 - **Novo desde a 2.5**: apoios que eliminam os dois avisos de malha flutuante do `diag` (pernas/travessa da placa “PLANTA — ANDAR 6” na Sala de Máquinas e pino de apoio do braço da vitrola no Quarto?) — `diag` 100/100 (`f25e`).
 - **Varredura completa**: 87 execuções em 4 lotes (`f25a`–`f25d`): tudo PASS; `story` 94/94, `autoplay` 76/76; `diag` tinha 98/100 e passou 100/100 após a correção; `tools/static_checks.py` sem inconsistências.
 
+## Build 2.7 (20/12/2026 02:21–02:23) — reforma F1 (menu, SFX de UI, luz, painel)
+- `installer/dreammaze.iss`: `MyAppVersion "2.7"`, `VersionInfoVersion=2.7.0.0`, `VersionInfoProductVersion=2.7.0.0`; `README.md` 2.7.
+- `bash tools/build_instalador.sh` + `bash tools/build_linux_installer.sh` (thumbprint 55ACA4…CE97), a partir do commit `3ced110` (árvore rastreada limpa durante o build).
+- Tamanhos (bytes): `build/DreamMaze.exe` **960.778.688**; `build/linux/DreamMaze.x86_64` **925.156.904**; `build/installer/DreamMaze_Setup.exe` **636.770.008**; `build/installer/DreamMaze_Setup_Linux.sh` **852.903.025**.
+- Verificação: `Get-AuthenticodeSignature` → **Valid | CN=DreamMaze, O=DreamMaze, C=BR** em Setup e exe; Setup `ProductVersion 2.7.0.0` / `FileVersion 2.7.0.0`. (O `DreamMaze.exe` solto mostra `1.0.0.0` no recurso de versão; só o Setup carrega a versão do produto, como nas builds anteriores.)
+- **Novo desde a 2.6**: SFX de UI global; menu v8 (TV de frente, flash de 1 quadro, título em silêncio, sem a frase do rodapé); cone/halo de luz suaves; painel do elevador sem o mapa de perguntas.
