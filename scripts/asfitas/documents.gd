@@ -8,7 +8,7 @@ const DOCS := {
 	"lacre": {
 		"title": "AVISO DE LACRE — SETOR LESTE",
 		"meta": "LABIRINTO  ·  CORREDOR",
-		"body": "T.U.R. — AVISO\n\nOs corredores do setor leste foram lacrados por ordem do Dr. Lynnus. Nenhum funcionário deve permanecer no labirinto depois do sinal.\n\nA direção agradece a compreensão.\n\nNa base do papel, a grafite: “o sinal não tocou.”",
+		"body": "T.U.R. — AVISO\n\nOs corredores do setor leste foram lacrados por ordem do Dr. Linus. Nenhum funcionário deve permanecer no labirinto depois do sinal.\n\nA direção agradece a compreensão.\n\nNa base do papel, a grafite: “o sinal não tocou.”",
 	},
 	"aviso_func": {
 		"title": "AVISO AOS FUNCIONÁRIOS",
@@ -17,13 +17,13 @@ const DOCS := {
 	},
 	"ramais": {
 		"title": "LISTA DE RAMAIS",
-		"meta": "ESCRITÓRIO  ·  MESA DO LYNNUS",
-		"body": "RAMAIS\nDiretoria — 0 (não há externo)\nArquivo Morto — 13 (se não atender, 13 de novo)\nAchados e Perdidos — 09\nEnfermaria — 04\nCapela — 05\nSala de Máquinas — 08\n\nAo lado do 13, a lápis: “é o único que ainda atende.”",
+		"meta": "ESCRITÓRIO  ·  MESA DO LINUS",
+		"body": "RAMAIS\nDiretoria — 0 (não há externo)\nArquivo Morto — 13 (se não atender, disque 13 de novo)\nAchados e Perdidos — 09\nEnfermaria — 04\nCapela — 05\nSala de Máquinas — 08\n\nAo lado do 13, a lápis: “é o único que ainda atende.”",
 	},
 	"requisicao": {
 		"title": "REQUISIÇÃO DE MATERIAL",
-		"meta": "ESCRITÓRIO  ·  MESA DO LYNNUS",
-		"body": "T.U.R. — REQUISIÇÃO Nº 117/5913\nSolicitante: C. Pascoal, guia de expedição\n4 caixas de fita VHS · 2 latas de revelador · 1 lente 50 mm · 1 pacote de café\nJustificativa: “A expedição não pediu. Eu pedi.”\nDespacho: deferido em parte.\n\nSó o café veio.",
+		"meta": "ESCRITÓRIO  ·  MESA DO LINUS",
+		"body": "T.U.R. — REQUISIÇÃO Nº 117/5913\nSolicitante: C. Pascoal, guia de expedição\nMaterial: 4 caixas de fita VHS · 2 latas de revelador · 1 lente 50 mm · 1 pacote de café\nJustificativa: “A expedição não pediu. Eu pedi.”\nDespacho: deferido em parte.\n\nNa margem, a lápis: “Só o café veio.”",
 	},
 	"anotacao_carlito": {
 		"title": "ANOTAÇÃO DO CARLITO",
@@ -56,9 +56,9 @@ const DOCS := {
 		"body": "C-01.\nNome: riscado até furar o papel.\nFunção: guia. Estado: fora do arquivo.\nObservação: é o primeiro. Todos os outros passam por ele.\nSem data de entrada.",
 	},
 	"log_lynnus": {
-		"title": "LOG DO LYNNUS — TRECHO",
+		"title": "LOG DO LINUS — TRECHO",
 		"meta": "ARQUIVO MORTO  ·  LOG",
-		"body": "A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.\n\nEu escrevi isso no relatório e ninguém leu. O comitê queria resultados. Eu dei resultados.",
+		"body": "A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.\n\nEu escrevi isso no relatório e ninguém leu. O comitê queria resultados. Eu dei resultados.\n\nSe você está lendo isto, não olhe para ele. Ele aprende pelo olhar. A câmera é uma testemunha: enquanto ela grava, ele não pode tomar tudo.\n\n— L. Linus, 12/07/5913",
 	},
 	"diario_carlito": {
 		"title": "DIÁRIO DO CARLITO — ÚLTIMA PÁGINA",
@@ -72,17 +72,17 @@ const DOCS := {
 	},
 	"desk_chrysalis": {
 		"title": "CHRYSALIS_PROTOCOL.txt",
-		"meta": "L. LYNNUS  ·  DESKTOP",
-		"body": "Protocolo Crisálida — resumo interno.\nA crisálida não preserva. Ela substitui.\nO corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.\nA memória recente é apagada por protocolo. O corpo lembra.\nO guia não é paciente. O guia traz os outros.\nRevisão 11 — 12/07/5913 — L. Lynnus",
+		"meta": "L. LINUS  ·  DESKTOP",
+		"body": "Protocolo Crisálida — resumo interno.\nA crisálida não preserva. Ela substitui.\nO corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou.\nA memória recente é apagada por protocolo. O corpo lembra.\nO guia não é paciente. O guia traz os outros.\nRevisão 11 — 12/07/5913 — L. Linus",
 	},
 	"desk_subjects": {
 		"title": "SUBJECTS.csv",
-		"meta": "L. LYNNUS  ·  DESKTOP",
+		"meta": "L. LINUS  ·  DESKTOP",
 		"body": "C-01 — guia — fora do arquivo\nC-02 a C-10 — vaso — arquivados\nC-11 — vaso — arquivado\nC-12 — vaso — estável — entrada 5874\nC-13 — guia — cooperativo — memória 87%\n\nNenhuma linha diz o que é um vaso.",
 	},
 	"desk_fita01": {
 		"title": "FITA_01.log",
-		"meta": "L. LYNNUS  ·  DESKTOP",
+		"meta": "L. LINUS  ·  DESKTOP",
 		"body": "PASCOAL, CARLITO — C-13\nGuia de expedição. Cooperativo.\nMemória recente: 87% intacta.\nRemorso: sim.\nObservação: não se lembra de Oribela nem de Jericó. Manter assim.\nA forma alegre ainda tenta. Sedar se necessário.",
 	},
 	"desk_carta_glados": {
@@ -92,7 +92,7 @@ const DOCS := {
 	},
 	"desk_fe009": {
 		"title": "FE-009.txt",
-		"meta": "L. LYNNUS  ·  DESKTOP",
+		"meta": "L. LINUS  ·  DESKTOP",
 		"body": "FE-009.\nFicha de efeito elaborada.\nNome: —\nSobrevivente.\n\nO resto da página está em branco. A margem direita foi cortada com tesoura.",
 	},
 	"medicacao": {
@@ -142,7 +142,7 @@ static func get_doc(id: String) -> Dictionary:
 	return DOCS.get(id, {})
 
 
-## Texto do desktop do Dr. Lynnus: os 5 arquivos, um embaixo do outro.
+## Texto do desktop do Dr. Linus: os 5 arquivos, um embaixo do outro.
 static func desktop_text() -> String:
 	var parts: Array[String] = []
 	for k in ["desk_chrysalis", "desk_subjects", "desk_fita01", "desk_carta_glados", "desk_fe009"]:
@@ -168,7 +168,7 @@ const DESIGNS := {
 	"FICHA C-01": "res://assets/docs/ficha_c01.png",
 	"FICHA C-13": "res://assets/docs/ficha_c13.png",
 	"FICHA C-12": "res://assets/docs/ficha_c12.png",
-	"LOG DO LYNNUS — TRECHO": "res://assets/docs/log_lynnus.png",
+	"LOG DO LINUS — TRECHO": "res://assets/docs/log_lynnus.png",
 	"DIÁRIO DO CARLITO — ÚLTIMA PÁGINA": "res://assets/docs/diario_carlito.png",
 	"ANÁLISE DO EXTERIOR — JERICÓ": "res://assets/docs/analise_jerico.png",
 	"QUADRO DE MEDICAÇÃO": "res://assets/docs/medicacao.png",

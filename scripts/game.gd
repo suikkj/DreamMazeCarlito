@@ -1056,14 +1056,14 @@ func playtime_text() -> String:
 const MAIN_QUESTION := "O QUE ACONTECEU COM CARLITO NA NOITE DE 13 DE DEZEMBRO?"
 
 const CLUE_DEFS := [
-	{"id": "mapa", "flag": "map_taken", "text": "O mapa do prédio marca o Escritório de Lynnus no andar 1.", "source": "planta do corredor", "target": "Escritório (1)"},
-	{"id": "bilhete_glados", "flag": "office_note_read", "text": "O bilhete de Glados guarda o login do laptop de Lynnus e a palavra PIEDADE2004.", "source": "bilhete de Glados", "target": "laptop de Lynnus"},
-	{"id": "laptop", "flag": "laptop_open", "text": "Um e-mail de Lynnus: a caldeira do andar 6 vai matar alguém. O diagrama das válvulas está no laptop.", "source": "laptop do Escritório", "target": "Sala de Máquinas (6)"},
+	{"id": "mapa", "flag": "map_taken", "text": "O mapa do prédio marca o Escritório de Linus no andar 1.", "source": "planta do corredor", "target": "Escritório (1)"},
+	{"id": "bilhete_glados", "flag": "office_note_read", "text": "O bilhete de Glados guarda o login do laptop de Linus e a palavra PIEDADE2004.", "source": "bilhete de Glados", "target": "laptop de Linus"},
+	{"id": "laptop", "flag": "laptop_open", "text": "Um e-mail de Linus: a caldeira do andar 6 vai matar alguém. O diagrama das válvulas está no laptop.", "source": "laptop do Escritório", "target": "Sala de Máquinas (6)"},
 	{"id": "calendario", "flag": "saw_calendar", "text": "O calendário do Escritório está marcado em 12/07 — o mesmo par de dígitos da gaveta dos Achados.", "source": "calendário", "target": "Achados e Perdidos (2)"},
 	{"id": "gaveta", "flag": "drawer_open", "text": "A gaveta 0712 guardava a chave de fenda e um caderno: a chave do armário está no Arquivo, caixa 13.", "source": "gaveta 0712", "target": "Arquivo Morto (3)"},
 	{"id": "arquivo", "flag": "archive_box_open", "text": "A caixa 13 contém uma fita VHS sem etiqueta; as gavetas C-01 a C-13 estão quase todas vazias.", "source": "caixa 13", "target": "VCR do Arquivo"},
 	{"id": "perdicao", "flag": "knows_perdicao", "text": "A oração AGALEON · PIEDADE · PERDICAO está riscada na parede do labirinto do andar 3 — PERDICAO abre o painel/porta do Arquivo e a gaveta 03.", "source": "parede do labirinto (andar 3)", "target": "Arquivo Morto"},
-	{"id": "armario", "flag": "cabinet_open", "text": "O diário de Lynnus no armário: ele tirou os três fusíveis da caldeira e escondeu pelo andar 6, marcando na planta da Sala de Máquinas.", "source": "diário no armário do Escritório", "target": "Sala de Máquinas (6)"},
+	{"id": "armario", "flag": "cabinet_open", "text": "O diário de Linus no armário: ele tirou os três fusíveis da caldeira e escondeu pelo andar 6, marcando na planta da Sala de Máquinas.", "source": "diário no armário do Escritório", "target": "Sala de Máquinas (6)"},
 	{"id": "caixa_musica", "flag": "music_box_open", "text": "A caixa de música da Enfermaria toca cinco notas na ordem 3-1-4-2-5.", "source": "caixa de música", "target": "Capela (5)"},
 	{"id": "foto", "flag": "saw_photo_year", "text": "A Polaroid é de cinco pessoas; Oribela está no canto, sorrindo, e o verso traz uma data.", "source": "foto Polaroid", "target": "bancada do Quarto?"},
 	{"id": "velas", "flag": "candles_done", "text": "As velas da Capela obedecem à ordem AGALEON → PIEDADE → PERDIÇÃO.", "source": "altar da Capela", "target": "confessionário"},
@@ -1079,7 +1079,7 @@ const CLUE_DEFS := [
 ]
 
 const SUSPICION_DEFS := [
-	{"id": "sus_lynnus", "needs": ["bilhete_glados", "laptop"], "text": "Lynnus sabia que a caldeira era um perigo — e sumiu antes de consertá-la."},
+	{"id": "sus_lynnus", "needs": ["bilhete_glados", "laptop"], "text": "Linus sabia que a caldeira era um perigo — e sumiu antes de consertá-la."},
 	{"id": "sus_carlito", "needs": ["mapa", "calendario"], "text": "Carlito passou pelo Escritório e pelos Achados pouco antes da meia-noite."},
 	{"id": "sus_oribela", "needs": ["foto", "fita02"], "text": "Oribela gravou a fita 02 dentro da Lavanderia; ela estava perto naquela noite."},
 	{"id": "sus_arquivo", "needs": ["arquivo", "perdicao"], "text": "Alguém escondeu uma fita sem etiqueta na caixa 13 e ainda escreveu a senha nas paredes."},
