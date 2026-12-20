@@ -231,10 +231,12 @@ static func run(q) -> void:
 	if not is_win:
 		dp2.force_transport = "uds"
 		dp2.test_uds_dirs = PackedStringArray([tmpdir])
-	dp2.refresh()
-	q.main.add_child(dp2)
+	q.main.add_child(dp2)      # _ready() chama refresh() já dentro da árvore (set_process não vale fora dela)
+	await q._w(0.1)
 	var bad := await _discord_wait(fake, q, func() -> bool: return dp2.status == "bad_app_id", 15.0)
 	q._check("ID recusado pelo Discord (CLOSE 4000) => 'bad_app_id' e para de tentar", bad and dp2._retry_at_ms == 0 and dp2.transport == "", "status=%s erro=%s" % [dp2.status, dp2.last_error])
+	if not bad:
+		print("[QA discord] dp2 det: ", dp2.snapshot(), " erro=", dp2.last_error, " cand=", dp2._uds_candidates, " idx=", dp2._uds_index, " uds=", dp2._uds != null, " proc=", dp2.is_processing())
 	OS.unset_environment("DISCORD_APP_ID")
 	dp2.queue_free()
 	await q._w(0.6)

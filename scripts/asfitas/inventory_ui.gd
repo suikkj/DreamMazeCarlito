@@ -336,7 +336,7 @@ func _build() -> void:
 	var foot := HBoxContainer.new()
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
-	_hint_label = HorrorUI.key_hints(["TAB", "fechar", "F1 / F2", "abas", "ENTER", "escolher"])
+	_hint_label = HorrorUI.key_hints([Game.key_label("inventory", "TAB"), "fechar", "F1 / F2", "abas", "ENTER", "escolher"])
 	foot.add_child(_hint_label)
 	var fsp := Control.new()
 	fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -711,10 +711,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
+		# TAB (ação "inventory", lida do InputMap) e ESC fecham o Acervo.
+		if event.is_action_pressed("inventory") or key == KEY_ESCAPE:
+			close()
+			get_viewport().set_input_as_handled()
+			return
 		match key:
-			KEY_I, KEY_ESCAPE, KEY_TAB:
-				close()
-				get_viewport().set_input_as_handled()
 			KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 				_use_selected()
 				get_viewport().set_input_as_handled()

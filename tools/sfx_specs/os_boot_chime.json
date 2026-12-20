@@ -1,0 +1,97 @@
+{
+  "name": "os_boot_chime",
+  "sample_rate": 48000,
+  "length_s": 1.7,
+  "tracks": [
+    {
+      "name": "acorde",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 3,
+        "osc2_semitones": 0,
+        "osc2_detune": 5,
+        "osc_mix": 30,
+        "cutoff": 430,
+        "resonance": 6,
+        "filter_env_amount": 20,
+        "filter_attack": 15,
+        "filter_decay": 700,
+        "filter_sustain": 0,
+        "filter_release": 900,
+        "amp_attack": 14,
+        "amp_decay": 720,
+        "amp_sustain": 0,
+        "amp_release": 900,
+        "level": -6
+      },
+      "notes": [
+        {
+          "pitch": 38,
+          "start_s": 0.0,
+          "length_s": 0.6,
+          "velocity": 116
+        },
+        {
+          "pitch": 45,
+          "start_s": 0.1,
+          "length_s": 0.56,
+          "velocity": 100
+        },
+        {
+          "pitch": 50,
+          "start_s": 0.2,
+          "length_s": 0.52,
+          "velocity": 92
+        },
+        {
+          "pitch": 53,
+          "start_s": 0.3,
+          "length_s": 0.5,
+          "velocity": 80
+        },
+        {
+          "pitch": 57,
+          "start_s": 0.4,
+          "length_s": 0.46,
+          "velocity": 46
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 3,
+            "mix": 35
+          }
+        },
+        {
+          "plugin": "plate_reverb",
+          "params": {
+            "mix": 18,
+            "decay": 1.4,
+            "damping": 2400,
+            "low_cut": 80
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "lpf_on": 1,
+            "lpf_freq": 1400,
+            "lpf_slope": 1,
+            "low_shelf_freq": 140,
+            "low_shelf_gain": 1.5
+          }
+        }
+      ],
+      "volume_db": -2.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 1200,
+    "highpass_hz": 40,
+    "fade_out_ms": 320
+  }
+}

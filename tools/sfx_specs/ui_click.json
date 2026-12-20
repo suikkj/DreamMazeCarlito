@@ -1,0 +1,104 @@
+{
+  "name": "ui_click",
+  "sample_rate": 48000,
+  "length_s": 0.4,
+  "tracks": [
+    {
+      "name": "corpo",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 2,
+        "osc2_semitones": 12,
+        "osc2_detune": 3,
+        "osc_mix": 28,
+        "cutoff": 240,
+        "resonance": 16,
+        "filter_env_amount": 55,
+        "filter_attack": 2,
+        "filter_decay": 45,
+        "filter_sustain": 0,
+        "filter_release": 70,
+        "amp_attack": 2.5,
+        "amp_decay": 175,
+        "amp_sustain": 0,
+        "amp_release": 125,
+        "level": -3
+      },
+      "notes": [
+        {
+          "pitch": 38,
+          "start_s": 0.0,
+          "length_s": 0.08,
+          "velocity": 120
+        },
+        {
+          "pitch": 50,
+          "start_s": 0.0,
+          "length_s": 0.07,
+          "velocity": 80
+        },
+        {
+          "pitch": 45,
+          "start_s": 0.0,
+          "length_s": 0.07,
+          "velocity": 70
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 6,
+            "mix": 55
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "lpf_on": 1,
+            "lpf_freq": 1500,
+            "lpf_slope": 1,
+            "low_shelf_freq": 120,
+            "low_shelf_gain": 2.5
+          }
+        }
+      ],
+      "volume_db": -1.0
+    },
+    {
+      "name": "toque",
+      "kind": "audio",
+      "generator": {
+        "params": {
+          "waveform": 5,
+          "freq": 1000,
+          "level": -18
+        },
+        "start_s": 0.0,
+        "end_s": 0.03
+      },
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 180,
+            "lpf_on": 1,
+            "lpf_freq": 1500,
+            "lpf_slope": 2
+          }
+        }
+      ],
+      "fade_in_ms": 1,
+      "fade_out_ms": 24,
+      "volume_db": -15.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 1400,
+    "highpass_hz": 35,
+    "fade_out_ms": 25
+  }
+}

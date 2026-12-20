@@ -5,8 +5,9 @@ extends CanvasLayer
 ## sob o centro em duas linhas (nome do objeto em itálico Cormorant 34 + `E` em
 ## Plex Mono 15 na frente da ação); anotação/legenda no rodapé esquerdo (mono
 ## `anotado` + itálico 34); `● REC` + timecode VCR OSD no topo direito;
-## `bateria` (mono 15) + barra fina de 2 px no rodapé direito (preenchimento
-## sangue). Sem data âmbar, sem barra de objetivo visível, sem molduras.
+## ícone de bateria (`BatteryWidget`, 5 células; scripts/asfitas/battery_widget.gd)
+## com legenda mono 15 no rodapé direito. Sem data âmbar, sem barra de objetivo
+## visível, sem molduras.
 ## F3 (20/12/2026): rastreador de objetivo de 1 linha no topo esquerdo (`▸ TÍTULO` +
 ## andar de destino em cinza), com a opção `objetivo_hud` (sempre / ao mudar /
 ## nunca). `_objective` é o rótulo do título (texto p/ QA).
@@ -14,8 +15,12 @@ extends CanvasLayer
 ## `_margin` (96×62×92 × osd_scale), `_prompt_root/_prompt_text/_prompt_name/
 ## _prompt_key`, `_reticle`, `_battery`, `_rec_text`, `_saved_label`,
 ## `_room_box/_room_label`, setters e `death_flash()`/`toast()`/`subtitle()`.
+## a10 (20/12/2026): todo texto que fica sobre a cena (prompt, legenda, rastreador,
+## título de lugar, REC/timecode) ganha sombra externa preta + contorno (`_legible`),
+## mais fortes no modo `osd_legivel`; ver `_apply_legibility()`.
 
 const Missions := preload("res://scripts/missions.gd")
+const BatteryWidget := preload("res://scripts/asfitas/battery_widget.gd")
 
 var _root: Control
 var _margin: MarginContainer
@@ -29,8 +34,7 @@ var _trk_show_t := 0.0
 var _rec_text: Label
 var _rec_dot: Label
 var _timecode: Label
-var _battery: _BatteryOSD
-var _battery_label: Label
+var _battery: BatteryWidget
 var _nv: Label
 var _mic: Label
 var _focus: Label
@@ -75,6 +79,22 @@ func _ready() -> void:
 
 func _ign(c: Control) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+## Sombra externa legível sobre qualquer fundo: contorno preto curto em volta da
+## letra + cópia deslocada com contorno maior (halo duro). `forca` 0 = normal,
+## 1 = modo `osd_legivel` (contorno +2 px, sombra +1 px). `sho` = contorno da
+## sombra (padrão: contorno + 1 px, para o halo aparecer do lado da sombra).
+static func _legible(l: Label, outline: int, offset: int, forca: int = 0, sho: int = -1) -> void:
+	if l == null:
+		return
+	var o := outline + 2 * forca
+	var d := offset + forca
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	l.add_theme_constant_override("shadow_offset_x", d)
+	l.add_theme_constant_override("shadow_offset_y", d)
+	l.add_theme_constant_override("shadow_outline_size", sho if sho >= 0 else o + 1)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1.0))
+	l.add_theme_constant_override("outline_size", o)
 
 
 func _build() -> void:
@@ -123,7 +143,7 @@ func _build() -> void:
 	_prompt_root.add_child(prow)
 	_prompt_key = HorrorUI.mono("E", 20, HorrorUI.INK)
 	prow.add_child(_prompt_key)
-	_prompt_text = HorrorUI.mono("", 20, Color(HorrorUI.INK, 0.72))
+	_prompt_text = HorrorUI.mono("", 20, Color(HorrorUI.INK, 0.9))
 	prow.add_child(_prompt_text)
 	var pbot := Control.new()
 	pbot.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -165,11 +185,8 @@ func _build() -> void:
 	_timecode.add_theme_font_size_override("font_size", 18)
 	_timecode.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(_timecode)
-	# estados discretos (NV/MIC/FOCO/PRENDE) em mono 15 — só quando ligados
-	_nv = HorrorUI.mono("● NV", 15, HorrorUI.INK)
-	_nv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_nv.visible = false
-	tr.add_child(_nv)
+	# estados discretos (MIC/FOCO/PRENDE) em mono 15 — só quando ligados; o "● NV"
+	# mora no widget da bateria, acima do ícone (ver _battery/set_night_vision).
 	_mic = HorrorUI.mono("MIC OFF", 15, HorrorUI.AMBIENT)
 	_mic.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_mic.visible = false
@@ -218,19 +235,10 @@ func _build() -> void:
 	_floor.visible = false
 	bl.add_child(_floor)
 
-	var br := VBoxContainer.new()
-	br.add_theme_constant_override("separation", 6)
-	br.custom_minimum_size.x = 120
-	br.size_flags_vertical = Control.SIZE_SHRINK_END
-	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(br)
-	_battery_label = HorrorUI.mono("bateria", 15, HorrorUI.AMBIENT)
-	_battery_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	br.add_child(_battery_label)
-	_battery = _BatteryOSD.new()
-	_battery.custom_minimum_size = Vector2(120, 8)
-	_ign(_battery)
-	br.add_child(_battery)
+	# bateria: ícone de verdade (5 células) + legenda, no rodapé direito
+	_battery = BatteryWidget.new()
+	bottom.add_child(_battery)
+	_nv = _battery.nv_label
 
 	# título de lugar (transitório, canto superior esquerdo) e overlays
 	_room_box = VBoxContainer.new()
@@ -292,6 +300,8 @@ func _apply_margins() -> void:
 	if _prompt_key != null:
 		_prompt_key.add_theme_font_size_override("font_size", int(round(20.0 * s)))
 		_prompt_text.add_theme_font_size_override("font_size", int(round(20.0 * s)))
+	if _battery != null:
+		_battery.set_ui_scale(s)
 	if _trk_margin != null:
 		_trk_margin.add_theme_constant_override("margin_left", mx)
 		_trk_margin.add_theme_constant_override("margin_right", mx)
@@ -303,6 +313,25 @@ func _apply_margins() -> void:
 	# Opções > acessibilidade > "tamanho da legenda" (100% = 34 px original)
 	if _subtitle != null:
 		_subtitle.add_theme_font_size_override("font_size", int(round(34.0 * clampf(float(Game.get_setting("subtitle_size", 1.0)), 0.8, 1.6))))
+	_apply_legibility()
+
+
+## Reaplica sombra/contorno dos textos sobre a cena. `_apply_margins()` é chamado
+## no `_build()` (fim do `_build_tracker`), no `settings_changed` e no resize.
+func _apply_legibility() -> void:
+	var f := 1 if bool(Game.get_setting("osd_legivel", false)) else 0
+	_legible(_prompt_name, 2, 2, f)
+	_legible(_prompt_key, 2, 2, f)
+	_legible(_prompt_text, 2, 2, f)
+	_legible(_subtitle, 2, 2, f)
+	_legible(_sub_note, 2, 2, f)
+	_legible(_saved_label, 2, 2, f)
+	_legible(_room_label, 3, 2, f)
+	_legible(_objective, 2, 2, f)
+	_legible(_trk_where, 2, 2, f)
+	_legible(_rec_text, 4, 2, 0, 4)
+	_legible(_timecode, 4, 2, 0, 4)
+
 
 
 func set_time(t: String) -> void:
@@ -342,11 +371,7 @@ func set_archive(t: String) -> void:
 
 func set_battery(ratio: float) -> void:
 	if _battery != null:
-		_battery.ratio = clampf(ratio, 0.0, 1.0)
-		_battery.low = ratio <= 0.2
-		_battery.queue_redraw()
-	if _battery_label != null:
-		_battery_label.add_theme_color_override("font_color", HorrorUI.BLOOD if ratio <= 0.2 else HorrorUI.AMBIENT)
+		_battery.set_ratio(ratio)
 
 
 static func _split_prompt(text: String) -> Array:
@@ -503,8 +528,6 @@ func _build_tracker() -> void:
 	_trk_mark = _TrkMark.new()
 	row.add_child(_trk_mark)
 	_objective = HorrorUI.mono("", 19, HorrorUI.INK)
-	_objective.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
-	_objective.add_theme_constant_override("outline_size", 3)
 	row.add_child(_objective)
 	var line2 := HBoxContainer.new()
 	_ign(line2)
@@ -514,8 +537,6 @@ func _build_tracker() -> void:
 	_ign(indent)
 	line2.add_child(indent)
 	_trk_where = HorrorUI.mono("", 16, Color(HorrorUI.INK, 0.78))
-	_trk_where.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
-	_trk_where.add_theme_constant_override("outline_size", 3)
 	_trk_where.visible = false
 	line2.add_child(_trk_where)
 	_trk_margin.modulate.a = 0.0
@@ -528,6 +549,18 @@ func death_flash() -> void:
 	_death.color = Color(0, 0, 0, 1)
 	_death_label.visible = true
 	_death_sub.visible = false
+
+
+## a22 — tira o preto da morte do HUD. `death_flash()` pinta um ColorRect preto
+## em tela cheia (filho do HUD); sem isto ele continuava por cima da cena
+## depois de renascer, e a cena só aparecia ao pausar (que esconde o HUD).
+func clear_death_flash() -> void:
+	if _death != null:
+		_death.color = Color(0, 0, 0, 0)
+	if _death_label != null:
+		_death_label.visible = false
+	if _death_sub != null:
+		_death_sub.visible = false
 
 
 func toast(text: String) -> void:
@@ -594,16 +627,6 @@ class _TrkMark extends Control:
 		var col := Color(HorrorUI.INK, 0.95)
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.55, -h), c + Vector2(w * 0.9, 0.0), c + Vector2(-w * 0.55, h)]), Color(0, 0, 0, 0.55))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.55 - 0.5, -h - 0.5), c + Vector2(w * 0.9 - 0.5, -0.5), c + Vector2(-w * 0.55 - 0.5, h - 0.5)]), col)
-
-
-class _BatteryOSD extends Control:
-	var ratio := 0.85
-	var low := false
-
-	func _draw() -> void:
-		var w := size.x
-		draw_rect(Rect2(0, 0, w, 2), Color(HorrorUI.INK, 0.14))
-		draw_rect(Rect2(0, 0, w * clampf(ratio, 0.0, 1.0), 2), HorrorUI.BLOOD)
 
 
 class _Reticle extends Control:
