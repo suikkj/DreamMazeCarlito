@@ -29,6 +29,7 @@ const FLOOR_PANEL_SCRIPT := preload("res://scripts/asfitas/floor_panel.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
 const QA_AUTOPLAY := preload("res://scripts/qa_autoplay.gd")
 const QA_PLAYTEST := preload("res://scripts/qa_playtest.gd")
+const MISSIONS := preload("res://scripts/missions.gd")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
@@ -133,6 +134,8 @@ var _eo_test := false
 var _elevator_test := false
 var _save_check_clock := 0.0
 var _elevator_vanish_armed := false
+var _elevator_vanish_entry_ok := false
+var _elevator_sync_clock := 0.0
 var _pause_test := false
 var _pad_test := false
 var _map_test := false
@@ -1881,7 +1884,13 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	# A porta atrás de você some só na chegada pelo elevador (vindo do corredor
 	# ou por load direto no labirinto). Ao sair da sala para o labirinto, o
 	# elevador fica (é por ele que se troca de andar).
-	_elevator_vanish_armed = loc == "labirinto" and (entry_from == "" or entry_from == "corredor")
+	# Regra do autor (20/12): além disso, o elevador só some se o labirinto em
+	# que o jogador está é o andar da missão ativa; em qualquer outro andar
+	# (ou sem missão ativa / missão daquele andar já cumprida) ele permanece.
+	_elevator_vanish_entry_ok = loc == "labirinto" and (entry_from == "" or entry_from == "corredor")
+	_elevator_vanish_armed = _elevator_vanish_entry_ok and _elevator_vanish_allowed()
+	if loc == "labirinto" and bool(Game.get_flag("elevator_disappeared", false)):
+		Game.set_flag("elevator_disappeared", false)   # mundo novo: o elevador está de volta
 	if not visited.has(loc):
 		visited.append(loc)
 	var mapped_floor: int = Game.set_location(loc)
@@ -4766,6 +4775,45 @@ func _on_objective_saved() -> void:
 	print("[SAVE] objetivo concluído — jogo salvo (%d pontos de rebobinar)" % Game.run_saves.size())
 
 
+## Regra do autor (20/12): o elevador do labirinto só desaparece atrás do
+## jogador quando o andar do labirinto em que ele está é o andar da missão
+## ativa. Em qualquer outro andar — ou sem missão ativa, ou com a missão
+## daquele andar já cumprida — o elevador permanece. Sem isso, quem viaja
+## para um andar que não é o do objetivo fica sem a saída (soft block).
+func _elevator_vanish_allowed() -> bool:
+	if current_location != "labirinto":
+		return false
+	var here := int(Game.run.get("maze_floor", -2))
+	var mission_floor: int = MISSIONS.active_floor()
+	return mission_floor != -99 and mission_floor == here
+
+
+## Mantém a regra viva enquanto o jogador está no labirinto: arma o sumiço
+## quando o andar é o da missão e — se o elevador já tinha sumido e a missão
+## mudou de andar (ou foi cumprida) — devolve o elevador ao vão, sem som e sem
+## efeito, para o caminho de volta existir sempre. Só arma quando o jogador
+## chegou pelo elevador (_elevator_vanish_entry_ok): saindo da sala para o
+## labirinto o elevador fica (é por ele que se troca de andar).
+func _sync_elevator_vanish_rule() -> void:
+	if current_location != "labirinto" or world == null:
+		_elevator_vanish_armed = false
+		return
+	if not _elevator_vanish_allowed():
+		_elevator_vanish_armed = false
+		if world.has_method("is_elevator_sealed") and bool(world.call("is_elevator_sealed")):
+			if world.has_method("unseal_elevator"):
+				world.call("unseal_elevator")
+			if bool(Game.get_flag("elevator_disappeared", false)):
+				Game.set_flag("elevator_disappeared", false)
+		return
+	if _elevator_vanish_entry_ok and not _elevator_vanish_armed:
+		var sealed := world.has_method("is_elevator_sealed") and bool(world.call("is_elevator_sealed"))
+		if not sealed and world.find_child("Elevator", true, false) != null:
+			_elevator_vanish_armed = true
+	if _elevator_vanish_armed:
+		_update_elevator_vanish()
+
+
 ## A porta atrás de você não está mais lá (de verdade): quando o jogador já
 ## andou para longe do elevador do labirinto e a câmera não está virada para
 ## ele, o elevador inteiro é escondido e o vão vira parede — sem som, sem efeito.
@@ -4774,7 +4822,7 @@ func _update_elevator_vanish() -> void:
 		_elevator_vanish_armed = false
 		return
 	var ev := world.find_child("Elevator", true, false) as Node3D
-	if ev == null:
+	if ev == null or not _elevator_vanish_allowed():
 		_elevator_vanish_armed = false
 		return
 	var door_pos := ev.global_position + Vector3(0.0, 1.2, 0.0)
@@ -4885,8 +4933,13 @@ func _process(delta: float) -> void:
 			_update_creature_occlusion()
 	if mode == "game" and not _modal and not _rewind_active and rewind != null:
 		rewind.capture(delta)
-	if mode == "game" and not _modal and not _ending_cutscene_on and _elevator_vanish_armed:
-		_update_elevator_vanish()
+	if mode == "game" and not _modal and not _ending_cutscene_on:
+		# regra do elevador (só some no andar da missão) avaliada a 6,7 Hz:
+		# não custa nada por quadro e reage em < 0,2 s à troca de missão.
+		_elevator_sync_clock -= delta
+		if _elevator_sync_clock <= 0.0:
+			_elevator_sync_clock = 0.15
+			_sync_elevator_vanish_rule()
 	if _rewind_active:
 		_rewind_clock += delta
 		if _rewind_clock >= 0.1:
