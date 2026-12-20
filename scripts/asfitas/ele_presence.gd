@@ -81,6 +81,14 @@ var config := {
 	# ponto de chegada; o bote fica bloqueado por arrival_grace s
 	"hunt_delay": 0.0,
 	"arrival_grace": 0.0,
+	# assobio (a20_assobio): pausa irregular entre frases, volume, alcance
+	"whistle_enabled": true,
+	"whistle_gap_min": 4.0,
+	"whistle_gap_max": 12.0,
+	"whistle_volume_db": -5.0,
+	"whistle_hidden_db": -11.0,   # jogador escondido: continua, mas baixinho
+	"whistle_unit_size": 2.6,
+	"whistle_max_distance": 28.0,
 }
 
 var _visual: Node3D
@@ -123,6 +131,15 @@ var _step_player: AudioStreamPlayer3D
 var _breath_player: AudioStreamPlayer3D
 var _voice_player: AudioStreamPlayer3D
 var voice_plays := 0
+var _whistle_player: AudioStreamPlayer3D
+var _whistle_streams: Array[AudioStream] = []
+var _whistle_clock := 3.0
+var _whistle_index := -1
+## Contadores/estado para o QA (fase `assobio`).
+var whistle_plays := 0
+var whistle_last_state := -1
+var whistle_gap_last := 0.0
+var whistle_log := true
 var _step_streams: Array[AudioStream] = []
 var _step_clock := 0.0
 var _breath_clock := 2.0
@@ -163,6 +180,31 @@ func _build_audio() -> void:
 	if ResourceLoader.exists("res://assets/audio/ele_chase_voice.ogg"):
 		_voice_player.stream = load("res://assets/audio/ele_chase_voice.ogg")
 	add_child(_voice_player)
+	# Assobio: três frases originais sintetizadas no SoundCraft
+	# (receitas em tools/sfx_specs/drifter_whistle_{a,b,c}.json). É o que o
+	# jogador ouve antes de ver: posicional, cai com a distância, abafa com
+	# parede no meio (bus Creature, o mesmo do Audio.set_occlusion) e cala
+	# quando ele parte para cima do jogador.
+	_whistle_player = AudioStreamPlayer3D.new()
+	_whistle_player.name = "DrifterWhistle"
+	_whistle_player.bus = &"Creature"
+	_whistle_player.unit_size = float(config.get("whistle_unit_size", 2.6))
+	_whistle_player.max_distance = float(config.get("whistle_max_distance", 28.0))
+	_whistle_player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	# longe ele também escurece um pouco (passa-baixa + -6 dB no alcance máximo),
+	# como um assobio real; -18 dB somava à distância e o calava aos 20 m
+	_whistle_player.set("attenuation_filter_cutoff_hz", 6500.0)
+	_whistle_player.set("attenuation_filter_db", -6.0)
+	_whistle_player.volume_db = float(config.get("whistle_volume_db", -5.0))
+	_whistle_player.position = Vector3(0, 1.78, 0)
+	for w in ["drifter_whistle_a", "drifter_whistle_b", "drifter_whistle_c"]:
+		var wpath := "res://assets/audio/%s.ogg" % w
+		if ResourceLoader.exists(wpath):
+			_whistle_streams.append(load(wpath))
+	if not _whistle_streams.is_empty():
+		_whistle_player.stream = _whistle_streams[0]
+	add_child(_whistle_player)
+	_whistle_clock = randf_range(float(config.get("whistle_gap_min", 4.0)), float(config.get("whistle_gap_max", 12.0)))
 	_last_audio_pos = global_position
 
 
@@ -185,6 +227,64 @@ func _tick_audio(delta: float) -> void:
 		_breath_clock = randf_range(3.2, 5.0)
 		_breath_player.pitch_scale = randf_range(0.82, 0.95)
 		_breath_player.play()
+	_tick_whistle(delta)
+
+
+## Assobio do Drifter: laço de tempo irregular (pausa 4-12 s entre frases de
+## 3-4 s). Só em PATROL/INVESTIGATE/STALK/SEARCH — em CHASE/CATCH/RETREAT ele
+## cala (a voz da caçada assume). Jogador escondido: continua, mais baixo.
+func _tick_whistle(delta: float) -> void:
+	if _whistle_player == null or _whistle_streams.is_empty():
+		return
+	if not bool(config.get("whistle_enabled", true)):
+		if _whistle_player.playing:
+			_whistle_player.stop()
+		return
+	if _whistle_player.playing:
+		_update_whistle_volume()
+		return
+	if state in [State.CHASE, State.CATCH, State.RETREAT]:
+		# caçando ele não assovia: o relógio não corre, a próxima frase vem
+		# 4-12 s depois de ele acalmar
+		return
+	_whistle_clock -= delta
+	if _whistle_clock > 0.0:
+		return
+	_play_whistle()
+
+
+func _play_whistle() -> void:
+	var n := _whistle_streams.size()
+	var idx := randi() % n
+	if n > 1 and idx == _whistle_index:
+		idx = (idx + 1) % n
+	_whistle_index = idx
+	var st: AudioStream = _whistle_streams[idx]
+	_whistle_player.stream = st
+	# cada frase sai um pouco diferente (o assobio nunca repete igual)
+	_whistle_player.pitch_scale = randf_range(0.97, 1.03)
+	_update_whistle_volume()
+	_whistle_player.play()
+	whistle_plays += 1
+	whistle_last_state = state
+	var gap := randf_range(float(config.get("whistle_gap_min", 4.0)), float(config.get("whistle_gap_max", 12.0)))
+	whistle_gap_last = gap
+	# `_whistle_clock` só corre com o player parado (ver _tick_whistle): é a pausa,
+	# de verdade, entre o fim desta frase e o começo da próxima.
+	_whistle_clock = gap
+	if whistle_log:
+		var dist := _flat_distance(player.global_position) if player != null and is_instance_valid(player) else -1.0
+		print("[DRIFTER] assobio %s (estado %d, jogador a %.1f m, próxima pausa %.1f s)" % [
+			str(st.resource_path).get_file().get_basename(), state, dist, gap])
+
+
+func _update_whistle_volume() -> void:
+	if _whistle_player == null:
+		return
+	var db := float(config.get("whistle_volume_db", -5.0))
+	if player != null and is_instance_valid(player) and bool(player.hidden):
+		db = float(config.get("whistle_hidden_db", -11.0))
+	_whistle_player.volume_db = db
 
 
 ## 0 = calmo, 1 = por perto, 2 = em cima / à vista (trilha de perseguição).
@@ -1345,6 +1445,8 @@ func _set_state(next: State) -> void:
 	_search_index = 0
 	_search_wait = 0.0
 	visible = next != State.DORMANT and not _placing
+	if next in [State.CHASE, State.CATCH, State.DORMANT] and _whistle_player != null and _whistle_player.playing:
+		_whistle_player.stop()
 	if next == State.CHASE and prev != State.CHASE and prev != State.CATCH:
 		_play_voice()
 	state_changed.emit(prev, next)
@@ -1376,4 +1478,7 @@ func debug_snapshot() -> Dictionary:
 		"patrol_points": _patrol_points.size(),
 		"nav_built": _nav != null and _nav.built,
 		"catch_mode": str(config.get("catch_mode", "scare")),
+		"whistle_plays": whistle_plays,
+		"whistle_playing": _whistle_player != null and _whistle_player.playing,
+		"whistle_clock": snappedf(_whistle_clock, 0.01),
 	}
