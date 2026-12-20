@@ -3084,11 +3084,11 @@ func _build_office() -> void:
 	# Não sobrescrever os materiais PBR do asset com uma cor chapada.
 	prop("desk_lamp_arm_01", 0.65, -0.55, -0.7, 0.62, 0.792)
 	prop_raw("wall_clock", Vector3(-4.18, 2.02, -1.40), -PI / 2.0, 1.35)
-	# R4b: laptop físico com tampa de dobradiça (grab_lid.gd) no lugar do GLB
-	# aberto; o componente é criado mais abaixo, junto do antigo interato.
-	# R4b: tampa do laptop (grab_lid: fechada 0° → aberta 105°, arrasto vertical;
-	# toque curto abre e chama main.open_laptop). HitArea hit_laptop preservada.
-	var lid_script: Script = load("res://scripts/interact/grab_lid.gd")
+	# a14: laptop físico (laptop_lid.gd): base + teclado + tampa com dobradiça real.
+	# Fechado em repouso; o E abre a tampa em animação (0,78 s), a tela acende e
+	# só então main.open_laptop abre a interface. Arrasto vertical (E + mouse)
+	# continua abrindo à mão. HitArea hit_laptop, posição e volume preservados.
+	var lid_script: Script = load("res://scripts/interact/laptop_lid.gd")
 	var lid: Variant = lid_script.new()
 	lid.name = "LaptopLid"
 	lid.set("interact_id", "laptop")
