@@ -2256,7 +2256,7 @@ rodando em seguida (mesmo código).
 - **Commit `b067f09`** (`ui-v2`): 18 arquivos, +2.709/−296. Textos novos para o autor revisar: `docs/TEXTOS-NOVOS-REFORMA-2026-12-20.md` (24 missões, 72 dicas, rótulos).
 - **Missões**: `scripts/missions.gd` é a fonte única (24 registros: título, andar/sala, passos, 3 dicas). O estado sai das flags que o mundo já grava — nada paralelo no save; só `run.mission_hints` guarda o nível de dica pedido. Cobre o Poço de Carga, a Lavanderia/calha e a Câmara Escura, que o objetivo antigo ignorava (ficava em "ENTRE NO ELEVADOR DE CARGA" o trecho inteiro). `Game.current_objective()` delega à tabela (API mantida para `story`/`autoplay`/`--mission-test`).
 - **GUI**: rastreador de 1 linha no HUD (`▸ TÍTULO` + andar) com `Opções > objetivo na tela` (sempre / ao mudar / nunca); Diário [J] de duas colunas (cadeia feita/atual/opcional, detalhe com passos, dicas sob demanda em 3 níveis, FITA 01 como barra de 7 trechos); mapa [Tab] e painel do elevador marcam só o ANDAR do destino (decisão D7, sem rota); pausa e CONTINUAR mostram a missão em curso; `Título > OPÇÕES` abre a tela de opções de verdade; painel do elevador e tablet sem a caixa verde; o HUD se esconde sob pausa/Acervo.
-- **Defeitos achados pela análise visual e corrigidos**: anéis (banding) atrás da prévia do Acervo (6 círculos chapados → degradê radial + dither em `HorrorUI.soft_glow_texture`); modelos 3D do Acervo cortados nas laterais (a planta, 0,50 m, saía pela borda → enquadramento automático por projeção dos 8 cantos; folhas finas inclinadas para a câmera; 19/19 modelos cabem com folga mínima de 44 px); texto não selecionado do menu com **1,8:1** de contraste (`HorrorUI.DIM` 36 % → 72 %; medido na captura real: 4,2–4,5:1 em corpo grande, 5,9–7,1:1 nas linhas menores; OSD ambiente do HUD preservado em `HorrorUI.AMBIENT`); legenda do elevador a 3,3:1 → ≥ 4,5:1.
+- **Defeitos achados pela análise visual e corrigidos**: anéis (banding) atrás da prévia do Acervo (6 círculos chapados → degradê radial + dither em `HorrorUI.soft_glow_texture`); modelos 3D do Acervo cortados nas laterais (a planta, 0,50 m, saía pela borda → enquadramento automático por projeção dos 8 cantos; folhas finas inclinadas para a câmera; 19/19 modelos cabem com folga mínima de 44 px); contraste do texto da tela de título, medido na captura real (`nav_misc`): itens não selecionados OPÇÕES/CRÉDITOS/SAIR **1,8:1 → 4,2:1** e CONTINUAR **1,9:1 → 4,5:1** (`HorrorUI.DIM` 36 % → 72 %), meta da fita 2,4:1 → 5,9:1 e linha da missão do CONTINUAR 3,3:1 → 7,1:1; o item selecionado tem 8,9:1. **A meta do plano (≥ 4,5:1 em texto essencial) não foi atingida em OPÇÕES/CRÉDITOS/SAIR (4,2:1)**; `DIM` ≈ 0,78 resolveria (estimativa, sem medir) e exige novo build. O OSD ambiente do HUD ficou de propósito em `HorrorUI.AMBIENT` (36 %). Não medi o contraste das demais telas (Diário, pausa, opções, mapa, painel do elevador): foram aprovadas só por captura analisada.
 - **F4 — auditoria de luz** (`light_audit`, 15 salas × 3 poses, HUD/VHS ocultos; `light_probe` = sonda A/B): corredor da calha estourado (19 % dos pixels > 0,92 e 47 % do quadro numa só mancha) → papel de parede creme claro a 0,85 m de lâmpada de energia 2,7: albedo e energia reduzidos (0,1 % / 0,2 %); "bolhas" duras no Quarto? = brilho especular de luzes pontuais flutuantes (confirmado: somem com `light_specular = 0`) → 5 luzes com especular 0,10; "cunha" no teto da Capela = a claraboia emissiva (persiste sem luzes e sem sombras): **não era defeito**.
 - **QA**: novas `missions_table` 48, `hud_objective` 16, `journal_v6` 23, `map_pins` 10, `nav_misc` 13, `light_audit` 45, `light_probe`; `ui_acervo` 19 (inclui "todos os 19 modelos cabem no palco"); `ui_hud` 17 (prompt a 20 px), `ui_pauseopts` 21 (agora por chave, não por posição), `floors` 29. Gate: `story` **94/94**, `autoplay` **76/76**, `diag` **100/100**, `journal` 13, `--mission-test` **40/40** (precisa de `--skip-intro`; sem ele o teste nunca dispara), regressão de 26 fases de sala/fluxo PASS. `static_checks`: nova checagem das missões (ids/títulos únicos, andar e sala válidos, 3 dicas, toda flag gravada em algum lugar — entende `set_flag("x_%d")`); provada com um typo de flag injetado.
 
@@ -2281,3 +2281,33 @@ rodando em seguida (mesmo código).
 - **Conteúdo privado**: o PCK leva o Drifter e os assets privados (decisão 8/10: jogo do autor e dos 2 amigos). Estes instaladores não devem ir para uma release pública sem decisão do autor; `drifter.glb` segue fora do git.
 - **Pendências que só o autor resolve**: (1) revisar `docs/TEXTOS-NOVOS-REFORMA-2026-12-20.md` (72 dicas; as 5 marcadas ⚠ trazem a resposta literal); (2) partida humana nas telas novas (desktop KALI-OS, Diário, luz do corredor da calha e do Quarto?); (3) confirmar a leitura do pedido 6 (título em silêncio, música só depois de NOVO JOGO/CONTINUAR).
 - **Continuam abertos** (inalterados): crash intermitente `rewind_buffer.gd:26 capture` (não reproduziu em 102 execuções); `crisalida.glb` não integrado; Discord sem `DISCORD_APP_ID`; microfone real sem teste em hardware.
+
+### Luz por sala — tabela do gate da F4 (exe instalado 3.0; 3 poses por sala, HUD e VHS ocultos, pior pose de cada coluna)
+| sala | média (pior pose) | esmagado (< 0,03) | estourado (> 0,92) | maior mancha clara |
+|---|---:|---:|---:|---:|
+| corredor | 0,045 | 29 % | 0,1 % | 0,1 % |
+| escritório | 0,065 | 43 % | 0,1 % | 0,3 % |
+| achados | 0,102 | 5 % | 0,4 % | 1,8 % |
+| arquivo | 0,046 | 48 % | 0,0 % | 0,0 % |
+| enfermaria | 0,034 | 63 % | 0,0 % | 0,1 % |
+| capela | 0,046 | 44 % | 0,0 % | 0,0 % |
+| máquinas | 0,042 | 52 % | 0,0 % | 0,1 % |
+| poço de carga | 0,143 | 20 % | 0,2 % | 0,2 % |
+| lavanderia | 0,054 | 43 % | 0,0 % | 0,3 % |
+| corredor da calha | 0,345 | 25 % | 0,1 % | 0,2 % |
+| câmara escura | 0,040 | 49 % | 0,0 % | 0,0 % |
+| **Quarto?** | **0,018** | **85 %** | 0,0 % | 0,0 % |
+| crisálida | 0,091 | 11 % | 0,0 % | 0,0 % |
+| andar 7 | 0,078 | 22 % | 0,1 % | 0,2 % |
+| labirinto | 0,069 | 26 % | 0,0 % | 0,0 % |
+
+- Fonte: `light_audit` no `DreamMaze.exe` instalado (`C:/dm-work/verify/v2_light_audit/run.log`, 45/45 checks); capturas em `light_<sala>_<pose>.png`. Antes das correções, o corredor da calha tinha média 0,502, 19,4 % estourado e mancha de 47 %.
+- **As salas mais escuras são o Quarto? (85 % do quadro abaixo de 0,03) e a Enfermaria (63 %).** O Quarto? já estava assim antes (média 0,020 e 83 % esmagado) e ficou um pouco mais escuro depois da correção do especular (0,018 e 85 %). Os portões do QA só reprovam sala ilegível (média < 0,012 ou esmagado > 92 %), então não pegam "escuro de propósito": quem decide se isso está bom é o autor, jogando. Se achar escuro demais, o ajuste é de energia/ambiente das luzes dessas duas salas. No outro extremo, o corredor da calha continua a sala mais clara (média 0,345, de 2 a 19 vezes as outras), agora sem estourar; é escolha de clima (corredor de casa, luz quente) que o autor valida.
+- O orçamento de luzes com sombra por sala, previsto na F4, **não foi medido por sala**. No código, ~21 das 90 chamadas de `_lamp()` projetam sombra (o padrão é projetar; 69 desligam) e não contei as demais luzes (SpotLight, luzes dos assets). A pior sala fica em 125 fps a 720p numa RX 9070 XT; não há medição em GPU mais fraca.
+
+### O que o plano previa e ficou de fora (conferido em 20/12/2026)
+- **Fonte da missão** (a linha "— caderno de transferências" do HUD e do Diário): `missions.gd` não tem esse campo; o HUD mostra título e andar. Seriam 24 textos novos para o autor revisar.
+- **Revisão de crossfades da música** (F5): não fiz revisão específica; a F5 entregou só os 5 sons do KALI-OS.
+- **Capturas "antes" em `docs/img/reforma-antes/`** (F0): não salvas lá (existem em `shots/qa2_new/f25*`, que não vai para o git). A tag `pre-reforma-2.6` existe.
+- **Gate de aprovação do autor** para as capturas do desktop KALI-OS (F2) e o julgamento do flash do menu (ponto 0 pode ser sutil num quadro só): em aberto, o autor ainda não viu.
+- **Sons conferidos só por espectrograma e contadores de disparo**; ninguém ouviu os 5 sons novos nem balanceou o volume deles contra a música (ganhos fixados em −8/−9/−15 dB por estimativa).
