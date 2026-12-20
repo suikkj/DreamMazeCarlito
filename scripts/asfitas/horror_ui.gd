@@ -133,12 +133,14 @@ static func timecode(text_: String = "0:00:00") -> Label:
 	return l
 
 
-## Botão de opção sem moldura (idêntico ao `_horror_button` do menu v7):
-## normal/ hover/ pressed/ focus/ disabled = StyleBoxEmpty; não selecionado
-## em 36 % de opacidade; selecionado vira tinta cheia e ganha `—  ` à esquerda.
-## `wire_mark=false` deixa o chamador ligar o próprio `mark` (menu v7 só marca
-## botões com meta "menu_id").
+## Botão do kit v6 (pedido do autor, 20/12/2026): quem chama com um UiButton só ajusta
+## fonte/tamanho; o botão de verdade (painel, borda, hover animado) mora em ui_button.gd.
+## Para Button legado: mantém o visual de texto, mas SEM o traço "—" de seleção — o foco
+## acende o texto (tinta cheia) e o clique fica sangue.
 static func style_button(b: Button, font_size := 44, wire_mark := true, alignment := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	if b is UiButton:
+		(b as UiButton).configure("menu", font_size)
+		return
 	var empty := StyleBoxEmpty.new()
 	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		b.add_theme_stylebox_override(st, empty)
@@ -158,7 +160,7 @@ static func style_button(b: Button, font_size := 44, wire_mark := true, alignmen
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if wire_mark:
 		if not b.has_meta("label"):
-			b.set_meta("label", b.text)
+			b.set_meta("label", b.text.to_lower())
 		b.focus_entered.connect(func() -> void: mark(b, true))
 		b.focus_exited.connect(func() -> void: mark(b, false))
 		b.mouse_entered.connect(func() -> void:
@@ -166,15 +168,20 @@ static func style_button(b: Button, font_size := 44, wire_mark := true, alignmen
 				b.grab_focus())
 
 
+## Foco aceso = tinta cheia; sem traço "—" antes do item (pedido do autor).
 static func mark(b: Button, on: bool) -> void:
-	var base := str(b.get_meta("label", b.text))
-	b.set_meta("label", base)
-	b.text = ("—  " + base) if on else base
+	if b is UiButton:
+		return
+	b.add_theme_color_override("font_color", INK if on else DIM)
 
 
+## Troca o rótulo visível mantendo o texto lógico em meta "label" (sem "—").
 static func remap_label(b: Button, new_text: String) -> void:
 	b.set_meta("label", new_text)
-	b.text = new_text
+	if b is UiButton:
+		(b as UiButton).set_label_text(new_text)
+	else:
+		b.text = new_text
 	if b.has_focus():
 		mark(b, true)
 
@@ -317,21 +324,44 @@ static func side_gradient(right_dark := false) -> TextureRect:
 	return r
 
 
-## Rodapé de dicas (CSS `.hints`/`.key`): pares [tecla, descrição] em Plex Mono
-## 15 px — tecla em tinta cheia, descrição em 36 %; espaçamento 34 px.
+## Tecla em "keycap": caixinha escura com borda e base de 2 px, Plex Mono 14 na tinta.
+static func keycap(text_: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.033, 0.030, 0.86)
+	sb.border_color = Color(INK, 0.40)
+	sb.set_border_width_all(1)
+	sb.border_width_bottom = 2
+	sb.set_corner_radius_all(0)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 2
+	p.add_theme_stylebox_override("panel", sb)
+	var l := Label.new()
+	l.text = text_
+	l.add_theme_font_override("font", font_mono())
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", INK)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	return p
+
+
+## Rodapé de dicas: pares [tecla, descrição]; tecla em keycap, descrição em Plex Mono 15
+## a 72 %. Mantém 3 filhos por par (keycap, texto, espaço) — quem conta filhos (QA) segue ok.
 static func key_hints(entries: Array) -> HBoxContainer:
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 34)
+	hb.add_theme_constant_override("separation", 10)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in range(0, entries.size() - 1, 2):
-		var kb := mono(str(entries[i]), 15, INK)
-		hb.add_child(kb)
+		hb.add_child(keycap(str(entries[i])))
 		var ds := mono(str(entries[i + 1]), 15, DIM)
+		ds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(ds)
 		var sep := Control.new()
-		sep.custom_minimum_size.x = 0.0
+		sep.custom_minimum_size.x = 10.0
 		sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(sep)
-		if i + 2 < entries.size():
-			hb.move_child(sep, hb.get_child_count() - 1)
 	return hb

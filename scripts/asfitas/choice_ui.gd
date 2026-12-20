@@ -1,18 +1,16 @@
 class_name AsFitasChoice
 extends CanvasLayer
-## Tela 08/09 — escolhas diegéticas e SINAL PERDIDO na GUI v5 "a TV na sala
-## escura" (mockup 09-sinal-perdido): véu preto (1,0 na morte; 0,82 nas
-## escolhas) + vinheta; título centralizado em **Cinzel 72** (minúsculas,
-## tinta; sem piscar); **faixa de estática** de 3 px atravessando a tela a
-## ~43,5 % da altura (traços brancos 35 % a 50 % de opacidade); corpo em
-## Cormorant itálico 28 a 62 % (só nas escolhas, não na morte); opções como
-## **linhas centralizadas em Cormorant 32** sem caixa — a focada em tinta com
-## `—  `, as outras a 36 %; na morte, rodapé em mono 15 a 13 %: `a fita
-## continuou gravando depois disso.`; `END OF TAPE`/metadado v3 ficam
-## ocultos. API/QA preservados: sinal `chosen(index)`, `open(title, body,
-## options, black, guard_ms)`, `_pick`, `is_active`, `_buttons`, `_rows`,
-## `_title`, `_meta` (oculto), `_body`, `_eot` (oculto), `_dim`, `_content`,
-## `_danger`, `_guard_until`, `TITLE_SIZE = 72`, `OPTION_COUNT = 2`.
+## Tela 08/09 — escolhas diegéticas e SINAL PERDIDO na GUI v6 "fita de venda".
+## Véu preto (1,0 na morte; 0,82 nas escolhas) + vinheta; título centralizado em
+## **Cinzel 72** (minúsculas, tinta); faixa de estática de 3 px a ~43,5 % da altura;
+## corpo em Cormorant itálico 28 a 62 % (só nas escolhas); as opções agora são BOTÕES
+## DE VERDADE (UiButton "choice": painel/borda/acento/hover animado) dentro de uma
+## moldura (UiPanel) — sem caixa em [1]/[2] e SEM o traço "—". Na morte, rodapé em
+## mono 15 a 13 %: `a fita continuou gravando depois disso.`.
+## API/QA preservados: sinal `chosen(index)`, `open(title, body, options, black,
+## guard_ms)`, `_pick`, `is_active`, `_buttons`, `_rows`, `_title`, `_meta` (oculto),
+## `_body`, `_eot` (oculto), `_dim`, `_content`, `_danger`, `_guard_until`,
+## `TITLE_SIZE = 72`, `OPTION_COUNT = 2`.
 
 signal chosen(index: int)
 
@@ -31,8 +29,8 @@ var _eot: Label
 var _footer_note: Label
 var _hints: HBoxContainer
 var _band: Control
+var _choice_panel: UiPanel
 var _buttons: Array[Button] = []
-var _dashes: Array[Label] = []
 var _rows: Array[HBoxContainer] = []
 var _guard_until := 0
 var _age := 0.0
@@ -96,7 +94,7 @@ func _build() -> void:
 
 	var sp_top := Control.new()
 	sp_top.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sp_top.size_flags_stretch_ratio = 0.34
+	sp_top.size_flags_stretch_ratio = 0.30
 	_ign(sp_top)
 	col.add_child(sp_top)
 
@@ -110,7 +108,7 @@ func _build() -> void:
 	col.add_child(_meta)
 
 	var gap_b := Control.new()
-	gap_b.custom_minimum_size.y = 22
+	gap_b.custom_minimum_size.y = 18
 	_ign(gap_b)
 	col.add_child(gap_b)
 
@@ -122,7 +120,7 @@ func _build() -> void:
 	col.add_child(_body)
 
 	var gap_o := Control.new()
-	gap_o.custom_minimum_size.y = 34
+	gap_o.custom_minimum_size.y = 26
 	_ign(gap_o)
 	col.add_child(gap_o)
 	var sp_mid := Control.new()
@@ -131,36 +129,30 @@ func _build() -> void:
 	_ign(sp_mid)
 	col.add_child(sp_mid)
 
-	# opções: linhas centralizadas, sem caixa e sem [1]/[2]
+	# opções: botões centralizados dentro de uma moldura (sem "—", sem [1]/[2])
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ign(center)
+	col.add_child(center)
+	_choice_panel = UiKit.panel({"bg": Color(0.040, 0.038, 0.034, 0.46), "border": Color(UiKit.INK, 0.22),
+		"pad_x": 14, "pad_y": 12, "bracket_len": 14})
+	center.add_child(_choice_panel)
 	var block := VBoxContainer.new()
 	block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	block.add_theme_constant_override("separation", 8)
 	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(block)
+	_choice_panel.add_child(block)
 	for i in OPTION_COUNT:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 18)
+		row.add_theme_constant_override("separation", 0)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		block.add_child(row)
-		var dash := HorrorUI.text("—", 32, HorrorUI.BLOOD)
-		dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dash.visible = false
-		_ign(dash)
-		row.add_child(dash)
-		_dashes.append(dash)
-		var b := Button.new()
-		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.custom_minimum_size = Vector2(0, 48)
+		var b := UiKit.button("", "choice", 32)
+		b.custom_minimum_size = Vector2(640, 56)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.focus_mode = Control.FOCUS_ALL
-		HorrorUI.style_button(b, 32, false)
-		b.add_theme_color_override("font_color", HorrorUI.DIM)
-		b.add_theme_color_override("font_hover_color", HorrorUI.INK)
-		b.add_theme_color_override("font_focus_color", HorrorUI.INK)
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.pressed.connect(_pick.bind(i))
-		b.focus_entered.connect(_mark_focus)
-		b.focus_exited.connect(_mark_focus)
 		b.visible = false
 		row.add_child(b)
 		_buttons.append(b)
@@ -168,12 +160,12 @@ func _build() -> void:
 
 	var sp_bot := Control.new()
 	sp_bot.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sp_bot.size_flags_stretch_ratio = 0.30
+	sp_bot.size_flags_stretch_ratio = 0.26
 	_ign(sp_bot)
 	col.add_child(sp_bot)
 
 	# rodapé: dicas (escolhas) e a frase da morte
-	_hints = HorrorUI.key_hints(["↑↓", "escolher", "ENTER", "confirmar"])
+	_hints = HorrorUI.key_hints(["↑↓", "escolher", "Enter", "confirmar"])
 	_hints.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(_hints)
 	_footer_note = HorrorUI.mono("a fita continuou gravando depois disso.", 15, HorrorUI.FAINT)
@@ -189,23 +181,10 @@ func _apply_margins() -> void:
 	if _content == null:
 		return
 	var s := clampf(float(Game.get_setting("osd_scale", 1.0)), 0.75, 2.0)
-	_content.add_theme_constant_override("margin_left", int(300.0 * s))
-	_content.add_theme_constant_override("margin_right", int(300.0 * s))
-	_content.add_theme_constant_override("margin_top", int(96.0 * s))
-	_content.add_theme_constant_override("margin_bottom", int(92.0 * s))
-
-
-func _mark_focus() -> void:
-	for i in _buttons.size():
-		var b: Button = _buttons[i]
-		var base := str(b.get_meta("label", "")) if b.has_meta("label") else str(b.text)
-		if not b.has_meta("label"):
-			b.set_meta("label", base)
-		var on: bool = b.has_focus()
-		b.text = base
-		b.add_theme_color_override("font_color", HorrorUI.INK if on else HorrorUI.DIM)
-		if i < _dashes.size():
-			_dashes[i].visible = on
+	_content.add_theme_constant_override("margin_left", int(240.0 * s))
+	_content.add_theme_constant_override("margin_right", int(240.0 * s))
+	_content.add_theme_constant_override("margin_top", int(84.0 * s))
+	_content.add_theme_constant_override("margin_bottom", int(80.0 * s))
 
 
 func _wire_focus(count: int) -> void:
@@ -230,7 +209,6 @@ func _grab_first_visible() -> void:
 	for b in _buttons:
 		if b.visible and b.is_inside_tree():
 			b.grab_focus()
-			_mark_focus()
 			return
 	_root.grab_focus()
 
@@ -246,7 +224,6 @@ func open(title_text: String, body_text: String, options: Array[String], black :
 		_hud.visible = false
 	_title.text = title_text.to_lower()
 	_title.add_theme_color_override("font_color", HorrorUI.INK)
-	_title.modulate.a = 1.0
 	_meta.text = "fita 01  ·  17/12/5912" + ("  ·  pausa" if black else "")
 	_body.text = body_text
 	_body.visible = not black
@@ -255,7 +232,6 @@ func open(title_text: String, body_text: String, options: Array[String], black :
 	_eot.visible = false
 	_dim.color = Color(0.012, 0.011, 0.010, 1.0) if black else Color(0.012, 0.011, 0.010, 0.82)
 	_age = 0.0
-	_content.modulate.a = 0.0
 	_guard_until = Time.get_ticks_msec() + guard_ms
 	var visible_count := 0
 	for i in _buttons.size():
@@ -266,12 +242,12 @@ func open(title_text: String, body_text: String, options: Array[String], black :
 		b.visible = on
 		if on:
 			b.set_meta("label", options[i].to_lower())
-			b.text = options[i].to_lower()
-			b.add_theme_color_override("font_color", HorrorUI.DIM)
+			b.text = UiKit.sentence(options[i])
 			visible_count += 1
 	_wire_focus(visible_count)
 	visible = true
 	_active = true
+	UiKit.enter(_content, _choice_panel)
 	_grab_first_visible()
 	call_deferred("_grab_first_visible")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -312,7 +288,6 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_age += delta
-	_content.modulate.a = minf(1.0, _content.modulate.a + delta / 0.22)
 
 
 class _StaticBand extends Control:

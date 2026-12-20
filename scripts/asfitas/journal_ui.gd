@@ -333,7 +333,7 @@ func _build_detail() -> void:
 		if state == "active" or lvl > 0:
 			_detail.add_child(_mk_label("DICAS", F_MONO, 15, AMBER))
 			for i in range(hints.size()):
-				_detail.add_child(_mk_label("%d  —  %s" % [i + 1, str(hints[i])], F_CORMORANT_I, 25, Color(0.82, 0.78, 0.70), true))
+				_detail.add_child(_mk_label("%d.  %s" % [i + 1, str(hints[i])], F_CORMORANT_I, 25, Color(0.82, 0.78, 0.70), true))
 			if state == "active":
 				_hint_btn = Button.new()
 				_hint_btn.flat = true
@@ -387,7 +387,7 @@ func _add_section(title: String, color: Color, items: Array, empty_text: String)
 			_content.add_child(_mk_label(empty_text, F_CORMORANT_I, 23, MUTED, true))
 		return
 	for it in items:
-		_content.add_child(_mk_label("—  " + str(it), F_CORMORANT, 25, PAPER, true))
+		_content.add_child(_mk_label("·  " + str(it), F_CORMORANT, 25, PAPER, true))
 
 
 func _fill_content() -> void:
@@ -409,7 +409,7 @@ func _fill_content() -> void:
 	frow.add_theme_constant_override("separation", int(12 * _scale))
 	frow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(frow)
-	frow.add_child(_mk_label("FITA 01 — 7 TRECHOS", F_MONO, 15, AMBER))
+	frow.add_child(_mk_label("FITA 01 · 7 TRECHOS", F_MONO, 15, AMBER))
 	var bar := _Bar.new()
 	bar.total = Game.FITA01_TRECHOS.size()
 	bar.filled = got
@@ -420,7 +420,7 @@ func _fill_content() -> void:
 	for i in range(Game.FITA01_TRECHOS.size()):
 		if Game.fita01_trecho_open(i):
 			var tr: Dictionary = Game.FITA01_TRECHOS[i]
-			_content.add_child(_mk_label("%d/7 — %s" % [int(tr.get("n", i + 1)), str(tr.get("text", ""))], F_CORMORANT, 23, Color(0.78, 0.74, 0.66), true))
+			_content.add_child(_mk_label("%d/7 · %s" % [int(tr.get("n", i + 1)), str(tr.get("text", ""))], F_CORMORANT, 23, Color(0.78, 0.74, 0.66), true))
 
 
 # ------------------------------------------------------------------ ciclo
@@ -550,26 +550,37 @@ class _Row extends PanelContainer:
 	signal picked(id: String)
 	var mission_id := ""
 	var _sel := false
+	var _hover := false
 	var _base := StyleBoxEmpty.new()
 	var _on := StyleBoxFlat.new()
+	var _hov := StyleBoxFlat.new()
 
 	func setup(d: Dictionary, sc: float, lbl: Label) -> void:
 		mission_id = str(d["id"])
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_on.bg_color = Color(1, 1, 1, 0.055)
-		_on.border_color = Color(0.95, 0.72, 0.32, 0.9)
-		_on.border_width_left = 2
+		_on.bg_color = Color(1, 1, 1, 0.06)
+		_on.border_color = Color(0.95, 0.72, 0.32, 0.95)
+		_on.border_width_left = 3
 		_on.content_margin_left = 6
 		_on.content_margin_right = 6
 		_on.content_margin_top = 3
 		_on.content_margin_bottom = 3
+		_hov.bg_color = Color(1, 1, 1, 0.075)
+		_hov.border_color = Color(0.86, 0.84, 0.78, 0.55)
+		_hov.border_width_left = 3
+		_hov.content_margin_left = 6
+		_hov.content_margin_right = 6
+		_hov.content_margin_top = 3
+		_hov.content_margin_bottom = 3
 		_base.content_margin_left = 8
 		_base.content_margin_right = 6
 		_base.content_margin_top = 3
 		_base.content_margin_bottom = 3
 		add_theme_stylebox_override("panel", _base)
+		mouse_entered.connect(_set_hover.bind(true))
+		mouse_exited.connect(_set_hover.bind(false))
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", int(8 * sc))
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -584,7 +595,14 @@ class _Row extends PanelContainer:
 
 	func set_selected(on: bool) -> void:
 		_sel = on
-		add_theme_stylebox_override("panel", _on if on else _base)
+		_apply_style()
+
+	func _set_hover(on: bool) -> void:
+		_hover = on
+		_apply_style()
+
+	func _apply_style() -> void:
+		add_theme_stylebox_override("panel", _on if _sel else (_hov if _hover else _base))
 
 	func _on_gui_input(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton:
