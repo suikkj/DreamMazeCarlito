@@ -3354,7 +3354,8 @@ func _travel_to_floor(floor_num: int) -> void:
 	ride_log["fade_in_done_ms"] = Time.get_ticks_msec()
 	# 6) ~5 s de música com a cabine à mostra; o volume some suave antes da chegada.
 	var arrive_ms: int = Time.get_ticks_msec() + int(round(RIDE_ARRIVAL_MUSIC_SECONDS * 1000.0))
-	_ride_fade_out_music(arrive_ms - 1050)
+	# o fade termina exatamente na chegada; em arrive_ms a música é desligada
+	_ride_fade_out_music(arrive_ms - 1000)
 	var remain := float(arrive_ms - Time.get_ticks_msec()) / 1000.0
 	if remain > 0.0:
 		await get_tree().create_timer(remain).timeout
@@ -3502,10 +3503,18 @@ func _ride_fade_out_music(at_ms: int) -> void:
 	_ride_music_tween = create_tween()
 	_ride_music_tween.tween_interval(delay)
 	_ride_music_tween.tween_property(_lift_music, "volume_db", -60.0, 1.0).set_trans(Tween.TRANS_SINE)
-	_ride_music_tween.tween_callback(_ride_hide_music)
+	_ride_music_tween.tween_callback(_ride_music_fade_done)
+
+
+func _ride_music_fade_done() -> void:
+	_ride_music_tween = null
+	_ride_hide_music()
 
 
 func _ride_hide_music() -> void:
+	if _ride_music_tween != null and _ride_music_tween.is_valid():
+		_ride_music_tween.kill()
+	_ride_music_tween = null
 	if _lift_music != null:
 		_lift_music.stop()
 		_lift_music.volume_db = RIDE_MUSIC_DB

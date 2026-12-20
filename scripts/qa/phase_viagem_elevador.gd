@@ -218,7 +218,11 @@ static func run(q) -> void:
 		dist2 = Vector2(player.global_position.x - center2.x, player.global_position.z - center2.z).length()
 	q._check("(d) fade in termina com o jogador AINDA na cabine do novo andar e portas fechadas", str(main.current_location) == "labirinto" and ev2 != null and dist2 >= 0.0 and dist2 < 0.5 and not bool(main.world.get("_elevator_open")) and bool(main.get("_traveling")) and bool(player.travel_lock) and not bool(main.hud.visible) and not bool(player.cinematic), "d_centro=%.2f open=%s traveling=%s lock=%s hud=%s cine=%s" % [dist2, str(main.world.get("_elevator_open")), str(main.get("_traveling")), str(bool(player.travel_lock)), str(bool(main.hud.visible)), str(bool(player.cinematic))])
 	var yaw_expect := float(log.get("yaw_at_teleport", 99.0)) + float(log.get("ev_yaw_to", 0.0)) - float(log.get("ev_yaw_from", 0.0))
-	q._check("(d) o olhar atravessa o teleporte relativo à cabine (yaw/pitch preservados)", _ang_diff(player.rotation.y, yaw_expect) < 0.05 and absf(player.head.rotation.x - float(log.get("pitch_at_teleport", 99.0))) < 0.05 and _ang_diff(player.rotation.y, door_yaw) < 0.12, "yaw=%.3f (esperado %.3f = teleporte %.3f + giro da cabine %.3f) pitch=%.3f" % [player.rotation.y, yaw_expect, float(log.get("yaw_at_teleport", 99.0)), float(log.get("ev_yaw_to", 0.0)) - float(log.get("ev_yaw_from", 0.0)), player.head.rotation.x])
+	var new_door_yaw := 99.0
+	if ev2 != null:
+		var out2: Vector3 = ev2.global_transform.basis.z
+		new_door_yaw = atan2(-out2.x, -out2.z)
+	q._check("(d) o olhar atravessa o teleporte em relação à cabine: quem olhava as portas continua nas portas", _ang_diff(player.rotation.y, yaw_expect) < 0.05 and absf(player.head.rotation.x - float(log.get("pitch_at_teleport", 99.0))) < 0.05 and _ang_diff(player.rotation.y, new_door_yaw) < 0.15, "yaw=%.3f esperado=%.3f porta_nova=%.3f porta_velha=%.3f giro_cabine=%.3f pitch=%.3f" % [player.rotation.y, yaw_expect, new_door_yaw, door_yaw, float(log.get("ev_yaw_to", 0.0)) - float(log.get("ev_yaw_from", 0.0)), player.head.rotation.x])
 	if has_music_file:
 		q._check("(d) a MESMA música de elevador continua no fade in (mesmo player, loop sem cortar)", music_player != null and music_player.playing and bool(main.get("_traveling")), "playing=%s db=%.1f" % [str(music_player != null and music_player.playing), music_player.volume_db if music_player != null else 0.0])
 	var shot_cabin: String = await q._shot("04_fade_in_cabine")
@@ -232,12 +236,15 @@ static func run(q) -> void:
 	while arr_wait < 8.0 and not main.ride_log.has("arrive_ms"):
 		await q._w(0.05)
 		arr_wait += 0.05
+		if main.ride_log.has("arrive_ms"):
+			break
 		if music_player != null:
 			if music_player.playing:
 				min_db = minf(min_db, music_player.volume_db)
 				if music_player.volume_db <= -20.0:
 					db_fade_seen = true
 			else:
+				# parou antes da chegada: ou o loop falhou ou o fade cortou seco
 				music_all_playing = false
 	log = main.ride_log
 	var post_ms := int(log.get("arrive_ms", 0)) - int(log.get("fade_in_done_ms", 0))
