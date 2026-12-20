@@ -4365,6 +4365,8 @@ func _open_secret_wall(panel: Node3D) -> void:
 	if main != null:
 		main.notify("A parede desliza para dentro e para o lado. O corredor de metal e ouro se abre.")
 		main.notify("Poeira cai do teto. Uma luz quente entra pelo vão.")
+		if main.has_method("play_cs15_overlay"):
+			main.play_cs15_overlay()
 	if panel != null:
 		var tw := panel.create_tween()
 		tw.set_parallel(true)

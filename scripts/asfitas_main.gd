@@ -23,6 +23,7 @@ const INVENTORY_SCRIPT := preload("res://scripts/asfitas/inventory_ui.gd")
 const JOURNAL_SCRIPT := preload("res://scripts/asfitas/journal_ui.gd")
 const TAPE_PLAYER_SCRIPT := preload("res://scripts/asfitas/tape_player_ui.gd")
 const PHOTO_REVEAL_SCRIPT := preload("res://scripts/asfitas/photo_reveal_ui.gd")
+const WALL_CUTSCENE_SCRIPT := preload("res://scripts/asfitas/wall_cutscene_ui.gd")
 const TABLET_SCRIPT := preload("res://scripts/asfitas/tablet_ui.gd")
 const FLOOR_PANEL_SCRIPT := preload("res://scripts/asfitas/floor_panel.gd")
 const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
@@ -43,6 +44,7 @@ var inventory: AsFitasInventory
 var journal: Variant = null
 var tape_player: Variant = null
 var photo_cutscene: Variant = null
+var wall_cutscene: Variant = null
 var tablet: AsFitasTablet
 var floor_panel: AsFitasFloorPanel
 var choice: AsFitasChoice
@@ -214,6 +216,8 @@ func _ready() -> void:
 	photo_cutscene = PHOTO_REVEAL_SCRIPT.new()
 	add_child(photo_cutscene)
 	photo_cutscene.finished.connect(_on_photo_cutscene_finished)
+	wall_cutscene = WALL_CUTSCENE_SCRIPT.new()
+	add_child(wall_cutscene)
 	if inventory.has_signal("item_used"):
 		inventory.connect("item_used", _on_inventory_item_used)
 	tablet = TABLET_SCRIPT.new()
@@ -2464,6 +2468,14 @@ func toggle_inventory() -> void:
 	_set_modal(true)
 	hud.visible = false
 	inventory.open(Game.run.get("inventory", []))
+
+
+## C6/CS15 — overlay found-footage do slide da parede do Quarto? (não bloqueia
+## input; fecha sozinho em 4,2 s). Chamado por world_builder._open_secret_wall.
+func play_cs15_overlay() -> void:
+	if wall_cutscene == null or not is_instance_valid(wall_cutscene):
+		return
+	wall_cutscene.open()
 
 
 ## C6/CS14 — overlay da polaroid revelada (8 s, pula com qualquer tecla).

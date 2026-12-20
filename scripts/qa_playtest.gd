@@ -133,6 +133,8 @@ func run() -> bool:
 			await _phase_c6_cs14()
 		"c6_cs15":
 			await _phase_c6_cs15()
+		"c6_cs15_overlay":
+			await _phase_c6_cs15_overlay()
 		"fuses_maze":
 			await _phase_fuses_maze()
 		"hide":
@@ -1011,6 +1013,33 @@ func _phase_fuses_maze() -> void:
 		await _shot("blueprint_andar6")
 		await _close_modals()
 		_check("ler a planta grava saw_machine_blueprint", bool(Game.get_flag("saw_machine_blueprint", false)))
+
+
+## C6/CS15 overlay — o slide da parede dispara o overlay found-footage
+## (OSD "● REC QUARTO? · ANDAR 09", legendas em 3 tempos, fecha sozinho em 4,2 s)
+## sem capturar input; a descida para a Crisálida continua acontecendo.
+func _phase_c6_cs15_overlay() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261396)
+	Game.set_flag("memory_done", true)
+	main._load_location("quarto", "", false)
+	await _w(0.9)
+	_connect_player()
+	await _use_id("secret_wall", "PAREDE")
+	await _w(0.40)
+	var wc: Variant = main.get("wall_cutscene")
+	_check("CS15 overlay ativo ao abrir a parede", wc != null and wc.is_active())
+	var osd: Label = wc.get("_osd") as Label if wc != null else null
+	_check("OSD do overlay: ● REC QUARTO? · ANDAR 09", osd != null and osd.text.contains("QUARTO?") and osd.text.contains("ANDAR 09"))
+	_check("primeira legenda do overlay (Silêncio… bancada)", wc != null and str(wc.current_caption()).contains("bancada"), str(wc.current_caption()) if wc != null else "sem overlay")
+	await _shot("c6_cs15_overlay")
+	await _w(1.1)
+	_check("overlay também mostra a legenda da poeira", wc != null and str(wc.current_caption()).contains("Poeira cai do teto"), str(wc.current_caption()) if wc != null else "sem overlay")
+	await _wait_location("crisalida", 3.0)
+	await _w(2.6)
+	_check("overlay fecha sozinho depois de 4,2 s", wc != null and not wc.is_active())
+	_check("cena segue na Crisálida depois do overlay", _loc() == "crisalida", _loc())
 
 
 ## C6/CS15 — parede do Quarto? desliza: luz quente do corredor sobe, poeira
