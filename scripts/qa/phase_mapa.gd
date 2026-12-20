@@ -285,6 +285,29 @@ static func run(q) -> void:
 	Game.set_setting("osd_scale", 1.0, false)
 	Game.settings_changed.emit()
 	await q._w(0.3)
+
+	# ---- 11) resoluções reais da janela: 1280x720, 1920x1080 e 2560x1440
+	# (o jogo usa canvas_items + expand: o quadro lógico é 1920x1080 e o layout é o
+	#  mesmo; a janela só muda a densidade de pixels — mede o quadro lógico e o
+	#  que está em px físicos nas capturas)
+	var win0 := DisplayServer.window_get_size()
+	var res_list: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]
+	for rs in res_list:
+		DisplayServer.window_set_size(rs)
+		await q._frames(6)
+		await q._w(0.5)
+		var got := DisplayServer.window_get_size()
+		var vpr: Vector2 = q.main.map.get_viewport().get_visible_rect().size
+		var badr: Array = q._ui_rects_outside(mp, vpr)
+		var prr: Rect2 = (mp.get("_drawing") as Control).get_global_rect()
+		var lr2: Rect2 = (mp.get("_floors_box") as Control).get_global_rect()
+		var gr2: Rect2 = (mp.get("_legend") as Control).get_global_rect()
+		var ok_r: bool = badr.is_empty() and lr2.end.y <= gr2.position.y + 1.0 and gr2.end.y <= vpr.y + 1.0 and prr.size.y >= 0.70 * vpr.y
+		q._check("resolução %dx%d: janela %s, quadro lógico %s, nada cortado, papel %.0f%% da altura e lista/legenda sem sobrepor" % [rs.x, rs.y, str(got), str(vpr), prr.size.y / vpr.y * 100.0], got == rs and ok_r, "bad=%s list_end=%.0f leg_y=%.0f paper=%s" % [str(badr.slice(0, 2)), lr2.end.y, gr2.position.y, str(prr)])
+		await q._shot("mapa_res_%dx%d" % [rs.x, rs.y])
+	DisplayServer.window_set_size(win0)
+	await q._frames(6)
+	await q._w(0.3)
 	mp.close()
 	await q._w(0.3)
 	q._check("fechar o mapa devolve o controle", not mp.is_active() and not bool(q.main.get("_modal")), "")
