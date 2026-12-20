@@ -168,12 +168,7 @@ func _build() -> void:
 	var foot := HBoxContainer.new()
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
-	var hint := Label.new()
-	hint.text = "não fique parado na frente da tela."
-	hint.add_theme_font_override("font", FoundFootageUI.font_mono())
-	hint.add_theme_font_size_override("font_size", 16)
-	hint.add_theme_color_override("font_color", Color(INK, 0.28))
-	foot.add_child(hint)
+	# (reforma 20/12/2026) a frase do rodapé saiu a pedido do autor
 	var fs := Control.new()
 	fs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fs.mouse_filter = Control.MOUSE_FILTER_IGNORE

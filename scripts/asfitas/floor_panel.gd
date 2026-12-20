@@ -10,19 +10,7 @@ signal closed
 var _floors: Array = []
 const DEAD_FLOORS := [-3, -1]
 const MAP_FLOOR := 7
-const FLOOR_QUESTIONS := {
-	0: "Quem apertou o elevador antes de você?",
-	1: "O que Lynnus guardava no armário?",
-	2: "Para onde foram as transferências da gaveta 0712?",
-	3: "O que a fita do Arquivo mostra?",
-	4: "De quem é a caixa de música?",
-	5: "Quem acendeu a vela da Capela?",
-	6: "Quem desligou a energia do prédio?",
-	7: "O que o mapa esconde?",
-	8: "O que falta no varal da Lavanderia?",
-	9: "O que a bancada do Quarto? revela?",
-	10: "O que dorme na Crisálida?",
-}
+# (reforma 20/12/2026) o 'mapa de perguntas' do commit 7d87ae2 saiu do painel a pedido do autor.
 
 var _active := false
 var _current_floor := 0
@@ -30,7 +18,6 @@ var _has_map := false
 var _root: Control
 var _grid: GridContainer
 var _status: Label
-var _questions: Label
 var _buttons: Array[Button] = []
 
 
@@ -142,13 +129,6 @@ func _build() -> void:
 	_status.add_theme_font_size_override("font_size", 13)
 	_status.add_theme_color_override("font_color", HorrorUI.DIM)
 	col.add_child(_status)
-	_questions = Label.new()
-	_questions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_questions.custom_minimum_size.x = 630
-	_questions.add_theme_font_override("font", UiFonts.mono())
-	_questions.add_theme_font_size_override("font_size", 11)
-	_questions.add_theme_color_override("font_color", Color(0.86, 0.66, 0.32, 0.95))
-	col.add_child(_questions)
 
 	var fill := Control.new()
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -206,10 +186,6 @@ func _refresh() -> void:
 		_current_floor,
 		"MAPA NA MÃO: 7 LIBERADO" if _has_map else "ANDAR 7 PRECISA DO MAPA",
 	]
-	var qparts: Array = []
-	for qn in FLOOR_QUESTIONS:
-		qparts.append("%d ° %s" % [int(qn), str(FLOOR_QUESTIONS[qn])])
-	_questions.text = "MAPA DE PERGUNTAS  —  " + "   ·   ".join(qparts)
 	for i in range(_floors.size()):
 		var n: int = _floors[i]
 		var b: Button = _buttons[i]

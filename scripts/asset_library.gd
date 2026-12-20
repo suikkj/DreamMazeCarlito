@@ -267,6 +267,41 @@ const MATS := {
 static var _scenes: Dictionary = {}
 static var _sizes: Dictionary = {}
 
+## ---- Política de efeitos `fx_*` dos packs (reforma 20/12/2026, pedido 8) ----
+## Os GLBs trazem cones/halos de luz com alpha-scissor (alpha só 0 ou 1): na tela
+## viram pirâmides brancas serrilhadas. Trocamos por material aditivo suave, com
+## fade por distância à câmera. A geometria (e o AABB) não muda, então o
+## posicionamento por `place()` continua idêntico. Chama de vela fica como está.
+const FX_SOFT_SHADER := """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never;
+uniform vec3 tint : source_color = vec3(1.0, 0.80, 0.52);
+uniform float intensity = 0.16;
+uniform float mode = 0.0;
+uniform float near_start = 0.6;
+uniform float near_end = 2.4;
+void fragment() {
+	float a;
+	if (mode < 0.5) {
+		// cone: UV.y 0 no topo (lâmpada) -> 1 na base; largura cresce com v
+		float v = clamp(UV.y, 0.0, 1.0);
+		float half_w = mix(0.05, 0.5, pow(v, 0.8));
+		float edge = 1.0 - smoothstep(half_w * 0.30, half_w, abs(UV.x - 0.5));
+		float along = pow(1.0 - v, 1.4) * smoothstep(0.0, 0.06, v);
+		a = edge * along;
+	} else {
+		float r = length(UV - vec2(0.5)) * 2.0;
+		a = pow(clamp(1.0 - r, 0.0, 1.0), 2.2);
+	}
+	a *= smoothstep(near_start, near_end, -VERTEX.z);
+	ALBEDO = tint;
+	ALPHA = a * intensity;
+}
+"""
+static var _fx_scan: Dictionary = {}
+static var _fx_cone_mat: ShaderMaterial
+static var _fx_halo_mat: ShaderMaterial
+
 const OXYGEN_PATH := "res://assets_sourced/oxygen3d/backrooms_vol2_1k/Backrooms_Vol2_1k.glb"
 
 
@@ -348,10 +383,59 @@ static func instantiate(key: String) -> Node3D:
 	var node_name := str(info.get("node", ""))
 	if node_name != "":
 		return _instantiate_oxygen(str(info["path"]), node_name)
-	var sc := _scene_of_path(str(info.get("path", "")))
+	var path := str(info.get("path", ""))
+	var sc := _scene_of_path(path)
 	if sc == null:
 		return null
-	return sc.instantiate() as Node3D
+	var inst := sc.instantiate() as Node3D
+	if inst != null and bool(_fx_scan.get(path, true)):
+		_fx_scan[path] = _tame_fx(inst)
+	return inst
+
+
+static func _fx_material(kind: String) -> ShaderMaterial:
+	var is_cone := kind == "cone"
+	var cached: ShaderMaterial = _fx_cone_mat if is_cone else _fx_halo_mat
+	if cached != null:
+		return cached
+	var sh := Shader.new()
+	sh.code = FX_SOFT_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.resource_name = "fx_soft_" + kind
+	m.set_shader_parameter("mode", 0.0 if is_cone else 1.0)
+	m.set_shader_parameter("intensity", 0.16 if is_cone else 0.30)
+	m.set_shader_parameter("tint", Color(1.0, 0.80, 0.52))
+	if is_cone:
+		_fx_cone_mat = m
+	else:
+		_fx_halo_mat = m
+	return m
+
+
+## Troca cone e halo de luz alpha-scissor por material aditivo suave. Devolve
+## true se a cena tem qualquer superfície `fx_*` (o resultado é cacheado por
+## arquivo para não varrer de novo a cada instância).
+static func _tame_fx(root: Node) -> bool:
+	var found := false
+	if root is MeshInstance3D:
+		var mi := root as MeshInstance3D
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				if m == null:
+					continue
+				var nm := m.resource_name
+				if nm.begins_with("fx_"):
+					found = true
+				if nm == "fx_light_cone":
+					mi.set_surface_override_material(i, _fx_material("cone"))
+				elif nm == "fx_glow_halo":
+					mi.set_surface_override_material(i, _fx_material("halo"))
+	for ch in root.get_children():
+		if _tame_fx(ch):
+			found = true
+	return found
 
 
 ## Filtro Nearest nos materiais (packs PSX/PS1) sem alterar o material original.

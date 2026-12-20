@@ -23,7 +23,12 @@ SCRIPTS = ROOT / "scripts"
 # maze.gd / room.gd são do protótipo antigo (não são carregados por asfitas_main.gd)
 LEGACY = {"maze.gd", "room.gd"}
 RUNTIME = [p for p in sorted(SCRIPTS.rglob("*.gd")) if not p.name.startswith("qa_") and p.name not in LEGACY]
-FORBIDDEN = ["FITA 04", "MORTES", "SEED %", "— Kali"]
+FORBIDDEN = [
+    "FITA 04", "MORTES", "SEED %", "— Kali",
+    # reforma 20/12/2026: pedidos 3 e 9 do autor
+    "não fique parado na frente da tela",
+    "MAPA DE PERGUNTAS",
+]
 
 problems: list[str] = []
 infos: list[str] = []
@@ -265,6 +270,17 @@ def ui_tokens() -> None:
     info(f"ui_tokens: {ok} telas varridas")
 
 
+# ------------------------------------------------------------------ efeitos fx_* (cone/halo de luz)
+def fx_policy() -> None:
+    """Pedido 8 (20/12/2026): cone/halo alpha-scissor dos packs não pode voltar a aparecer."""
+    src = read(SCRIPTS / "asset_library.gd")
+    if "_tame_fx(" not in src or "fx_light_cone" not in src or "fx_glow_halo" not in src:
+        add("[luz] asset_library.gd perdeu a política _tame_fx para fx_light_cone/fx_glow_halo")
+    if "blend_add" not in src:
+        add("[luz] asset_library.gd: o shader suave dos efeitos de luz deveria ser aditivo (blend_add)")
+    info("fx_policy: política de efeitos de luz presente")
+
+
 def main() -> int:
     flags()
     items()
@@ -275,6 +291,7 @@ def main() -> int:
     documents()
     designs()
     ui_tokens()
+    fx_policy()
     print(f"INFO (não bloqueia): {len(infos)}")
     for i in infos:
         print("  .", i)

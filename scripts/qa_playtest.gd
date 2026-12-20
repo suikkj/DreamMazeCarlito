@@ -231,6 +231,12 @@ func run() -> bool:
 			await _phase_ui_vhs()
 		"ui_menu":
 			await _phase_ui_menu()
+		"ui_sfx":
+			await _phase_ui_sfx()
+		"menu_audio":
+			await _phase_menu_audio()
+		"light_fx":
+			await _phase_light_fx()
 		"ui_hud":
 			await _phase_ui_hud()
 		"ui_acervo":
@@ -1099,9 +1105,8 @@ func _phase_c6_cs14() -> void:
 	_check("pular/fechar o CS14 devolve o jogo (não modal)", not pc.is_active() and not bool(main.get("_modal")) and _loc() == "camara_escura")
 
 
-## C7 — painel do elevador como mapa de perguntas: cada andar/parada tem a
-## sua pergunta (0 Quem apertou... a 10 O que dorme na Crisálida), visível no
-## rodapé do seletor.
+## Painel do elevador (reforma 20/12/2026): o "mapa de perguntas" do C7 saiu a
+## pedido do autor. O seletor volta ao essencial: 15 paradas, status e fechar.
 func _phase_c7_painel() -> void:
 	Game.story_bypass = true
 	main.debug_noai = true
@@ -1111,12 +1116,21 @@ func _phase_c7_painel() -> void:
 	_connect_player()
 	main.floor_panel.open(0, true)
 	await _w(0.35)
-	var ql: Label = main.floor_panel.get("_questions") as Label
-	_check("painel do elevador tem o MAPA DE PERGUNTAS", ql != null and ql.text.contains("MAPA DE PERGUNTAS"))
-	_check("pergunta do andar 6 (quem desligou a energia)", ql != null and ql.text.contains("Quem desligou a energia do prédio?"))
-	_check("pergunta do andar 9 (o que a bancada revela)", ql != null and ql.text.contains("O que a bancada do Quarto? revela?"))
-	_check("pergunta do andar 10 (o que dorme na Crisálida)", ql != null and ql.text.contains("O que dorme na Crisálida?"))
-	await _shot("c7_painel_perguntas")
+	var fp: Node = main.floor_panel
+	_check("painel do elevador não tem mais o MAPA DE PERGUNTAS (propriedade _questions removida)", fp.get("_questions") == null, "")
+	var leaked := false
+	var leak_txt := ""
+	for n in fp.find_children("*", "Label", true, false):
+		var lt := str((n as Label).text)
+		if lt.contains("MAPA DE PERGUNTAS") or lt.contains("Quem desligou a energia") or lt.contains("O que dorme na Crisálida"):
+			leaked = true
+			leak_txt = lt.left(60)
+	_check("nenhum Label do painel cita as perguntas por andar", not leaked, leak_txt)
+	var btns: Array = fp.get("_buttons")
+	_check("painel mantém as 15 paradas (-3 a 11)", btns.size() == 15, "n=%d" % btns.size())
+	var st: Label = fp.get("_status") as Label
+	_check("status do painel segue mostrando ANDAR ATUAL e o mapa", st != null and st.text.begins_with("ANDAR ATUAL: 0") and st.text.contains("MAPA"), str(st.text if st != null else "nil"))
+	await _shot("c7_painel")
 	main.floor_panel.close()
 	await _w(0.2)
 
@@ -5629,31 +5643,70 @@ func _phase_ui_menu() -> void:
 			var paper: bool = sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.is_equal_approx(FoundFootageUI.LABEL_PAPER)
 			tag_ok = fp != null and fp.resource_path.ends_with("SpecialElite-Regular.ttf") and paper
 	_check("sem a frase de subtítulo", t.find_child("TapeLine", true, false) == null, "")
+	_check("título em silêncio: nenhuma faixa de música tocando (pedido 6)", str(Music.state) == "", "state=%s" % str(Music.state))
+	var hint_found := false
+	for hn in t.find_children("*", "Label", true, false):
+		if str((hn as Label).text).to_lower().contains("não fique parado"):
+			hint_found = true
+	_check("rodapé do título sem a frase 'não fique parado na frente da tela' (pedido 3)", not hint_found, "")
 	var bdf: MenuBackdrop = main.backdrop
-	bdf.flash_now()
+	# conta em quantos desenhos o Drifter esteve visível: tem de ser exatamente 1
+	var draws_visible := [0]
+	var probe := func() -> void:
+		if bdf._flash != null and bdf._flash.visible:
+			draws_visible[0] += 1
+	RenderingServer.frame_post_draw.connect(probe)
+	var c0: int = bdf.flash_count
+	var fired: bool = bdf.flash_now(0)
 	var vis0: bool = bdf._flash.visible
 	await _shot("ui_menu_drifter_flash")
-	await _frames(3)
-	_check("Drifter pisca por 1 quadro e some", vis0 and not bdf._flash.visible and bdf.flash_count >= 1, "v0=%s v=%s" % [vis0, bdf._flash.visible])
+	await _frames(4)
+	RenderingServer.frame_post_draw.disconnect(probe)
+	_check("Drifter pisca por exatamente 1 quadro desenhado e some (pedido 2)", fired and vis0 and not bdf._flash.visible and bdf.flash_count == c0 + 1 and int(draws_visible[0]) == 1 and bdf.flash_frames_seen == bdf.flash_count, "fired=%s v0=%s draws=%d seen=%d count=%d" % [fired, vis0, int(draws_visible[0]), bdf.flash_frames_seen, bdf.flash_count])
+	for spot_i in [1, 2]:
+		bdf.flash_now(spot_i)
+		await _shot("ui_menu_flash_spot_%d" % spot_i)
+		await _frames(3)
+	var photo_before: bool = bool(Game.get_setting("fotossensibilidade", false))
+	Game.set_setting("fotossensibilidade", true)
+	var c_photo: int = bdf.flash_count
+	var fired_photo: bool = bdf.flash_now(0)
+	Game.set_setting("fotossensibilidade", photo_before)
+	_check("fotossensibilidade ligada: o flash não dispara", not fired_photo and bdf.flash_count == c_photo, "fired=%s" % str(fired_photo))
+	# TV (pedido 4): de frente para a câmera, chiado na tela do próprio modelo, sem quad avulso
+	var tv_dot: float = bdf.tv_screen_normal().dot((bdf.cam.global_position - bdf.tv_screen_center()).normalized())
+	_check("TV virada para a câmera (normal da tela · direção da câmera > 0,6)", tv_dot > 0.6, "dot=%.2f" % tv_dot)
+	var quad_n := 0
+	for qn in bdf.find_children("*", "MeshInstance3D", true, false):
+		if (qn as MeshInstance3D).mesh is QuadMesh:
+			quad_n += 1
+	_check("sem quad avulso de chiado colado na TV", quad_n == 0, "quads=%d" % quad_n)
+	var static_on_screen := false
+	if bdf._tv != null:
+		for sn in bdf._tv.find_children("*", "MeshInstance3D", true, false):
+			var smi := sn as MeshInstance3D
+			for si in range(smi.mesh.get_surface_count()):
+				var sm: Material = smi.get_surface_override_material(si)
+				if sm is ShaderMaterial and (sm as ShaderMaterial).shader.code.contains("suv"):
+					static_on_screen = true
+	_check("chiado aplicado na superfície M_tv_screen do modelo", static_on_screen, "")
 	_check("item focado ganha o traço", (t._buttons[0] as Button).text.begins_with("—"), (t._buttons[0] as Button).text)
 	_check("logo DreamMaze no menu", t.find_child("LogoText", true, false) != null, "")
 	await _shot("ui_menu_title")
-	# Regra do Ele: menu parado -> ele se aproxima; input (filmar) -> recua.
+	# Reforma 20/12/2026: a figura que caminhava até a TV saiu; só resta o flash de 1 quadro.
 	var bd: MenuBackdrop = main.backdrop
 	if bd != null:
-		var z0: float = bd.fig_z
-		bd.idle_t = MenuBackdrop.IDLE_GRACE + 1.0
-		await _w(2.5)
-		var z1: float = bd.fig_z
-		_check("Ele se aproxima com o menu parado", z1 > z0 + 0.2, "z0=%.2f z1=%.2f" % [z0, z1])
-		bd.idle_t = 60.0
-		bd.fig_z = MenuBackdrop.FIG_NEAR
-		await _w(0.4)
-		await _shot("ui_menu_ele_perto")
-		await _tap(KEY_UP)
-		await _tap(KEY_DOWN)
-		await _w(3.0)
-		_check("Ele recua quando há input", bd.fig_z < MenuBackdrop.FIG_FAR + 0.3, "z=%.2f" % bd.fig_z)
+		_check("sem figura persistente: EleMenu/fig_z/idle_t removidos", bd.find_child("EleMenu", true, false) == null and bd.get("fig_z") == null and bd.get("idle_t") == null, "")
+		await _w(3.0)  # menu parado
+		var eyes_visible := 0
+		for en in bd.find_children("EleEye", "MeshInstance3D", true, false):
+			if (en as Node3D).is_visible_in_tree():
+				eyes_visible += 1
+		_check("com o menu parado a criatura NÃO fica à vista (0 olhos visíveis fora do flash)", eyes_visible == 0, "olhos=%d" % eyes_visible)
+		var c_nat: int = bd.flash_count
+		bd._flash_next = 0.02
+		await _frames(10)
+		_check("o agendador dispara o flash sozinho e cada disparo = 1 quadro desenhado", bd.flash_count == c_nat + 1 and bd.flash_frames_seen == bd.flash_count and not bd._flash.visible, "count=%d seen=%d" % [bd.flash_count, bd.flash_frames_seen])
 	# navegação por setas (com save presente: 1→2→3→2)
 	await _tap(KEY_DOWN)
 	await _frames(2)
@@ -7321,3 +7374,198 @@ func _phase_visual_real() -> void:
 		_check("%s tem ReflectionProbe interior com box projection" % loc, rp is ReflectionProbe and (rp as ReflectionProbe).interior and (rp as ReflectionProbe).box_projection)
 		_check("%s tem >=%d decals de sujeira (%d)" % [loc, int(need[loc]), decs.size()], decs.size() >= int(need[loc]))
 
+
+## Reforma 20/12/2026, pedido 1: botões do menu (e de todas as telas) com SFX.
+## Confere os contadores reais do autoload `Audio` (log), não só a existência dos arquivos.
+func _phase_ui_sfx() -> void:
+	Game.story_bypass = true
+	main._show_title()
+	await _w(0.9)
+	var t: AsFitasTitle = main.title
+	for k in ["hover", "click", "back", "error", "tick"]:
+		_check("arquivo de som da UI '%s' existe e carrega" % k, Audio.ui_stream_ok(k), "")
+	var pool_ok := true
+	for pl in Audio._ui_pool:
+		if (pl as Node).process_mode != Node.PROCESS_MODE_ALWAYS:
+			pool_ok = false
+	_check("players de UI tocam também com a árvore pausada (PROCESS_MODE_ALWAYS)", pool_ok and Audio._ui_pool.size() >= 4, "")
+	# teclado: ↓ ↓ ↑ no título
+	Audio.ui_reset()
+	await _w(0.2)
+	await _tap(KEY_DOWN)
+	await _w(0.1)
+	await _tap(KEY_DOWN)
+	await _w(0.1)
+	await _tap(KEY_UP)
+	await _w(0.1)
+	var hv: int = int(Audio.ui_counts.get("hover", 0))
+	_check("↓ ↓ ↑ no menu tocam o som de navegação (hover >= 3)", hv >= 3, "hover=%d counts=%s" % [hv, str(Audio.ui_counts)])
+	# mouse: passar sobre um botão
+	await _w(0.1)
+	Audio.ui_reset()
+	var bt: Button = t._buttons[3] as Button
+	bt.mouse_entered.emit()
+	_check("mouse sobre o botão toca 'hover'", int(Audio.ui_counts.get("hover", 0)) == 1, str(Audio.ui_counts))
+	await _w(0.12)
+	# clique (pressed) em OPÇÕES: toca 'click' uma vez
+	Audio.ui_reset()
+	var bo: Button = t._buttons[2] as Button
+	bo.pressed.emit()
+	await _w(0.3)
+	_check("clique num botão do menu toca 'click' (1x)", int(Audio.ui_counts.get("click", 0)) == 1, str(Audio.ui_counts))
+	var any_playing := false
+	for pl2 in Audio._ui_pool:
+		if (pl2 as AudioStreamPlayer).playing:
+			any_playing = true
+	Audio.ui("click")
+	await _frames(1)
+	any_playing = false
+	for pl3 in Audio._ui_pool:
+		if (pl3 as AudioStreamPlayer).playing:
+			any_playing = true
+	_check("o pool de UI realmente começa a tocar o som", any_playing, "")
+	await _tap(KEY_ESCAPE)
+	await _w(0.3)
+	main._show_title()
+	await _w(0.5)
+	# demais tipos e regras
+	Audio.ui_reset()
+	await _w(0.15)
+	Audio.ui("error")
+	Audio.ui("back")
+	await _w(0.1)
+	_check("tipos 'error' e 'back' contam", int(Audio.ui_counts.get("error", 0)) == 1 and int(Audio.ui_counts.get("back", 0)) == 1, str(Audio.ui_counts))
+	var le := LineEdit.new()
+	t.add_child(le)
+	await _frames(2)
+	le.grab_focus()
+	Audio.ui_reset()
+	await _w(0.1)
+	le.text_changed.emit("a")
+	_check("LineEdit focado toca 'tick' ao digitar", int(Audio.ui_counts.get("tick", 0)) == 1, str(Audio.ui_counts))
+	le.queue_free()
+	var nb := Button.new()
+	nb.set_meta("no_ui_sfx", true)
+	t.add_child(nb)
+	await _frames(2)
+	Audio.ui_reset()
+	nb.pressed.emit()
+	_check("botão com meta no_ui_sfx fica mudo", Audio.ui_counts.is_empty(), str(Audio.ui_counts))
+	nb.queue_free()
+	var db := Button.new()
+	t.add_child(db)
+	await _frames(2)
+	await _w(0.1)
+	Audio.ui_reset()
+	db.mouse_entered.emit()
+	db.mouse_entered.emit()
+	_check("dois hovers no mesmo instante contam 1 vez (anti-duplicação)", int(Audio.ui_counts.get("hover", 0)) == 1, str(Audio.ui_counts))
+	db.queue_free()
+	var focus_prog := Button.new()
+	t.add_child(focus_prog)
+	await _frames(2)
+	await _w(0.1)
+	Audio.ui_reset()
+	focus_prog.grab_focus()
+	await _frames(2)
+	_check("foco programático (abrir tela) fica mudo", int(Audio.ui_counts.get("hover", 0)) == 0, str(Audio.ui_counts))
+	focus_prog.queue_free()
+
+
+## Reforma 20/12/2026, pedido 6: título em silêncio; a faixa 'menu' só entra
+## depois de NOVO JOGO / CONTINUAR; voltar ao título silencia de novo.
+func _phase_menu_audio() -> void:
+	Game.story_bypass = true
+	main._show_title()
+	await _w(0.8)
+	_check("título em silêncio (Music.state vazio)", str(Music.state) == "", "state=%s" % str(Music.state))
+	main._on_title_new_game()
+	await _w(0.8)
+	_check("depois de NOVO JOGO (boot do Kali) a faixa 'menu' entra", str(Music.state) == "menu" and str(main.mode) == "boot", "state=%s mode=%s" % [str(Music.state), str(main.mode)])
+	main._show_title()
+	await _w(0.8)
+	_check("voltar ao título silencia de novo", str(Music.state) == "", "state=%s" % str(Music.state))
+	Game.new_run(20261401)
+	main._start_immediate("corredor", false)
+	await _w(1.0)
+	_check("entrar no mundo toca a faixa de exploração", str(Music.state) == "explore", "state=%s" % str(Music.state))
+
+
+func _bright_fraction(path: String, thr: float) -> float:
+	var img := Image.load_from_file(path)
+	if img == null or img.is_empty():
+		return -1.0
+	img.resize(320, int(320.0 * float(img.get_height()) / float(img.get_width())), Image.INTERPOLATE_BILINEAR)
+	var n := 0
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b >= thr:
+				n += 1
+	return float(n) / float(img.get_width() * img.get_height())
+
+
+## Reforma 20/12/2026, pedido 8: o cone/halo de luz alpha-scissor virava uma
+## pirâmide branca. A política `fx_*` do AssetLibrary troca por material suave.
+func _phase_light_fx() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	var bad: Array = []
+	var tamed := 0
+	for key in ["mrf_an_swinging_lamp", "asy_altar", "asy_candelabra", "asy_gas_sconce", "asy_camera_bellows"]:
+		var inst := AssetLibrary.instantiate(str(key))
+		if inst == null:
+			continue
+		for n in inst.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			for s in range(mi.mesh.get_surface_count()):
+				var m: Material = mi.get_active_material(s)
+				if m == null:
+					continue
+				if m.resource_name == "fx_light_cone" or m.resource_name == "fx_glow_halo":
+					bad.append("%s:%s" % [key, m.resource_name])
+				elif m.resource_name.begins_with("fx_soft_"):
+					tamed += 1
+		inst.free()
+	_check("nenhum fx_light_cone/fx_glow_halo alpha-scissor sobra nas instâncias do AssetLibrary", bad.is_empty(), str(bad))
+	_check("cone e halo foram trocados por material aditivo suave (>= 2 superfícies)", tamed >= 2, "tamed=%d" % tamed)
+	Game.new_run(20261402)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	var lamp: Node = main.find_child("corredor_swinging_lamp", true, false)
+	_check("lâmpada pendente do corredor existe", lamp != null, "")
+	# varredura da cena REAL: nenhuma superfície de cone/halo alpha-scissor sobrou no corredor
+	var scene_bad := 0
+	var scene_soft := 0
+	for sn in main.find_children("*", "MeshInstance3D", true, false):
+		var smi := sn as MeshInstance3D
+		if smi.mesh == null:
+			continue
+		for si in range(smi.mesh.get_surface_count()):
+			var sm: Material = smi.get_active_material(si)
+			if sm == null:
+				continue
+			if sm.resource_name == "fx_light_cone" or sm.resource_name == "fx_glow_halo":
+				scene_bad += 1
+			elif sm.resource_name.begins_with("fx_soft_"):
+				scene_soft += 1
+	_check("cena do corredor sem cone/halo alpha-scissor (varredura de materiais)", scene_bad == 0 and scene_soft >= 2, "scissor=%d suave=%d" % [scene_bad, scene_soft])
+	var mb := _area("map_board")
+	var cands := _stand_points(mb)
+	if mb != null and not cands.is_empty():
+		main.player.teleport(cands[0], 0.0)
+		await _pframes(4)
+		await _aim_at(_area_center(mb))
+		await _w(0.5)
+		var shot_path: String = await _shot("light_corredor_mapa")
+		# valor informativo (a revisão é visual: o mapa de papel também é claro)
+		_check("captura do corredor perto do mapa gravada (luma>=0,70: %.2f %%)" % (_bright_fraction(shot_path, 0.70) * 100.0), FileAccess.file_exists(shot_path), shot_path)
+	# vista do início do corredor, como no print do autor
+	main.player.teleport(Vector3(0.0, 0.05, 4.8), 0.0)
+	await _pframes(4)
+	await _w(0.5)
+	var p2: String = await _shot("light_corredor_inicio")
+	_check("captura do início do corredor gravada", FileAccess.file_exists(p2), p2)

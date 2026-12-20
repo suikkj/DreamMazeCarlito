@@ -669,7 +669,9 @@ func _show_title() -> void:
 	if vhs != null:
 		vhs.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	Music.play("menu", 1.2)
+	# reforma 20/12/2026: o título fica em silêncio; a faixa "menu" só entra
+	# depois que o jogador cria (NOVO JOGO) ou entra (CONTINUAR) num jogo.
+	Music.stop(0.8)
 	_fade_to(0.0, 0.7)
 
 

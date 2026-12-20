@@ -12,8 +12,12 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		p.bus = &"UI"
 		p.volume_db = -6.0
+		# a UI precisa soar também com a árvore pausada (menu de pausa)
+		p.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(p)
 		_ui_pool.append(p)
+	# SFX de UI global: todo botão/campo/slider que entra na árvore ganha som
+	get_tree().node_added.connect(_on_node_added)
 
 
 func set_bus_linear(bus_name: StringName, value: float) -> void:
@@ -71,6 +75,116 @@ func play_sfx(file: String, volume_db := -8.0, pitch := 1.0) -> void:
 	add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
+
+## ---- SFX de UI global (reforma 20/12/2026, pedido 1 do autor) ----
+## `Audio.ui(kind)`: hover | click | back | error | tick. Botões, LineEdit e
+## Slider recebem o gancho sozinhos (`node_added`); opt-out com meta `no_ui_sfx`;
+## `set_meta("ui_sfx", "back")` troca o som do clique de um botão.
+const UI_SOUNDS := {
+	"hover": ["ui_hover", -5.0],
+	"click": ["ui_click", -3.0],
+	"back": ["ui_clunk", -5.0],
+	"error": ["ui_error", -4.0],
+	"tick": ["ui_tick", -3.0],
+}
+const UI_GAP_MS := {"hover": 55, "click": 40, "back": 80, "error": 120, "tick": 28}
+const UI_NAV_ACTIONS := ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev", "ui_page_up", "ui_page_down"]
+
+## Contadores para QA (fase `ui_sfx`): quantas vezes cada tipo realmente tocou.
+var ui_counts: Dictionary = {}
+var ui_last_kind := ""
+var _ui_streams: Dictionary = {}
+var _ui_last_ms: Dictionary = {}
+
+
+func ui(kind: String) -> void:
+	if not UI_SOUNDS.has(kind):
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_ui_last_ms.get(kind, -1000)) < int(UI_GAP_MS.get(kind, 40)):
+		return
+	_ui_last_ms[kind] = now
+	ui_counts[kind] = int(ui_counts.get(kind, 0)) + 1
+	ui_last_kind = kind
+	var spec: Array = UI_SOUNDS[kind]
+	var s := _ui_stream(str(spec[0]))
+	if s != null:
+		play_ui(s, float(spec[1]))
+
+
+func ui_reset() -> void:
+	ui_counts.clear()
+	ui_last_kind = ""
+	_ui_last_ms.clear()
+
+
+## true se o arquivo de som do tipo existe e carrega (QA).
+func ui_stream_ok(kind: String) -> bool:
+	return UI_SOUNDS.has(kind) and _ui_stream(str((UI_SOUNDS[kind] as Array)[0])) != null
+
+
+func _ui_stream(file: String) -> AudioStream:
+	if _ui_streams.has(file):
+		return _ui_streams[file]
+	var path := "res://assets/audio/%s.ogg" % file
+	var s: AudioStream = load(path) if ResourceLoader.exists(path) else null
+	_ui_streams[file] = s
+	return s
+
+
+func _on_node_added(n: Node) -> void:
+	if n.has_meta("_ui_sfx_hooked"):
+		return
+	if n is BaseButton:
+		n.set_meta("_ui_sfx_hooked", true)
+		var b := n as BaseButton
+		b.mouse_entered.connect(_on_ui_hover.bind(b))
+		b.focus_entered.connect(_on_ui_focus.bind(b))
+		b.pressed.connect(_on_ui_pressed.bind(b))
+	elif n is LineEdit:
+		n.set_meta("_ui_sfx_hooked", true)
+		(n as LineEdit).text_changed.connect(_on_ui_text.bind(n as LineEdit))
+	elif n is Slider:
+		n.set_meta("_ui_sfx_hooked", true)
+		(n as Slider).value_changed.connect(_on_ui_slider.bind(n as Slider))
+
+
+func _ui_muted(c: Control) -> bool:
+	return c.has_meta("no_ui_sfx") or not c.is_visible_in_tree()
+
+
+func _on_ui_hover(b: BaseButton) -> void:
+	if b.disabled or _ui_muted(b):
+		return
+	ui("hover")
+
+
+func _on_ui_focus(b: BaseButton) -> void:
+	if b.disabled or _ui_muted(b):
+		return
+	# só foco por teclado/controle: o foco programático ao abrir uma tela fica mudo
+	# e o foco por mouse já tocou no `mouse_entered`
+	for a in UI_NAV_ACTIONS:
+		if Input.is_action_pressed(a):
+			ui("hover")
+			return
+
+
+func _on_ui_pressed(b: BaseButton) -> void:
+	if _ui_muted(b):
+		return
+	ui(str(b.get_meta("ui_sfx", "click")))
+
+
+func _on_ui_text(_new_text: String, le: LineEdit) -> void:
+	if le.has_focus() and not _ui_muted(le):
+		ui("tick")
+
+
+func _on_ui_slider(_value: float, s: Slider) -> void:
+	if not _ui_muted(s) and (s.has_focus() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+		ui("tick")
+
 
 ## R8 — reverb por sala: efeito em SFX/Creature/Ambience, parâmetros trocados
 ## em `set_room_reverb(loc)` (chamado por main._load_location).

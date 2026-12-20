@@ -2,7 +2,7 @@
 
 > **Base:** build 2.6 assinado, branch `ui-v2`, commit `7cca40a`.
 > **Origem:** feedback do autor de 20/12/2026 (9 itens + prints) e pedido de reanálise geral (GUI, missões, "como elas deveriam aparecer").
-> **Status:** plano. Nada deste documento foi implementado ainda (a Fase 1 começa logo depois deste commit).
+> **Status (20/12/2026):** **Fase 1 implementada e verificada** (ver §4, F1). As Fases 2–6 esperam sua aprovação do mockup do desktop (`docs/gui-conceito-html/11-desktop-kali-os-v6.html`, arquivo local fora do git como os demais mockups; abre no navegador) e as respostas da §7.
 > **Regra do projeto:** nenhuma fase fecha sem gate de QA verde **e** captura analisada. Textos novos passam pelo autor antes do commit (decisão 11).
 
 ---
@@ -26,7 +26,7 @@ A reanálise achou três problemas maiores que os nove itens:
 | # | Pedido | Causa (evidência) | Correção | Aceite |
 |---|---|---|---|---|
 | 1 | Botões do menu sem efeito sonoro | `ui_click.ogg`, `ui_hover.ogg` e `ui_clunk.ogg` existem em `assets/audio/`, mas **nenhum script toca `ui_click` nem `ui_hover`**; `ui_clunk` só é tocado 3× em `options_ui.gd` (184/192/236). `title_ui._horror_button` só troca estilo e foco. | SFX de UI **global** no autoload `Audio`: hover, foco por teclado, clique, voltar, erro, tick de digitação. Gancho automático em todo `BaseButton`/`LineEdit`/slider novo da árvore (`node_added`), com opt-out por meta `no_ui_sfx` e anti-duplicação hover+foco. | Fase `ui_sfx`: ↓/↓/ENTER no título gera `hover`≥2 e `click`=1 no contador de QA; arquivos carregam; bus UI audível. |
-| 2 | Criatura preta deve piscar **1 quadro** | `menu_backdrop.gd` (v6): a figura `EleMenu` fica visível 1,5 s a cada 11 s e, após 9 s sem input (`IDLE_GRACE`), **caminha até a TV e fica lá** — é o que aparece no seu print (SP · 0:01:32). O flash de 1 quadro (v7, `_flash`) já existe, mas convive com a figura. | Remover `EleMenu`, `IDLE_GRACE`, `fig_z` e a luz vermelha crescente. Só o flash: 1 quadro garantido por `RenderingServer.frame_post_draw`. Ponto principal atrás da TV, virado para a cadeira. Respeita `fotossensibilidade` (sem flash). Sem som. | `ui_menu`: após `flash_now()` o nó fica visível por **exatamente 1** `frames_drawn`; com 12 s ocioso não há figura persistente (captura analisada). |
+| 2 | Criatura preta deve piscar **1 quadro** | `menu_backdrop.gd` (v6): a figura `EleMenu` fica visível 1,5 s a cada 11 s e, após 9 s sem input (`IDLE_GRACE`), **caminha até a TV e fica lá** — é o que aparece no seu print (SP · 0:01:32). O flash de 1 quadro (v7, `_flash`) já existia, mas era **invisível**: os 4 pontos estavam virados de costas (yaw 180–215°) e o corpo é preto sobre fundo preto — a captura `ui_menu_drifter_flash.png` não mostrava nada. | Remover `EleMenu`, `IDLE_GRACE`, `fig_z` e a luz vermelha crescente. Só o flash: 1 quadro garantido por `RenderingServer.frame_post_draw`. Ponto principal atrás da TV, virado para a cadeira. Respeita `fotossensibilidade` (sem flash). Sem som. | `ui_menu`: após `flash_now()` o nó fica visível por **exatamente 1** `frames_drawn`; com 12 s ocioso não há figura persistente (captura analisada). |
 | 3 | Tirar "não fique parado na frente da tela." | `title_ui.gd:172` (`hint`). | Remover o Label; o rodapé fica só com o contador `SP · h:mm:ss`. | Nenhum Label do título contém "não fique parado"; `static_checks` proíbe a frase. |
 | 4 | Televisão bugada | O modelo `lb_crt_tv` tem a **frente em +Z** (tela emissiva `M_tv_screen` em z=+0,202; antenas atrás). `AssetLibrary.place()` não corrige yaw, e o menu usa yaw 205° → a TV fica **de costas** para a câmera. Para disfarçar, existe um quad de chiado 0,40×0,30 colado na traseira — maior que a tela real escalada (0,33×0,25). Resultado do print: uma tela flutuante + antenas, corpo preto invisível. | Yaw ≈ +12° (frente para câmera/cadeira); remover o quad; aplicar o shader de chiado **na superfície `M_tv_screen`** (UV derivada da posição local, não do UV do modelo); luz de recorte fria e baixa para o corpo ler; escala 0,68. | `ui_menu`: normal da tela · direção da câmera > 0,6; nenhum quad avulso; material da superfície = shader de chiado; captura mostra corpo, tela e antenas coerentes. |
 | 5 | Refazer a tela de fitas p/ parecer desktop | Ver §2.1 (G9) e Fase 2. | Fase 2. | Fase 2. |
@@ -53,6 +53,7 @@ A reanálise achou três problemas maiores que os nove itens:
 | G8 | Áudio de UI | Botões mudos em todas as telas (ver pedido 1). | Alta | F1. |
 | G9 | Desktop KALI-OS | Ver §2.5. | Alta | F2. |
 | G10 | Textos | Vídeo do tablet legendado em inglês; jargão ("provas 01/26", "escala de osd"). | Baixa | Revisar com o autor. |
+| G11 | Título → OPÇÕES | É só um modal de aviso ("Os controles … ficam no desktop do KALI-OS durante a fita"); as opções reais só existem na pausa e no desktop. Quem abre o jogo não consegue ajustar volume/legendas antes de começar. | Média | Abrir a tela de opções real a partir do título (F3). |
 
 ### 2.2 Missões — o que o design diz × o que o código faz
 
@@ -110,8 +111,27 @@ Tamanho: P ≈ meio dia · M ≈ 1 dia · G ≈ 2–3 dias de trabalho contínuo
 - Etiquetar `7cca40a` (`pre-reforma-2.6`).
 - Gate: `static_checks.py` OK e `diag` 100/100 antes de tocar em código.
 
-### Fase 1 — Os pedidos rápidos: 1, 2, 3, 4, 6, 8, 9 (M) → **build 2.7**
-1. **SFX de UI global** (`audio_manager.gd`): `Audio.ui(kind)` com `hover/click/back/error/tick/confirm`; mapa para `ui_hover/ui_click/ui_clunk` + `ui_error` e `ui_tick` novos (gerados com ffmpeg `lavfi`, 48 kHz mono OGG); gancho por `node_added`; contadores `ui_counts` para QA; substituir as 3 chamadas de `ui_clunk` em `options_ui.gd`.
+### Fase 1 — Os pedidos rápidos: 1, 2, 3, 4, 6, 8, 9 (M) → **build 2.7** — ✅ implementada (20/12/2026)
+
+**Resultado verificado** (QA com `--qa-offscreen`, save real intocado; capturas analisadas uma a uma):
+
+| Gate | Resultado |
+|---|---|
+| `ui_menu` / `ui_sfx` / `menu_audio` / `light_fx` / `c7_painel` (novas ou reescritas) | 24 / 15 / 4 / 6 / 4 — todas PASS |
+| Regressão: `story` / `autoplay` / `diag` | 94/94 · 76/76 · 100/100 |
+| Regressão: `floors` 29 · `ui_hud` 17 · `ui_acervo` 18 · `journal` 13 · `fitas2` 8 · `ui_desk_lock` 9 · `ui_kit` 3 · `ui_sizes` 19 | PASS (`floors`: 1 morte, idêntica à linha de base) |
+| Regressão por sala real: Capela 8 · Quarto? 13 · Máquinas 18 · Arquivo 15 · Berçário 14 · Escritório 25 | PASS |
+| `tools/static_checks.py` | OK (agora proíbe a frase do rodapé, "MAPA DE PERGUNTAS" e a volta do cone alpha-scissor) |
+
+**O que as capturas mostram** (`shots/qa2_new/r2_*`, `r1_c7_painel`, `r2_light_fx`):
+- **Menu:** TV de tubo com corpo azul-acinzentado, tela de chiado virada para a câmera e antenas em V; nenhuma figura à vista; rodapé só com `SP · 0:00:01`.
+- **Flash (1 quadro):** ponto 0 (atrás da TV) é o mais discreto — dois olhos vermelhos e uma silhueta quase preta sobre preto; ponto 1 (junto da cadeira) e ponto 2 (perto da câmera) leem como silhueta inteira com olhos vermelhos.
+- **Corredor:** antes, pirâmide branca pontilhada ocupando ~1/4 da tela; depois, feixe quente suave que se dissolve até o chão, sem listras.
+- **Seletor de andar:** sem o texto laranja; sobra uma faixa vazia entre o status e o rodapé (é o layout de antes do commit `7d87ae2`).
+- **Capela (velas acesas):** idêntica antes/depois — a política `fx_*` não regrediu a cena.
+
+**Limites conhecidos** (para você julgar no build 2.7): o flash do ponto 0 pode ser sutil demais num único quadro; o seletor de andar ficou com espaço vazio; o texto "Os controles… ficam no desktop" do título → OPÇÕES continua (ver G11).
+1. **SFX de UI global** (`audio_manager.gd`): `Audio.ui(kind)` com `hover/click/back/error/tick/confirm`; mapa para `ui_hover/ui_click/ui_clunk` + `ui_error` e `ui_tick` novos (gerados com ffmpeg `lavfi`, 48 kHz mono OGG); gancho por `node_added`; contadores `ui_counts` para QA; as 3 chamadas existentes de `ui_clunk` em `options_ui.gd` (abrir/fechar/alterar valor) ficam como estão.
 2. **Menu** (`menu_backdrop.gd`, `title_ui.gd`): remover `EleMenu`/idle; flash por `frame_post_draw`; TV corrigida; hint removido; música silenciosa no título (`asfitas_main.gd` 672/704/747 e retorno).
 3. **Luz** (`asset_library.gd` + `world_builder.gd`): `_tame_fx(inst)` chamado por `place/place_prop/place_raw`; shader `fx_soft.gdshader` (aditivo, `depth_draw_never`, `cull_disabled`, `unshaded`, fade por distância `smoothstep(0.4, 2.0, -VERTEX.z)`); corredor: SpotLight real sob a lâmpada.
 4. **Painel de andares**: remover mapa de perguntas.
@@ -123,7 +143,7 @@ Tamanho: P ≈ meio dia · M ≈ 1 dia · G ≈ 2–3 dias de trabalho contínuo
 **Arquitetura** (`class_name AsFitasDesktop` e os sinais ficam; o resto é novo em `scripts/asfitas/os/`):
 `os_theme.gd` (cores, StyleBoxes, fontes), `os_window.gd` (janela com barra de título, ícone, minimizar/maximizar/fechar, arrastar, foco, z-order, sombra), `os_panel.gd` (painel superior), `os_desktop_icons.gd`, `os_dialog.gd`, `os_notify.gd`, `os_wallpaper.gd` (gradiente com dithering + monograma KALI-OS + traçado de labirinto), apps: `app_files.gd`, `app_player.gd`, `app_text.gd`, `app_settings.gd`, `app_terminal.gd`.
 
-**Aparência** (referência: XFCE/Kali, arte própria):
+**Aparência** (referência: XFCE/Kali, arte própria; **mockup interativo:** `docs/gui-conceito-html/11-desktop-kali-os-v6.html` — duplo clique nos ícones, arraste as janelas, FITA_02 pede a senha de verdade). Janelas **opacas** com sombra, barra de título (ícone, –, □, ×), foco visível (a ativa fica clara, as outras apagam):
 - **Painel superior** (32 px): menu "Aplicativos ▾", janelas abertas, bandeja (rede T.U.R., volume, bateria 89 %, relógio 03:13, usuário `eris`).
 - **Ícones na área de trabalho**: Fitas, LEIA-ME.txt, Rebobinar, Terminal, Lixeira (vazia, flavor).
 - **Arquivos** (`/home/eris/fitas`): barra lateral, barra de caminho, ícones/lista: `FITA_01.vhs` (visto), `FITA_02.vhs` 🔒, `FITA_03.rec` (gravando, tamanho crescendo), `leia-me.txt`; rodapé "4 itens · 1 protegido · 1 gravando". Duplo clique: FITA_01 → Reprodutor → `tape_selected(1)`; FITA_02 → diálogo de senha (a senha continua `Aurora Narciso`); FITA_03 → "Arquivo em uso".
