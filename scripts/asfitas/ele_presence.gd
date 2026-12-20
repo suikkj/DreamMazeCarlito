@@ -74,6 +74,15 @@ var config := {
 	"spawn_exclude": [],
 	# giro/s (lerp pelo ângulo mais curto) para ficar de frente p/ o jogador
 	"face_turn_speed": 8.0,
+	# cabeça e pescoço encaram a câmera do jogador além do corpo (_face_player);
+	# limites anatômicos em graus, suavização curta (1/s) e micro-oscilação
+	"head_look": true,
+	"head_look_speed": 24.0,
+	"head_look_yaw_deg": 58.0,
+	"head_look_pitch_down_deg": 66.0,
+	"head_look_pitch_up_deg": 24.0,
+	"head_look_neck_share": 0.42,
+	"head_look_sway_deg": 0.5,
 	# caçada: sem linha de visão, segue o rastro do jogador a cada hunt_refresh s
 	"hunt": false,
 	"hunt_refresh": 1.5,
@@ -511,6 +520,12 @@ var _anim_base := 6.5          # m/s em que o clipe roda em escala 1
 var _anim_bones: Array = []
 var _anim_rest: Array = []
 var _anim_parents: Array = []
+var _anim_root := -1                   # osso raiz do esqueleto (root_motion, pai < 0)
+var _anim_root_fix := Basis.IDENTITY   # giro do repouso do root no nosso GLB
+var _walk_dir := Vector3.ZERO          # direção do último deslocamento (horizontal)
+var _look_yaw := 0.0                   # guinada/inclinação aplicadas em pescoço+cabeça
+var _look_pitch := 0.0
+var _look_eye_local := Vector3.ZERO     # meio dos olhos no espaço local do osso head
 
 
 func _setup_walk(model: Node) -> void:
@@ -531,6 +546,14 @@ func _setup_walk(model: Node) -> void:
 			_walk_rest[bn] = _walk_skel.get_bone_global_rest(i)
 	_walk_last = global_position
 	_walk_ready = _walk_idx.size() >= 6
+	# de onde a cabeça mira: o meio dos olhos (no espaço local do osso head)
+	var hi0 := _walk_skel.find_bone("head")
+	var el0 := _walk_skel.find_bone("eye_0_L")
+	var er0 := _walk_skel.find_bone("eye_0_R")
+	_look_eye_local = Vector3.ZERO
+	if hi0 >= 0 and el0 >= 0 and er0 >= 0:
+		var mid0: Vector3 = (_walk_skel.get_bone_global_rest(el0).origin + _walk_skel.get_bone_global_rest(er0).origin) * 0.5
+		_look_eye_local = _walk_skel.get_bone_global_rest(hi0).affine_inverse() * mid0
 	_apply_walk_pose(0.0, 0.0)
 	_setup_deadlock_anim()
 
@@ -624,6 +647,18 @@ func _setup_deadlock_anim() -> void:
 	_anim_ok = _anim_bones.size() >= 30
 	_anim_base = float(config.get("walk_anim_base_speed", 6.5))
 	_anim_t = 0.0
+	# O clipe veio do esqueleto do Deadlock, cujo repouso do root_motion é a
+	# identidade; o nosso GLB tem o root_motion girado (90° em Y, rosto +X).
+	# Como as chaves são locais ABSOLUTAS, sem recompor esse giro o corpo inteiro
+	# saía 90° de lado em relação ao nó (o rosto olhava para o lado enquanto o nó
+	# encarava o jogador — o QA `facing` media o nó e passava).
+	_anim_root = -1
+	_anim_root_fix = Basis.IDENTITY
+	for i in _anim_parents.size():
+		if int(_anim_parents[i]) < 0:
+			_anim_root = i
+			_anim_root_fix = (_anim_rest[i] as Transform3D).basis.orthonormalized()
+			break
 
 
 func _samp_q(keys: Array, t: float) -> Quaternion:
@@ -700,6 +735,9 @@ func _apply_deadlock_pose(t: float) -> void:
 		if p >= 0:
 			glob[i] = (glob[p] as Transform3D) * local
 		else:
+			# raiz: recompõe o giro do repouso do nosso GLB (ver _setup_deadlock_anim)
+			if i == _anim_root and loc_rot.has(i):
+				local.basis = _anim_root_fix * local.basis
 			glob[i] = local
 	for e in _anim_bones:
 		var bi: int = int(e["body"])
@@ -743,8 +781,11 @@ func _ortho_path(src: PackedVector3Array) -> PackedVector3Array:
 func _tick_walk(delta: float) -> void:
 	if not _walk_ready:
 		return
-	var moved := Vector2(global_position.x - _walk_last.x, global_position.z - _walk_last.z).length()
+	var step := Vector2(global_position.x - _walk_last.x, global_position.z - _walk_last.z)
+	var moved := step.length()
 	_walk_last = global_position
+	if moved > 0.0005:
+		_walk_dir = Vector3(step.x, 0.0, step.y) / moved
 	var spd := moved / maxf(delta, 0.0001)
 	_walk_speed = lerpf(_walk_speed, minf(spd, 8.0), clampf(delta * 6.0, 0.0, 1.0))
 	if _anim_ok:
@@ -755,15 +796,24 @@ func _tick_walk(delta: float) -> void:
 			_apply_walk_pose(0.0, 0.0)
 		else:
 			var rate := clampf(_walk_speed / maxf(_anim_base, 0.5), 0.22, 1.7)
+			# encara o jogador mesmo indo para o outro lado (recuo/patrulha às
+			# costas): o único clipe é corrida para frente, então ele roda ao
+			# contrário para os passos irem para trás em vez de "correr" de costas.
+			if _walk_speed > 0.3 and _backing_away():
+				rate = -rate * 0.8
 			_anim_t += delta * rate
-			if _anim_t >= _anim_len:
+			if _anim_t >= _anim_len or _anim_t < 0.0:
 				_anim_t = fmod(_anim_t, _anim_len)
+				if _anim_t < 0.0:
+					_anim_t += _anim_len
 			_apply_deadlock_pose(_anim_t)
+		_apply_look(delta)
 		return
 	# fallback procedural (sem o JSON do Deadlock)
 	var amp := clampf(_walk_speed / 1.1, 0.0, 1.0)
 	_walk_phase += _walk_speed * delta * 3.4
 	_apply_walk_pose(amp, _walk_phase)
+	_apply_look(delta)
 
 
 func _animate(delta: float) -> void:
@@ -780,6 +830,82 @@ func _animate(delta: float) -> void:
 		_arm_l.rotation.x = 0.08 + sin(_anim_time * 0.85) * 0.05
 	if _arm_r != null:
 		_arm_r.rotation.x = 0.08 - sin(_anim_time * 0.85) * 0.05
+
+
+## Verdadeiro quando ele anda para o lado oposto ao que encara (recuo ou
+## ponto de patrulha atrás dele).
+func _backing_away() -> bool:
+	if _walk_dir.length_squared() < 0.25:
+		return false
+	var f: Vector3 = -global_transform.basis.z
+	f.y = 0.0
+	if f.length_squared() < 0.01:
+		return false
+	return f.normalized().dot(_walk_dir) < -0.25
+
+
+## Para onde a cabeça olha: a câmera do jogador (o que ele vê); sem câmera,
+## na altura dos olhos dele.
+func _look_target_world() -> Vector3:
+	if player != null and is_instance_valid(player):
+		var cam: Variant = player.get("camera")
+		if cam is Camera3D and is_instance_valid(cam):
+			return (cam as Camera3D).global_position
+		return player.global_position + Vector3(0.0, 1.6, 0.0)
+	return global_position + Vector3(0.0, 2.2, 0.0)
+
+
+## Cabeça e pescoço encaram a câmera do jogador. A guinada/inclinação são
+## ABSOLUTAS no espaço do modelo (frente do corpo = +X) e giradas em torno do
+## pescoço e da cabeça, com limites anatômicos: o rosto fica travado na câmera
+## mesmo quando a pose troca (parado ↔ clipe), e a cabeça compensa o atraso do
+## corpo (quem encara é o _face_player). Mira pelos OLHOS (itera 3× porque a
+## cabeça gira em torno do osso, não do meio dos olhos), suaviza e oscila.
+func _apply_look(delta: float) -> void:
+	if _walk_skel == null or not bool(config.get("head_look", true)):
+		return
+	var hi := _walk_skel.find_bone("head")
+	if hi < 0:
+		return
+	var ni := _walk_skel.find_bone("neck_0")
+	var sk: Skeleton3D = _walk_skel
+	var hg: Transform3D = sk.get_bone_global_pose(hi)
+	var ng: Transform3D = sk.get_bone_global_pose(ni) if ni >= 0 else hg
+	var tgt: Vector3 = sk.to_local(_look_target_world())
+	var up := Vector3.UP
+	var lat := Vector3(0.0, 0.0, 1.0)   # eixo lateral do modelo (rosto em +X, cima +Y)
+	var rest_h := sk.get_bone_global_rest(hi).basis
+	var ylim := deg_to_rad(float(config.get("head_look_yaw_deg", 58.0)))
+	var pdown := deg_to_rad(float(config.get("head_look_pitch_down_deg", 66.0)))
+	var pup := deg_to_rad(float(config.get("head_look_pitch_up_deg", 24.0)))
+	var ns := clampf(float(config.get("head_look_neck_share", 0.42)), 0.0, 1.0)
+	var yaw := _look_yaw
+	var pit := _look_pitch
+	for _it in 3:
+		var rn := Basis(up, yaw * ns) * Basis(lat, pit * ns)
+		var ho: Vector3 = ng.origin + rn * (hg.origin - ng.origin) if ni >= 0 else hg.origin
+		var eye_w: Vector3 = ho + (Basis(up, yaw) * Basis(lat, pit) * rest_h) * _look_eye_local
+		var d: Vector3 = tgt - eye_w
+		if d.length() < 0.05:
+			return
+		yaw = clampf(atan2(-d.z, d.x), -ylim, ylim)
+		pit = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -pdown, pup)
+	var k := 1.0 - exp(-float(config.get("head_look_speed", 24.0)) * maxf(delta, 0.0))
+	_look_yaw = lerp_angle(_look_yaw, yaw, k)
+	_look_pitch = lerpf(_look_pitch, pit, k)
+	var sway := deg_to_rad(float(config.get("head_look_sway_deg", 0.5)))
+	var ya := _look_yaw + sin(_anim_time * 0.83 + 0.6) * sway
+	var pa := _look_pitch + sin(_anim_time * 1.21) * sway * 0.8
+	var rn2 := Basis(up, ya * ns) * Basis(lat, pa * ns)
+	var head_o: Vector3 = hg.origin
+	if ni >= 0:
+		ng.basis = rn2 * sk.get_bone_global_rest(ni).basis
+		sk.set_bone_global_pose_override(ni, ng, 1.0, true)
+		head_o = ng.origin + rn2 * (hg.origin - ng.origin)
+	hg.origin = head_o
+	hg.basis = Basis(up, ya) * Basis(lat, pa) * rest_h
+	sk.set_bone_global_pose_override(hi, hg, 1.0, true)
+	_apply_eye_pose(hg)
 
 
 # ------------------------------------------------------------------ grade
