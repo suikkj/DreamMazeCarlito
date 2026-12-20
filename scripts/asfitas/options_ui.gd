@@ -343,6 +343,11 @@ func _build_rows() -> void:
 		_rows.append(b)
 		_values.append(val)
 		_widgets.append(w)
+	# respiro no fim da lista (o anel de foco do último botão não encosta na borda)
+	var tail := Control.new()
+	tail.custom_minimum_size.y = 10
+	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.add_child(tail)
 
 
 ## Reconstrói as linhas a partir de `_descs` (QA e telas que trocam a tabela).

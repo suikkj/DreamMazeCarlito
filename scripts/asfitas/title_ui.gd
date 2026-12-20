@@ -180,7 +180,7 @@ func _build() -> void:
 	var slot := UiKit.panel({"bg": Color(0.040, 0.038, 0.034, 0.42), "border": Color(UiKit.INK, 0.16),
 		"pad_x": 18, "pad_y": 16, "brackets": false})
 	slot.name = "SlotFita"
-	slot.custom_minimum_size = Vector2(300, 0)
+	slot.custom_minimum_size = Vector2(344, 0)
 	slot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	menu_row.add_child(slot)
@@ -192,19 +192,19 @@ func _build() -> void:
 	scol.add_child(sec)
 	_continue_meta = Label.new()
 	_continue_meta.add_theme_font_override("font", FoundFootageUI.font_mono())
-	_continue_meta.add_theme_font_size_override("font_size", 15)
+	_continue_meta.add_theme_font_size_override("font_size", 17)
 	_continue_meta.add_theme_color_override("font_color", Color(INK, 0.78))
 	_continue_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_continue_meta.custom_minimum_size = Vector2(264, 0)
+	_continue_meta.custom_minimum_size = Vector2(308, 0)
 	_continue_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scol.add_child(_continue_meta)
 	# F3: a missão em que a gravação parou
 	_continue_obj = Label.new()
 	_continue_obj.add_theme_font_override("font", FoundFootageUI.font_mono())
-	_continue_obj.add_theme_font_size_override("font_size", 15)
+	_continue_obj.add_theme_font_size_override("font_size", 18)
 	_continue_obj.add_theme_color_override("font_color", Color(INK, 0.90))
 	_continue_obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_continue_obj.custom_minimum_size = Vector2(264, 0)
+	_continue_obj.custom_minimum_size = Vector2(308, 0)
 	_continue_obj.visible = false
 	_continue_obj.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scol.add_child(_continue_obj)
