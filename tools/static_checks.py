@@ -138,6 +138,8 @@ def main_calls() -> None:
     for p in RUNTIME:
         if p.name == "asfitas_main.gd":
             continue
+        if p.parent.name == "qa":      # scripts/qa/phase_*.gd são fases de teste: acessam main por dentro de propósito
+            continue
         src = read(p)
         rel = p.relative_to(ROOT).as_posix()
         for m in re.finditer(r'\bmain\.([a-zA-Z_][a-zA-Z0-9_]*)\s*\(', src):
