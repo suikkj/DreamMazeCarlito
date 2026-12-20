@@ -39,6 +39,10 @@ static func _hint_texts(hints: Node) -> Array:
 	for n in hints.get_children():
 		if n is Label:
 			out.append(str((n as Label).text))
+		elif n is Node:
+			# a GUI v6 embrulha a tecla num keycap (PanelContainer com Label dentro)
+			for l in n.find_children("*", "Label", true, false):
+				out.append(str((l as Label).text))
 	return out
 
 

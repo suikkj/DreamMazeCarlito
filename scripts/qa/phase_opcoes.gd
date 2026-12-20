@@ -382,8 +382,11 @@ static func run(q) -> void:
 	Game.set_keybind("map", KEY_K)
 	await q._frames(2)
 	var map_hint_k := ""
-	if main.map._hint_keys.get_child_count() > 0 and main.map._hint_keys.get_child(0) is Label:
-		map_hint_k = str((main.map._hint_keys.get_child(0) as Label).text)
+	if main.map._hint_keys.get_child_count() > 0:
+		# a GUI v6 põe a tecla num keycap (PanelContainer) -> primeiro Label descendente
+		for n in main.map._hint_keys.find_children("*", "Label", true, false):
+			map_hint_k = str((n as Label).text)
+			break
 	q._check("remapear atualiza as dicas vivas: prompt do HUD vira G e rodapé do mapa vira K (via Game.key_label)", prompt_g == "G" and Game.key_label("map") == "K" and Game.key_label("interact") == "G" and map_hint_k == "K", "prompt=%s map_hint=%s" % [prompt_g, map_hint_k])
 	Game.set_keybind("map", KEY_M)
 	await q._frames(2)
@@ -404,8 +407,10 @@ static func run(q) -> void:
 	await q._frames(2)
 	var prompt_e: String = str(main.hud._prompt_key.text)
 	var map_hint_m := ""
-	if main.map._hint_keys.get_child_count() > 0 and main.map._hint_keys.get_child(0) is Label:
-		map_hint_m = str((main.map._hint_keys.get_child(0) as Label).text)
+	if main.map._hint_keys.get_child_count() > 0:
+		for n in main.map._hint_keys.find_children("*", "Label", true, false):
+			map_hint_m = str((n as Label).text)
+			break
 	q._check("restaurar teclas padrão atualiza as dicas: prompt do HUD volta a E e rodapé do mapa a M", prompt_e == "E" and map_hint_m == "M", "prompt=%s map_hint=%s" % [prompt_e, map_hint_m])
 	main.hud.set_prompt("")
 
