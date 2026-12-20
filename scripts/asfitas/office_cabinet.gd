@@ -36,9 +36,10 @@ const DOOR_Y0 := 0.14
 const DOOR_Y1 := 1.72
 const DOOR_ZC := 0.251
 const SHELVES := [0.60, 1.08, 1.55]
-const OPEN_ANGLE := 1.221730          # 70° em radianos: as duas folhas
-## ficam abertas em V para a frente (a 102° ficavam quase de perfil, pareciam
-## laterais do móvel quando vistas de frente)
+## Abertura das portas: 70° em radianos. As duas folhas ficam abertas em V para
+## a frente; a 102° ficavam quase de perfil e, vistas de frente, pareciam as
+## laterais do móvel.
+const OPEN_ANGLE := 1.221730
 const OPEN_TIME := 0.75
 ## Altura/posição do puxador e do miolo da fechadura (coords do móvel).
 const HANDLE_Y := 1.10
