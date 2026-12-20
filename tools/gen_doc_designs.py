@@ -264,14 +264,15 @@ def ficha(name, code, body_lines, stamp_text, stamp_xy, photo=True, name_strike=
 
 
 # ---------------------------------------------------------------- carta manuscrita
-def hand_letter(name, paras, meta, seed=3, sign=None, size=40, paper_tint=PAPER, footer_on=True, crease_ys=None):
-    W, H = 1000, 1414
+def hand_letter(name, paras, meta, seed=3, sign=None, size=40, paper_tint=PAPER, footer_on=True, crease_ys=None,
+                height=1414, margin_x=110, top=150, gap=30):
+    W, H = 1000, height
     img = paper(W, H, tint=paper_tint, seed=seed)
     d = ImageDraw.Draw(img)
-    x, w = 110, W - 220
-    y = 150
+    x, w = margin_x, W - 2 * margin_x
+    y = top
     for p in paras:
-        y = block(d, x, y, p, HAND(size), w, BLUEINK if paper_tint == PAPER else INK, lh=int(size * 1.34)) + 30
+        y = block(d, x, y, p, HAND(size), w, BLUEINK if paper_tint == PAPER else INK, lh=int(size * 1.34)) + gap
     if sign:
         y += 10
         d.text((x + w - d.textlength(sign, font=HAND(size + 12)) - 20, y), sign, font=HAND(size + 12), fill=BLUEINK)
@@ -280,6 +281,22 @@ def hand_letter(name, paras, meta, seed=3, sign=None, size=40, paper_tint=PAPER,
     if crease_ys:
         img = creases(img, crease_ys)
     save(img, name)
+
+
+def bilhete_glados():
+    # Bilhete da Glados (Escritório, mesa do Dr. Lynnus). Texto espelhado em
+    # AsFitasDocs.DOCS["desk_carta_glados"] (scripts/asfitas/documents.gd):
+    # quem mudar um, muda o outro. Regenerar só este: chamar bilhete_glados().
+    hand_letter("bilhete_glados.png",
+                ["Sr. Lynnus,",
+                 "Encontrei a chave do seu armário nos corredores. Creio que tenha caído do seu jaleco.",
+                 "Levei a chave aos Achados e Perdidos, como manda o protocolo. Não é seguro deixar a chave na sua sala.",
+                 "Se o senhor está lendo este bilhete, é porque as coisas não saíram como combinamos.",
+                 "Não confie no que o guia da expedição lembra.",
+                 "Encarecidamente,"],
+                "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO", seed=68, sign="Glados Voltorn", size=50,
+                # folha compacta (1000x1150) e texto maior: o zoom do jogo mostra o papel com ~630 px de altura.
+                height=1150, margin_x=70, top=100, gap=22, crease_ys=[557, 1018])
 
 
 # ---------------------------------------------------------------- gera tudo
@@ -786,12 +803,7 @@ def main():
     save(img, "missal.png")
 
     # 14. BILHETE — G. VOLTORN
-    hand_letter("bilhete_glados.png",
-                ["Sr. Lynnus,",
-                 "Encontrei a chave do seu armário nos corredores. Levei-a aos achados e perdidos, como manda o protocolo; não é seguro deixá-la na sua sala.",
-                 "Se o senhor está lendo isto, é porque uma coisa não saiu como combinado. Não confie no que o guia lembra.",
-                 "Encarecidamente,"],
-                "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO", seed=68, sign="Glados Voltorn", size=42, crease_ys=[500, 950])
+    bilhete_glados()
 
     # 15. CADERNO DE TRANSFERÊNCIAS (GAVETA — VOLTORN)
     W, H = 1000, 1320
