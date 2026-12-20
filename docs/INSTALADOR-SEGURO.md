@@ -121,3 +121,10 @@ Get-AuthenticodeSignature build\DreamMaze.exe, build\installer\DreamMaze_Setup.e
 - **Conteúdo novo desde a 2.2**: C6 (Câmara Escura/P2, P1 maquete + régua 3D, P3 Vitrola, bancada P1+P2+P3, erro/batidas na bancada, CS14 overlay da polaroid, CS15 luz/poeira na parede secreta) e C7 (FITA 01 — 7 TRECHOS no Diário, player VCR `AsFitasTapePlayer` com stills found-footage animados, estática nos bloqueados, zoom/flicker/relógio, painel do elevador como mapa de perguntas 0–10).
 - **QA da consolidação (`f23pre`, antes do build)**: `story` 94/94, `autoplay` 76/76, `c7_vcr` 9/9, `c7_painel` 4/4, `c7_fita` 6/6, `c6_cs14` 4/4, `c6_cs15` 6/6, `journal` 13/13, `ui_kit` 3/3, `ui_sizes` 19/19 — todas PASS.
 
+## Build 2.4 (19/12/2026) — inclui os vídeos OGV da FITA 01 (player VCR)
+- `installer/dreammaze.iss`: `MyAppVersion` 2.4, `VersionInfoVersion=2.4.0.0`, `VersionInfoProductVersion=2.4.0.0`; `README.md` 2.4.
+- `bash tools/build_instalador.sh` + `bash tools/build_linux_installer.sh` (DM_SIGN_THUMBPRINT=55ACA4DBAA90C5340F2D5C4674E9EAAE1E81CE97).
+- Tamanhos (bytes): `build/DreamMaze.exe` **961.053.392** (22:14); `build/linux/DreamMaze.x86_64` **925.431.608** (22:14); `build/installer/DreamMaze_Setup.exe` **637.034.840** (22:15); `build/installer/DreamMaze_Setup_Linux.sh` **853.178.028** (22:16).
+- Verificação: `Get-AuthenticodeSignature` → **Valid | CN=DreamMaze, O=DreamMaze, C=BR** em `DreamMaze_Setup.exe` e `DreamMaze.exe`; Setup `ProductVersion 2.4.0.0` / `FileVersion 2.4.0.0`.
+- **Novo desde a 2.3**: clipes `assets/video/fita01_t1..t7.ogv` + `.uid` (7 s, 640×480, libtheora, zoom/grão/scanlines), `VideoStreamPlayer` no `AsFitasTapePlayer` (toca o OGV sobre o still de fallback; bloqueados = estática) e método `video_playing()`; QA `c7_vcr` 10/10 e `c6_measure` 5/5 (após reverter a tentativa de divisória/3 cômodos que quebrou a navegação até a maquete).
+
