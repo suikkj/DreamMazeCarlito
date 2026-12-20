@@ -41,6 +41,7 @@ var _row: HBoxContainer
 var _caps: HBoxContainer
 var _text: Label
 var _skip: Label
+var _chip: PanelContainer
 var _caps_labels: Array = []
 var _active := false
 var _step := -1
@@ -89,28 +90,55 @@ func _build() -> void:
 	_row.add_theme_constant_override("separation", 9)
 	_row.custom_minimum_size.y = 34.0
 	_ign(_row)
-	col.add_child(_row)
+	# Cápsula escura discreta atrás da linha inteira (tampas + ação + ENTER
+	# dispensa): sobre a porta branca o texto continua legível; no escuro ela
+	# se funde ao fundo. Mesmo tom das tampas de tecla.
+	_chip = PanelContainer.new()
+	_chip.name = "HintChip"
+	_chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_ign(_chip)
+	var chip_sb := StyleBoxFlat.new()
+	chip_sb.bg_color = Color(0.030, 0.029, 0.026, 0.88)
+	chip_sb.set_corner_radius_all(6)
+	chip_sb.content_margin_left = 10.0
+	chip_sb.content_margin_right = 12.0
+	chip_sb.content_margin_top = 3.0
+	chip_sb.content_margin_bottom = 4.0
+	_chip.add_theme_stylebox_override("panel", chip_sb)
+	col.add_child(_chip)
+	_chip.add_child(_row)
 	_caps = HBoxContainer.new()
 	_caps.alignment = BoxContainer.ALIGNMENT_CENTER
 	_caps.add_theme_constant_override("separation", 5)
 	_caps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_ign(_caps)
 	_row.add_child(_caps)
+	# texto da ação: receita de legibilidade do HUD (a10) — contorno 2 px opaco +
+	# sombra (2,2) 0,95 com contorno 3 px; lê sobre a porta branca e no escuro.
 	_text = HorrorUI.mono("", HINT_FONT, HorrorUI.INK)
 	_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.82))
-	_text.add_theme_constant_override("outline_size", 4)
+	_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1.0))
+	_text.add_theme_constant_override("outline_size", 2)
+	_text.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	_text.add_theme_constant_override("shadow_offset_x", 2)
 	_text.add_theme_constant_override("shadow_offset_y", 2)
+	_text.add_theme_constant_override("shadow_outline_size", 3)
 	_row.add_child(_text)
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 24.0
 	_ign(gap)
 	_row.add_child(gap)
-	_skip = HorrorUI.mono("ENTER  dispensa", SKIP_FONT, Color(HorrorUI.INK, 0.76))
+	# "ENTER dispensa" fica dentro da mesma cápsula (sem caixa própria): contorno
+	# curto + sombra reforçam o miolo do texto.
+	_skip = HorrorUI.mono("ENTER  dispensa", SKIP_FONT, Color(HorrorUI.INK, 0.95))
 	_skip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_skip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.80))
-	_skip.add_theme_constant_override("outline_size", 3)
+	_skip.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.90))
+	_skip.add_theme_constant_override("outline_size", 2)
+	_skip.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.90))
+	_skip.add_theme_constant_override("shadow_offset_x", 1)
+	_skip.add_theme_constant_override("shadow_offset_y", 1)
+	_skip.add_theme_constant_override("shadow_outline_size", 3)
 	_row.add_child(_skip)
 
 
@@ -153,6 +181,25 @@ func hint_visible() -> bool:
 
 func last_reason() -> String:
 	return _last_reason
+
+
+## Alfa atual da dica (0..1). A fase de QA espera chegar a 1,0 antes da captura.
+func hint_alpha() -> float:
+	return _fade
+
+
+## Controles para medição de contraste na fase de QA (rótulo da ação, rótulo
+## do "ENTER dispensa" e a cápsula escura que serve de fundo local aos dois).
+func hint_label() -> Label:
+	return _text
+
+
+func skip_label() -> Label:
+	return _skip
+
+
+func hint_chip() -> PanelContainer:
+	return _chip
 
 
 # ---------------------------------------------------------------- fluxo

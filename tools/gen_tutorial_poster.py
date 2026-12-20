@@ -172,9 +172,17 @@ def main() -> None:
     # ---- rodapé
     d.rectangle([56, foot_rule, W - 56, foot_rule + 2], fill=INK + (140,))
     fy = foot_rule + 44
-    d.text((56, fy), "T.U.R. · ARQUIVO DO SETOR 04 · USO OBRIGATÓRIO", font=f_foot, fill=(52, 44, 33, 230), anchor="lm")
-    d.text((W - 56, fy), "AFIXE NA PAREDE · NÃO REMOVA", font=f_foot, fill=(52, 44, 33, 230), anchor="rm")
-    d.text((W // 2, fy), "SEM MAPA NÃO HÁ SAÍDA", font=f_foot, fill=RED + (195,), anchor="mm")
+    foot_l = "T.U.R. · ARQUIVO DO SETOR 04"
+    foot_c = "SEM MAPA NÃO HÁ SAÍDA"
+    foot_r = "AFIXE NA PAREDE · NÃO REMOVA"
+    lw = d.textlength(foot_l, font=f_foot)
+    cw = d.textlength(foot_c, font=f_foot)
+    rw = d.textlength(foot_r, font=f_foot)
+    assert 56 + lw + 24 <= W // 2 - cw / 2, (lw, cw, rw)
+    assert W // 2 + cw / 2 + 24 <= W - 56 - rw, (lw, cw, rw)
+    d.text((56, fy), foot_l, font=f_foot, fill=(52, 44, 33, 230), anchor="lm")
+    d.text((W - 56, fy), foot_r, font=f_foot, fill=(52, 44, 33, 230), anchor="rm")
+    d.text((W // 2, fy), foot_c, font=f_foot, fill=RED + (195,), anchor="mm")
 
     img.alpha_composite(ink)
 

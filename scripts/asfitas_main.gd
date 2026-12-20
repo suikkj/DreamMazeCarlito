@@ -32,6 +32,7 @@ const QA_PLAYTEST := preload("res://scripts/qa_playtest.gd")
 const MISSIONS := preload("res://scripts/missions.gd")
 const TUTORIAL_SCRIPT := preload("res://scripts/asfitas/tutorial_hud.gd")
 const TUTORIAL_KEYS := preload("res://scripts/asfitas/tutorial_keys.gd")
+const TUTORIAL_POSTER := preload("res://scripts/asfitas/tutorial_poster.gd")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
@@ -200,6 +201,8 @@ func _ready() -> void:
 	tutorial = TUTORIAL_SCRIPT.new()
 	add_child(tutorial)
 	tutorial.setup(self)
+	if not Game.settings_changed.is_connected(_tutorial_refresh_poster):
+		Game.settings_changed.connect(_tutorial_refresh_poster)
 	note = NoteReader.new()
 	add_child(note)
 	zoom = AsFitasZoom.new()
@@ -1842,6 +1845,18 @@ func _tutorial_silenced() -> bool:
 	if _debug_ui_mode != "" or _topdown or _devlight:
 		return true
 	return false
+
+
+## Remapear teclas em Opções reconstrói o InputMap (SettingsApply.
+## apply_keybinds). O cartaz do corredor refaz as letras das tampas para
+## continuar mostrando o mapeamento atual; as dicas do HUD leem o InputMap
+## a cada passo e acompanham sozinhas.
+func _tutorial_refresh_poster() -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	var poster: Node3D = world.find_child("TutorialPoster", true, false) as Node3D
+	if poster != null:
+		TUTORIAL_POSTER.refresh(poster)
 
 
 ## Começa o tutorial só no corredor inicial, uma vez por jogo novo (flag

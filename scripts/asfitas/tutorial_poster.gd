@@ -148,6 +148,18 @@ static func _add_key_labels(root: Node3D) -> void:
 	root.set_meta("key_texts", texts_by_row)
 
 
+## Refaz os textos das tampas com o InputMap atual. Chamado quando o jogador
+## remapeia teclas em Opções (Game.settings_changed → InputMap novo).
+static func refresh(root: Node3D) -> void:
+	if root == null or not is_instance_valid(root):
+		return
+	for c in root.get_children():
+		if str(c.name).begins_with("Key_"):
+			root.remove_child(c)
+			c.queue_free()
+	_add_key_labels(root)
+
+
 static func _fit_font_size(font: Font, txt: String, cap_w: float, cap_h: float) -> int:
 	var fs := clampi(int(cap_h * 0.60), 16, 56)
 	var max_w := maxf(cap_w - 12.0, 12.0)
