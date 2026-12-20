@@ -96,7 +96,7 @@ static func run(q) -> void:
 		if rooms.is_empty() or not str(b.text).contains(str(rooms[0])):
 			room_ok = false
 	q._check("nomes de sala na lista com fonte >= 24 px lógicos (16 px a 720p): %d" % min_fs, min_fs >= 24 and room_ok, "min_fs=%d" % min_fs)
-	q._check("linha do destino (04) em vermelho de tinta e a do andar atual (00) em tinta cheia", (fb[4] as Button).get_theme_color("font_color").is_equal_approx(AsFitasMap.RED_UI) and (fb[0] as Button).get_theme_color("font_color").is_equal_approx(HorrorUI.INK), "")
+	q._check("linha do destino (04) em âmbar e a do andar atual (00) em tinta cheia", (fb[4] as Button).get_theme_color("font_color").is_equal_approx(AsFitasMap.AMBER_UI) and (fb[0] as Button).get_theme_color("font_color").is_equal_approx(HorrorUI.INK), "")
 	q._check("título grande do andar (Cinzel 54): '%s' + linha de destino" % mp._title_lbl.text, mp._title_lbl.text == "ANDAR 00" and mp._title_lbl.get_theme_font_size("font_size") == 54 and mp._dest_lbl.text.contains("ANDAR 04") and mp._dest_lbl.text.contains("ENFERMARIA"), "%s | %s" % [mp._title_lbl.text, mp._dest_lbl.text])
 
 	# ---- 4) planta do corredor: VOCÊ (com direção) e ELEVADOR dentro do desenho
