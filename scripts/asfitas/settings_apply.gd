@@ -648,13 +648,19 @@ static func cap_label(t: String) -> String:
 ## confirmação; aqui os itens de tela valem na hora.
 static func desktop_rows() -> Array:
 	var out: Array = []
+	var sec := ""
 	for d in option_descs():
 		var kind := str(d["kind"])
 		if kind == "section":
-			out.append({"sec": str(d["label"]).to_upper()})
+			sec = str(d["label"]).to_upper()
 			continue
 		if kind == "keybind" or kind == "action":
 			continue
+		# seção só entra quando tem pelo menos um controle (a seção "teclas" fica
+		# de fora: remapeamento e ações só existem na tela de Opções)
+		if sec != "":
+			out.append({"sec": sec})
+			sec = ""
 		var r := d.duplicate()
 		r["label"] = cap_label(str(d["label"]))
 		out.append(r)

@@ -375,6 +375,18 @@ static func run(q) -> void:
 	await q._tap(KEY_G)
 	await q._w(0.3)
 	q._check("pressionar G remapeia 'interagir': InputMap passa a usar G e settings.keys grava 71", SettingsApply.key_raw("interact") == KEY_G and SettingsApply.key_label("interact") == "G" and int((Game.settings["keys"] as Dictionary).get("interact", 0)) == KEY_G and str(o._value_text(ib)) == "G", "raw=%d keys=%s" % [SettingsApply.key_raw("interact"), str(Game.settings["keys"])])
+	# dicas das telas acompanham o remapeamento (Game.key_label / SettingsApply.key_label)
+	main.hud.set_prompt("porta — abrir")
+	await q._frames(2)
+	var prompt_g: String = str(main.hud._prompt_key.text)
+	Game.set_keybind("map", KEY_K)
+	await q._frames(2)
+	var map_hint_k := ""
+	if main.map._hint_keys.get_child_count() > 0 and main.map._hint_keys.get_child(0) is Label:
+		map_hint_k = str((main.map._hint_keys.get_child(0) as Label).text)
+	q._check("remapear atualiza as dicas vivas: prompt do HUD vira G e rodapé do mapa vira K (via Game.key_label)", prompt_g == "G" and Game.key_label("map") == "K" and Game.key_label("interact") == "G" and map_hint_k == "K", "prompt=%s map_hint=%s" % [prompt_g, map_hint_k])
+	Game.set_keybind("map", KEY_M)
+	await q._frames(2)
 	var crouch_before := SettingsApply.key_raw("crouch")
 	o.begin_capture("crouch")
 	await q._frames(1)
@@ -389,6 +401,13 @@ static func run(q) -> void:
 	o.run_action("reset_keys")
 	await q._w(0.2)
 	q._check("'restaurar teclas padrão': interagir volta a E e settings.keys fica vazio", SettingsApply.key_raw("interact") == KEY_E and (Game.settings["keys"] as Dictionary).is_empty() and str(o._value_text(ib)) == "E", "raw=%d keys=%s" % [SettingsApply.key_raw("interact"), str(Game.settings["keys"])])
+	await q._frames(2)
+	var prompt_e: String = str(main.hud._prompt_key.text)
+	var map_hint_m := ""
+	if main.map._hint_keys.get_child_count() > 0 and main.map._hint_keys.get_child(0) is Label:
+		map_hint_m = str((main.map._hint_keys.get_child(0) as Label).text)
+	q._check("restaurar teclas padrão atualiza as dicas: prompt do HUD volta a E e rodapé do mapa a M", prompt_e == "E" and map_hint_m == "M", "prompt=%s map_hint=%s" % [prompt_e, map_hint_m])
+	main.hud.set_prompt("")
 
 	# ---------------------------------------------------------------- 8) ACESSIBILIDADE
 	Game.set_setting("subtitle_size", 1.5, false)

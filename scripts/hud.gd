@@ -300,6 +300,8 @@ func _apply_margins() -> void:
 	if _prompt_key != null:
 		_prompt_key.add_theme_font_size_override("font_size", int(round(20.0 * s)))
 		_prompt_text.add_theme_font_size_override("font_size", int(round(20.0 * s)))
+		# tecla de interagir lida do InputMap: remapear em Opções atualiza o prompt
+		_prompt_key.text = Game.key_label("interact", "E")
 	if _battery != null:
 		_battery.set_ui_scale(s)
 	if _trk_margin != null:
@@ -398,7 +400,7 @@ func set_prompt(text: String) -> void:
 		return
 	var nm := _split_prompt(text)
 	_prompt_name.text = str(nm[0])
-	_prompt_key.text = "E"
+	_prompt_key.text = Game.key_label("interact", "E")
 	_prompt_text.text = str(nm[1])
 	_prompt_root.visible = true
 

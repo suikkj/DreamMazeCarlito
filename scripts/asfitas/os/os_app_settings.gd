@@ -91,6 +91,33 @@ func _row(r: Dictionary) -> Control:
 			var choices: Array = r["choices"]
 			var names: Array = r["names"]
 			var cur2 := float(Game.get_setting(key, 1.0))
+			# lista longa (ex.: dispositivos de som) vira botão único que gira: uma
+			# fileira de pílulas com nomes longos estouraria a janela de 780 px
+			var est := 0
+			for nm in names:
+				est += str(nm).length() * 8 + 16
+			est += maxi(0, names.size() - 1) * 14
+			if est > 450:
+				var spc := Control.new()
+				spc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				spc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				line.add_child(spc)
+				var bc := Button.new()
+				bc.custom_minimum_size = Vector2(160, 30)
+				OsTheme.style_button(bc, false, false, 13)
+				bc.text = _choice_name(choices, names, cur2) + "  ▸"
+				bc.pressed.connect(func() -> void:
+					var ci := 0
+					for j in range(choices.size()):
+						if is_equal_approx(float(choices[j]), float(Game.get_setting(key, choices[0]))):
+							ci = j
+					ci = (ci + 1) % choices.size()
+					var nv_c := float(choices[ci])
+					_apply(key, nv_c)
+					bc.text = _choice_name(choices, names, nv_c) + "  ▸")
+				line.add_child(bc)
+				_controls[key] = bc
+				return line
 			var sp2 := Control.new()
 			sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			sp2.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -132,6 +159,13 @@ func _row(r: Dictionary) -> Control:
 			line.add_child(b3)
 			_controls[key] = b3
 	return line
+
+
+func _choice_name(choices: Array, names: Array, cur: float) -> String:
+	for j in range(choices.size()):
+		if is_equal_approx(float(choices[j]), cur):
+			return str(names[j])
+	return str(names[0]) if names.size() > 0 else "—"
 
 
 func _str_name(key: String, values: Array, names: Array) -> String:

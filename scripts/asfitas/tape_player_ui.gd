@@ -26,6 +26,7 @@ var _title: Label
 var _status: Label
 var _footer: Label
 var _clock: Label
+var _hints_lbl: Label
 var _t := 0.0
 var _n_now := 1
 var _img_alpha := 0.0
@@ -158,12 +159,21 @@ func _build() -> void:
 	col.add_child(footsep)
 	_footer = _mk_label("", F_MONO, 15, MUTED)
 	col.add_child(_footer)
-	col.add_child(_mk_label("[A]/[←] anterior   ·   [D]/[→] próximo   ·   [Esc]/[E]/[J] sair   ·   FITA 01 — VCR / FILMADORA", F_MONO, 14, MUTED))
+	_hints_lbl = _mk_label("", F_MONO, 14, MUTED)
+	col.add_child(_hints_lbl)
+	_refresh_hints()
+
+
+## Rodapé com as teclas lidas do InputMap (remapear em Opções atualiza ao reabrir).
+func _refresh_hints() -> void:
+	if _hints_lbl != null:
+		_hints_lbl.text = "[A]/[←] anterior   ·   [D]/[→] próximo   ·   [Esc]/[%s]/[%s] sair   ·   FITA 01 — VCR / FILMADORA" % [Game.key_label("interact", "E"), Game.key_label("journal", "J")]
 
 
 func open() -> void:
 	if _active:
 		return
+	_refresh_hints()
 	_active = true
 	_index = 0
 	visible = true
