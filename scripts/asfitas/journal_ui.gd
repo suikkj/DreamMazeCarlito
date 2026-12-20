@@ -401,7 +401,7 @@ func _fill_content() -> void:
 	var suspeitas: Array = []
 	for c in sus:
 		suspeitas.append(str(c.get("text", "")))
-	_add_section("PISTAS", AMBER, pistas, "Nenhuma pista ainda. Explore as salas com [E] e leia os papéis.")
+	_add_section("PISTAS", AMBER, pistas, "Nenhuma pista ainda. Explore as salas com [%s] e leia os papéis." % Game.key_label("interact", "E"))
 	_add_section("SUSPEITAS", BLOOD, suspeitas, "Ainda sem suspeitas. Cruze duas pistas para formar uma.")
 	# FITA 01: barra de 7 trechos + só os trechos já gravados (sem linhas de placeholder)
 	var got := Game.fita01_unlocked_count()

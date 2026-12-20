@@ -325,6 +325,9 @@ func _apply_layout() -> void:
 	for c in _hint_keys.get_children():
 		if c is Label:
 			(c as Label).add_theme_font_size_override("font_size", hfs)
+	# a tecla do mapa (1ª dica) vem do InputMap: remapear em Opções atualiza o rodapé
+	if _hint_keys.get_child_count() > 0 and _hint_keys.get_child(0) is Label:
+		(_hint_keys.get_child(0) as Label).text = Game.key_label("map", "M")
 	_hint_keys.position = Vector2(x0, y1)
 	_hint_keys.size = Vector2(x1 - x0, 0.0)
 	var hints_h := _hint_keys.size.y

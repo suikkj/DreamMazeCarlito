@@ -130,7 +130,7 @@ func _build() -> void:
 	_box.add_child(_line)
 
 	_hint = Label.new()
-	_hint.text = "[E]  continuar"
+	_hint.text = "[%s]  continuar" % Game.key_label("interact", "E")
 	_hint.add_theme_font_override("font", UiFonts.mono())
 	_hint.add_theme_font_size_override("font_size", 13)
 	_hint.add_theme_color_override("font_color", Color(0.62, 0.60, 0.52))
