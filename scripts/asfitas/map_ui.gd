@@ -228,12 +228,18 @@ func _refresh_hint_texts() -> void:
 	if _hint_keys == null:
 		return
 	var entries := _hint_entries()
-	var i := 0
+	# HorrorUI.key_hints (GUI v6) monta trios [keycap(PanelContainer com Label), descrição(Label), espaço]
+	var pair := 0
 	for c in _hint_keys.get_children():
-		if c is Label:
-			if i < entries.size():
-				(c as Label).text = str(entries[i])
-			i += 1
+		if c is PanelContainer:
+			for x in c.find_children("*", "Label", true, false):
+				if pair * 2 < entries.size():
+					(x as Label).text = str(entries[pair * 2])
+				break
+		elif c is Label:
+			if pair * 2 + 1 < entries.size():
+				(c as Label).text = str(entries[pair * 2 + 1])
+			pair += 1
 
 
 ## Largura que a linha de dicas ocupa com a fonte `fs` e o espaçamento `sep`.
@@ -243,6 +249,11 @@ func _hint_row_width(fs: int, sep: int) -> float:
 	for c in _hint_keys.get_children():
 		if c is Label:
 			w += font.get_string_size((c as Label).text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		elif c is PanelContainer:
+			# keycap da tecla: Label interno em mono 14 + margens 8+8 do StyleBox
+			for x in c.find_children("*", "Label", true, false):
+				w += font.get_string_size((x as Label).text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18.0
+				break
 	return w + float(maxi(0, _hint_keys.get_child_count() - 1)) * float(sep)
 
 
@@ -367,9 +378,8 @@ func _apply_layout() -> void:
 				(c as Label).add_theme_font_size_override("font_size", hfs)
 		hw = _hint_row_width(hfs, hsep)
 	_hint_keys.add_theme_constant_override("separation", hsep)
-	# a tecla do mapa (1ª dica) vem do InputMap: remapear em Opções atualiza o rodapé
-	if _hint_keys.get_child_count() > 0 and _hint_keys.get_child(0) is Label:
-		(_hint_keys.get_child(0) as Label).text = Game.key_label("map", "M")
+	# as dicas vêm do InputMap (Game.key_label): remapear em Opções atualiza o rodapé na hora
+	_refresh_hint_texts()
 	_hint_keys.position = Vector2(x0, y1)
 	_hint_keys.size = Vector2(hmax, 0.0)
 	var hints_h := _hint_keys.size.y
