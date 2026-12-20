@@ -67,6 +67,7 @@ var _room_fade := 0.0
 func _ready() -> void:
 	layer = 70
 	_build()
+	_apply_margins()
 	if not Game.settings_changed.is_connected(_apply_margins):
 		Game.settings_changed.connect(_apply_margins)
 	get_viewport().size_changed.connect(_apply_margins)
@@ -299,6 +300,9 @@ func _apply_margins() -> void:
 		_trk_where.add_theme_font_size_override("font_size", int(round(16.0 * s)))
 		_trk_mark.custom_minimum_size = Vector2(20.0 * s, 24.0 * s)
 		_trk_mark.queue_redraw()
+	# Opções > acessibilidade > "tamanho da legenda" (100% = 34 px original)
+	if _subtitle != null:
+		_subtitle.add_theme_font_size_override("font_size", int(round(34.0 * clampf(float(Game.get_setting("subtitle_size", 1.0)), 0.8, 1.6))))
 
 
 func set_time(t: String) -> void:

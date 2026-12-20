@@ -168,6 +168,8 @@ var _maze_respawn_from := ""
 ## testes rodam e tiram prints normalmente pelo viewport sem atrapalhar o PC.
 func _apply_offscreen_qa() -> void:
 	Game.qa_no_capture = true
+	# QA nunca mexe em janela/monitor/resolução (SettingsApply.apply_window)
+	Game.qa_lock_window = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var scr := DisplayServer.window_get_current_screen()
 	var sz := DisplayServer.screen_get_size(scr)
@@ -363,6 +365,9 @@ func _ready() -> void:
 	# bypass. O jogo normal mantém os gates de história.
 	if _qa_offscreen:
 		_apply_offscreen_qa()
+	# Opções: o ambiente (WorldEnvironment) e o jogador já existem — reaplica
+	# renderização/câmera/teclas (a janela só é tocada fora do QA).
+	SettingsApply.register_main(self)
 	if _smoke or _chain or _travel_test or _doors_test or _doors_rot_test or _map_test or _floor_test or _floor_open_test or _call_test or _map_open_test or _eo_test or _pad_test:
 		Game.story_bypass = true
 	# Os modos de inicialização são resolvidos só depois de ler TODOS os
