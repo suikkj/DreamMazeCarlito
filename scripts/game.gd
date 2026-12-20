@@ -697,6 +697,9 @@ func record_objective_save(label := "OBJETIVO CONCLUÍDO") -> int:
 	var snap: Dictionary = run.duplicate(true)
 	snap.erase("run_saves")
 	snap["saved_at"] = Time.get_unix_time_from_system()
+	# a22: a sala/andar onde o objetivo foi concluído — é para cá que o jogador
+	# renasce ao morrer (saves antigos não têm estes campos; ver last_save_room).
+	var snap_flags: Dictionary = run.get("flags", {}) if run.get("flags") is Dictionary else {}
 	var entry := {
 		"index": run_saves.size(),
 		"step": story_step(),
@@ -704,6 +707,8 @@ func record_objective_save(label := "OBJETIVO CONCLUÍDO") -> int:
 		"objective": current_objective(),
 		"saved_at": float(snap.get("saved_at", Time.get_unix_time_from_system())),
 		"playtime": float(run.get("playtime", 0.0)),
+		"room": str(snap_flags.get("location", "")),
+		"floor": current_floor(),
 		"snapshot": snap,
 	}
 	run_saves.append(entry)
@@ -756,6 +761,91 @@ func rewind_to_run_save(index: int) -> bool:
 	if run.get("room_plans") is Dictionary:
 		for pk in (run["room_plans"] as Dictionary).keys():
 			room_plans[str(pk)] = run["room_plans"][pk]
+	_last_objective_key = _objective_key()
+	if in_game and not save_disabled:
+		save_game(true)
+	state_changed.emit()
+	progress_changed.emit()
+	return true
+
+
+## a22 — sala do último save: onde o último objetivo foi concluído. É para
+## essa sala que o jogador renasce ao morrer (e no "voltar ao último ponto").
+## Retrocompatível com saves antigos: entradas de run_saves sem "room" caem na
+## location gravada no snapshot e, quando o save foi feito dentro do labirinto,
+## na sala do andar salvo (maze_floor/floor). Sem nenhum ponto de rebobinar,
+## vale a última sala concluída da história (coerente com o progresso); "" se
+## ainda não há progresso (o Main cai para o corredor, o início do jogo).
+func last_save_room() -> String:
+	if not run_saves.is_empty():
+		var e: Variant = run_saves[run_saves.size() - 1]
+		if e is Dictionary:
+			var d: Dictionary = e
+			var room := str(d.get("room", ""))
+			if _is_save_room(room):
+				return room
+			var snap_v: Variant = d.get("snapshot", null)
+			if snap_v is Dictionary:
+				var snap: Dictionary = snap_v
+				var sflags: Variant = snap.get("flags", {})
+				if sflags is Dictionary:
+					room = str((sflags as Dictionary).get("location", ""))
+					if _is_save_room(room):
+						return room
+				var fl := int(snap.get("maze_floor", -2)) if room == "labirinto" else int(snap.get("floor", -1))
+				var derived := location_for_floor(fl)
+				if _is_save_room(derived):
+					return derived
+		return ""
+	var order := story_order()
+	var step := story_step()
+	if step > 0 and not order.is_empty():
+		var last := str(order[clampi(step - 1, 0, order.size() - 1)])
+		if _is_save_room(last):
+			return last
+	return ""
+
+
+## Sala de verdade: não vazia, não o labirinto e com andar próprio.
+func _is_save_room(room: String) -> bool:
+	return room != "" and room != "labirinto" and floor_for_location(room) != -99
+
+
+## a22 — devolve a run ao estado do último save (objetivos, itens, flags,
+## mundo) SEM descartar o ponto de rebobinar. É o que o renascer faz: volta
+## para a sala do save com o estado daquele momento. Mortes e tempo jogado
+## são cumulativos e não voltam atrás.
+func restore_last_save() -> bool:
+	if run_saves.is_empty():
+		return false
+	var e: Variant = run_saves[run_saves.size() - 1]
+	if not (e is Dictionary):
+		return false
+	var snap_v: Variant = (e as Dictionary).get("snapshot", null)
+	if not (snap_v is Dictionary):
+		return false
+	var snap: Dictionary = snap_v
+	var keep: Array = run_saves.duplicate(true)
+	var deaths_now := int(run.get("deaths", 0))
+	var playtime_now := float(run.get("playtime", 0.0))
+	var restored: Dictionary = _fresh_run(int(snap.get("seed", START_SEED)))
+	for k: String in restored.keys():
+		if snap.has(k):
+			var v: Variant = snap[k]
+			restored[k] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	restored["version"] = SAVE_VERSION
+	restored["deaths"] = maxi(deaths_now, int(restored.get("deaths", 0)))
+	restored["playtime"] = maxf(playtime_now, float(restored.get("playtime", 0.0)))
+	restored["run_saves"] = keep
+	run = restored
+	run_saves = keep
+	room_plans = {}
+	if run.get("room_plans") is Dictionary:
+		for pk in (run["room_plans"] as Dictionary).keys():
+			room_plans[str(pk)] = run["room_plans"][pk]
+	var wso := get_node_or_null("/root/WorldState")
+	if wso != null:
+		wso.from_dict(run.get("world_state", {}) if run.get("world_state") is Dictionary else {})
 	_last_objective_key = _objective_key()
 	if in_game and not save_disabled:
 		save_game(true)

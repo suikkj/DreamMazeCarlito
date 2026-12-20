@@ -546,6 +546,18 @@ func death_flash() -> void:
 	_death_sub.visible = false
 
 
+## a22 — tira o preto da morte do HUD. `death_flash()` pinta um ColorRect preto
+## em tela cheia (filho do HUD); sem isto ele continuava por cima da cena
+## depois de renascer, e a cena só aparecia ao pausar (que esconde o HUD).
+func clear_death_flash() -> void:
+	if _death != null:
+		_death.color = Color(0, 0, 0, 0)
+	if _death_label != null:
+		_death_label.visible = false
+	if _death_sub != null:
+		_death_sub.visible = false
+
+
 func toast(text: String) -> void:
 	# mensagens curtas do Main: reaproveita a anotação do rodapé esquerdo
 	if _saved_label == null:

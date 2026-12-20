@@ -55,6 +55,7 @@ var _wall_evidence := 0
 var _ride_click := 0
 var _ride_lock_seen := false
 var _ride_deaths := 0
+var _death_floor := -99   # a22: andar do labirinto onde o jogador morreu (para voltar pra lá no QA)
 var _approach_shots := 0
 var music_by_loc := {}
 var _corr_music := {}
@@ -2800,6 +2801,9 @@ func _force_death() -> void:
 
 
 ## Morte: "SINAL PERDIDO" + escolha (Rebobinar a fita / Sair da gravação).
+## a22: "Rebobinar a fita" renasce na SALA do último save (antes era no elevador
+## do andar onde morreu). Aqui o save é registrado no corredor e a morte é no
+## labirinto do andar 1 → o destino do renascer é o corredor, vivo e no controle.
 func _phase_death() -> void:
 	Game.story_bypass = true
 	main.debug_noai = false
@@ -2809,6 +2813,7 @@ func _phase_death() -> void:
 	_connect_player()
 	await _use_id("map_board", "MAPA")
 	await _close_modals()
+	Game.record_objective_save()          # save do objetivo concluído no corredor
 	Game.run["maze_floor"] = 1
 	main._load_location("labirinto", "escritorio", false)   # como se voltasse do escritório
 	await _w(1.0)
@@ -2840,15 +2845,16 @@ func _phase_death() -> void:
 	await _click(bt[0])
 	await _w(0.8)
 	await _wait_control(4.0)
-	var ep: Vector3 = main.world.elevator_center_point()
-	var dp := Vector2(main.player.global_position.x - ep.x, main.player.global_position.z - ep.z).length()
-	_check("Rebobinar a fita: renasce no elevador do andar onde morreu", _loc() == "labirinto" and dp < 1.2 and int(Game.current_floor()) == 1 and bool(main.player.alive), "loc=%s d=%.2f floor=%d alive=%s" % [_loc(), dp, int(Game.current_floor()), str(main.player.alive)])
-	var ed := 999.0
-	if main.ele != null and is_instance_valid(main.ele):
-		ed = Vector2(main.ele.global_position.x - main.player.global_position.x, main.ele.global_position.z - main.player.global_position.z).length()
-	_check("Rebobinar a fita: Drifter de volta ao lugar de origem (longe do elevador)", ed > 8.0, "dist=%.1f" % ed)
+	await _w(1.6)
+	_check("Rebobinar a fita: renasce na sala do último save (corredor), vivo e no controle", _loc() == "corredor" and bool(main.player.alive) and str(main.mode) == "game" and not get_tree().paused and not bool(main.player.cinematic), "loc=%s alive=%s mode=%s" % [_loc(), str(bool(main.player.alive)), str(main.mode)])
+	_check("Rebobinar a fita: sem tela preta (death_flash limpo no HUD e fade aberto)", _hud_death_alpha() < 0.01 and main.fade != null and main.fade.color.a < 0.05, "death_a=%.2f fade=%.2f" % [_hud_death_alpha(), main.fade.color.a if main.fade != null else -1.0])
 	await _shot("death_rebobinar")
-	# --- 2ª morte: escolhe "Sair da gravação"
+	# --- 2ª morte (labirinto do andar 1): escolhe "Sair da gravação"
+	Game.run["maze_floor"] = 1
+	main._load_location("labirinto", "escritorio", false)
+	await _w(1.0)
+	_connect_player()
+	await _wait_control(3.0)
 	await _force_death()
 	guard = 0.0
 	while not (main.choice != null and main.choice.visible) and guard < 12.0:
@@ -2860,7 +2866,7 @@ func _phase_death() -> void:
 		if bt2.size() > 1:
 			await _click(bt2[1])
 	await _w(1.2)
-	_check("Sair da gravação: volta ao menu do laptop (desktop)", str(main.mode) == "frame" and bool(main.desktop.visible) and not main.choice.visible, "mode=%s desktop=%s" % [str(main.mode), str(main.desktop.visible)])
+	_check("Sair da gravação: volta ao menu do laptop (desktop)", str(main.mode) == "frame" and bool(main.desktop.visible) and not main.choice.visible, "mode=%s desktop=%s" % [str(main.mode), str(bool(main.desktop.visible))])
 	await _shot("death_desktop")
 
 
@@ -4144,6 +4150,16 @@ func _ride_elevator(floor_num: int, expect_loc: String) -> void:
 				await _w(0.25)
 				t2 += 0.25
 		await _w(1.3)
+	# a22: morreu durante a tentativa (o modal de morte foi clicado por
+	# _use_area -> _wait_control): renasce na sala do save, volta ao labirinto
+	# e tenta a viagem de novo (antes seguia no corredor e acusava bug).
+	if _death_floor >= -2 or not bool(main.player.alive) or main.world != w or (main.choice != null and main.choice.visible):
+		await _wait_respawn()
+		_ride_deaths = int(_ride_deaths) + 1
+		if int(_ride_deaths) <= 3:
+			await _w(0.6)
+			await _ride_elevator(floor_num, expect_loc)
+		return
 	if not _check("portas do elevador abrem", bool(main.world.get("_elevator_open"))):
 		await _bug("CRÍTICA", "Progressão", "Elevador do corredor não abre depois do mapa", "prompt=%s" % main.player.current_prompt)
 		await _bypass("abrir elevador", func() -> void: main.world.open_elevator())
@@ -4796,6 +4812,43 @@ func _wait_respawn() -> void:
 				and not (main.choice != null and main.choice.visible):
 			break
 	await _w(0.2)
+	await _reenter_maze_after_respawn()
+
+
+## a22 — desde que morrer devolve o jogador à sala do último save (ou ao
+## corredor, sem save), os testes que continuam no labirinto precisam voltar ao
+## labirinto do andar onde morreram depois de clicar em "Rebobinar a fita":
+## sala → porta → labirinto (ou corredor → elevador) e, se preciso, elevador
+## até o andar da morte. Só age quando o QA registrou uma morte no labirinto.
+func _reenter_maze_after_respawn() -> void:
+	if _death_floor < -2:
+		return
+	var floor_death := _death_floor
+	_death_floor = -99
+	if _loc() == "labirinto" or main.world == null:
+		return
+	if main.player == null or not is_instance_valid(main.player) or not bool(main.player.alive):
+		return
+	await _wait_control(3.0)
+	if _loc() != "corredor":
+		var door := _area_prefix("door_labirinto_")
+		if door != null:
+			await _use_area(door, "LABIRINTO", false, "porta para o labirinto")
+			await _wait_location("labirinto", 4.0)
+			await _wait_control(3.0)
+	if _loc() == "labirinto":
+		if int(Game.current_floor()) != floor_death:
+			await _ride_elevator(floor_death, "labirinto")
+	elif _area("elevator") != null and Game.has_item("mapa"):
+		await _ride_elevator(floor_death, "labirinto")
+
+
+## Transparência do ColorRect preto da morte no HUD (death_flash): 1 = preto.
+func _hud_death_alpha() -> float:
+	if main == null or main.hud == null:
+		return -1.0
+	var r: Variant = main.hud.get("_death")
+	return (r as ColorRect).color.a if r is ColorRect else -1.0
 
 
 ## Na tela de morte ("SINAL PERDIDO") clica em "Rebobinar a fita" (botão 0).
@@ -4830,6 +4883,8 @@ func _on_caught() -> void:
 	if main.ele != null and is_instance_valid(main.ele):
 		var e: Vector3 = main.ele.global_position
 		row["drifter"] = [snappedf(e.x, 0.01), snappedf(e.z, 0.01)]
+	if str(row["loc"]) == "labirinto":
+		_death_floor = int(Game.current_floor())
 	deaths.append(row)
 	print("[QA2] DEATH #%d %s" % [deaths.size(), str(row)])
 	_death_shot.call_deferred(deaths.size())

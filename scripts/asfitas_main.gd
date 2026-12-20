@@ -2422,8 +2422,8 @@ func _show_note(note_title: String, body: String, meta := "ARQUIVO CONFIDENCIAL 
 
 
 ## Decisão 1-A: "voltar ao último ponto" na pausa usa o rebobinar existente
-## (mesmo caminho da morte: _rebobinar_fita recarrega o local e devolve o
-## jogador ao elevador/último ponto). A pausa já se fechou antes do sinal.
+## (mesmo caminho e mesmo destino da morte: _rebobinar_fita recarrega a sala
+## do último save — a22). A pausa já se fechou antes do sinal.
 func _on_pause_rewind() -> void:
 	if mode != "game":
 		return
@@ -4717,6 +4717,11 @@ O que você faz com a gravação?""", ["Rebobinar a fita", "Sair da gravação"]
 func _on_death_choice(index: int) -> void:
 	_death_choice_open = false
 	_set_modal(false)
+	# a22: o HUD foi escondido para a tela de morte; o preto de death_flash() é
+	# filho do HUD e tem de sair junto — senão cobre a cena depois de renascer
+	# (a cena só aparecia ao pausar, que esconde o HUD).
+	if hud != null:
+		hud.clear_death_flash()
 	if index == 1:
 		# Sair da gravação: volta para o menu da tela do laptop (desktop).
 		player.heal()
@@ -4726,23 +4731,31 @@ func _on_death_choice(index: int) -> void:
 	_rebobinar_fita()
 
 
-## Rebobinar a fita: renasce no elevador do andar onde morreu. O mundo é
-## recarregado, então o Drifter volta ao lugar de origem (spawn do andar) e
-## a caçada recomeça com a carência de chegada.
+## a22 — para onde o jogador renasce: a sala do último save (onde o último
+## objetivo foi concluído). Sem save, ou com um save sem sala válida, volta ao
+## início do jogo: o corredor.
+func _respawn_location() -> String:
+	var room := Game.last_save_room()
+	if room != "" and room != "labirinto" and Game.floor_for_location(room) != -99:
+		return room
+	return "corredor"
+
+
+## Rebobinar a fita / "voltar ao último ponto": renasce na SALA do último save
+## com o estado (objetivos, itens, mundo) como estava nesse save. Sem save,
+## volta ao corredor (início). O mundo é recarregado, então o Drifter volta ao
+## lugar de origem; ao sair da sala para o labirinto a caçada recomeça com a
+## carência de chegada (a regra de quando ele caça é a de _spawn_ai).
 func _rebobinar_fita() -> void:
-	var loc := current_location
+	Game.restore_last_save()
+	var loc := _respawn_location()
 	_load_location(loc, "", false)
 	player.heal()
 	player.set_cinematic(false)
+	hud.clear_death_flash()
 	hud.visible = true
 	if world == null:
 		return
-	if loc == "labirinto":
-		var c: Vector3 = world.elevator_center_point()
-		player.teleport(Vector3(c.x, 0.05, c.z), 0.0)
-		world.open_elevator()
-		if ele != null and is_instance_valid(ele):
-			ele.activate("chase")
 
 
 ## Trilha do labirinto segue a ameaça real: perseguição quando o Drifter está
