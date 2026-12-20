@@ -470,86 +470,150 @@
   "res://assets/docs/bilhete_glados.png": {
    "size": [
     1000,
-    1414
+    1140
    ],
    "boxes": [
     [
-     110.0,
-     162.0,
-     279.0,
-     201.0,
-     42,
-     "Sr. Lynnus,"
+     84.0,
+     70.0,
+     189.0,
+     97.0,
+     36,
+     "T.U.R."
     ],
     [
-     110.0,
-     244.0,
-     829.0,
-     275.0,
-     42,
-     "Encontrei a chave do seu armário nos corredores."
+     205.0,
+     82.0,
+     568.0,
+     104.0,
+     19,
+     "ESTAÇÃO VÉSPERA  ·  ADMINISTRAÇÃO"
     ],
     [
-     110.0,
-     300.0,
-     795.0,
-     343.0,
-     42,
-     "Levei-a aos achados e perdidos, como manda o"
+     84.0,
+     147.0,
+     636.0,
+     163.0,
+     20,
+     "ASSUNTO: chave do armário — Achados e Perdidos"
     ],
     [
-     107.0,
-     356.0,
-     759.0,
-     399.0,
+     84.0,
+     185.0,
+     299.0,
+     225.0,
      42,
-     "protocolo; não é seguro deixá-la na sua sala."
+     "Sr. Linus,"
     ],
     [
-     110.0,
-     442.0,
-     856.0,
-     485.0,
+     84.0,
+     254.0,
+     891.0,
+     286.0,
      42,
-     "Se o senhor está lendo isto, é porque uma coisa não"
+     "Encontrei a chave do seu armário nos"
     ],
     [
-     110.0,
-     498.0,
-     807.0,
-     541.0,
+     84.0,
+     308.0,
+     883.0,
+     347.0,
      42,
-     "saiu como combinado. Não confie no que o guia"
+     "corredores. Creio que tenha caído do"
     ],
     [
-     110.0,
-     554.0,
-     220.0,
-     585.0,
+     84.0,
+     363.0,
+     318.0,
+     402.0,
      42,
-     "lembra."
+     "seu jaleco."
     ],
     [
-     110.0,
-     640.0,
-     367.0,
-     679.0,
+     84.0,
+     429.0,
+     888.0,
+     469.0,
+     42,
+     "Levei a chave aos Achados e Perdidos,"
+    ],
+    [
+     84.0,
+     484.0,
+     884.0,
+     524.0,
+     42,
+     "como manda o protocolo. Não é seguro"
+    ],
+    [
+     84.0,
+     539.0,
+     669.0,
+     570.0,
+     42,
+     "deixar a chave na sua sala."
+    ],
+    [
+     84.0,
+     606.0,
+     891.0,
+     645.0,
+     42,
+     "Se o senhor está lendo este bilhete, é"
+    ],
+    [
+     84.0,
+     660.0,
+     895.0,
+     700.0,
+     42,
+     "porque o meu acordo já não está de pé."
+    ],
+    [
+     84.0,
+     714.0,
+     622.0,
+     754.0,
+     42,
+     "Eu cumpri a minha parte."
+    ],
+    [
+     84.0,
+     782.0,
+     904.0,
+     822.0,
+     42,
+     "Não confie no que o guia da expedição"
+    ],
+    [
+     84.0,
+     836.0,
+     871.0,
+     876.0,
+     42,
+     "lembra. A memória dele já não é dele."
+    ],
+    [
+     84.0,
+     904.0,
+     464.0,
+     943.0,
      42,
      "Encarecidamente,"
     ],
     [
-     580.0,
-     737.0,
-     870.0,
-     779.0,
-     54,
+     586.0,
+     989.0,
+     901.0,
+     1034.0,
+     58,
      "Glados Voltorn"
     ],
     [
-     92.0,
-     1326.0,
-     499.0,
-     1344.0,
+     84.0,
+     1082.0,
+     491.0,
+     1100.0,
      19,
      "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO"
     ]
