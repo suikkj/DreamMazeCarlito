@@ -77,7 +77,7 @@ var config := {
 	# cabeça e pescoço encaram a câmera do jogador além do corpo (_face_player);
 	# limites anatômicos em graus, suavização curta (1/s) e micro-oscilação
 	"head_look": true,
-	"head_look_speed": 24.0,
+	"head_look_speed": 70.0,
 	"head_look_yaw_deg": 58.0,
 	"head_look_pitch_down_deg": 66.0,
 	"head_look_pitch_up_deg": 24.0,
@@ -526,6 +526,9 @@ var _walk_dir := Vector3.ZERO          # direção do último deslocamento (hori
 var _look_yaw := 0.0                   # guinada/inclinação aplicadas em pescoço+cabeça
 var _look_pitch := 0.0
 var _look_eye_local := Vector3.ZERO     # meio dos olhos no espaço local do osso head
+var _look_base_h := Transform3D()       # pose do clipe/repouso da cabeça (base do look)
+var _look_base_n := Transform3D()       # idem para o pescoço
+var _look_base_ok := false
 
 
 func _setup_walk(model: Node) -> void:
@@ -613,6 +616,7 @@ func _setup_deadlock_anim() -> void:
 	_anim_bones.clear()
 	_anim_rest.clear()
 	_anim_parents.clear()
+	_look_base_ok = false
 	if _walk_skel == null:
 		return
 	var path := "res://assets/enemy/drifter_anim.json"
@@ -744,6 +748,10 @@ func _apply_deadlock_pose(t: float) -> void:
 		_walk_skel.set_bone_global_pose_override(bi, glob[bi], 1.0, true)
 	var hi := _walk_skel.find_bone("head")
 	if hi >= 0 and hi < glob.size():
+		var ni0 := _walk_skel.find_bone("neck_0")
+		_look_base_h = glob[hi]
+		_look_base_n = glob[ni0] if ni0 >= 0 and ni0 < glob.size() else _look_base_h
+		_look_base_ok = true
 		_apply_eye_pose(glob[hi])
 
 
@@ -759,6 +767,10 @@ func _reset_anim_bones() -> void:
 		_walk_skel.set_bone_global_pose_override(bi, _walk_skel.get_bone_global_rest(bi), 1.0, true)
 	var hi := _walk_skel.find_bone("head")
 	if hi >= 0:
+		var ni := _walk_skel.find_bone("neck_0")
+		_look_base_h = _walk_skel.get_bone_global_rest(hi)
+		_look_base_n = _walk_skel.get_bone_global_rest(ni) if ni >= 0 else _look_base_h
+		_look_base_ok = true
 		_apply_eye_pose(_walk_skel.get_bone_global_rest(hi))
 
 
@@ -807,13 +819,11 @@ func _tick_walk(delta: float) -> void:
 				if _anim_t < 0.0:
 					_anim_t += _anim_len
 			_apply_deadlock_pose(_anim_t)
-		_apply_look(delta)
 		return
 	# fallback procedural (sem o JSON do Deadlock)
 	var amp := clampf(_walk_speed / 1.1, 0.0, 1.0)
 	_walk_phase += _walk_speed * delta * 3.4
 	_apply_walk_pose(amp, _walk_phase)
-	_apply_look(delta)
 
 
 func _animate(delta: float) -> void:
@@ -869,8 +879,11 @@ func _apply_look(delta: float) -> void:
 		return
 	var ni := _walk_skel.find_bone("neck_0")
 	var sk: Skeleton3D = _walk_skel
-	var hg: Transform3D = sk.get_bone_global_pose(hi)
-	var ng: Transform3D = sk.get_bone_global_pose(ni) if ni >= 0 else hg
+	# Base = pose vinda do clipe/repouso (gravada antes do look), não a pose já
+	# com o look: senão a origem da cabeça giraria duas vezes quando o look roda
+	# de novo antes de a animação repor a pose.
+	var hg: Transform3D = _look_base_h if _look_base_ok else sk.get_bone_global_rest(hi)
+	var ng: Transform3D = _look_base_n if (_look_base_ok and ni >= 0) else hg
 	var tgt: Vector3 = sk.to_local(_look_target_world())
 	var up := Vector3.UP
 	var lat := Vector3(0.0, 0.0, 1.0)   # eixo lateral do modelo (rosto em +X, cima +Y)
@@ -1175,6 +1188,10 @@ func _physics_process(delta: float) -> void:
 			_face_player(delta)
 			if state_time >= float(config.get("catch_freeze", 1.1)):
 				_set_state(State.RETREAT)
+	# O olhar é aplicado no FIM do passo de física, depois de _move_to/_face_player
+	# (e depois do _catch, que pausa a árvore): mirar antes do deslocamento do
+	# quadro deixava a cabeça 6–9° fora a queima-roupa (0,36 m dos olhos à câmera).
+	_apply_look(delta)
 
 
 func _do_patrol(delta: float) -> void:
