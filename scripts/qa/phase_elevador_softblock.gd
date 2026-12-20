@@ -145,3 +145,86 @@ static func run(q) -> void:
 	q._check("(d) pelo elevador devolvido dá para viajar (andar 1 → andar 2)", q._loc() == "labirinto" and Game.current_floor() == 2, "%s floor=%d" % [q._loc(), Game.current_floor()])
 	await q._w(0.6)
 	await q._shot("d_elevador_devolvido_leva_ao_andar_2")
+
+	# ---------------------------------------------------------------- (e)
+	# a22 (respawn) + regra do elevador: com o elevador sumido no andar da
+	# missão, morrer devolve o jogador à sala do último save (Escritório) e a
+	# flag do mundo antigo não sobrevive; saindo da sala para o labirinto o
+	# elevador está de volta (nada de soft block), o painel viaja de novo e,
+	# chegando pelo elevador no andar da missão, a regra volta a valer;
+	# cumprida a missão daquele andar, o elevador volta outra vez.
+	Game.story_bypass = false
+	Game.save_disabled = false
+	q.main.debug_noai = false
+	Game.delete_save()
+	Game.new_run(20261243)
+	Game.add_item("mapa")
+	Game.set_flag("map_taken", true)
+	Game.set_flag("elevator_used", true)
+	Game.set_flag("office_note_read", true)
+	Game.set_flag("location", "escritorio")
+	Game.run["floor"] = 1
+	Game.run["elevator_floor"] = 1
+	Game.run["maze_floor"] = 1
+	Game.record_objective_save()
+	q._check("(e) save no Escritório com a missão dos Achados (andar 2) ativa", Game.run_saves.size() >= 1 and Missions.active_floor() == 2 and str(Game.last_save_room()) == "escritorio", "saves=%d mission_floor=%d room=%s" % [Game.run_saves.size(), Missions.active_floor(), str(Game.last_save_room())])
+	main._load_location("labirinto", "escritorio", false)
+	await q._w(1.2)
+	q._connect_player()
+	main._clear_ai()
+	await q._w(0.5)
+	await q._ride_elevator(2, "labirinto")
+	await q._wait_control(3.0)
+	await q._w(0.8)
+	var ev_e := main.world.find_child("Elevator", true, false) as Node3D
+	if ev_e != null:
+		await _pose_away(q, ev_e)
+		await q._w(1.0)
+	q._check("(e) chegando pelo elevador no andar da missão (2), o elevador SOME", Missions.active_floor() == 2 and int(Game.run.get("maze_floor", -2)) == 2 and bool(main.world.call("is_elevator_sealed")) and main.world.find_child("Elevator", true, false) == null, "mission_floor=%d maze_floor=%d sealed=%s" % [Missions.active_floor(), int(Game.run.get("maze_floor", -2)), str(bool(main.world.call("is_elevator_sealed")))])
+	# volta ao ponto de nascimento do andar (célula aberta, perto do elevador) e morre
+	main.player.teleport(main.world.spawn_position, 0.0)
+	await q._w(0.6)
+	await q._force_death()
+	var gw_e := 0.0
+	while not (main.choice != null and main.choice.visible) and gw_e < 15.0:
+		await q._w(0.2)
+		gw_e += 0.2
+	q._check("(e) morrer no labirinto com o elevador sumido abre a tela SINAL PERDIDO", main.choice != null and main.choice.visible, "t=%.1f" % gw_e)
+	if main.choice != null and main.choice.visible:
+		await q._w(0.5)
+		await q._choose_rebobinar()
+	await q._w(2.2)
+	q._connect_player()
+	q._check("(e) respawn do a22: renasce na sala do último save (escritório), vivo e no controle", q._loc() == "escritorio" and bool(main.player.alive) and not bool(main.player.cinematic), "loc=%s alive=%s" % [q._loc(), str(bool(main.player.alive))])
+	q._check("(e) o respawn não herda a flag elevator_disappeared do mundo antigo", not bool(Game.get_flag("elevator_disappeared", false)), "flag=%s" % str(Game.get_flag("elevator_disappeared", false)))
+	await q._shot("e_respawn_escritorio")
+	# sai da sala pela porta: labirinto do andar 1 (a missão é do andar 2), elevador lá
+	await q._exit_to_maze()
+	await q._w(1.0)
+	var ev_e2 := main.world.find_child("Elevator", true, false) as Node3D
+	q._check("(e) depois do respawn, saindo da sala o elevador está lá (sem soft block)", q._loc() == "labirinto" and ev_e2 != null and not bool(main.world.call("is_elevator_sealed")) and not bool(Game.get_flag("elevator_disappeared", false)), "loc=%s floor=%d elevator=%s flag=%s" % [q._loc(), int(Game.current_floor()), str(ev_e2 != null), str(Game.get_flag("elevator_disappeared", false))])
+	main._clear_ai()
+	await q._w(0.4)
+	main.player.teleport(main.world.spawn_position, 0.0)
+	await q._w(0.4)
+	await q._ride_elevator(2, "labirinto")
+	await q._wait_control(3.0)
+	await q._w(0.8)
+	main._clear_ai()
+	await q._w(0.3)
+	var ev_e3 := main.world.find_child("Elevator", true, false) as Node3D
+	if ev_e3 != null:
+		await _pose_away(q, ev_e3)
+		await q._w(1.0)
+	q._check("(e) depois do respawn a regra volta a valer: no andar da missão o elevador some de novo", Missions.active_floor() == 2 and int(Game.current_floor()) == 2 and bool(main.world.call("is_elevator_sealed")) and main.world.find_child("Elevator", true, false) == null, "mission_floor=%d floor=%d sealed=%s" % [Missions.active_floor(), int(Game.current_floor()), str(bool(main.world.call("is_elevator_sealed")))])
+	main.player.teleport(Vector3(ELEV_X, 0.05, 56.9), PI)
+	main.player.set_pitch(0.0)
+	await q._w(0.7)
+	await q._shot("e_apos_respawn_elevador_sumiu")
+	Game.set_flag("drawer_open", true)
+	await q._w(0.9)
+	q._check("(e) cumprida a missão do andar (2), o elevador volta e os interatos funcionam", Missions.active_floor() == 3 and main.world.find_child("Elevator", true, false) != null and not bool(main.world.call("is_elevator_sealed")) and _area_enabled(q, "elevator") and _area_enabled(q, "elevator_pad") and _area_enabled(q, "elevator_panel"), "mission_floor=%d elevator=%s" % [Missions.active_floor(), str(main.world.find_child("Elevator", true, false) != null)])
+	main.player.teleport(Vector3(ELEV_X, 0.05, 52.5), PI)
+	main.player.set_pitch(0.02)
+	await q._w(0.7)
+	await q._shot("e_missao_do_andar_cumprida_elevador_volta")
