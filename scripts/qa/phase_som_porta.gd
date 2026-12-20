@@ -82,8 +82,9 @@ static func run(q) -> void:
 	if not players.is_empty():
 		var pl: AudioStreamPlayer = players[players.size() - 1]
 		var nm := str(Audio.sfx_last)
-		ok_player = pl.bus == &"SFX" and pl.stream != null and pl.volume_db <= -9.0 and pl.pitch_scale > 0.95 and pl.pitch_scale < 1.05
-		detail = "bus=%s vol=%.1f pitch=%.3f last=%s stream=%s" % [str(pl.bus), pl.volume_db, pl.pitch_scale, nm, str(pl.stream.resource_path)]
+		var want_db := -10.0 + float(Audio.DOOR_LOCKED_GAIN_DB)
+		ok_player = pl.bus == &"SFX" and pl.stream != null and absf(pl.volume_db - want_db) < 0.01 and pl.pitch_scale > 0.95 and pl.pitch_scale < 1.05
+		detail = "bus=%s vol=%.1f (esperado %.1f) pitch=%.3f last=%s stream=%s" % [str(pl.bus), pl.volume_db, want_db, pl.pitch_scale, nm, str(pl.stream.resource_path)]
 	q._check("play_sfx('door_locked') toca no bus SFX com volume e tom da variação", ok_player and detail.find("/%s.ogg" % str(Audio.sfx_last)) >= 0, detail)
 
 	# 5) no jogo: a porta trancada do corredor (manutenção) dispara o som novo pelo caminho real

@@ -63,6 +63,10 @@ func duck_music(on: bool, duration: float = 0.25) -> void:
 ## `play_sfx("door_locked")` sorteia uma das três (sem repetir a mesma duas vezes seguidas) e varia
 ## levemente o tom (±2,5 %); qualquer outro `file` toca o arquivo pedido, como antes.
 const DOOR_LOCKED_VARIANTS := ["door_locked", "door_locked_b", "door_locked_c"]
+## O som novo é grave e curto: no mesmo pico (−3 dBFS) mede ~15 LU menos que o antigo (EBU R128,
+## que pesa o agudo). +8 dB mantém o baque pesado no mix sem estourar (pico em −5 dBFS com o
+## volume −10 dos chamadores; −10+8 = −2 dB).
+const DOOR_LOCKED_GAIN_DB := 8.0
 var _door_locked_last := ""
 ## QA (fase `som_porta`): último arquivo resolvido em play_sfx e quantas vezes cada um tocou.
 var sfx_last := ""
@@ -101,6 +105,7 @@ func play_sfx(file: String, volume_db := -8.0, pitch := 1.0) -> void:
 		if file == "door_locked":
 			file = _pick_door_locked()
 			pitch *= randf_range(0.975, 1.025)
+			volume_db += DOOR_LOCKED_GAIN_DB
 		path = "res://assets/audio/%s.ogg" % file
 		if not ResourceLoader.exists(path):
 			path = "res://assets/audio/%s.wav" % file
