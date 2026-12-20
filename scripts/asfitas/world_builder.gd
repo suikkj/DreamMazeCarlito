@@ -1451,16 +1451,20 @@ func seal_elevator() -> void:
 
 
 func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void:
-	# F5: armário de arquivo em GLB (vintage_cabinet nativo 2,022×2,235×0,670 →
-	# fit height 1,86: 1,68×1,86×0,557 m), substituindo as ~35 caixas do
-	# armário de aço procedural. O interato `cabinet` (caixa 1,25×2,0×0,95 em
-	# x,z) e a plaqueta do rótulo continuam nos mesmos lugares.
-	var root := Node3D.new()
+	# a15: armário de aço de escritório (office_cabinet.gd: duas portas de
+	# dobradiça que abrem de verdade ao destrancar, prateleiras e caixas/
+	# fichários visíveis), no lugar da cristaleira `vintage_cabinet` do Poly
+	# Haven — que não era um armário. O interato `cabinet` (hit_cabinet) e a
+	# plaqueta do rótulo continuam nos mesmos lugares; a fechadura agora é
+	# filha de DoorHingeR e gira com a porta.
+	var cab_script: Script = load("res://scripts/asfitas/office_cabinet.gd")
+	var root: Node3D = cab_script.new()
+	root.name = "OfficeCabinet"
 	root.position = Vector3(x, 0, z)
 	root.rotation.y = yaw
 	add_child(root)
-	AssetLibrary.place(root, "vintage_cabinet", Vector3.ZERO, 0.0, {"fit": "height", "size": 1.86, "collide": true})
-	_plaque(label, Vector3(0, 1.54, 0.30), Vector2(0.54, 0.15), 0.0, ArchiveTokens.AMBER, &"label_holder", root)
+	root.call("build")
+	_plaque(label, Vector3(0, 1.838, 0.269), Vector2(0.54, 0.15), 0.0, ArchiveTokens.AMBER, &"label_holder", root)
 	# R4: fechadura física com socket de chave (armario_key) na porta do armário;
 	# hit_cabinet mantido para o QA/legado. Sem a chave o prompt é "examinar";
 	# com ela, "armário do Dr. Linus · E encaixar" → consome a chave, abre.
@@ -1472,11 +1476,29 @@ func _metal_cabinet(x: float, z: float, yaw := 0.0, label := "ARMÁRIO") -> void
 	ck.set("display_name", "armário do Dr. Linus")
 	ck.set("verb", "examinar")
 	ck.set("requires_item", "armario_key")
-	root.add_child(ck)
-	ck.set("position", Vector3(0.62, 1.08, 0.31))
+	# placa de fechadura menor que a padrão (0,16): 12,5 × 13,75 × 4 cm na porta
+	ck.set("slot_size", Vector3(0.10, 0.11, 0.04))
+	var ck_pos := Vector3(0.185, 0.88, 0.282)
+	var door_r := root.find_child("DoorHingeR", true, false) as Node3D
+	if door_r != null:
+		door_r.add_child(ck)
+		if root.has_method("lock_mount"):
+			ck_pos = root.call("lock_mount")
+	else:
+		root.add_child(ck)
+	ck.set("position", ck_pos)
 	var ck_area: Area3D = ck.call("add_hit_area", Vector3(0.38, 0.42, 0.32), Vector3.ZERO)
 	ck_area.name = "hit_cabinet"
 	ck.connect("filled", func(_id: String) -> void: main.open_cabinet_unlocked())
+
+
+## a15: abre as portas do armário do Escritório. Chamado por
+## `main.open_cabinet_unlocked()` — o móvel novo (office_cabinet.gd) anima as
+## duas portas; quem já está aberto (flag cabinet_open) nem chega aqui.
+func open_cabinet_doors() -> void:
+	var cab := find_child("OfficeCabinet", true, false)
+	if cab != null and cab.has_method("open_doors"):
+		cab.call("open_doors")
 
 func _papers_on_floor(x: float, z: float, count := 3) -> void:
 	for i in range(count):

@@ -3520,6 +3520,9 @@ func open_cabinet() -> void:
 
 func open_cabinet_unlocked() -> void:
 	Audio.play_sfx("cabinet_open", -10.0)
+	# a15: as duas portas do armário (office_cabinet.gd) abrem de verdade
+	if world != null and world.has_method("open_cabinet_doors"):
+		world.call("open_cabinet_doors")
 	# R4: chamado pelo socket físico da fechadura (a chave já foi consumida)
 	Game.add_item("foto_polaroid")
 	Game.add_item("cartao_hino")
