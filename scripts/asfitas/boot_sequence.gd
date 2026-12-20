@@ -1,10 +1,17 @@
 class_name AsFitasBoot
 extends CanvasLayer
-## Boot/login do laptop do Kali, visível dentro de uma moldura física 2D.
-## O contrato permite o fallback 2D com bezel; o SubViewport 3D fica para a
-## versão com o frame modelado. A sequência e o texto são os do UI-ART-DIRECTION.
+## Boot e login do laptop do Kali — KALI-OS v6 (reforma de 20/12/2026).
+##
+## Tela cheia, sem moldura de laptop: POST em texto sobre preto, depois a tela de
+## login do KALI-OS (papel de parede + cartão). Na primeira vez o usuário KALI é
+## recusado e entra ERIS; nas próximas só aparece o POST rápido. As linhas e a
+## cena são as do UI-ART-DIRECTION; nenhum texto de história foi acrescentado.
 
 signal finished
+
+const OsTheme := preload("res://scripts/asfitas/os/os_theme.gd")
+const OsIcon := preload("res://scripts/asfitas/os/os_icon.gd")
+const OsWallpaper := preload("res://scripts/asfitas/os/os_wallpaper.gd")
 
 const LINES := [
 	"KALI-OS 0.13  //  T.U.R. SECURE BOOT",
@@ -24,20 +31,28 @@ const LINES := [
 	"[ ENTER ]",
 	"BEM-VINDA, ERIS",
 ]
+const POST_LINES := 5
 
 var _root: Control
+var _post: Control
 var _text: Label
-var _frame: BootFrame
+var _login: Control
+var _card: PanelContainer
+var _user_lbl: Label
+var _pass_lbl: Label
+var _msg: Label
+var _name_lbl: Label
+var _hint: Label
 var _running := false
 var _skip := false
 var _seen := false
 var _done := false
 var _started_at := 0.0
-var _hint: Label
 var _run_id := 0
-var _cursor: Label
 var _cursor_t := 0.0
 var _persist := true
+var _post_text := ""
+var _caret_on := "user"
 
 
 func _ready() -> void:
@@ -56,86 +71,102 @@ func _build() -> void:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.006, 0.008, 0.007, 1.0)
+	bg.color = Color(0.004, 0.006, 0.012, 1.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
 
-	# A tela de boot também é uma tela de sistema, não a tampa de um laptop:
-	# sem teclado, sem base e sem moldura física fingindo profundidade.
-	var screen := Control.new()
-	screen.anchor_left = 0.04
-	screen.anchor_top = 0.04
-	screen.anchor_right = 0.96
-	screen.anchor_bottom = 0.96
-	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(screen)
-
-	var screen_bg := ColorRect.new()
-	screen_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_bg.color = Color(0.018, 0.045, 0.035, 1.0)
-	screen_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(screen_bg)
-
-	var text_margin := MarginContainer.new()
-	text_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	text_margin.add_theme_constant_override("margin_left", 28)
-	text_margin.add_theme_constant_override("margin_right", 28)
-	text_margin.add_theme_constant_override("margin_top", 24)
-	text_margin.add_theme_constant_override("margin_bottom", 20)
-	text_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(text_margin)
-
-	_text = Label.new()
+	# --- POST: texto sobre preto
+	_post = Control.new()
+	_post.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_post)
+	var mc := MarginContainer.new()
+	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mc.add_theme_constant_override("margin_left", 96)
+	mc.add_theme_constant_override("margin_right", 96)
+	mc.add_theme_constant_override("margin_top", 84)
+	mc.add_theme_constant_override("margin_bottom", 84)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_post.add_child(mc)
+	_text = OsTheme.label("", 26, OsTheme.INK)
 	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text.add_theme_font_override("font", UiFonts.mono())
-	_text.add_theme_font_size_override("font_size", 27)
-	_text.add_theme_color_override("font_color", ArchiveTokens.PHOSPHOR)
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.text = ""
-	text_margin.add_child(_text)
+	mc.add_child(_text)
 
-	var scan := BootScanlines.new()
-	scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scan.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(scan)
+	# --- login: papel de parede + cartão
+	_login = Control.new()
+	_login.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_login.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_login.visible = false
+	_root.add_child(_login)
+	var wall := OsWallpaper.new()
+	wall.show_wordmark = false
+	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_login.add_child(wall)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_login.add_child(cc)
+	_card = PanelContainer.new()
+	_card.custom_minimum_size.x = 520.0
+	_card.add_theme_stylebox_override("panel", OsTheme.box(Color(0.039, 0.055, 0.082, 0.96), Color(OsTheme.INK.r, OsTheme.INK.g, OsTheme.INK.b, 0.24), 1, 6, 44))
+	cc.add_child(_card)
+	var cm := MarginContainer.new()
+	cm.add_theme_constant_override("margin_left", 44)
+	cm.add_theme_constant_override("margin_right", 44)
+	cm.add_theme_constant_override("margin_top", 36)
+	cm.add_theme_constant_override("margin_bottom", 34)
+	_card.add_child(cm)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	cm.add_child(vb)
+	var ic_row := CenterContainer.new()
+	vb.add_child(ic_row)
+	var av := OsIcon.new()
+	av.call("setup", "user", 96.0)
+	ic_row.add_child(av)
+	_name_lbl = OsTheme.title_label("KALI-OS", 36)
+	_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_name_lbl)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 8.0
+	vb.add_child(gap)
+	vb.add_child(OsTheme.label("USER", 12, OsTheme.DIM))
+	_user_lbl = _field(vb)
+	vb.add_child(OsTheme.label("PASSWORD", 12, OsTheme.DIM))
+	_pass_lbl = _field(vb)
+	_msg = OsTheme.label("", 16, OsTheme.WARN)
+	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_msg.custom_minimum_size.y = 30.0
+	_msg.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	vb.add_child(_msg)
 
-	var cursor_margin := MarginContainer.new()
-	cursor_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cursor_margin.add_theme_constant_override("margin_left", 26)
-	cursor_margin.add_theme_constant_override("margin_bottom", 10)
-	cursor_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen.add_child(cursor_margin)
-
-	_cursor = Label.new()
-	_cursor.text = "▌"
-	_cursor.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_cursor.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_cursor.add_theme_font_override("font", UiFonts.mono())
-	_cursor.add_theme_font_size_override("font_size", 27)
-	_cursor.add_theme_color_override("font_color", ArchiveTokens.PHOSPHOR)
-	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cursor_margin.add_child(_cursor)
-
-	var hint_margin := MarginContainer.new()
-	hint_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hint_margin.add_theme_constant_override("margin_left", 28)
-	hint_margin.add_theme_constant_override("margin_right", 28)
-	hint_margin.add_theme_constant_override("margin_bottom", 10)
-	hint_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(hint_margin)
-
-	_hint = Label.new()
-	_hint.text = "KALI-OS  //  ESPAÇO PULA APÓS 3 s"
+	var hint_m := MarginContainer.new()
+	hint_m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hint_m.add_theme_constant_override("margin_bottom", 18)
+	hint_m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(hint_m)
+	_hint = OsTheme.label("KALI-OS  //  ESPAÇO PULA APÓS 3 s", 14, OsTheme.DIM)
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.add_theme_font_override("font", UiFonts.mono())
-	_hint.add_theme_font_size_override("font_size", 14)
-	_hint.add_theme_color_override("font_color", Color(0.66, 0.76, 0.66))
-	hint_margin.add_child(_hint)
+	hint_m.add_child(_hint)
+
+
+func _field(parent: VBoxContainer) -> Label:
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size.y = 46.0
+	var st := OsTheme.box(OsTheme.INPUT_BG, OsTheme.SEL_LINE, 1, 3)
+	st.content_margin_left = 14.0
+	st.content_margin_right = 14.0
+	pc.add_theme_stylebox_override("panel", st)
+	parent.add_child(pc)
+	var l := OsTheme.label("", 20, OsTheme.INK)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pc.add_child(l)
+	return l
 
 
 func open(start_at_login := false, force_full := false, persist := true) -> void:
@@ -147,12 +178,16 @@ func open(start_at_login := false, force_full := false, persist := true) -> void
 	_persist = persist
 	_started_at = Time.get_ticks_msec() / 1000.0
 	_seen = bool(Game.settings.get("boot_seen", false)) and not force_full
+	_post_text = ""
 	_text.text = ""
+	_post.visible = true
+	_login.visible = false
+	_card.position.x = 0.0
+	_user_lbl.text = ""
+	_pass_lbl.text = ""
+	_msg.text = ""
 	_hint.visible = _seen
-	if start_at_login:
-		_run(true, _run_id)
-	else:
-		_run(false, _run_id)
+	_run(start_at_login, _run_id)
 
 
 func cancel() -> void:
@@ -163,10 +198,18 @@ func cancel() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or _cursor == null:
+	if not visible:
 		return
 	_cursor_t += delta
-	_cursor.visible = fmod(_cursor_t, 0.9) < 0.55
+	var on := fmod(_cursor_t, 0.9) < 0.55
+	if _post.visible:
+		_text.text = _post_text + ("_" if on else " ")
+	elif _login.visible and not _done:
+		var caret := "_" if on else ""
+		if _caret_on == "user":
+			_user_lbl.text = _user_lbl.text.trim_suffix("_") + caret
+		elif _caret_on == "pass":
+			_pass_lbl.text = _pass_lbl.text.trim_suffix("_") + caret
 
 
 func _finish() -> void:
@@ -183,25 +226,93 @@ func _finish() -> void:
 
 func _run(start_at_login: bool, run_id: int) -> void:
 	if _seen:
-		_text.text += "POST .......... OK\nUSER: ERIS ...... LOGADO\n"
+		_post_text = "POST .......... OK\nUSER: ERIS ...... LOGADO\n"
 		await _wait(1.5, run_id)
 		if run_id != _run_id:
 			return
 		_finish()
 		return
-	var lines: Array = LINES.duplicate()
-	if start_at_login:
-		lines = lines.slice(11)
-	for line: String in lines:
-		if _done or run_id != _run_id:
+	if not start_at_login:
+		for i in range(POST_LINES):
+			if _done or run_id != _run_id:
+				return
+			_post_text += str(LINES[i]) + "\n"
+			Audio.ui("tick")
+			await _wait(0.55, run_id)
+			if run_id != _run_id:
+				return
+		await _wait(0.5, run_id)
+		if run_id != _run_id or _done:
 			return
-		_text.text += line + "\n"
-		await _wait(0.8, run_id)
-		if run_id != _run_id:
+	_post.visible = false
+	_login.visible = true
+	_card.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_card, "modulate:a", 1.0, 0.35)
+	await _wait(0.5, run_id)
+	if run_id != _run_id or _done:
+		return
+	if not start_at_login:
+		await _attempt("KALI", false, run_id)
+		if run_id != _run_id or _done:
 			return
+		await _wait(0.5, run_id)
+		if run_id != _run_id or _done:
+			return
+	await _attempt("ERIS", true, run_id)
+	if run_id != _run_id or _done:
+		return
 	await _wait(1.0, run_id)
 	if run_id == _run_id and not _done:
 		_finish()
+
+
+## Digita usuário e senha; no fim mostra a mensagem. `ok` = login aceito.
+func _attempt(user: String, ok: bool, run_id: int) -> void:
+	_msg.text = ""
+	_user_lbl.text = ""
+	_pass_lbl.text = ""
+	_caret_on = "user"
+	await _wait(0.3, run_id)
+	var typed := ""
+	for ch in user:
+		if _done or run_id != _run_id:
+			return
+		typed += ch
+		_user_lbl.text = typed
+		Audio.ui("tick")
+		await _wait(0.13, run_id)
+	await _wait(0.35, run_id)
+	_caret_on = "pass"
+	var stars := ""
+	for i in 8:
+		if _done or run_id != _run_id:
+			return
+		stars += "*"
+		_pass_lbl.text = stars
+		Audio.ui("tick")
+		await _wait(0.07, run_id)
+	await _wait(0.4, run_id)
+	if _done or run_id != _run_id:
+		return
+	_caret_on = ""
+	_user_lbl.text = user
+	_pass_lbl.text = stars
+	if ok:
+		_msg.add_theme_color_override("font_color", OsTheme.INK)
+		_msg.text = "BEM-VINDA, ERIS"
+		Audio.ui("click")
+		return
+	_msg.add_theme_color_override("font_color", OsTheme.WARN)
+	_msg.text = "SENHA INCORRETA"
+	Audio.ui("error")
+	var x0 := _card.position.x
+	var tw := create_tween()
+	tw.tween_property(_card, "position:x", x0 - 10.0, 0.05)
+	tw.tween_property(_card, "position:x", x0 + 10.0, 0.05)
+	tw.tween_property(_card, "position:x", x0 - 6.0, 0.05)
+	tw.tween_property(_card, "position:x", x0, 0.05)
+	await _wait(0.9, run_id)
 
 
 func _wait(seconds: float, run_id: int) -> void:
@@ -222,62 +333,3 @@ func _input(event: InputEvent) -> void:
 				_skip = true
 				_finish()
 			get_viewport().set_input_as_handled()
-
-
-class BootFrame extends Control:
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var r := get_rect()
-		# corpo físico do laptop
-		draw_rect(r, Color(0.010, 0.012, 0.011))
-		var body := Rect2(Vector2(r.size.x * 0.085, r.size.y * 0.045), Vector2(r.size.x * 0.83, r.size.y * 0.80))
-		draw_rect(body, Color(0.048, 0.052, 0.047))
-		draw_rect(body, Color(0.16, 0.17, 0.15), false, 2.0)
-		draw_rect(body.grow(-7), Color(0.024, 0.027, 0.025))
-		var screen := Rect2(r.size * Vector2(0.12, 0.08), r.size * Vector2(0.76, 0.70))
-		draw_rect(screen.grow(12), Color(0.075, 0.082, 0.075))
-		draw_rect(screen.grow(4), Color(0.015, 0.018, 0.016))
-		# câmera e marca no bezel
-		draw_circle(Vector2(screen.position.x + screen.size.x * 0.5, screen.position.y - 7), 2.2, Color(0.05, 0.06, 0.05))
-		draw_string(UiFonts.mono(), Vector2(screen.position.x + 6, screen.position.y - 8), "T.U.R.", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.42, 0.46, 0.40))
-		# dobradiça e teclado em perspectiva baixa
-		var base_top_l := Vector2(r.size.x * 0.115, r.size.y * 0.79)
-		var base_top_r := Vector2(r.size.x * 0.885, r.size.y * 0.79)
-		var base_bot_r := Vector2(r.size.x * 0.925, r.size.y * 0.955)
-		var base_bot_l := Vector2(r.size.x * 0.075, r.size.y * 0.955)
-		draw_polygon(PackedVector2Array([base_top_l, base_top_r, base_bot_r, base_bot_l]), PackedColorArray([Color(0.052, 0.055, 0.049)]))
-		draw_line(base_top_l, base_top_r, Color(0.24, 0.25, 0.22), 2.0)
-		draw_line(base_bot_l, base_bot_r, Color(0.10, 0.11, 0.10), 2.0)
-		draw_line(base_top_l, base_bot_l, Color(0.15, 0.16, 0.14), 1.0)
-		draw_line(base_top_r, base_bot_r, Color(0.15, 0.16, 0.14), 1.0)
-		var base := Rect2(Vector2(r.size.x * 0.13, r.size.y * 0.805), Vector2(r.size.x * 0.74, r.size.y * 0.135))
-		var key_gap := 6.0
-		var key_w := 30.0
-		var cols := int((base.size.x - 36.0) / (key_w + key_gap))
-		for row in range(3):
-			for col in range(cols):
-				var p := base.position + Vector2(18 + col * (key_w + key_gap), 10 + row * 14)
-				draw_rect(Rect2(p, Vector2(key_w, 9)), Color(0.10, 0.104, 0.09))
-		# trackpad e descanso de pulso
-		draw_rect(Rect2(base.position + Vector2(base.size.x * 0.39, base.size.y * 0.51), Vector2(base.size.x * 0.22, base.size.y * 0.32)), Color(0.075, 0.078, 0.069))
-		draw_rect(Rect2(base.position + Vector2(base.size.x * 0.39, base.size.y * 0.51), Vector2(base.size.x * 0.22, base.size.y * 0.32)), Color(0.17, 0.18, 0.15), false, 1.0)
-		# etiqueta de patrimônio, não uma pista
-		draw_rect(Rect2(Vector2(r.size.x * 0.835, r.size.y * 0.13), Vector2(82, 58)), Color(0.72, 0.62, 0.29, 0.78))
-		draw_string(UiFonts.mono(), Vector2(r.size.x * 0.845, r.size.y * 0.16), "T.U.R.", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.14, 0.12, 0.07))
-		draw_string(UiFonts.mono(), Vector2(r.size.x * 0.845, r.size.y * 0.18), "PATRIMÔNIO", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.14, 0.12, 0.07))
-		draw_string(UiFonts.mono(), Vector2(r.size.x * 0.845, r.size.y * 0.20), "NÃO REMOVER", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.14, 0.12, 0.07))
-
-
-class BootScanlines extends Control:
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var r := get_rect()
-		var y := 0.0
-		while y < r.size.y:
-			draw_line(Vector2(0, y), Vector2(r.size.x, y), Color(0, 0, 0, 0.13), 1.0)
-			y += 3.0
-		draw_rect(r, Color(0.01, 0.02, 0.015, 0.08))

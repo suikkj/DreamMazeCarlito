@@ -239,7 +239,7 @@ func _ready() -> void:
 	add_child(desktop)
 	desktop.tape_selected.connect(_on_tape_selected)
 	desktop.quit_requested.connect(func() -> void: get_tree().quit())
-	desktop.close_requested.connect(_to_desktop)
+	desktop.close_requested.connect(_on_desktop_close)
 	if desktop.has_signal("run_rewound"):
 		desktop.connect("run_rewound", _on_run_rewound)
 	backdrop = MenuBackdrop.new()
@@ -4552,6 +4552,15 @@ func _to_desktop() -> void:
 		return
 	_clear_game()
 	_show_desktop()
+
+
+## "Desligar > Voltar ao título" do KALI-OS (reforma 20/12/2026). Vindo do jogo
+## o sinal continua levando ao desktop; no desktop leva ao menu principal.
+func _on_desktop_close() -> void:
+	if mode == "frame":
+		_show_title()
+	else:
+		_to_desktop()
 
 
 # ---------------------------------------------------------------- locks

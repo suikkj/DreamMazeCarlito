@@ -221,6 +221,16 @@ func run() -> bool:
 			await _phase_mudancas()
 		"fitas2":
 			await _phase_fitas2()
+		"desk_shell":
+			await _phase_desk_shell()
+		"desk_windows":
+			await _phase_desk_windows()
+		"desk_files":
+			await _phase_desk_files()
+		"desk_apps":
+			await _phase_desk_apps()
+		"desk_boot":
+			await _phase_desk_boot()
 		"facing":
 			await _phase_facing()
 		"asset_zoo":
@@ -5249,9 +5259,8 @@ func _phase_mudancas() -> void:
 		_check("porta da Crisálida abre na cutscene (open_chrysalis_door)", absf((dpiv as Node3D).rotation.y) > 0.5, "ry=%.2f" % (dpiv as Node3D).rotation.y)
 
 
-## Menu FITAS do desktop: lista REBOBINAR com os saves da run (escolher um
-## volta o jogo àquele objetivo) e FITA_02 — ORIBELA NARCISO protegida pela
-## senha de texto "Aurora Narciso".
+## Desktop KALI-OS v6: REBOBINAR (pontos da run no Reprodutor) e a FITA_02 —
+## ORIBELA NARCISO protegida pela senha de texto "Aurora Narciso".
 func _phase_fitas2() -> void:
 	Game.story_bypass = false
 	main.debug_noai = true
@@ -5269,45 +5278,47 @@ func _phase_fitas2() -> void:
 	main.mode = "frame"
 	main.desktop.visible = true
 	main.desktop.set_process(true)
-	await _w(0.4)
-	var dk: Variant = main.desktop
-	dk.call("_open_fitas")
 	await _w(0.5)
-	var rl: Variant = dk.get("_rewind_list")
-	var rows_ok: bool = rl is VBoxContainer and (rl as VBoxContainer).get_child_count() == 2
-	_check("janela FITAS mostra a seção REBOBINAR com os 2 saves da run", rows_ok, "filhos=%d" % ((rl as VBoxContainer).get_child_count() if rl is VBoxContainer else -1))
+	var dk: AsFitasDesktop = main.desktop
+	dk.open_app("player")
+	await _w(0.5)
+	var player: Control = dk.app_node("player")
+	_check("Reprodutor lista os 2 pontos de REBOBINAR da run", player != null and int(player.call("rewind_count")) == 2, "n=%s" % str(player.call("rewind_count") if player != null else -1))
 	await _shot("fitas_rebobinar")
-	if rows_ok:
-		var first_btn := (rl as VBoxContainer).get_child(0) as Button
-		await _click(first_btn)
-		await _w(1.2)
-		_check("rebobinar pelo menu FITAS volta ao objetivo escolhido", str(main.mode) == "game" and str(Game.get_flag("location", "")) == "escritorio" and not bool(Game.get_flag("office_note_read", false)), "mode=%s loc=%s" % [str(main.mode), str(Game.get_flag("location", ""))])
+	var rl: VBoxContainer = player.get("rewind_list")
+	var first_btn := rl.get_child(0) as Button
+	_check("o primeiro ponto mostra o objetivo e o tempo (ex.: 01 — … (mm:ss))", first_btn != null and first_btn.text.begins_with("01 — ") and first_btn.text.contains("("), first_btn.text if first_btn != null else "nil")
+	await _click(first_btn)
+	await _w(1.2)
+	_check("rebobinar pelo desktop volta ao objetivo escolhido", str(main.mode) == "game" and str(Game.get_flag("location", "")) == "escritorio" and not bool(Game.get_flag("office_note_read", false)), "mode=%s loc=%s" % [str(main.mode), str(Game.get_flag("location", ""))])
 	await _w(0.6)
 	main._to_desktop()
 	await _w(0.8)
 	dk = main.desktop
-	dk.call("_open_fitas")
+	dk.open_app("files")
 	await _w(0.4)
 	# FITA_02 bloqueada por senha de texto
 	Game.set_flag("tape01_done", true)
 	Game.set_flag("tape_oribela_unlocked", false)
-	dk.call("_update_tape_rows")
-	var tape_rows: Variant = dk.get("_tape_rows")
-	var row1_ok: bool = tape_rows is Array and (tape_rows as Array).size() >= 2 and ((tape_rows as Array)[1] as Button).text.contains("SENHA")
-	_check("FITA_02 — ORIBELA NARCISO aparece bloqueada por [SENHA]", row1_ok, str(((tape_rows as Array)[1] as Button).text) if tape_rows is Array and (tape_rows as Array).size() >= 2 else "?")
+	dk.set("_tape02_unlocked", false)
+	dk.set("_tape01_done", true)
+	var files: Control = dk.app_node("files")
+	files.call("refresh")
+	var t2: Control = files.call("tile_control", "tape1")
+	_check("FITA_02 — ORIBELA NARCISO aparece lacrada", t2 != null and str(t2.call("sub_text")).contains("lacrada"), str(t2.call("sub_text")) if t2 != null else "nil")
 	dk.call("_on_tape_pressed", 1)
 	await _w(0.5)
-	_check("clicar na FITA_02 abre o pedido de senha (FITA PROTEGIDA)", bool(dk.get("_pw_open")) and dk.get("_pw_window") != null and (dk.get("_pw_window") as Control).visible, "")
+	_check("clicar na FITA_02 abre o pedido de senha (FITA PROTEGIDA)", dk.password_open() and dk.password_field().is_visible_in_tree(), "")
 	await _shot("fitas_senha")
 	dk.call("_apply_password", "senha errada")
-	await _w(0.25)
-	_check("senha errada não desbloqueia a Fita da Oribela", not bool(Game.get_flag("tape_oribela_unlocked", false)), "")
-	dk.call("_apply_password", "  Aurora Narciso  ")
 	await _w(0.35)
-	_check("senha 'Aurora Narciso' desbloqueia a Fita da Oribela", bool(Game.get_flag("tape_oribela_unlocked", true)), "")
-	dk.call("_update_tape_rows")
-	var row1_now: bool = tape_rows is Array and (tape_rows as Array).size() >= 2 and ((tape_rows as Array)[1] as Button).text.contains("DESBLOQUEADA")
-	_check("linha da FITA_02 vira [DESBLOQUEADA] depois da senha", row1_now, str(((tape_rows as Array)[1] as Button).text) if tape_rows is Array and (tape_rows as Array).size() >= 2 else "?")
+	_check("senha errada não desbloqueia a Fita da Oribela e mostra SENHA INCORRETA", not bool(Game.get_flag("tape_oribela_unlocked", false)) and dk.password_error_visible() and dk.password_open(), "")
+	await _shot("fitas_senha_errada")
+	dk.call("_apply_password", "  Aurora Narciso  ")
+	await _w(0.45)
+	_check("senha 'Aurora Narciso' desbloqueia a Fita da Oribela", bool(Game.get_flag("tape_oribela_unlocked", false)) and not dk.password_open(), "")
+	t2 = files.call("tile_control", "tape1")
+	_check("o item da FITA_02 vira 'aberta' depois da senha", t2 != null and str(t2.call("sub_text")).contains("aberta"), str(t2.call("sub_text")) if t2 != null else "nil")
 	await _shot("fitas_oribela_ok")
 
 
@@ -7569,3 +7580,523 @@ func _phase_light_fx() -> void:
 	await _w(0.5)
 	var p2: String = await _shot("light_corredor_inicio")
 	_check("captura do início do corredor gravada", FileAccess.file_exists(p2), p2)
+
+
+# ============================================================================
+# KALI-OS v6 — desktop/boot (reforma de 20/12/2026)
+# ============================================================================
+
+func _dclick(c: Control) -> void:
+	if c == null:
+		return
+	var pos := c.get_global_rect().get_center()
+	var vp: Viewport = c.get_viewport()
+	var mv := InputEventMouseMotion.new()
+	mv.position = pos
+	mv.global_position = pos
+	vp.push_input(mv, true)
+	await _frames(2)
+	for n in 2:
+		for pressed in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = pressed
+			ev.double_click = (n == 1 and pressed)
+			ev.position = pos
+			ev.global_position = pos
+			vp.push_input(ev, true)
+			await _frames(2)
+
+
+func _drag_mouse(from: Vector2, to: Vector2) -> void:
+	var vp: Viewport = get_viewport()
+	var mv := InputEventMouseMotion.new()
+	mv.position = from
+	mv.global_position = from
+	vp.push_input(mv, true)
+	await _frames(2)
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = from
+	down.global_position = from
+	vp.push_input(down, true)
+	await _frames(2)
+	for i in range(1, 9):
+		var pt := from.lerp(to, float(i) / 8.0)
+		var m2 := InputEventMouseMotion.new()
+		m2.position = pt
+		m2.global_position = pt
+		m2.relative = (to - from) / 8.0
+		m2.button_mask = MOUSE_BUTTON_MASK_LEFT
+		vp.push_input(m2, true)
+		await _frames(1)
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = to
+	up.global_position = to
+	vp.push_input(up, true)
+	await _frames(3)
+
+
+func _desk_open(seed_value: int) -> AsFitasDesktop:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(seed_value)
+	main._load_location("corredor", "", false)
+	await _w(1.0)
+	_connect_player()
+	main._to_desktop()
+	await _w(0.9)
+	return main.desktop
+
+
+func _min_font_size(node: Node) -> int:
+	var lo := 999
+	for n in node.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree():
+			continue
+		if c is Label and str((c as Label).text) != "":
+			lo = mini(lo, c.get_theme_font_size("font_size"))
+		elif c is Button and str((c as Button).text) != "":
+			lo = mini(lo, c.get_theme_font_size("font_size"))
+	return lo
+
+
+func _phase_desk_shell() -> void:
+	var dk: AsFitasDesktop = await _desk_open(20261501)
+	var vp := get_viewport().get_visible_rect().size
+	_check("desktop v6 abre pelo fluxo real (_to_desktop)", dk != null and dk.visible and str(main.mode) == "frame", "mode=%s" % str(main.mode))
+	_check("sem OSD de camcorder e sem moldura de laptop (decisão 2/D3)", dk.get("_osd_root") == null and dk.get("_crt") == null and dk.get("_leia_window") == null and dk.get("_fitas_window") == null, "")
+	var panel: Control = dk.panel_control()
+	_check("painel superior: faixa de 36 px no topo, largura total", panel != null and absf(panel.get_global_rect().size.y - 36.0) < 1.5 and absf(panel.get_global_rect().position.y) < 1.0 and panel.get_global_rect().size.x >= vp.x - 1.0, str(panel.get_global_rect()) if panel != null else "nil")
+	_check("painel: botão Aplicativos + atalhos Arquivos/Terminal", dk.menu_button() != null and dk.menu_button().text == "Aplicativos", "")
+	_check("abertura padrão: Arquivos e leia-me.txt abertos, leia-me ativo", dk.is_open("files") and dk.is_open("text") and dk.active_window() == "text", "ativa=%s ids=%s" % [dk.active_window(), str(dk.open_window_ids())])
+	_check("barra de tarefas mostra as 2 janelas abertas", dk.task_button("files") != null and dk.task_button("text") != null, "")
+	var names := ["fitas", "leia", "rebobinar", "term", "lixeira"]
+	var missing: Array = []
+	for nm in names:
+		if dk.desk_tile(nm) == null:
+			missing.append(nm)
+	_check("área de trabalho: 5 ícones (Fitas, leia-me.txt, Rebobinar, Terminal, Lixeira)", missing.is_empty(), str(missing))
+	_check("bateria na bandeja começa em 89%", dk.battery_text() == "89%", dk.battery_text())
+	var mf := _min_font_size(dk)
+	_check("texto do desktop com no mínimo 12 px", mf >= 12, "min=%d" % mf)
+	_ui_found_audit("desktop v6", dk, vp, false)
+	await _shot("desk_shell")
+	# menu de aplicativos
+	await _click(dk.menu_button())
+	await _w(0.25)
+	var menu: Control = dk.menu_control()
+	_check("clicar em Aplicativos abre o menu", menu.visible and dk.menu_open(), "")
+	var items: Array = []
+	for b in menu.find_children("*", "Button", true, false):
+		items.append((b as Button).text)
+	_check("menu tem Arquivos, Reprodutor de fitas, Editor de texto, Terminal, Configurações e Desligar", items == ["Arquivos", "Reprodutor de fitas", "Editor de texto", "Terminal", "Configurações", "Desligar"], str(items))
+	await _shot("desk_menu")
+	await _tap(KEY_ESCAPE)
+	_check("ESC fecha o menu (e não a janela ativa)", not dk.menu_open() and dk.is_open("text"), "")
+	await _click(dk.menu_button())
+	await _w(0.2)
+	var wall_pt := Vector2(vp.x * 0.5, vp.y * 0.92)
+	var ev_move := InputEventMouseMotion.new()
+	ev_move.position = wall_pt
+	ev_move.global_position = wall_pt
+	get_viewport().push_input(ev_move, true)
+	await _frames(2)
+	for pressed in [true, false]:
+		var evb := InputEventMouseButton.new()
+		evb.button_index = MOUSE_BUTTON_LEFT
+		evb.pressed = pressed
+		evb.position = wall_pt
+		evb.global_position = wall_pt
+		get_viewport().push_input(evb, true)
+		await _frames(2)
+	_check("clicar fora do menu fecha o menu", not dk.menu_open(), "")
+	# ícone: clique seleciona, duplo clique abre
+	var t_term: Control = dk.desk_tile("term")
+	await _click(t_term)
+	_check("clique simples no ícone só seleciona", bool(t_term.get("is_selected")) and not dk.is_open("term"), "")
+	await _dclick(t_term)
+	await _w(0.3)
+	_check("duplo clique no ícone Terminal abre a janela e a deixa ativa", dk.is_open("term") and dk.active_window() == "term", "ativa=%s" % dk.active_window())
+	# a bateria cai e a gravação cresce
+	var b0: float = dk.battery()
+	var fs0: String = str(dk.tape_info(2)["sub"])
+	await _w(2.2)
+	_check("bateria cai com o tempo e o arquivo da FITA_03 cresce", dk.battery() < b0 and str(dk.tape_info(2)["sub"]) != fs0, "bat %.2f→%.2f | %s → %s" % [b0, dk.battery(), fs0.replace("\n", " "), str(dk.tape_info(2)["sub"]).replace("\n", " ")])
+
+
+func _phase_desk_windows() -> void:
+	var dk: AsFitasDesktop = await _desk_open(20261502)
+	var vp := get_viewport().get_visible_rect().size
+	var layer: Control = dk.window_layer()
+	# abre o terminal pelo menu: fica ativo e por cima de todas
+	await _click(dk.menu_button())
+	await _w(0.2)
+	var term_item: Button = null
+	for b in dk.menu_control().find_children("*", "Button", true, false):
+		if (b as Button).text == "Terminal":
+			term_item = b as Button
+	await _click(term_item)
+	await _w(0.35)
+	var term: Control = dk.window_node("term")
+	_check("Terminal abre pelo menu, fica ativo e é a janela mais acima", term != null and dk.active_window() == "term" and layer.get_child(layer.get_child_count() - 1) == term, "ativa=%s" % dk.active_window())
+	# clicar noutra janela traz ela para a frente
+	var files: Control = dk.window_node("files")
+	var fp := files.get_global_rect().position + Vector2(40.0, 120.0)
+	var ev_m := InputEventMouseMotion.new()
+	ev_m.position = fp
+	ev_m.global_position = fp
+	get_viewport().push_input(ev_m, true)
+	await _frames(2)
+	for pressed in [true, false]:
+		var evc := InputEventMouseButton.new()
+		evc.button_index = MOUSE_BUTTON_LEFT
+		evc.pressed = pressed
+		evc.position = fp
+		evc.global_position = fp
+		get_viewport().push_input(evc, true)
+		await _frames(2)
+	_check("clicar dentro de outra janela a ativa e a traz para a frente", dk.active_window() == "files" and layer.get_child(layer.get_child_count() - 1) == files, "ativa=%s" % dk.active_window())
+	_check("só a janela ativa tem a barra de título acesa", bool(files.get("active")) and not bool(term.get("active")), "")
+	await _shot("desk_windows_stack")
+	# arrastar pela barra de título
+	var tb: Control = files.call("title_bar")
+	var p0: Vector2 = files.position
+	var from := tb.get_global_rect().get_center() - Vector2(120.0, 0.0)
+	await _drag_mouse(from, from + Vector2(140.0, 70.0))
+	var moved: Vector2 = files.position - p0
+	_check("arrastar a barra de título move a janela (+140,+70)", absf(moved.x - 140.0) <= 3.0 and absf(moved.y - 70.0) <= 3.0, "delta=%s" % str(moved))
+	# não sai da tela por cima do painel
+	await _drag_mouse(tb.get_global_rect().get_center() - Vector2(120.0, 0.0), Vector2(900.0, -300.0))
+	_check("a janela não sobe por cima do painel superior", files.position.y >= 35.5, "y=%.1f" % files.position.y)
+	# maximizar / restaurar
+	var rect_before := Rect2(files.position, files.size)
+	await _click(files.get("btn_max"))
+	await _w(0.25)
+	_check("maximizar ocupa a tela abaixo do painel", bool(files.get("maximized")) and absf(files.size.x - vp.x) < 2.0 and absf(files.size.y - (vp.y - 36.0)) < 2.0 and absf(files.position.y - 36.0) < 1.0, "pos=%s size=%s" % [str(files.position), str(files.size)])
+	await _shot("desk_maximizada")
+	await _dclick(tb)
+	await _w(0.25)
+	_check("duplo clique na barra restaura o tamanho anterior", not bool(files.get("maximized")) and absf(files.size.x - rect_before.size.x) < 2.0 and absf(files.size.y - rect_before.size.y) < 2.0, "size=%s antes=%s" % [str(files.size), str(rect_before.size)])
+	# minimizar e voltar pela barra de tarefas
+	await _click(files.get("btn_min"))
+	await _w(0.25)
+	_check("minimizar esconde a janela, mas ela continua na barra de tarefas", not files.visible and dk.task_button("files") != null and dk.active_window() != "files", "ativa=%s" % dk.active_window())
+	await _click(dk.task_button("files"))
+	await _w(0.25)
+	_check("clicar na tarefa restaura e ativa a janela", files.visible and dk.active_window() == "files", "")
+	await _click(dk.task_button("files"))
+	await _w(0.25)
+	_check("clicar na tarefa da janela ativa a minimiza", not files.visible, "")
+	await _click(dk.task_button("files"))
+	await _w(0.25)
+	# fechar
+	dk.focus_app("term")
+	await _w(0.2)
+	await _click(term.get("btn_close"))
+	await _w(0.3)
+	_check("fechar remove a janela e a tarefa; a anterior volta a ficar ativa", not dk.is_open("term") and dk.window_node("term") == null and dk.task_button("term") == null and dk.active_window() != "term", "ativa=%s ids=%s" % [dk.active_window(), str(dk.open_window_ids())])
+	# ESC fecha a ativa
+	var act0 := dk.active_window()
+	await _tap(KEY_ESCAPE)
+	await _w(0.25)
+	_check("ESC fecha a janela ativa", not dk.is_open(act0), "fechou=%s" % act0)
+	# janela fora da tela volta para dentro
+	dk.open_app("settings")
+	await _w(0.3)
+	var st: Control = dk.window_node("settings")
+	st.position = Vector2(6000.0, 5000.0)
+	dk.call("_relayout")
+	await _frames(2)
+	var r := Rect2(st.position, st.size)
+	_check("janela largada fora da tela é recolocada dentro da área visível", r.position.x + r.size.x <= vp.x + 1.0 and r.position.y + r.size.y <= vp.y + 1.0 and r.position.y >= 35.0, str(r))
+	dk.open_app("files")
+	dk.open_app("term")
+	dk.open_app("player")
+	await _w(0.4)
+	await _shot("desk_quatro_janelas")
+	var bad := _ui_rects_outside(dk, vp)
+	_check("com 4 janelas abertas nada de texto/botão visível fica fora da tela", bad.is_empty(), str(bad.slice(0, 3)))
+
+
+func _phase_desk_files() -> void:
+	var dk: AsFitasDesktop = await _desk_open(20261503)
+	dk.close_app("text")
+	dk.open_app("files")
+	await _w(0.4)
+	var files: Control = dk.app_node("files")
+	_check("Arquivos abre em /home/eris/fitas com 4 itens (3 fitas + leia-me.txt)", int(files.call("tile_count")) == 4 and str(files.get("location")) == "fitas", "n=%d loc=%s" % [int(files.call("tile_count")), str(files.get("location"))])
+	var s1 := str(files.call("tile_sub", "tape0"))
+	var s2 := str(files.call("tile_sub", "tape1"))
+	var s3 := str(files.call("tile_sub", "tape2"))
+	_check("FITA_01 Carlito, FITA_02 Oribela lacrada, FITA_03 Dr. Minerva gravando", s1.contains("Carlito Pascoal") and s2.contains("Oribela Narciso") and s2.contains("lacrada") and s3.contains("Dr. Minerva") and s3.contains("gravando") and s3.contains("MB"), "%s | %s | %s" % [s1.replace("\n", "/"), s2.replace("\n", "/"), s3.replace("\n", "/")])
+	await _shot("desk_files")
+	# navegação pela barra lateral
+	var side: Dictionary = files.get("_side")
+	await _click(side["documentos"])
+	await _w(0.2)
+	_check("Documentos está vazio", str(files.get("location")) == "documentos" and int(files.call("tile_count")) == 0, "")
+	await _click(side["lixeira"])
+	await _w(0.2)
+	_check("Lixeira está vazia", str(files.get("location")) == "lixeira" and int(files.call("tile_count")) == 0, "")
+	await _click(side["inicio"])
+	await _w(0.2)
+	_check("Início lista as pastas fitas e documentos", str(files.get("location")) == "inicio" and int(files.call("tile_count")) == 2, "n=%d" % int(files.call("tile_count")))
+	await _dclick(files.call("tile_control", "dir:fitas"))
+	await _w(0.25)
+	_check("duplo clique na pasta fitas entra nela", str(files.get("location")) == "fitas" and int(files.call("tile_count")) == 4, str(files.get("location")))
+	var back: Button = files.get("_btn_back")
+	await _click(back)
+	await _w(0.2)
+	_check("botão voltar retorna ao Início e habilita 'avançar'", str(files.get("location")) == "inicio" and not (files.get("_btn_fwd") as Button).disabled, str(files.get("location")))
+	await _click(files.get("_btn_fwd"))
+	await _w(0.2)
+	await _click(files.get("_btn_up"))
+	await _w(0.2)
+	_check("botão subir leva ao Início", str(files.get("location")) == "inicio", str(files.get("location")))
+	await _click(side["fitas"])
+	await _w(0.2)
+	# sondas de sinal (desliga a ligação do main para não iniciar a fita de verdade)
+	var picked: Array = []
+	var probe := func(i: int) -> void: picked.append(i)
+	dk.tape_selected.disconnect(main._on_tape_selected)
+	dk.tape_selected.connect(probe)
+	# FITA_03: em uso
+	await _dclick(files.call("tile_control", "tape2"))
+	await _w(0.25)
+	_check("FITA_03: 'o arquivo está em uso' e nada é reproduzido", dk.toast_text().contains("em uso") and picked.is_empty(), dk.toast_text())
+	# FITA_02 antes da FITA_01 acabar
+	Game.set_flag("tape01_done", false)
+	dk.set("_tape01_done", false)
+	await _dclick(files.call("tile_control", "tape1"))
+	await _w(0.25)
+	_check("FITA_02 antes da FITA_01 terminar: bloqueada, sem pedir senha", dk.toast_text().contains("bloqueado até a FITA_01") and not dk.password_open() and picked.is_empty(), dk.toast_text())
+	# FITA_02 depois: pede a senha
+	Game.set_flag("tape01_done", true)
+	Game.set_flag("tape_oribela_unlocked", false)
+	dk.set("_tape01_done", true)
+	dk.set("_tape02_unlocked", false)
+	await _dclick(files.call("tile_control", "tape1"))
+	await _w(0.4)
+	_check("FITA_02 depois da FITA_01: abre o pedido de senha com o campo em foco", dk.password_open() and get_viewport().gui_get_focus_owner() == dk.password_field(), "foco=%s" % str(get_viewport().gui_get_focus_owner()))
+	await _shot("desk_senha")
+	await _tap(KEY_ESCAPE)
+	await _w(0.25)
+	_check("ESC cancela o pedido de senha sem desbloquear", not dk.password_open() and not bool(Game.get_flag("tape_oribela_unlocked", false)), "")
+	# digitação real no campo da senha (a tecla 1 não pode disparar a FITA_01)
+	await _dclick(files.call("tile_control", "tape1"))
+	await _w(0.35)
+	dk.password_field().grab_focus()
+	await _frames(2)
+	await _tap(KEY_1, 49)
+	await _w(0.2)
+	_check("digitar '1' no campo da senha escreve o caractere e NÃO inicia a FITA_01", dk.password_field().text == "1" and picked.is_empty(), "texto='%s' picked=%s" % [dk.password_field().text, str(picked)])
+	dk.password_field().text = "aurora narciso"
+	await _tap(KEY_ENTER)
+	await _w(0.5)
+	_check("senha certa + ENTER desbloqueia e fecha o pedido", bool(Game.get_flag("tape_oribela_unlocked", false)) and not dk.password_open() and dk.toast_text().contains("DESBLOQUEADA"), dk.toast_text())
+	# FITA_02 aberta: emite tape_selected(2)
+	await _dclick(files.call("tile_control", "tape1"))
+	await _w(0.3)
+	_check("FITA_02 aberta: dispara tape_selected(2) e avisa que o capítulo 2 ainda não foi gravado", picked == [2] and dk.toast_text().contains("CAPÍTULO 2"), "picked=%s toast=%s" % [str(picked), dk.toast_text()])
+	# FITA_01: abre o Reprodutor (o botão Reproduzir já vem em foco); o jogo só inicia ao reproduzir
+	picked.clear()
+	await _dclick(files.call("tile_control", "tape0"))
+	await _w(0.4)
+	_check("FITA_01: duplo clique abre o Reprodutor, ativo e com o botão Reproduzir em foco", dk.is_open("player") and dk.active_window() == "player" and picked.is_empty() and get_viewport().gui_get_focus_owner() == dk.app_node("player").get("play_button"), "ativa=%s foco=%s" % [dk.active_window(), str(get_viewport().gui_get_focus_owner())])
+	await _tap(KEY_ENTER)
+	await _w(0.2)
+	_check("ENTER no botão Reproduzir dispara tape_selected(1)", picked == [1], str(picked))
+	dk.close_app("player")
+	await _w(0.3)
+	# a tecla 1 (atalho) também
+	picked.clear()
+	dk.password_field().release_focus()
+	get_viewport().gui_release_focus()
+	await _tap(KEY_1, 49)
+	await _w(0.2)
+	_check("atalho: a tecla 1 fora de campos de texto dispara tape_selected(1)", picked == [1], str(picked))
+	# leia-me.txt abre o editor
+	await _dclick(files.call("tile_control", "leia"))
+	await _w(0.3)
+	_check("duplo clique em leia-me.txt abre o editor de texto", dk.is_open("text") and dk.active_window() == "text", "")
+	dk.tape_selected.disconnect(probe)
+	dk.tape_selected.connect(main._on_tape_selected)
+	# epílogo
+	dk.show_epilogue()
+	await _w(0.5)
+	_check("epílogo: FITA_01 vista, bateria 9% em vermelho e aviso da FITA_02", str(files.call("tile_sub", "tape0")).contains("vista") and dk.battery_text() == "9%" and dk.toast_text().contains("FITA_02 está protegida"), "%s | %s | %s" % [str(files.call("tile_sub", "tape0")).replace("\n", "/"), dk.battery_text(), dk.toast_text()])
+	await _shot("desk_epilogo")
+
+
+func _phase_desk_apps() -> void:
+	var dk: AsFitasDesktop = await _desk_open(20261504)
+	var orig_settings: Dictionary = Game.settings.duplicate(true)
+	# ---- editor de texto
+	dk.close_app("files")
+	await _w(0.2)
+	var txt: Control = dk.app_node("text")
+	var ed: CodeEdit = txt.get("editor")
+	_check("leia-me.txt: texto idêntico ao do jogo + assinatura '— K.', somente leitura", ed.text == dk.leia_me_text() and ed.text.begins_with("Eris,") and ed.text.ends_with("— K.") and not ed.editable, "len=%d" % ed.text.length())
+	_check("leia-me.txt: 4 parágrafos + assinatura (9 linhas)", ed.get_line_count() == 9, "linhas=%d" % ed.get_line_count())
+	await _shot("desk_editor")
+	# ---- reprodutor
+	dk.open_app("player")
+	await _w(0.4)
+	var picked: Array = []
+	var probe := func(i: int) -> void: picked.append(i)
+	dk.tape_selected.disconnect(main._on_tape_selected)
+	dk.tape_selected.connect(probe)
+	var pl: Control = dk.app_node("player")
+	await _click(pl.get("play_button"))
+	await _w(0.2)
+	_check("botão Reproduzir do Reprodutor dispara tape_selected(1)", picked == [1], str(picked))
+	dk.tape_selected.disconnect(probe)
+	dk.tape_selected.connect(main._on_tape_selected)
+	_check("Reprodutor sem run salva: mensagem de nenhum ponto de REBOBINAR", int(pl.call("rewind_count")) == 0, "n=%d" % int(pl.call("rewind_count")))
+	await _shot("desk_player")
+	# ---- terminal
+	dk.open_app("term")
+	await _w(0.4)
+	var term: Control = dk.app_node("term")
+	var comandos := {"ajuda": "comandos:", "ls": "FITA_01.vhs", "whoami": "eris", "pwd": "/home/eris", "uname": "KALI-OS"}
+	for cmd in comandos.keys():
+		term.call("run_command", cmd)
+		_check("terminal: '%s' responde" % cmd, str(term.get("last_output")).contains(str(comandos[cmd])), str(term.get("last_output")).substr(0, 80))
+	term.call("run_command", "cat leia-me.txt")
+	_check("terminal: cat leia-me.txt imprime a carta", str(term.get("last_output")).begins_with("Eris,") and str(term.get("last_output")).ends_with("— K."), "")
+	term.call("run_command", "cat nada.txt")
+	_check("terminal: arquivo inexistente dá erro", str(term.get("last_output")).contains("não encontrado"), str(term.get("last_output")))
+	term.call("run_command", "sudo abrir")
+	_check("terminal: sudo é negado", str(term.get("last_output")).contains("permissão negada"), str(term.get("last_output")))
+	term.call("run_command", "xyzzy")
+	_check("terminal: comando desconhecido sugere 'ajuda'", str(term.get("last_output")).contains("comando não encontrado") and str(term.get("last_output")).contains("ajuda"), "")
+	term.call("run_command", "fitas")
+	_check("terminal: 'fitas' lista o estado da FITA_03 (gravando)", str(term.get("last_output")).contains("FITA_03") and str(term.get("last_output")).contains("gravando"), str(term.get("last_output")))
+	dk.close_app("text")
+	term.call("run_command", "abrir leia-me.txt")
+	await _w(0.3)
+	_check("terminal: 'abrir leia-me.txt' abre o editor", dk.is_open("text"), "")
+	# digitação real + histórico
+	var inp: LineEdit = term.get("input")
+	inp.grab_focus()
+	await _frames(2)
+	await _tap(KEY_W, 119)
+	await _tap(KEY_H, 104)
+	await _tap(KEY_O, 111)
+	await _tap(KEY_ENTER)
+	await _w(0.3)
+	_check("terminal: digitar no campo e ENTER executa (w h o → comando não encontrado)", str(term.get("last_output")).contains("who") or str(term.get("last_output")).contains("comando"), str(term.get("last_output")))
+	await _shot("desk_terminal")
+	term.call("run_command", "exit")
+	await _w(0.3)
+	_check("terminal: exit fecha a janela", not dk.is_open("term"), "")
+	# ---- configurações: os mesmos ajustes das opções da pausa
+	dk.open_app("settings")
+	await _w(0.4)
+	var st: Control = dk.app_node("settings")
+	for k in ["master", "music", "sfx", "sensitivity", "osd_scale", "vhs_intensity", "legendas", "osd_legivel", "fotossensibilidade", "reduzir_vhs", "moldura_43"]:
+		_check("configurações: controle '%s' existe" % k, bool(st.call("has_control", k)), "")
+	var sw: Control = (st.get("_controls") as Dictionary)["legendas"]
+	var before: bool = bool(Game.get_setting("legendas", true))
+	await _click(sw)
+	await _w(0.2)
+	_check("configurações: o interruptor 'Legendas' muda a configuração e o alias 'subtitles'", bool(Game.get_setting("legendas", true)) == (not before) and bool(Game.settings.get("subtitles", true)) == (not before), "antes=%s depois=%s" % [str(before), str(Game.get_setting("legendas", true))])
+	var sl: Control = (st.get("_controls") as Dictionary)["master"]
+	var vol0: float = float(Game.get_setting("master", 0.85))
+	var rc := sl.get_global_rect()
+	await _click_at(Vector2(rc.position.x + 8.0 + (rc.size.x - 16.0) * 0.20, rc.get_center().y))
+	await _w(0.2)
+	var vol1: float = float(Game.get_setting("master", 0.85))
+	_check("configurações: clicar no slider ajusta o volume geral (≈0,20)", absf(vol1 - 0.20) < 0.03 and absf(vol1 - vol0) > 0.05, "antes=%.2f depois=%.2f" % [vol0, vol1])
+	await _shot("desk_configuracoes")
+	Game.settings = orig_settings
+	Game.apply_settings()
+	# ---- desligar
+	dk.open_power_dialog()
+	await _w(0.3)
+	_check("Desligar abre o diálogo com CANCELAR em foco", dk.power_open(), "")
+	await _shot("desk_desligar")
+	await _tap(KEY_ESCAPE)
+	await _w(0.2)
+	_check("ESC fecha o diálogo de desligar", not dk.power_open(), "")
+	dk.open_power_dialog()
+	await _w(0.2)
+	var go_title: Button = null
+	for b in dk.find_children("*", "Button", true, false):
+		if (b as Button).text == "VOLTAR AO TÍTULO" and (b as Button).is_visible_in_tree():
+			go_title = b as Button
+	await _click(go_title)
+	await _w(0.9)
+	_check("VOLTAR AO TÍTULO leva ao menu principal e esconde o desktop", str(main.mode) == "title" and not dk.visible, "mode=%s" % str(main.mode))
+
+
+func _click_at(pos: Vector2) -> void:
+	var vp: Viewport = get_viewport()
+	var mv := InputEventMouseMotion.new()
+	mv.position = pos
+	mv.global_position = pos
+	vp.push_input(mv, true)
+	await _frames(2)
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = pos
+		ev.global_position = pos
+		vp.push_input(ev, true)
+		await _frames(3)
+
+
+func _phase_desk_boot() -> void:
+	Game.story_bypass = true
+	main.debug_noai = true
+	Game.new_run(20261505)
+	# 1) primeira vez: POST -> login (KALI recusado, ERIS aceito) -> desktop
+	Game.settings["boot_seen"] = false
+	main._show_boot(false, true, false)
+	await _w(1.4)
+	var boot: AsFitasBoot = main.boot
+	_check("boot: modo 'boot' e POST digitando (sem moldura de laptop)", str(main.mode) == "boot" and boot.visible and str((boot.get("_text") as Label).text).contains("KALI-OS 0.13"), str((boot.get("_text") as Label).text).substr(0, 60))
+	await _shot("boot_post")
+	var t0 := 0.0
+	while t0 < 8.0 and not (boot.get("_login") as Control).visible:
+		await _w(0.25)
+		t0 += 0.25
+	_check("boot: o POST termina e a tela de login aparece", (boot.get("_login") as Control).visible, "t=%.2f" % t0)
+	await _w(1.6)
+	await _shot("boot_login_digitando")
+	var msg: Label = boot.get("_msg")
+	var t1 := 0.0
+	while t1 < 6.0 and msg.text != "SENHA INCORRETA":
+		await _w(0.2)
+		t1 += 0.2
+	_check("boot: o usuário KALI é recusado (SENHA INCORRETA)", msg.text == "SENHA INCORRETA" and str((boot.get("_user_lbl") as Label).text).begins_with("KALI"), "msg=%s user=%s" % [msg.text, str((boot.get("_user_lbl") as Label).text)])
+	await _shot("boot_login_erro")
+	var t2 := 0.0
+	while t2 < 8.0 and msg.text != "BEM-VINDA, ERIS":
+		await _w(0.2)
+		t2 += 0.2
+	_check("boot: ERIS entra (BEM-VINDA, ERIS)", msg.text == "BEM-VINDA, ERIS" and str((boot.get("_user_lbl") as Label).text) == "ERIS", "msg=%s" % msg.text)
+	await _shot("boot_login_ok")
+	var t3 := 0.0
+	while t3 < 4.0 and str(main.mode) != "frame":
+		await _w(0.2)
+		t3 += 0.2
+	_check("boot: depois do login o desktop abre", str(main.mode) == "frame" and main.desktop.visible and not boot.visible, "mode=%s" % str(main.mode))
+	# 2) já visto: POST rápido e direto ao desktop
+	Game.settings["boot_seen"] = true
+	main._show_boot(false, false, false)
+	await _w(0.8)
+	_check("boot (já visto): mostra POST e USER: ERIS ...... LOGADO", str((boot.get("_text") as Label).text).contains("LOGADO"), str((boot.get("_text") as Label).text))
+	await _shot("boot_rapido")
+	var t4 := 0.0
+	while t4 < 4.0 and str(main.mode) != "frame":
+		await _w(0.2)
+		t4 += 0.2
+	_check("boot (já visto): abre o desktop em ~1,5 s", str(main.mode) == "frame" and main.desktop.visible, "t=%.1f" % t4)
+	Game.settings["boot_seen"] = false
