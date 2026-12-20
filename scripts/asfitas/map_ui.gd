@@ -18,10 +18,10 @@ const PLAN_BG := Color(0.878, 0.832, 0.708)       # fundo do desenho (dentro do 
 const INK := Color(0.105, 0.090, 0.065)           # tinta preta
 const RED := Color(0.470, 0.065, 0.040)           # tinta vermelha: destino, elevador, porta
 const BLUE := Color(0.045, 0.240, 0.380)          # tinta azul: você
-const AMBER := Color(0.560, 0.330, 0.040)         # tinta âmbar: caminho sugerido
+const AMBER := Color(0.480, 0.270, 0.030)         # tinta âmbar: caminho sugerido
 # --- marcadores na tela escura (lista / legenda / dicas)
 const AMBER_UI := Color(0.95, 0.72, 0.32)
-const RED_UI := Color(0.90, 0.36, 0.26)
+const RED_UI := Color(0.93, 0.42, 0.32)
 const BLUE_UI := Color(0.40, 0.72, 0.88)
 const PULSE_SECS := 1.4
 const ZOOM_MIN := 1.0
@@ -102,10 +102,10 @@ func _build() -> void:
 	_sub_row.add_theme_constant_override("separation", 30)
 	_sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head.add_child(_sub_row)
-	_sub_lbl = HorrorUI.mono("", 23, HorrorUI.DIM)
+	_sub_lbl = HorrorUI.mono("", 23, Color(HorrorUI.INK, 0.88))
 	_sub_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_sub_row.add_child(_sub_lbl)
-	_dest_lbl = HorrorUI.mono("", 21, AMBER_UI)
+	_dest_lbl = HorrorUI.mono("", 21, RED_UI)
 	_dest_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_sub_row.add_child(_dest_lbl)
 
@@ -149,7 +149,7 @@ func _build() -> void:
 ## Linha do seletor: sem caixa, fonte mono, goteira à esquerda para os marcadores.
 func _style_row(b: Button) -> void:
 	var empty := StyleBoxEmpty.new()
-	empty.content_margin_left = 70.0
+	empty.content_margin_left = 76.0
 	empty.content_margin_right = 8.0
 	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		b.add_theme_stylebox_override(st, empty)
@@ -320,11 +320,14 @@ func _apply_layout() -> void:
 	var head_h := _head.size.y
 
 	# --- rodapé de dicas
-	var hfs := int(roundf(20.0 * hs))
+	var hfs := int(roundf(22.0 * hs))
 	_hint_keys.add_theme_constant_override("separation", int(roundf(34.0 * hs)))
+	var hi := 0
 	for c in _hint_keys.get_children():
 		if c is Label:
 			(c as Label).add_theme_font_size_override("font_size", hfs)
+			(c as Label).add_theme_color_override("font_color", HorrorUI.INK if hi % 2 == 0 else Color(HorrorUI.INK, 0.86))
+			hi += 1
 	_hint_keys.position = Vector2(x0, y1)
 	_hint_keys.size = Vector2(x1 - x0, 0.0)
 	var hints_h := _hint_keys.size.y
@@ -339,11 +342,11 @@ func _apply_layout() -> void:
 	var mono := UiFonts.mono()
 	var sep := maxf(2.0, roundf(2.0 * _s))
 	var ls := minf(_s, 1.25)
-	var leg_row := roundf(31.0 * ls)
+	var leg_row := roundf(32.0 * ls)
 	var leg_head := roundf(30.0 * ls)
-	var leg_fs := int(roundf(19.0 * ls))
+	var leg_fs := int(roundf(21.0 * ls))
 	var leg_gap := roundf(16.0 * _s)
-	var gutter := roundf(70.0 * _s)
+	var gutter := roundf(76.0 * _s)
 	var leg_h := leg_head + 5.0 * leg_row
 	var n_rows := maxi(1, _floor_buttons.size())
 	var avail_rows := content_h - leg_h - leg_gap - float(n_rows - 1) * sep
@@ -452,16 +455,16 @@ func _refresh_left() -> void:
 			_dest_lbl.add_theme_color_override("font_color", Color(HorrorUI.INK, 0.60))
 		elif obj == int(_layer_floor):
 			_dest_lbl.text = "DESTINO DA MISSÃO  ·  ESTE ANDAR"
-			_dest_lbl.add_theme_color_override("font_color", AMBER_UI)
+			_dest_lbl.add_theme_color_override("font_color", RED_UI)
 		else:
 			_dest_lbl.text = "DESTINO DA MISSÃO  ·  " + Missions.where_text(Missions.active())
-			_dest_lbl.add_theme_color_override("font_color", AMBER_UI)
+			_dest_lbl.add_theme_color_override("font_color", RED_UI)
 	for f in _floor_buttons.keys():
 		var b: Button = _floor_buttons[f]
 		var sel: bool = int(f) == int(_layer_floor)
 		var is_obj: bool = int(f) == int(objective_floor)
 		b.text = _row_text(int(f))
-		b.add_theme_color_override("font_color", HorrorUI.INK if sel else (AMBER_UI if is_obj else HorrorUI.DIM))
+		b.add_theme_color_override("font_color", HorrorUI.INK if sel else (RED_UI if is_obj else HorrorUI.DIM))
 		b.add_theme_color_override("font_hover_color", HorrorUI.INK)
 		b.add_theme_color_override("font_pressed_color", HorrorUI.INK)
 	if _floors_box != null:
@@ -522,19 +525,19 @@ class FloorList extends VBoxContainer:
 				draw_rect(Rect2(0.0, y, size.x, row_h), Color(HorrorUI.INK, 0.14))
 				draw_rect(Rect2(0.0, y, 5.0 * sc, row_h), HorrorUI.INK)
 			if fl == player_floor:
-				var c := Vector2(22.0 * sc, mid)
+				var c := Vector2(26.0 * sc, mid)
 				draw_arc(c, 8.0 * sc, 0.0, TAU, 22, AsFitasMap.BLUE_UI, 2.4 * sc, true)
 				draw_circle(c, 3.2 * sc, AsFitasMap.BLUE_UI)
 			if fl == obj_floor:
-				_diamond(Vector2(46.0 * sc, mid), 8.5 * sc, AsFitasMap.AMBER_UI)
+				_diamond(Vector2(50.0 * sc, mid), 8.5 * sc, AsFitasMap.RED_UI)
 
 
 # =====================================================================  legenda
 class LegendBox extends Control:
 	var sc := 1.0
-	var row_h := 31.0
+	var row_h := 32.0
 	var head_h := 30.0
-	var fs := 19
+	var fs := 21
 	var rows: Array = [
 		["you", "VOCÊ — SUA POSIÇÃO"],
 		["dest", "DESTINO DA MISSÃO"],
@@ -551,29 +554,32 @@ class LegendBox extends Control:
 
 	func _draw() -> void:
 		var font := UiFonts.mono()
-		draw_string(font, Vector2(0.0, head_h * 0.72), "LEGENDA", HORIZONTAL_ALIGNMENT_LEFT, -1, int(roundf(15.0 * sc)), Color(HorrorUI.INK, 0.55))
+		draw_string(font, Vector2(0.0, head_h * 0.72), "LEGENDA", HORIZONTAL_ALIGNMENT_LEFT, -1, int(roundf(16.0 * sc)), Color(HorrorUI.INK, 0.70))
 		var y := head_h
 		for r in rows:
 			var kind := str(r[0])
 			var cy := y + row_h * 0.5
 			match kind:
 				"dest":
-					_diamond(Vector2(14.0 * sc, cy), 7.5 * sc, AsFitasMap.AMBER_UI)
+					_diamond(Vector2(14.0 * sc, cy), 7.5 * sc, AsFitasMap.RED_UI)
 				"you":
 					var c := Vector2(14.0 * sc, cy)
 					draw_arc(c, 7.5 * sc, 0.0, TAU, 20, AsFitasMap.BLUE_UI, 2.4 * sc, true)
 					draw_circle(c, 3.0 * sc, AsFitasMap.BLUE_UI)
 				"elev":
-					var rr := Rect2(4.0 * sc, cy - 8.0 * sc, 20.0 * sc, 16.0 * sc)
-					draw_rect(rr, Color(AsFitasMap.RED_UI, 0.20))
-					draw_rect(rr, AsFitasMap.RED_UI, false, 2.0 * sc)
+					# elevador: caixa cheia com as duas portas (fiel à plaquinha do mapa)
+					var rr := Rect2(4.0 * sc, cy - 8.0 * sc, 22.0 * sc, 16.0 * sc)
+					draw_rect(rr, AsFitasMap.RED_UI)
+					draw_line(Vector2(12.0 * sc, cy - 6.0 * sc), Vector2(12.0 * sc, cy + 6.0 * sc), Color(0.05, 0.05, 0.05), 1.8 * sc)
+					draw_line(Vector2(18.0 * sc, cy - 6.0 * sc), Vector2(18.0 * sc, cy + 6.0 * sc), Color(0.05, 0.05, 0.05), 1.8 * sc)
 				"door":
-					draw_line(Vector2(7.0 * sc, cy + 7.0 * sc), Vector2(7.0 * sc, cy - 7.0 * sc), AsFitasMap.RED_UI, 2.6 * sc)
-					draw_line(Vector2(19.0 * sc, cy + 7.0 * sc), Vector2(19.0 * sc, cy - 7.0 * sc), AsFitasMap.RED_UI, 2.6 * sc)
-					draw_line(Vector2(7.0 * sc, cy + 7.0 * sc), Vector2(19.0 * sc, cy + 7.0 * sc), AsFitasMap.RED_UI, 2.2 * sc)
+					# porta da sala: dois batentes + lintel (Π), sem preenchimento
+					draw_line(Vector2(7.0 * sc, cy + 9.0 * sc), Vector2(7.0 * sc, cy - 6.0 * sc), AsFitasMap.RED_UI, 2.8 * sc)
+					draw_line(Vector2(23.0 * sc, cy + 9.0 * sc), Vector2(23.0 * sc, cy - 6.0 * sc), AsFitasMap.RED_UI, 2.8 * sc)
+					draw_line(Vector2(7.0 * sc, cy - 6.0 * sc), Vector2(23.0 * sc, cy - 6.0 * sc), AsFitasMap.RED_UI, 2.4 * sc)
 				"path":
 					draw_dashed_line(Vector2(2.0 * sc, cy), Vector2(24.0 * sc, cy), AsFitasMap.AMBER_UI, 3.0 * sc, 5.0 * sc)
-			draw_string(font, Vector2(36.0 * sc, cy + fs * 0.36), str(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(HorrorUI.INK, 0.86))
+			draw_string(font, Vector2(36.0 * sc, cy + fs * 0.36), str(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(HorrorUI.INK, 0.92))
 			y += row_h
 
 
@@ -696,10 +702,10 @@ class MapPaper extends Control:
 		# rodapé: escala + zoom + onde você está
 		var fy := h - roundf(foot_h * 0.30)
 		draw_line(Vector2(pad, h - foot_h + 5.0 * k), Vector2(w - pad, h - foot_h + 5.0 * k), Color(AsFitasMap.INK, 0.55), maxf(1.0, 1.5 * k))
-		var lfs := int(roundf(19.0 * k))
+		var lfs := int(roundf(20.0 * k))
 		var foot_l := "PLANTA DO LABIRINTO  ·  SEM ESCALA" if layer_floor != 0 else "PLANTA DO ANDAR  ·  SEM ESCALA"
 		draw_string(font, Vector2(pad, fy), foot_l, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, Color(AsFitasMap.INK, 0.82))
-		var rf := int(roundf(20.0 * k))
+		var rf := int(roundf(21.0 * k))
 		var here := player_floor == layer_floor
 		var foot_r := "VOCÊ ESTÁ NESTE ANDAR" if here else ("VOCÊ ESTÁ NO ANDAR " + Game.floor_label(player_floor))
 		var rw := font.get_string_size(foot_r, HORIZONTAL_ALIGNMENT_LEFT, -1, rf).x
@@ -954,8 +960,8 @@ class PlanView extends Control:
 		var cols := int(plan.get("cols", 16))
 		var rows := int(plan.get("rows", 12))
 		var pad_x := 22.0 * k
-		var door_band := 60.0 * k if has_room else 0.0
-		var elev_band := 46.0 * k
+		var door_band := 64.0 * k if has_room else 0.0
+		var elev_band := 58.0 * k
 		var top := 10.0 * k + door_band
 		var box := Rect2(Vector2(pad_x, top), Vector2(maxf(20.0, size.x - pad_x * 2.0), maxf(20.0, size.y - top - elev_band - 10.0 * k)))
 		var cs := minf(box.size.x / float(cols), box.size.y / float(rows))
@@ -1088,42 +1094,49 @@ class PlanView extends Control:
 			draw_line(Vector2(dx - hw, dy), Vector2(dx - hw, dy - jh), AsFitasMap.RED, lw * 1.15, true)
 			draw_line(Vector2(dx + hw, dy), Vector2(dx + hw, dy - jh), AsFitasMap.RED, lw * 1.15, true)
 			draw_line(Vector2(dx - hw, dy), Vector2(dx + hw, dy), AsFitasMap.RED, lw * 0.9, true)
+			dest_on = _has_dest_here()
 			var lfs := int(roundf(25.0 * k))
 			var rn := str(b["room_nm"])
 			var label := rn if rn.begins_with("SALA") else "SALA  ·  " + rn
+			if dest_on:
+				label = "DESTINO  ·  " + label
 			var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
 			var rw := tw + 30.0 * k
 			var rh := 36.0 * k
 			var rx := clampf(dx - rw * 0.5, 6.0 * k, maxf(6.0 * k, size.x - 6.0 * k - rw))
-			var ry := origin.y - rh - 24.0 * k
+			var ry := origin.y - rh - 28.0 * k
 			var rr := Rect2(rx, ry, rw, rh)
 			draw_rect(rr, AsFitasMap.PAPER, true)
-			draw_rect(rr, AsFitasMap.RED, false, 2.6 * k)
+			draw_rect(rr, AsFitasMap.RED, false, (3.4 if dest_on else 2.6) * k)
 			draw_string(font, Vector2(rx, ry + rh * 0.72), label, HORIZONTAL_ALIGNMENT_CENTER, rw, lfs, AsFitasMap.RED)
-			draw_line(Vector2(clampf(dx, rx + 10.0 * k, rx + rw - 10.0 * k), ry + rh), Vector2(dx, dy - jh - 2.0 * k), AsFitasMap.RED, 2.2 * k)
-			if _has_dest_here():
-				dest_on = true
+			# losango do DESTINO no vão da porta (pulsa de tamanho e de tinta), entre a
+			# parede e a placa — não fica por cima do tracejado do labirinto
+			if dest_on:
 				var p := paper.dest_pulse()
-				_diamond(Vector2(dx, dy), (10.0 + 3.0 * p) * k, Color(AsFitasMap.RED, 0.55 + 0.45 * p))
-				draw_arc(Vector2(dx, dy), (15.0 + 5.0 * p) * k, 0.0, TAU, 26, Color(AsFitasMap.RED, 0.20 + 0.40 * (1.0 - p)), 2.4 * k, true)
+				# haste curta ligando o losango ao vão
+				var dc := Vector2(dx, dy - 14.5 * k)
+				_diamond(dc, (6.5 + 3.0 * p) * k, Color(AsFitasMap.RED, 0.55 + 0.45 * p))
+				draw_line(Vector2(dx, dy), Vector2(dx, dy - 8.0 * k), Color(AsFitasMap.RED, 0.6 + 0.4 * p), 2.8 * k)
 
 		# --- elevador (sul): vão + plaquinha
 		var ecol := int(b["ecol"])
 		var ex := origin.x + (ecol + 0.5) * cell
 		var ey := origin.y + rows * cell
-		draw_line(Vector2(ex - cell * 0.5, ey), Vector2(ex + cell * 0.5, ey), AsFitasMap.PAPER, lw * 1.9)
-		draw_line(Vector2(ex - cell * 0.42, ey), Vector2(ex + cell * 0.42, ey), AsFitasMap.RED, lw, true)
-		var efs := int(roundf(23.0 * k))
+		draw_line(Vector2(ex - cell * 0.5, ey), Vector2(ex + cell * 0.5, ey), AsFitasMap.PAPER, lw * 2.0)
+		draw_line(Vector2(ex - cell * 0.42, ey), Vector2(ex + cell * 0.42, ey), AsFitasMap.RED, lw * 1.1, true)
+		draw_line(Vector2(ex - cell * 0.42, ey), Vector2(ex - cell * 0.42, ey + 9.0 * k), AsFitasMap.RED, lw * 0.9, true)
+		draw_line(Vector2(ex + cell * 0.42, ey), Vector2(ex + cell * 0.42, ey + 9.0 * k), AsFitasMap.RED, lw * 0.9, true)
+		var efs := int(roundf(24.0 * k))
 		var etxt := "ELEVADOR"
 		var etw := font.get_string_size(etxt, HORIZONTAL_ALIGNMENT_LEFT, -1, efs).x
-		var eh := 34.0 * k
+		var eh := 36.0 * k
 		var ew := maxf(cell * 2.8, etw + 18.0 * k)
 		var erx := clampf(ex - ew * 0.5, 6.0 * k, maxf(6.0 * k, size.x - 6.0 * k - ew))
-		var er := Rect2(erx, ey + 10.0 * k, ew, eh)
+		var er := Rect2(erx, ey + 18.0 * k, ew, eh)
 		draw_rect(er, AsFitasMap.PAPER, true)
-		draw_rect(er, AsFitasMap.RED, false, 2.6 * k)
+		draw_rect(er, AsFitasMap.RED, false, 2.8 * k)
 		draw_string(font, Vector2(er.position.x, er.position.y + eh * 0.72), etxt, HORIZONTAL_ALIGNMENT_CENTER, ew, efs, AsFitasMap.RED)
-		draw_line(Vector2(ex, ey + 1.0), Vector2(clampf(ex, er.position.x + 8.0 * k, er.position.x + ew - 8.0 * k), er.position.y), AsFitasMap.RED, 2.2 * k)
+		draw_line(Vector2(ex, ey + 9.0 * k), Vector2(clampf(ex, er.position.x + 8.0 * k, er.position.x + ew - 8.0 * k), er.position.y), AsFitasMap.RED, 2.4 * k)
 
 		# --- VOCÊ (posição + direção) e caminho sugerido até a porta da sala
 		var show_you: bool = paper.player_loc == "labirinto" and int(paper.player_floor) == int(paper.layer_floor) and paper.player_pos != Vector3.ZERO
@@ -1132,8 +1145,8 @@ class PlanView extends Control:
 			var px := origin.x + (paper.player_pos.x - MapPaper.MAZE_X0) / MapPaper.MAZE_CELL * cell
 			var py := origin.y + (paper.player_pos.z - MapPaper.MAZE_Z0) / MapPaper.MAZE_CELL * cell
 			you_at = Vector2(
-				clampf(px, origin.x + 18.0 * k + lw, origin.x + msize.x - 18.0 * k - lw),
-				clampf(py, origin.y + 18.0 * k + lw, origin.y + msize.y - 20.0 * k - lw))
+				clampf(px, origin.x + 22.0 * k + lw, origin.x + msize.x - 22.0 * k - lw),
+				clampf(py, origin.y + 24.0 * k + lw, origin.y + msize.y - 26.0 * k - lw))
 			if dest_on and has_room and dcol >= 0:
 				_draw_path(origin, cell, Vector2i(cols, rows), b, dcol)
 			_draw_you(you_at, paper.player_yaw)
@@ -1148,8 +1161,8 @@ class PlanView extends Control:
 		for pc in path:
 			pts.append(Vector2(origin.x + (float((pc as Vector2i).x) + 0.5) * cell, origin.y + (float((pc as Vector2i).y) + 0.5) * cell))
 		pts.append(Vector2(origin.x + (dcol + 0.5) * cell, origin.y))
-		var w := maxf(3.0, cell * 0.15)
-		var dash := maxf(8.0 * k, cell * 0.34)
+		var w := maxf(4.0, cell * 0.18)
+		var dash := maxf(10.0 * k, cell * 0.42)
 		for i in range(pts.size() - 1):
 			draw_dashed_line(pts[i], pts[i + 1], AsFitasMap.AMBER, w, dash, true, true)
 
