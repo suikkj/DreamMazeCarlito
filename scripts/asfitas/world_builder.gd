@@ -4580,6 +4580,7 @@ func _build_quarto() -> void:
 	# RECIBO DE CONSERTO — JERICÓ na ponta direita da bancada
 	doc_flat("recibo_jerico", Vector3(1.42, 0.9625, -2.35), -0.12, Vector3(1.42, 1.00, -2.30), Vector3(0.38, 0.18, 0.38), "LER O RECIBO DE CONSERTO", true, Vector2(0.20, 0.28))
 	_lamp(Vector3(1.25, 1.70, -2.20), Color(0.94, 0.40, 0.18), 0.55, 2.4, false)
+	var mesa_i := get_child_count()
 	# mesa de apoio da maquete: planta, modelo e fita reversa
 	box(Vector3(2.2, 0.78, 0.95), Vector3(2.4, 0.39, 1.0), _mat_wood, true)
 	box(Vector3(2.25, 0.05, 1.0), Vector3(2.4, 0.81, 1.0), _mat_dark_metal, false)
@@ -4637,6 +4638,7 @@ func _build_quarto() -> void:
 	rl1.pixel_size = 0.0016
 	rl1.modulate = Color(0.92, 0.86, 0.68)
 	rl1.position = Vector3(2.75, 1.20, 0.42)
+	rl1.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_maq_ruler.add_child(rl1)
 	var rl2 := Label3D.new()
 	rl2.text = "PAREDE SUL — 4ª JANELA NÃO ESTÁ NA PLANTA"
@@ -4644,6 +4646,7 @@ func _build_quarto() -> void:
 	rl2.pixel_size = 0.0015
 	rl2.modulate = Color(0.86, 0.30, 0.22)
 	rl2.position = Vector3(2.75, 1.31, 0.42)
+	rl2.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_maq_ruler.add_child(rl2)
 	# fita reversa física: corpo, etiqueta e dois carretéis
 	var tape := Node3D.new()
@@ -4663,6 +4666,13 @@ func _build_quarto() -> void:
 		tape.add_child(reel)
 	box(Vector3(0.30, 0.012, 0.08), Vector3(0, 0.083, 0.14), _gold_material(), false, tape)
 	interact("reverse_tape", Vector3(2.85, 0.99, 1.05), Vector3(0.58, 0.3, 0.44), "OUVIR A FITA REVERSA", func() -> void: main.play_reverse_tape(), bool(Game.get_flag("eo04_solved", false)))
+	var mesa_kids := get_children().slice(mesa_i)
+	var mesa_root := Node3D.new()
+	mesa_root.name = "EstudioMesa"
+	add_child(mesa_root)
+	for ch in mesa_kids:
+		ch.reparent(mesa_root, false)
+	mesa_root.position = Vector3(0.35, 0.0, -3.05)
 	# C6/P3 — VITROLA na parede oeste do Quarto? (sem agulha até desmontar o
 	# cassete de Oribela na mochila; depois toca o disco ao contrário).
 	box(Vector3(1.05, 0.72, 0.62), Vector3(-3.35, 0.36, 1.2), _mat_wood, true)
@@ -4698,6 +4708,7 @@ func _build_quarto() -> void:
 	add_child(vt_lbl)
 	interact("vitrola", Vector3(-3.20, 1.02, 1.2), Vector3(0.80, 0.42, 0.72),
 		"EXAMINAR A VITROLA", func() -> void: main.vitrola_use())
+	var lamp_i := get_child_count()
 	# luminária de mesa sobre a maquete
 	box(Vector3(0.14, 0.03, 0.14), Vector3(2.0, 0.84, 0.65), _mat_metal, false)
 	var stem := MeshInstance3D.new()
@@ -4719,6 +4730,13 @@ func _build_quarto() -> void:
 	shade.position = Vector3(2.0, 1.22, 0.65)
 	add_child(shade)
 	_lamp(Vector3(2.0, 1.28, 0.65), Color(1.0, 0.86, 0.58), 0.55, 2.8, false)
+	var lamp_kids := get_children().slice(lamp_i)
+	var lamp_root := Node3D.new()
+	lamp_root.name = "EstudioLamp"
+	add_child(lamp_root)
+	for ch in lamp_kids:
+		ch.reparent(lamp_root, false)
+	lamp_root.position = Vector3(0.35, 0.0, -3.05)
 	# cama e armário: o “Quarto?” precisa ler como quarto, não só como bancada
 	# F7: colchão no chão em GLB (asy_mattress_floor nativo 1,226×0,199×1,941 →
 	# fit width 1,35: 1,35×0,22×2,14 m, centro z 0,70); caixote e cabeceira saíram.
@@ -4727,7 +4745,7 @@ func _build_quarto() -> void:
 	# F7: armário em GLB (vintage_cabinet nativo 2,022×2,235×0,670 → fit height
 	# 2,0: 1,81×2,0×0,60 m); o painel secreto (secret_wall) e a parede falsa
 	# atrás da bancada ficam exatamente como estavam.
-	AssetLibrary.place(self, "vintage_cabinet", Vector3(3.0, 0.0, -2.70), 0.0, {"fit": "height", "size": 2.0, "collide": true})
+	AssetLibrary.place(self, "vintage_cabinet", Vector3(-2.6, 0.0, 3.58), PI, {"fit": "height", "size": 2.0, "collide": true})
 	# parede de câmeras antigas
 	# F7: 5 câmeras de fole em GLB (asy_camera_bellows nativo 0,765×1,872×0,727 →
 	# fit height 0,55: 0,22×0,55×0,21 m), ancoradas pelo centro, alternando a altura.
@@ -4763,6 +4781,28 @@ func _build_quarto() -> void:
 	for i in range(4):
 		box(Vector3(0.38, 0.28, 0.012), Vector3(-1.4 + i * 0.46, 1.75, -4.0), _mat_paper, false)
 	_papers_on_floor(1.8, 1.1, 2)
+	# C6 — divisória do ESTÚDIO (norte) com o QUARTO? (sul) e a Câmara Escura
+	# (leste): parede em z −1,20, vão largo (x −0,45..3,00) e pilar em x 3,00;
+	# o armário vintage_cabinet saiu do NE para a parede sul (x −2,6, z 3,58).
+	box(Vector3(3.55, h, 0.16), Vector3(-2.225, h * 0.5, -1.20), _mat_wood, true)
+	box(Vector3(1.00, h, 0.16), Vector3(3.50, h * 0.5, -1.20), _mat_wood, true)
+	box(Vector3(3.45, 0.72, 0.16), Vector3(1.275, 2.64, -1.20), _mat_wood, true)
+	box(Vector3(0.16, h, 0.16), Vector3(3.00, h * 0.5, -1.20), _mat_wood, true)
+	var est_lbl := Label3D.new()
+	est_lbl.text = "ESTÚDIO"
+	est_lbl.font_size = 54
+	est_lbl.pixel_size = 0.0022
+	est_lbl.modulate = Color(0.84, 0.73, 0.46)
+	est_lbl.position = Vector3(-2.25, 1.95, -1.10)
+	add_child(est_lbl)
+	var qrt_lbl := Label3D.new()
+	qrt_lbl.text = "QUARTO?"
+	qrt_lbl.font_size = 54
+	qrt_lbl.pixel_size = 0.0022
+	qrt_lbl.modulate = Color(0.80, 0.70, 0.52)
+	qrt_lbl.rotation.y = PI
+	qrt_lbl.position = Vector3(-2.25, 1.95, -1.31)
+	add_child(qrt_lbl)
 	spawn_position = Vector3(0, 0.05, d * 0.5 - 1.35)
 
 

@@ -1157,11 +1157,17 @@ func _phase_c6_measure() -> void:
 		if str((n as Label3D).text).contains("9,2 m") and str((n as Label3D).text).contains("1:50"):
 			measure_ok = true
 	_check("régua mostra 9,2 m × 5,6 m (1:50) e a parede sul", measure_ok)
-	main.player.global_position = Vector3(1.90, 0.06, 1.75)
+	_check("divisória do Estúdio existe (3 cômodos: Estúdio/Quarto?/Câmara)", main.world.find_children("EstudioMesa", "Node3D", true, false).size() == 1 and _label_contains_any(main.world, "ESTÚDIO"))
+	main.player.global_position = Vector3(3.10, 0.06, -3.25)
 	await _pframes(8)
-	await _aim_at(Vector3(2.75, 1.06, 0.85))
+	await _aim_at(Vector3(3.10, 1.04, -2.20))
 	await _w(0.5)
 	await _shot("c6_regua_maquete")
+	main.player.global_position = Vector3(-2.25, 0.06, 0.75)
+	await _pframes(8)
+	await _aim_at(Vector3(-2.25, 1.80, -1.20))
+	await _w(0.4)
+	await _shot("c6_estudio_divisoria")
 
 
 ## C7 (início) — FITA 01 picotada em 7 trechos: progresso derivado dos marcos
@@ -4333,6 +4339,13 @@ func _aim_at(point: Vector3) -> void:
 	main.player.set("_target_yaw", yaw)
 	main.player.set_pitch(pitch)
 	await _pframes(4)
+
+
+func _label_contains_any(root_node: Node, needle: String) -> bool:
+	for n in root_node.find_children("*", "Label3D", true, false):
+		if str((n as Label3D).text).contains(needle):
+			return true
+	return false
 
 
 func _area(id: String) -> Area3D:
