@@ -198,3 +198,98 @@ const DESIGNS := {
 static func design_for_title(title: String) -> String:
 	return str(DESIGNS.get(title, ""))
 
+
+## Caminho do design (PNG) de um documento pelo id do interato ("doc_<id>").
+## Fonte única: o mesmo título que _show_note usa para abrir o zoom.
+static func design_for_doc(doc_id: String) -> String:
+	var d: Dictionary = DOCS.get(doc_id, {})
+	if d.is_empty():
+		return ""
+	return design_for_title(str(d.get("title", "")))
+
+
+## Textura compartilhada do papel do documento `doc_id`: exatamente a imagem
+## que o zoom abre ao interagir (DESIGNS), com mipmaps para uso em 3D (parede).
+## O cache é por id; devolve null para id desconhecido ou sem design.
+static var _doc_tex_cache: Dictionary = {}
+
+static func texture_for(doc_id: String) -> Texture2D:
+	if _doc_tex_cache.has(doc_id):
+		return _doc_tex_cache[doc_id]
+	var path := design_for_doc(doc_id)
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var src: Texture2D = load(path)
+	if src == null:
+		return null
+	var out: Texture2D = src
+	var img: Image = src.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		if not img.has_mipmaps():
+			img.generate_mipmaps()
+		out = ImageTexture.create_from_image(img)
+	_doc_tex_cache[doc_id] = out
+	return out
+
+
+
+## Verso próprio (opcional) de alguns papéis — chave = título do design (como em
+## DESIGNS). Campos: `stamp` (carimbo, maiúsculas, 1–2 linhas; `stamp_angle`,
+## `stamp_pos`), `note` (anotação a lápis; `note_angle`, `note_pos`). Posições
+## em fração da folha VISTA DE COSTAS ([0,0] = canto superior esquerdo do
+## verso). Papel sem entrada aqui recebe o verso procedural do visor (tinta da
+## frente atravessada + dobras + manchas). Sem spoiler de senha/solução.
+const BACKS := {
+	"AVISO AOS FUNCIONÁRIOS": {
+		"stamp": "RECEBIDO
+SETOR DE PESSOAL",
+		"stamp_pos": [0.70, 0.16],
+		"note": "afixar no mural do corredor — C.",
+		"note_pos": [0.5, 0.72],
+	},
+	"AVISO DE LACRE — SETOR LESTE": {
+		"stamp": "CIENTE
+T.U.R. · DIRETORIA",
+		"stamp_pos": [0.30, 0.80],
+		"stamp_angle": -6.0,
+	},
+	"REQUISIÇÃO DE MATERIAL": {
+		"stamp": "DEFERIDO EM PARTE
+Nº 117/5913",
+		"stamp_pos": [0.66, 0.82],
+		"stamp_angle": -6.0,
+	},
+	"RECIBO DE CONSERTO — JERICÓ": {
+		"stamp": "QUITADO
+12/07/5913",
+		"stamp_pos": [0.70, 0.20],
+		"stamp_angle": -9.0,
+		"note": "obrigado pela paciência. — J.",
+		"note_pos": [0.5, 0.64],
+		"note_angle": 3.5,
+	},
+	"DIÁRIO DA BELA — O. NARCISO": {
+		"stamp": "ACHADOS E PERDIDOS
+ETIQUETA 5874",
+		"stamp_pos": [0.66, 0.15],
+		"note": "encontrado aberto na mochila.",
+		"note_pos": [0.5, 0.76],
+	},
+	"LISTA DE RAMAIS": {
+		"stamp": "CONFERIDO
+12/07/5913",
+		"stamp_pos": [0.70, 0.84],
+		"stamp_angle": -5.0,
+	},
+	"FICHA C-11": {
+		"stamp": "ARQUIVADO
+C-11",
+		"stamp_pos": [0.72, 0.80],
+	},
+}
+
+
+static func back_for_title(title: String) -> Dictionary:
+	return BACKS.get(title, {})

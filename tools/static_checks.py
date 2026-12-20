@@ -30,6 +30,9 @@ FORBIDDEN = [
     # reforma 20/12/2026: pedidos 3 e 9 do autor
     "não fique parado na frente da tela",
     "MAPA DE PERGUNTAS",
+    # pedido do autor (20/12/2026): texto de canto da pausa removido da UI
+    "ele não pausa.",
+    "ELE NÃO PAUSA",
 ]
 
 problems: list[str] = []
@@ -134,6 +137,8 @@ def main_calls() -> None:
     vars_ = set(re.findall(r'^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\b', main_src, re.M))
     for p in RUNTIME:
         if p.name == "asfitas_main.gd":
+            continue
+        if p.parent.name == "qa":      # scripts/qa/phase_*.gd são fases de teste: acessam main por dentro de propósito
             continue
         src = read(p)
         rel = p.relative_to(ROOT).as_posix()

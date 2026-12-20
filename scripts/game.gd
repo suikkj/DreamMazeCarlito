@@ -73,20 +73,24 @@ const ACTIONS := {
 	"mic": [KEY_Q],
 	"rewind": [KEY_R],
 	"focus": [KEY_Z],
-	"inventory": [KEY_I],
+	"inventory": [KEY_TAB],
 	"journal": [KEY_J],
-	"map": [KEY_TAB],
+	"map": [KEY_M],
 	"pause": [KEY_ESCAPE],
 	"ui_cancel_alt": [KEY_BACKSPACE],
 }
 
 var run: Dictionary = {}
-var settings: Dictionary = {
+## Valores de fábrica das opções ("Restaurar padrões" volta para cá; arquivos de
+## config antigos ganham sozinhos o padrão de qualquer chave nova).
+const DEFAULTS := {
 	"master": 0.85,
 	"sfx": 0.95,
 	"music": 0.65,
 	"ambience": 0.75,
 	"creature": 0.9,
+	"ui": 1.0,
+	"voice": 1.0,
 	"sensitivity": 1.0,
 	"fullscreen": false,
 	"ui_scale": 1.0,
@@ -108,7 +112,41 @@ var settings: Dictionary = {
 	"objetivo_hud": 0.0,
 	# Discord Rich Presence (Opções > "presença no discord"; padrão ligado)
 	"discord_presence": true,
+	# Tela (SettingsApply.apply_window): 0 janela · 1 tela cheia · 2 sem borda
+	"window_mode": 0,
+	"resolution": "1280x720",
+	"monitor": 0,
+	"vsync": 1,
+	"max_fps": 0,
+	"brightness": 1.0,
+	# Renderização (SettingsApply.apply_graphics): ALTO = padrão do project.godot
+	"quality_preset": 2,
+	"render_scale": 0.62,
+	"render_scale_mode": 0,
+	"msaa_3d": 0,
+	"anti_aliasing": 0,
+	"shadow_quality": 1,
+	"ssao": true,
+	"ssr": false,
+	"glow": true,
+	"volumetric_fog": 2,
+	"anisotropic": 2,
+	"mesh_lod": 1.0,
+	# Som: silenciar sem foco e dispositivo de saída (índice em get_output_device_list)
+	"mute_unfocused": true,
+	"audio_device_index": 0,
+	# Controles e câmera (player.gd lê estas chaves)
+	"invert_y": false,
+	"fov": 74.0,
+	"head_bob": 1.0,
+	"hand_shake": 1.0,
+	# Acessibilidade
+	"reduce_motion": false,
+	"subtitle_size": 1.0,
+	# Remapeamento de teclas: ação do InputMap → keycode físico (só o que mudou)
+	"keys": {},
 }
+var settings: Dictionary = DEFAULTS.duplicate(true)
 
 ## Chaves espelhadas (UI v3 ↔ UI v2) para não quebrar opções antigas.
 const SETTING_ALIASES := {
@@ -131,6 +169,9 @@ var _ducked := false
 
 ## QA em segundo plano (--qa-offscreen): nunca captura o mouse do usuário.
 var qa_no_capture := false
+## QA em segundo plano: também proíbe qualquer mudança de janela/monitor/resolução
+## (SettingsApply.apply_window ignora tudo enquanto isto estiver ligado).
+var qa_lock_window := false
 
 ## Saves da run atual: um snapshot por objetivo concluído, usado pelo menu de
 ## rebobinar das fitas (desktop) para o jogador voltar a um objetivo anterior.
@@ -152,7 +193,22 @@ func _ready() -> void:
 	has_save = FileAccess.file_exists(SAVE_PATH)
 	run = _fresh_run(START_SEED)
 	load_settings()
+	# toda mudança de opção reaplica no motor (SettingsApply), venha de onde vier
+	if not settings_changed.is_connected(_on_settings_changed):
+		settings_changed.connect(_on_settings_changed)
 	apply_settings()
+
+
+func _on_settings_changed() -> void:
+	apply_settings()
+
+
+## Foco da janela: "silenciar ao perder o foco" (SettingsApply ignora em QA).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		SettingsApply.apply_focus_mute(self, false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		SettingsApply.apply_focus_mute(self, true)
 
 
 func _setup_input() -> void:
@@ -163,6 +219,23 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = key
 			InputMap.action_add_event(action, ev)
+
+
+## Rótulo curto da tecla ligada a uma ação do InputMap, para dicas e textos
+## (ex.: "map" → "M", "inventory" → "TAB", "journal" → "J"). Lê o InputMap
+## em tempo de execução: se a ação for remapeada em Opções, a dica acompanha
+## sozinha. Use sempre isto em texto de UI em vez de letra fixa. `fallback`
+## é devolvido quando a ação não existe ou não tem tecla (ex.: alvo de controle).
+func key_label(action: String, fallback: String = "") -> String:
+	if not InputMap.has_action(action):
+		return fallback
+	for ev: InputEvent in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			var k := ev as InputEventKey
+			var code: int = k.physical_keycode if k.physical_keycode != 0 else k.keycode
+			if code != 0:
+				return OS.get_keycode_string(code).to_upper()
+	return fallback
 
 
 ## Plantas baixas das salas (mapa multilayer). loc -> {walls: [[x,z,w,d]...], elevator: [x,z,yaw]}
@@ -680,6 +753,9 @@ func record_objective_save(label := "OBJETIVO CONCLUÍDO") -> int:
 	var snap: Dictionary = run.duplicate(true)
 	snap.erase("run_saves")
 	snap["saved_at"] = Time.get_unix_time_from_system()
+	# a22: a sala/andar onde o objetivo foi concluído — é para cá que o jogador
+	# renasce ao morrer (saves antigos não têm estes campos; ver last_save_room).
+	var snap_flags: Dictionary = run.get("flags", {}) if run.get("flags") is Dictionary else {}
 	var entry := {
 		"index": run_saves.size(),
 		"step": story_step(),
@@ -687,6 +763,8 @@ func record_objective_save(label := "OBJETIVO CONCLUÍDO") -> int:
 		"objective": current_objective(),
 		"saved_at": float(snap.get("saved_at", Time.get_unix_time_from_system())),
 		"playtime": float(run.get("playtime", 0.0)),
+		"room": str(snap_flags.get("location", "")),
+		"floor": current_floor(),
 		"snapshot": snap,
 	}
 	run_saves.append(entry)
@@ -739,6 +817,91 @@ func rewind_to_run_save(index: int) -> bool:
 	if run.get("room_plans") is Dictionary:
 		for pk in (run["room_plans"] as Dictionary).keys():
 			room_plans[str(pk)] = run["room_plans"][pk]
+	_last_objective_key = _objective_key()
+	if in_game and not save_disabled:
+		save_game(true)
+	state_changed.emit()
+	progress_changed.emit()
+	return true
+
+
+## a22 — sala do último save: onde o último objetivo foi concluído. É para
+## essa sala que o jogador renasce ao morrer (e no "voltar ao último ponto").
+## Retrocompatível com saves antigos: entradas de run_saves sem "room" caem na
+## location gravada no snapshot e, quando o save foi feito dentro do labirinto,
+## na sala do andar salvo (maze_floor/floor). Sem nenhum ponto de rebobinar,
+## vale a última sala concluída da história (coerente com o progresso); "" se
+## ainda não há progresso (o Main cai para o corredor, o início do jogo).
+func last_save_room() -> String:
+	if not run_saves.is_empty():
+		var e: Variant = run_saves[run_saves.size() - 1]
+		if e is Dictionary:
+			var d: Dictionary = e
+			var room := str(d.get("room", ""))
+			if _is_save_room(room):
+				return room
+			var snap_v: Variant = d.get("snapshot", null)
+			if snap_v is Dictionary:
+				var snap: Dictionary = snap_v
+				var sflags: Variant = snap.get("flags", {})
+				if sflags is Dictionary:
+					room = str((sflags as Dictionary).get("location", ""))
+					if _is_save_room(room):
+						return room
+				var fl := int(snap.get("maze_floor", -2)) if room == "labirinto" else int(snap.get("floor", -1))
+				var derived := location_for_floor(fl)
+				if _is_save_room(derived):
+					return derived
+		return ""
+	var order := story_order()
+	var step := story_step()
+	if step > 0 and not order.is_empty():
+		var last := str(order[clampi(step - 1, 0, order.size() - 1)])
+		if _is_save_room(last):
+			return last
+	return ""
+
+
+## Sala de verdade: não vazia, não o labirinto e com andar próprio.
+func _is_save_room(room: String) -> bool:
+	return room != "" and room != "labirinto" and floor_for_location(room) != -99
+
+
+## a22 — devolve a run ao estado do último save (objetivos, itens, flags,
+## mundo) SEM descartar o ponto de rebobinar. É o que o renascer faz: volta
+## para a sala do save com o estado daquele momento. Mortes e tempo jogado
+## são cumulativos e não voltam atrás.
+func restore_last_save() -> bool:
+	if run_saves.is_empty():
+		return false
+	var e: Variant = run_saves[run_saves.size() - 1]
+	if not (e is Dictionary):
+		return false
+	var snap_v: Variant = (e as Dictionary).get("snapshot", null)
+	if not (snap_v is Dictionary):
+		return false
+	var snap: Dictionary = snap_v
+	var keep: Array = run_saves.duplicate(true)
+	var deaths_now := int(run.get("deaths", 0))
+	var playtime_now := float(run.get("playtime", 0.0))
+	var restored: Dictionary = _fresh_run(int(snap.get("seed", START_SEED)))
+	for k: String in restored.keys():
+		if snap.has(k):
+			var v: Variant = snap[k]
+			restored[k] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	restored["version"] = SAVE_VERSION
+	restored["deaths"] = maxi(deaths_now, int(restored.get("deaths", 0)))
+	restored["playtime"] = maxf(playtime_now, float(restored.get("playtime", 0.0)))
+	restored["run_saves"] = keep
+	run = restored
+	run_saves = keep
+	room_plans = {}
+	if run.get("room_plans") is Dictionary:
+		for pk in (run["room_plans"] as Dictionary).keys():
+			room_plans[str(pk)] = run["room_plans"][pk]
+	var wso := get_node_or_null("/root/WorldState")
+	if wso != null:
+		wso.from_dict(run.get("world_state", {}) if run.get("world_state") is Dictionary else {})
 	_last_objective_key = _objective_key()
 	if in_game and not save_disabled:
 		save_game(true)
@@ -901,6 +1064,8 @@ func load_settings() -> void:
 	for k: String in SETTING_ALIASES.keys():
 		if d.has(k) and not d.has(SETTING_ALIASES[k]):
 			settings[SETTING_ALIASES[k]] = settings[k]
+	# config antiga (fullscreen sem window_mode, sem "keys"...) ganha o que falta
+	SettingsApply.migrate(settings)
 
 
 func get_setting(key: String, fallback: Variant = null) -> Variant:
@@ -915,6 +1080,9 @@ func set_setting(key: String, value: Variant, persist := true) -> void:
 	settings[key] = value
 	if SETTING_ALIASES.has(key):
 		settings[SETTING_ALIASES[key]] = value
+	# espelha fullscreen ↔ window_mode, expande a predefinição de qualidade e
+	# marca "personalizado" quando um item de renderização muda à mão
+	SettingsApply.after_set(self, key)
 	if persist:
 		save_settings()
 	settings_changed.emit()
@@ -928,18 +1096,42 @@ func save_settings() -> void:
 	f.close()
 
 
+## Aplica TODAS as opções ao motor (som, tela, renderização, câmera, teclas).
+## A lógica mora em scripts/asfitas/settings_apply.gd; em QA offscreen a janela
+## não é tocada (qa_lock_window).
 func apply_settings() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(float(settings.get("master", 0.85)), 0.0, 1.0)) - (14.0 if _ducked else 0.0))
-	AudioServer.set_bus_volume_db(1, linear_to_db(clampf(float(settings.get("music", 0.65)), 0.0, 1.0)))
-	AudioServer.set_bus_volume_db(2, linear_to_db(clampf(float(settings.get("sfx", 0.95)), 0.0, 1.0)))
-	AudioServer.set_bus_volume_db(3, linear_to_db(clampf(float(settings.get("creature", 0.9)), 0.0, 1.0)))
-	AudioServer.set_bus_volume_db(4, linear_to_db(clampf(float(settings.get("ambience", 0.75)), 0.0, 1.0)))
-	if DisplayServer.get_name() != "headless":
-		var scale := clampf(float(settings.get("ui_scale", 1.0)), 0.75, 2.0)
-		get_tree().root.content_scale_factor = scale
-	var fs := bool(settings.get("fullscreen", false))
-	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
+	SettingsApply.apply(self)
+
+
+## "Restaurar padrões": tudo volta ao de fábrica, menos o boot já visto.
+func reset_settings() -> void:
+	var seen := bool(settings.get("boot_seen", false))
+	settings = DEFAULTS.duplicate(true)
+	settings["boot_seen"] = seen
+	save_settings()
+	apply_settings()
+	settings_changed.emit()
+
+
+## Remapeia uma ação (tecla física). Recusa teclas reservadas (Esc) e teclas já
+## usadas por outra ação — sem conflito duplicado. Persiste em settings["keys"].
+func set_keybind(action: String, keycode: int) -> bool:
+	if keycode <= 0 or keycode in SettingsApply.RESERVED_KEYS:
+		return false
+	if SettingsApply.key_conflict(action, keycode) != "":
+		return false
+	var keys: Dictionary = settings.get("keys", {})
+	keys[action] = keycode
+	settings["keys"] = keys
+	save_settings()
+	settings_changed.emit()
+	return true
+
+
+func reset_keybinds() -> void:
+	settings["keys"] = {}
+	save_settings()
+	settings_changed.emit()
 
 
 func duck_audio(on: bool) -> void:

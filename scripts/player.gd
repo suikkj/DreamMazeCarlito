@@ -38,6 +38,14 @@ var nv_blend := 0.0
 var noise_level := 0.0
 var alive := true
 var mouse_sens := 0.0022
+## Opções de câmera (apply_camera_settings, chamado no _ready e a cada
+## settings_changed): campo de visão, eixo Y, balanço, tremor de mão e
+## "reduzir movimento". Os padrões reproduzem exatamente o comportamento original.
+var _fov_base := 74.0
+var _invert_y := false
+var _bob_scale := 1.0
+var _shake_scale := 1.0
+var _reduce_motion := false
 var cinematic := false
 var footstep_surface := "concrete"
 var hidden := false
@@ -261,6 +269,9 @@ func _ready() -> void:
 	_target_yaw = rotation.y
 	_target_pitch = _pitch
 	Input.mouse_mode = Game.capture_mode()
+	apply_camera_settings()
+	if not Game.settings_changed.is_connected(apply_camera_settings):
+		Game.settings_changed.connect(apply_camera_settings)
 
 
 func _style_camcorder(root: Node) -> void:
@@ -373,6 +384,28 @@ func _load_audio() -> void:
 		_nv_off_sound = load("res://assets/audio/nv_off.ogg")
 
 
+## Giro da câmera para um deslocamento do mouse (separado para o QA e para o
+## "inverter eixo Y" das Opções).
+func _apply_mouse_look(rel: Vector2) -> void:
+	_target_yaw -= rel.x * mouse_sens
+	var dy := rel.y * mouse_sens * (-1.0 if _invert_y else 1.0)
+	_target_pitch = clampf(_target_pitch - dy, -1.35, 1.35)
+
+
+## Lê as opções de câmera/controles de Game.settings. Padrões = jogo original
+## (sensibilidade 1.0 → 0.0022, fov 74, balanço 1.0, tremor 1.0).
+func apply_camera_settings() -> void:
+	var s: Dictionary = Game.settings
+	mouse_sens = MOUSE_SENS * clampf(float(s.get("sensitivity", 1.0)), 0.2, 2.5)
+	_invert_y = bool(s.get("invert_y", false))
+	_fov_base = clampf(float(s.get("fov", 74.0)), 70.0, 100.0)
+	_reduce_motion = bool(s.get("reduce_motion", false))
+	_bob_scale = 0.0 if _reduce_motion else clampf(float(s.get("head_bob", 1.0)), 0.0, 1.5)
+	_shake_scale = 0.0 if _reduce_motion else clampf(float(s.get("hand_shake", 1.0)), 0.0, 2.0)
+	if camera != null:
+		camera.fov = _fov_base
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if cinematic:
 		return
@@ -389,8 +422,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_drag_moved = true
 			_drag_it.drag(mm.relative, self)
 		elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			_target_yaw -= mm.relative.x * mouse_sens
-			_target_pitch = clampf(_target_pitch - mm.relative.y * mouse_sens, -1.35, 1.35)
+			_apply_mouse_look(mm.relative)
 	if event.is_action_pressed("night_vision"):
 		set_night_vision(not night_vision)
 	if event.is_action_pressed("mic"):
@@ -498,21 +530,24 @@ func _physics_process(delta: float) -> void:
 			if noise_level > 0.0 and _step_sounds.size() > 0:
 				get_tree().call_group("entity", "hear_noise", global_position, noise_level)
 				get_tree().call_group("threat_director", "emit_noise", global_position, noise_level)
-	# bob, respiração e inclinação de câmera na mão
+	# bob, respiração e inclinação de câmera na mão (escalas das Opções: balanço,
+	# tremor de mão e "reduzir movimento"; 1.0 = comportamento original)
 	_bob += delta * (6.0 + speed * 1.6)
-	var bob_amp := 0.032 if speed > 0.3 else 0.008
+	var bob_amp := (0.032 if speed > 0.3 else 0.008) * _bob_scale
 	head.position.y = lerpf(head.position.y, (CAM_CROUCH_HEIGHT if crouching else CAM_HEIGHT) + sin(_bob) * bob_amp, 10.0 * delta)
-	var hand := Vector3(sin(_bob * 0.51) * 0.014, cos(_bob * 0.63) * 0.010, 0.0)
+	var hand := Vector3(sin(_bob * 0.51) * 0.014, cos(_bob * 0.63) * 0.010, 0.0) * _shake_scale
 	_sway = _sway.lerp(hand, 6.0 * delta)
-	var breathe := sin(Time.get_ticks_msec() / 1000.0 * 1.1) * 0.0018
+	var breathe := sin(Time.get_ticks_msec() / 1000.0 * 1.1) * 0.0018 * _shake_scale
 	camera.position = _sway + Vector3(0, breathe, 0)
-	camera.rotation.x = lerpf(camera.rotation.x, sin(_bob * 0.63) * 0.004, 4.0 * delta)
-	var target_roll := -input_dir.x * 0.018 + sin(_bob * 0.37) * 0.007
+	camera.rotation.x = lerpf(camera.rotation.x, sin(_bob * 0.63) * 0.004 * _shake_scale, 4.0 * delta)
+	var target_roll := (-input_dir.x * 0.018 + sin(_bob * 0.37) * 0.007) * _shake_scale
 	camera.rotation.z = lerpf(camera.rotation.z, target_roll, 6.0 * delta)
-	camera.fov = lerpf(camera.fov, (58.0 if focusing else 74.0) + (4.0 if running and speed > 1.0 and not focusing else 0.0), 5.0 * delta)
+	var fov_focus := _fov_base * (58.0 / 74.0)
+	var fov_run := 4.0 if (running and speed > 1.0 and not focusing and not _reduce_motion) else 0.0
+	camera.fov = lerpf(camera.fov, (fov_focus if focusing else _fov_base) + fov_run, 5.0 * delta)
 	if _scare_time > 0.0:
 		_scare_time = maxf(0.0, _scare_time - delta)
-		var k := _scare_strength * (_scare_time / _scare_duration)
+		var k := _scare_strength * (_scare_time / _scare_duration) * _shake_scale
 		camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * 0.022 * k
 		camera.rotation.x += randf_range(-1.0, 1.0) * 0.016 * k
 		camera.rotation.z += randf_range(-1.0, 1.0) * 0.022 * k

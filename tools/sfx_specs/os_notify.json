@@ -1,0 +1,77 @@
+{
+  "name": "os_notify",
+  "sample_rate": 48000,
+  "length_s": 0.66,
+  "tracks": [
+    {
+      "name": "corpo",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 2,
+        "osc2_wave": 3,
+        "osc2_semitones": 12,
+        "osc2_detune": 3,
+        "osc_mix": 26,
+        "cutoff": 480,
+        "resonance": 8,
+        "filter_env_amount": 30,
+        "filter_attack": 4,
+        "filter_decay": 160,
+        "filter_sustain": 0,
+        "filter_release": 160,
+        "amp_attack": 5,
+        "amp_decay": 180,
+        "amp_sustain": 0,
+        "amp_release": 170,
+        "level": -5
+      },
+      "notes": [
+        {
+          "pitch": 50,
+          "start_s": 0.0,
+          "length_s": 0.16,
+          "velocity": 110
+        },
+        {
+          "pitch": 45,
+          "start_s": 0.165,
+          "length_s": 0.16,
+          "velocity": 100
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 3,
+            "mix": 35
+          }
+        },
+        {
+          "plugin": "plate_reverb",
+          "params": {
+            "mix": 14,
+            "decay": 0.9,
+            "damping": 2800,
+            "low_cut": 80
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "lpf_on": 1,
+            "lpf_freq": 1300,
+            "lpf_slope": 1
+          }
+        }
+      ],
+      "volume_db": -2.0
+    }
+  ],
+  "post": {
+    "lowpass_hz": 1100,
+    "highpass_hz": 45,
+    "fade_out_ms": 60
+  }
+}
