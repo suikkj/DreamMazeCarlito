@@ -82,7 +82,7 @@ static func run(q) -> void:
 			if cab != null:
 				var a1 := _angles(cab)
 				print("[ARMARIO] amostras=%s" % str(samples))
-				q._check("as duas portas abrem ao interagir (≥ 1,3 rad ≈ 75°)", a1[0] > 1.3 and a1[1] > 1.3, "ang=%.3f/%.3f" % [a1[0], a1[1]])
+				q._check("as duas portas abrem ao interagir (≥ 1,15 rad ≈ 66°)", a1[0] > 1.15 and a1[1] > 1.15, "ang=%.3f/%.3f" % [a1[0], a1[1]])
 				var inter := 0
 				var back := 0
 				var prev := -1.0
@@ -117,7 +117,7 @@ static func run(q) -> void:
 		var cab2: Node = _cabinet_node(q)
 		if cab2 != null:
 			var a2 := _angles(cab2)
-			q._check("ao voltar ao Escritório o armário continua aberto", a2[0] > 1.3 and a2[1] > 1.3, "ang=%.3f/%.3f" % [a2[0], a2[1]])
+			q._check("ao voltar ao Escritório o armário continua aberto", a2[0] > 1.15 and a2[1] > 1.15, "ang=%.3f/%.3f" % [a2[0], a2[1]])
 		else:
 			q._check("ao voltar ao Escritório o armário continua aberto", false, "sem nó")
 
@@ -160,10 +160,11 @@ static func _inspection_shots(q, cab: Node) -> void:
 	if c == Vector3.ZERO:
 		return
 	_set_inspect(q, true)
-	# frente 3/4, mais perto (portas abertas ocupam a frente)
-	await _free_shot(q, c + Vector3(1.35, 0.5, 2.45), c + Vector3(-0.05, 0.05, 0.0), "armario_devlight")
-	# de lado, para ver as prateleiras e o que está guardado
-	await _free_shot(q, c + Vector3(2.05, 0.85, 1.15), c + Vector3(0.0, 0.15, 0.05), "armario_devlight_lado")
+	# frente 3/4 (quase de frente, um pouco à direita): as duas folhas em V, com
+	# a esquerda mostrando a face interna e a direita a face externa + puxador
+	await _free_shot(q, c + Vector3(0.62, 0.46, 2.55), c + Vector3(0.0, 0.05, 0.0), "armario_devlight")
+	# rente à boca do armário: prateleiras e o que está guardado
+	await _free_shot(q, c + Vector3(0.08, 0.30, 1.35), c + Vector3(0.0, 0.0, -0.15), "armario_devlight_interior")
 	# de longe: o armário em relação às paredes, estante, relógio e chão
 	await _free_shot(q, c + Vector3(2.75, 0.72, 3.05), c, "armario_devlight_ambiente")
 	_set_inspect(q, false)

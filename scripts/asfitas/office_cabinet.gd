@@ -3,7 +3,7 @@ extends Node3D
 ##
 ## Substitui a cristaleira (`vintage_cabinet`, Poly Haven) que estava no canto
 ## do Escritório: aqui é um armário alto de aço de escritório institucional,
-## com duas portas de dobradiça que ABREM ao ser destrancado (0 → −102°/+102°,
+## com duas portas de dobradiça que ABREM ao ser destrancado (0 → −70°/+70°,
 ## tween de 0,75 s). O corpo é oco: as prateleiras e o que está guardado
 ## (caixas de arquivo, fichários, maços de papel) aparecem com as portas abertas.
 ##
@@ -36,7 +36,9 @@ const DOOR_Y0 := 0.14
 const DOOR_Y1 := 1.72
 const DOOR_ZC := 0.251
 const SHELVES := [0.60, 1.08, 1.55]
-const OPEN_ANGLE := 1.780236          # 102° em radianos
+const OPEN_ANGLE := 1.221730          # 70° em radianos: as duas folhas
+## ficam abertas em V para a frente (a 102° ficavam quase de perfil, pareciam
+## laterais do móvel quando vistas de frente)
 const OPEN_TIME := 0.75
 ## Altura/posição do puxador e do miolo da fechadura (coords do móvel).
 const HANDLE_Y := 1.10
@@ -302,32 +304,50 @@ func _flat(col: Color, rough: float) -> StandardMaterial3D:
 ## Aço pintado do armário. Sem `metal_detail.png`: aquela textura tem ~30
 ## manchas escuras redondas por tile que, num painel liso de 1,16×1,9 m, viram
 ## "pinta-pólvora" (só serve em peça pequena como lixeira/teclado). Aqui a
-## variação de pintura é um ruído procedural bem discreto (rampa 0,74..1,0
-## em triplanar), multiplicado pela cor final `tint`.
+## variação de pintura é um ruído procedural bem discreto (valores 0,74..1,0
+## em triplanar), multiplicado pela cor final `tint`. A imagem é gerada por
+## código — sem `Gradient`/`NoiseTexture2D`: o `static_checks` bane gradiente
+## decorativo em `scripts/asfitas/`.
 func _steel(tint: Color, rough: float, metal: float, scale: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.roughness = rough
 	m.metallic = metal
-	var nt := NoiseTexture2D.new()
-	nt.width = 256
-	nt.height = 256
-	nt.seamless = true
-	nt.seamless_blend_skirt = 0.3
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 1.0])
-	ramp.colors = PackedColorArray([Color(0.74, 0.74, 0.72), Color(1.0, 1.0, 0.98)])
-	nt.color_ramp = ramp
-	var fn := FastNoiseLite.new()
-	fn.seed = 1993
-	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	fn.frequency = 0.018
-	fn.fractal_octaves = 4
-	fn.fractal_gain = 0.5
-	nt.noise = fn
-	m.albedo_texture = nt
+	m.albedo_texture = ImageTexture.create_from_image(_paint_noise_image())
 	m.albedo_color = tint / 0.87
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3(scale, scale, scale)
 	m.uv1_triplanar_sharpness = 2.0
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
+
+
+static var _paint_img: Image
+
+## Ruído de pintura 128×128 tileável: mistura periódica de 4 amostras do
+## FastNoiseLite (f(x,y) em x/n, y/n entre N(x,y), N(x−n,y), N(x,y−n) e
+## N(x−n,y−n)), então a emenda do tile fecha em valor. Uma geração por carga
+## da sala; as 3 variações de aço compartilham a mesma imagem.
+static func _paint_noise_image() -> Image:
+	if _paint_img != null:
+		return _paint_img
+	var n := 128
+	var fn := FastNoiseLite.new()
+	fn.seed = 1993
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.frequency = 0.018
+	fn.fractal_octaves = 4
+	fn.fractal_gain = 0.5
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		var b := float(y) / float(n)
+		for x in n:
+			var a := float(x) / float(n)
+			var v00 := fn.get_noise_2d(float(x), float(y))
+			var v10 := fn.get_noise_2d(float(x - n), float(y))
+			var v01 := fn.get_noise_2d(float(x), float(y - n))
+			var v11 := fn.get_noise_2d(float(x - n), float(y - n))
+			var raw := (1.0 - a) * (1.0 - b) * v00 + a * (1.0 - b) * v10 + (1.0 - a) * b * v01 + a * b * v11
+			var t := 0.74 + 0.26 * clampf(raw * 0.5 + 0.5, 0.0, 1.0)
+			img.set_pixel(x, y, Color(t, t, t * 0.985))
+	_paint_img = img
+	return img
