@@ -1342,6 +1342,10 @@ func seal_elevator() -> void:
 		seal.position = _elev_at
 		add_child(seal)
 		box(Vector3(3.15, 3.6, 0.22), Vector3(0, 1.8, 0), _mat_concrete, true, seal)
+		# a cabine procedural (b02) era toda filha do nó Elevator, que sai junto; sem um
+		# miolo sólido atrás da parede o volume dela virava um bolsão livre isolado na
+		# grade de navegação do Drifter (fase nav: 10 células órfãs longe do labirinto)
+		box(Vector3(3.15, 3.6, 1.86), Vector3(0, 1.8, -1.03), _mat_concrete, true, seal)
 		box(Vector3(3.15, 0.16, 0.28), Vector3(0, 0.08, 0), _mat_dark_metal, false, seal)
 		_elevator_seal_nodes = [seal]
 	_off_area("elevator")
