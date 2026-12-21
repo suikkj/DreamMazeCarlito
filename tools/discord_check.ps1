@@ -46,7 +46,9 @@ try {
     Send-Frame $pipe 1 $act
     $r2 = Read-Frame $pipe
     if ($null -eq $r2) { Write-Output 'SET: EOF'; exit 5 }
-    if ($r2.text -match '"large_image":"dreammaze"') { Write-Output 'ARTE: OK (dreammaze apareceu de volta no SET_ACTIVITY)' }
+    # O Discord NÃO devolve a key: devolve o ID numérico do asset (snowflake) em large_image.
+    if ($r2.text -match '"large_image":"([0-9]+)"') { Write-Output ("ARTE: OK (key 'dreammaze' resolveu para o asset " + $Matches[1] + ")") }
+    elseif ($r2.text -match '"large_image"') { Write-Output ('ARTE: OK (large_image veio no SET_ACTIVITY)') }
     else { Write-Output 'ARTE: FALTANDO (o Discord descartou o large_image; suba docs/discord/dreammaze_rpc_1024.png em Rich Presence -> Art Assets com a key dreammaze)' }
     if ($r2.text -match '"name":"([^"]+)"') { Write-Output ("APP NAME: " + $Matches[1]) }
     Send-Frame $pipe 1 ('{"cmd":"SET_ACTIVITY","args":{"pid":' + $PID + '},"nonce":"check-2"}')

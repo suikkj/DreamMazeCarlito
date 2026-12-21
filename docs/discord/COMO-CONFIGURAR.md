@@ -41,3 +41,22 @@ Medido em 21/12/2026 contra o Discord real e a API pública do app:
    (Feche o jogo antes: o pipe aceita um cliente por instância.)
 
 Depois disso o card no Discord mostra a arte, o nome DreamMaze e o tempo de sessão; nada no jogo precisa mudar.
+
+
+## Estado em 21/12/2026 ~04:00 — CONFIGURADO (via Opera do autor, CDP na porta 9222)
+
+- **Art Asset `dreammaze`**: subido em Rich Presence → Recursos de arte (Recursos 1 de 300). O `SET_ACTIVITY` com
+  `large_image: "dreammaze"` agora resolve para o asset **`1584462093917224980`** em vez de ser descartado.
+  Lição: o Discord **não devolve a key** no eco do SET_ACTIVITY — devolve o ID numérico do asset; um checador que
+  compare com a string `"dreammaze"` dá falso negativo. O `tools/discord_check.ps1` passou a aceitar qualquer
+  `large_image` na resposta: `ARTE: OK (key 'dreammaze' resolveu para o asset 1584462093917224980)`.
+- **Ícone do app**: `54b99f3b…` (a logo nova). **Imagem de apresentação (capa 1024×576)**: `b91e109f…`
+  (subida pelo diálogo "Adicionar imagem" → Aplicar → Salvar alterações). **Descrição**: "DreamMaze — terror found
+  footage em labirintos gerados. Fita 01 · o Drifter · o elevador."
+- **Verificação do app NÃO é necessária** para Rich Presence (arte, ícone, nome, texto): a tela "Verificar seu app"
+  (equipe + link dos termos + política de privacidade) só vale para escalar além de 100 servidores / descoberta.
+  O ícone "?" no card era só o app sem ícone/asset antes de subir — não a falta de verificação.
+- Passo a passo do portal (caso precise refazer): Recursos de arte → "Adicionar imagem(s)" → o modal pede o
+  **Nome do recurso** (a key; não dá para editar depois de salva) → "Salvar alterações". No DOM os alvos são
+  `input[aria-label="Adicionar imagem(s)"]` (assets) e `input.file-input` (capa), e o nome em
+  `input[aria-label="Nome do recurso"]`. A capa abre um editor de recorte: botão **Aplicar** e depois **Salvar alterações**.
