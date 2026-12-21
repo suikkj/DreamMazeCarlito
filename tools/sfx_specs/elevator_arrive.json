@@ -1,0 +1,151 @@
+{
+  "name": "elevator_arrive",
+  "sample_rate": 48000,
+  "length_s": 1.4,
+  "tracks": [
+    {
+      "name": "relay_click",
+      "kind": "audio",
+      "generator": {
+        "params": {
+          "waveform": 4,
+          "freq": 1000,
+          "level": -10
+        },
+        "start_s": 0.02,
+        "end_s": 0.05
+      },
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 1600,
+            "lpf_on": 1,
+            "lpf_freq": 5500
+          }
+        }
+      ],
+      "fade_in_ms": 2,
+      "fade_out_ms": 22,
+      "volume_db": -9.0
+    },
+    {
+      "name": "relay",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 1,
+        "osc2_wave": 0,
+        "osc2_semitones": -12,
+        "osc_mix": 25,
+        "cutoff": 850,
+        "resonance": 22,
+        "filter_env_amount": 45,
+        "filter_attack": 1,
+        "filter_decay": 45,
+        "filter_sustain": 0,
+        "amp_attack": 2,
+        "amp_decay": 55,
+        "amp_sustain": 0,
+        "amp_release": 35,
+        "level": -10
+      },
+      "notes": [
+        {
+          "pitch": 60,
+          "start_s": 0.024,
+          "length_s": 0.02,
+          "velocity": 100
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 180,
+            "lpf_on": 1,
+            "lpf_freq": 2500
+          }
+        }
+      ],
+      "volume_db": -4.0
+    },
+    {
+      "name": "ding",
+      "kind": "instrument",
+      "instrument": "subtractive_synth",
+      "params": {
+        "osc1_wave": 0,
+        "osc2_wave": 3,
+        "osc2_semitones": 19,
+        "osc2_detune": 4,
+        "osc_mix": 24,
+        "cutoff": 4300,
+        "resonance": 4,
+        "filter_env_amount": 42,
+        "filter_attack": 2,
+        "filter_decay": 300,
+        "filter_sustain": 0,
+        "amp_attack": 4,
+        "amp_decay": 840,
+        "amp_sustain": 0,
+        "amp_release": 430,
+        "velocity": 55,
+        "level": -2
+      },
+      "notes": [
+        {
+          "pitch": 76,
+          "start_s": 0.09,
+          "length_s": 0.33,
+          "velocity": 106
+        },
+        {
+          "pitch": 72,
+          "start_s": 0.42,
+          "length_s": 0.8,
+          "velocity": 102
+        }
+      ],
+      "inserts": [
+        {
+          "plugin": "saturator",
+          "params": {
+            "drive": 2,
+            "tone": 6000,
+            "mix": 30
+          }
+        },
+        {
+          "plugin": "plate_reverb",
+          "params": {
+            "mix": 16,
+            "pre_delay": 8,
+            "decay": 1.15,
+            "damping": 5200,
+            "diffusion": 80,
+            "low_cut": 220
+          }
+        },
+        {
+          "plugin": "eq_7band",
+          "params": {
+            "hpf_on": 1,
+            "hpf_freq": 260,
+            "lpf_on": 1,
+            "lpf_freq": 7000
+          }
+        }
+      ],
+      "volume_db": 0.0
+    }
+  ],
+  "post": {
+    "highpass_hz": 120,
+    "lowpass_hz": 7000,
+    "fade_out_ms": 230,
+    "peak_db": -4.0
+  }
+}

@@ -358,3 +358,48 @@ func set_room_ambience(room: String) -> void:
 
 func ambience_playing() -> bool:
 	return _amb_player != null and _amb_player.playing and _amb_player.stream != null
+
+
+## ---- música do elevador (pedido b04_sons_elevador, 20/12/2026) ----
+## `elevator_music.ogg` é muzak original (10,909 s = 4 compassos a 88 bpm, loop exato; receita em
+## tools/sfx_specs/elevator_music.json). O player é próprio porque a música toca em loop durante a
+## viagem e precisa parar no fim; o arquivo continua com loop=false no .import (como music_menu.ogg)
+## e o loop é ligado aqui, na carga — mesmo padrão de `Music` e da ambiência por sala.
+var _elev_music_player: AudioStreamPlayer
+var _elev_music_tween: Tween
+
+
+func play_elevator_music(volume_db := -15.0) -> AudioStreamPlayer:
+	var path := "res://assets/audio/elevator_music.ogg"
+	if not ResourceLoader.exists(path):
+		return null
+	if _elev_music_player == null:
+		_elev_music_player = AudioStreamPlayer.new()
+		_elev_music_player.bus = &"SFX"
+		add_child(_elev_music_player)
+	if _elev_music_tween != null and _elev_music_tween.is_valid():
+		_elev_music_tween.kill()
+	var st: AudioStream = load(path)
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	_elev_music_player.stream = st
+	_elev_music_player.volume_db = volume_db
+	_elev_music_player.play()
+	return _elev_music_player
+
+
+func stop_elevator_music(fade_s := 0.35) -> void:
+	if _elev_music_player == null or not _elev_music_player.playing:
+		return
+	if _elev_music_tween != null and _elev_music_tween.is_valid():
+		_elev_music_tween.kill()
+	if fade_s <= 0.0:
+		_elev_music_player.stop()
+		return
+	_elev_music_tween = create_tween()
+	_elev_music_tween.tween_property(_elev_music_player, "volume_db", -60.0, fade_s)
+	_elev_music_tween.tween_callback(_elev_music_player.stop)
+
+
+func elevator_music_playing() -> bool:
+	return _elev_music_player != null and _elev_music_player.playing

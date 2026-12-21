@@ -5,7 +5,7 @@ Lê um spec JSON (o mesmo formato do sc_sfx.py do time: tempo em SEGUNDOS) e:
   1. monta a sessão no SoundCraft (faixas, instrumentos/geradores, inserts, notas, fades, automação);
   2. sangra WAV 48 kHz 24-bit (--bounce);
   3. passa a mono, aplica o `post` (passa-alta/baixa, fade-out) e normaliza o pico (≤ −3,5 dBFS no WAV
-     para o Vorbis fechar em ≤ −3,0 dBFS);
+     para o Vorbis fechar em ≤ −3,0 dBFS; `post.peak_db` opcional troca o alvo, ex. −5,0 na música);
   4. grava OGG Vorbis mono 48 kHz q5;
   5. imprime os números (pico, RMS, freq. dominante, centroide, energia <300 Hz e >2 kHz) e gera o
      espectrograma PNG para conferir com visão.
@@ -153,8 +153,18 @@ def finalize(wav, post, out_dir):
     subprocess.run(args, check=True)
     y, sr2 = sf.read(str(tmp), always_2d=True)
     y = y.mean(axis=1)
+    # post.loop_fold_s (opcional): dobra a cauda renderizada (ultimos N s) sobre o inicio e devolve o audio
+    # com duracao de loop; a emenda fica continua como no sinal original (musica de elevador, b04).
+    fold_s = float(post.get("loop_fold_s", 0.0))
+    if fold_s > 0.0:
+        k = int(round(fold_s * sr2))
+        if 0 < k < len(y):
+            tail = y[-k:].copy()
+            y = y[:-k].copy()
+            y[:k] += tail
     pk = float(np.max(np.abs(y))) or 1.0
-    g = (10 ** (PEAK_TARGET_DB / 20.0)) / pk
+    target_db = float(post.get("peak_db", PEAK_TARGET_DB))   # post.peak_db (opcional): musica pode pedir pico mais baixo
+    g = (10 ** (target_db / 20.0)) / pk
     y = y * g
     final = out_dir / f"{name}_final.wav"
     sf.write(str(final), y, sr2, subtype="PCM_24")
