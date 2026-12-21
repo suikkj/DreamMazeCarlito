@@ -1223,11 +1223,16 @@ func rebuild_navigation() -> void:
 			var dest := _nearest_walkable_cell(here)
 			if dest.x > -100000:
 				global_position = _nav.cell_to_world(dest, global_position.y)
-		# Chegada por elevador: a 1ª grade (portas fechadas) via só a cabine e o
-		# `_relocate_far()` não achava ponto longe (ficava no fallback, colado no
-		# elevador). Com a grade conectada, refaz a escolha do ponto de nascimento.
+		# Chegada pelo elevador: a grade nasce com as portas fechadas (cabine
+		# isolada), o _relocate_far() do _deferred_build_nav não acha célula e
+		# ele fica no fallback colado no elevador, com o jogador. Quando a grade
+		# reconecta (open_elevator), o adormecido vai para o ponto mais longe.
 		if state == State.DORMANT and not _placing:
+			var before := global_position
 			_relocate_far()
+			if not global_position.is_equal_approx(before):
+				_patrol_points.clear()
+				_make_patrol_points()
 
 
 ## Célula livre mais próxima por BFS em cruz (para o resgate pós-rebuild da grade).
@@ -1291,10 +1296,11 @@ func _physics_process(delta: float) -> void:
 			_set_state(State.CHASE)
 	match state:
 		State.DORMANT:
+			# Adormecido não acorda por visão nem por ruído: só activate() /
+			# _set_state() explícitos (evento da sala, QA). O _scan() aqui fazia
+			# ele acordar sozinho ao ver o jogador (ex.: colado no elevador).
 			if activated:
 				_set_state(State.PATROL)
-			else:
-				_scan()
 		State.PATROL:
 			_do_patrol(delta)
 			_scan()
@@ -1437,7 +1443,7 @@ func _look_around(_delta: float) -> void:
 
 
 func _scan() -> void:
-	if player == null or player.hidden:
+	if state == State.DORMANT or player == null or player.hidden:
 		return
 	if _flat_distance(player.global_position) > float(config.get("vision_range", 18.0)):
 		return
@@ -1521,12 +1527,9 @@ func teleport(pos: Vector3, yaw := 0.0) -> void:
 func _on_heard_noise(pos: Vector3, loudness: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	# Adormecido (chegada pelo elevador) não acorda por barulho: só o evento
-	# da sala (activate) o tira da dormência — senão os passos do jogador o
-	# acordavam logo que ele desembarcava.
-	if state == State.DORMANT:
-		return
-	if loudness < 0.15 or state == State.CHASE or state == State.CATCH:
+	# DORMANT só acorda por activate()/_set_state() explícitos: o barulho do
+	# jogador ao sair do elevador acordava o Drifter adormecido colado nele.
+	if state == State.DORMANT or loudness < 0.15 or state == State.CHASE or state == State.CATCH:
 		return
 	var range_m := float(config.get("hearing_range", 16.0)) * player.hearing_multiplier
 	if global_position.distance_to(pos) > range_m:
