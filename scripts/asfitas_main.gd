@@ -3325,12 +3325,11 @@ func _travel_to_floor(floor_num: int) -> void:
 	if floor_num == 7:
 		Game.run["floor7_visited"] = true
 		_save_if_objective_done()
-	# o Drifter do mundo novo (se nasceu ativo) também espera as portas abrirem
-	if ele != null and is_instance_valid(ele):
-		ride_log["threat_new_state"] = int(ele.state)
-		if int(ele.state) != int(ElePresence.State.DORMANT):
-			ride_log["threat_release"] = bool(ele.get("activated"))
-			ele.set_dormant()
+	# o Drifter do mundo novo também espera as portas abrirem (e qualquer
+	# ativação tardia durante a viagem é segurada por _ride_hold_threat_tick).
+	# O "release" recomeça zerado: só vale o que o Drifter do mundo NOVO pedir.
+	ride_log["threat_release"] = false
+	_ride_hold_threat_tick()
 	# A trilha da sala nova espera as portas abrirem; na cabine só a música do elevador.
 	var loc_music := Music.state
 	if loc_music != "":
@@ -3427,7 +3426,17 @@ func _ride_hold_threat() -> void:
 		return
 	ride_log["threat_held"] = true
 	ride_log["threat_was_active"] = bool(ele.get("activated"))
+	_ride_hold_threat_tick()
+
+
+## Chamado a cada quadro da viagem: enquanto o jogador está sem controle
+## (~13 s), o Drifter fica em DORMANT (não caça, não encosta, não atravessa).
+## `threat_release` guarda se ele estava ativo para retomar na chegada.
+func _ride_hold_threat_tick() -> void:
+	if ele == null or not is_instance_valid(ele):
+		return
 	if int(ele.state) != int(ElePresence.State.DORMANT):
+		ride_log["threat_release"] = true
 		ele.set_dormant()
 
 
@@ -5272,6 +5281,8 @@ func _process(delta: float) -> void:
 	if esc_now and not _esc_down:
 		_handle_escape()
 	_esc_down = esc_now
+	if _traveling:
+		_ride_hold_threat_tick()
 	if _devlight:
 		env_node.environment.ambient_light_energy = 2.5
 		env_node.environment.volumetric_fog_enabled = false
