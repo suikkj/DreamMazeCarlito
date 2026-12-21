@@ -1215,6 +1215,32 @@ func rebuild_navigation() -> void:
 		_path.clear()
 		_path_index = 0
 		_repath_timer = 0.0
+		# se a topologia mudou e ele ficou num ponto que virou sólido (o selo do
+		# vão do elevador pode nascer em cima de quem vinha caçando pela porta),
+		# tira para a célula livre mais próxima em vez de ficar preso na parede
+		var here := _nav.world_to_cell(global_position)
+		if _nav.in_bounds(here) and _nav.astar.is_point_solid(here):
+			var dest := _nearest_walkable_cell(here)
+			if dest.x > -100000:
+				global_position = _nav.cell_to_world(dest, global_position.y)
+
+
+## Célula livre mais próxima por BFS em cruz (para o resgate pós-rebuild da grade).
+func _nearest_walkable_cell(from: Vector2i) -> Vector2i:
+	var seen := {from: true}
+	var queue: Array[Vector2i] = [from]
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		if _nav.in_bounds(c) and not _nav.astar.is_point_solid(c):
+			return c
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: Vector2i = c + dir
+			if not seen.has(nx):
+				seen[nx] = true
+				queue.append(nx)
+	return Vector2i(-100000, -100000)
 
 
 # ------------------------------------------------------------------ loop
