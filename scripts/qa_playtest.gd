@@ -2515,7 +2515,7 @@ func _phase_office_walls() -> void:
 				for tn in texs:
 					if rp.ends_with(tn + ".png"):
 						found[tn] = int(found.get(tn, 0)) + 1
-				if rp.ends_with("paper_document.png") and mi.position.y > 0.78 and mi.position.y < 0.81 and Vector2(mi.position.x - 0.78, mi.position.z + 0.55).length() < 0.03:
+				if (rp.ends_with("paper_document.png") or rp.ends_with("bilhete_glados.png") or str(mi.name) == "bilhete_glados") and mi.position.y > 0.78 and mi.position.y < 0.81 and Vector2(mi.position.x - 0.78, mi.position.z + 0.55).length() < 0.03:
 					glados_mesh = true
 	for tn in texs:
 		_check("Escritório exibe %s" % tn, int(found.get(tn, 0)) >= (2 if tn == "fish_photo" else 1), "n=%d" % int(found.get(tn, 0)))

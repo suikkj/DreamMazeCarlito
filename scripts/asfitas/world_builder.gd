@@ -1672,6 +1672,33 @@ func _doc_design_mat(tex: Texture2D) -> StandardMaterial3D:
 	return m
 
 
+## Textura, com mipmaps, do design de um documento pelo TÍTULO (AsFitasDocs.DESIGNS):
+## a mesma imagem que o zoom abre. Usada onde a folha não passa por doc_wall/doc_flat
+## (o bilhete da Glados). Cache por caminho; se a imagem não vier (headless), cai na
+## textura original do PNG.
+static var _title_tex_cache: Dictionary = {}
+
+func _design_tex_for_title(title: String) -> Texture2D:
+	var path := AsFitasDocs.design_for_title(title)
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	if _title_tex_cache.has(path):
+		return _title_tex_cache[path]
+	var src: Texture2D = load(path)
+	if src == null:
+		return null
+	var out: Texture2D = src
+	var img: Image = src.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		if not img.has_mipmaps():
+			img.generate_mipmaps()
+		out = ImageTexture.create_from_image(img)
+	_title_tex_cache[path] = out
+	return out
+
+
 ## Folha deitada sobre uma superfície + interato que abre o documento `id`
 ## (texto em AsFitasDocs.DOCS; ver docs/TEXTOS-PAPEIS-E-DOCUMENTOS-NOVOS.md).
 func doc_flat(id: String, pos: Vector3, yaw: float, area_pos: Vector3, area_size: Vector3, prompt: String, enabled := true, size := Vector2(0.24, 0.32)) -> MeshInstance3D:
@@ -3196,19 +3223,26 @@ func _build_office() -> void:
 	interact("note_poeoerr", yellow.position + Vector3(0.0, 0.05, 0.0), Vector3(0.22, 0.12, 0.16), "LER A NOTA AMARELA", func() -> void: main.read_poeoerr(), true, -0.35)
 	# nota da Glados em cima da mesa: papel amassado VISÍVEL (antes só existia a
 	# área de interação — dava para "ler o bilhete" sem ver papel nenhum). Fica
-	# DEITADO no tampo, em retrato como o design (era um QuadMesh em pé, meio
-	# enterrado na mesa e torto 12°), e o interato acompanha o papel.
+	# DEITADO no tampo, em retrato na proporção do design (0,1485 x 0,21 = 1000 x 1414 px;
+	# era um QuadMesh em pé, meio enterrado na mesa e torto 12°), e o interato
+	# acompanha o papel.
 	var bilhete := MeshInstance3D.new()
 	bilhete.name = "bilhete_glados"
 	var bmq := PlaneMesh.new()
-	bmq.size = Vector2(0.15, 0.21)
+	bmq.size = Vector2(0.1485, 0.21)
 	bilhete.mesh = bmq
+	# O papel deitado na mesa é o PRÓPRIO bilhete (design "BILHETE — G. VOLTORN",
+	# a mesma imagem que o E abre), não o relatório genérico paper_document.png.
 	var bmat := StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/textures/paper_document.png"):
-		bmat.albedo_texture = load("res://assets/textures/paper_document.png")
-	bmat.albedo_color = Color(0.93, 0.90, 0.80)
-	bmat.roughness = 0.95
-	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var btex := _design_tex_for_title("BILHETE — G. VOLTORN")
+	if btex != null:
+		bmat = _doc_design_mat(btex)
+	else:
+		if ResourceLoader.exists("res://assets/textures/paper_document.png"):
+			bmat.albedo_texture = load("res://assets/textures/paper_document.png")
+		bmat.albedo_color = Color(0.93, 0.90, 0.80)
+		bmat.roughness = 0.95
+		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bilhete.material_override = bmat
 	bilhete.rotation.y = 0.35
 	bilhete.position = Vector3(0.78, 0.0, -0.55)
