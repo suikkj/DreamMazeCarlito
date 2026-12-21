@@ -87,8 +87,8 @@ const DOCS := {
 	},
 	"desk_carta_glados": {
 		"title": "CARTA_GLADOS.txt",
-		"meta": "L. LYNNUS  ·  DESKTOP",
-		"body": "Sr. Lynnus,\n\nEncontrei a chave do seu armário nos corredores. Levei-a aos achados e perdidos, como manda o protocolo; não é seguro deixá-la na sua sala.\n\nSe o senhor está lendo isto, é porque uma coisa não saiu como combinado. Não confie no que o guia lembra.\n\nEncarecidamente,\nGlados Voltorn",
+		"meta": "L. LINUS  ·  DESKTOP",
+		"body": "Sr. Linus,\n\nEncontrei a chave do seu armário nos corredores. Creio que tenha caído do seu jaleco.\n\nLevei a chave aos Achados e Perdidos, como manda o protocolo. Não é seguro deixar a chave na sua sala.\n\nSe o senhor está lendo este bilhete, é porque o meu acordo já não está de pé. Eu cumpri a minha parte.\n\nNão confie no que o guia da expedição lembra. A memória dele já não é dele.\n\nEncarecidamente,\nGlados Voltorn",
 	},
 	"desk_fe009": {
 		"title": "FE-009.txt",

@@ -270,23 +270,39 @@ def ficha(name, code, body_lines, stamp_text, stamp_xy, photo=True, name_strike=
     save(img, name)
 
 
-# ---------------------------------------------------------------- carta manuscrita
-def hand_letter(name, paras, meta, seed=3, sign=None, size=40, paper_tint=PAPER, footer_on=True, crease_ys=None):
-    W, H = 1000, 1414
-    img = paper(W, H, tint=paper_tint, seed=seed)
+# ---------------------------------------------------------------- bilhete da Glados
+def bilhete_glados():
+    # Bilhete da Glados (Escritório, mesa do Dr. Linus): memorando datilografado da
+    # Administração da Estação Véspera, com a assinatura à mão em tinta azul (HAND é
+    # a "letra à mão" dos designs). O corpo é o mesmo de
+    # AsFitasDocs.DOCS["desk_carta_glados"] (scripts/asfitas/documents.gd): quem muda
+    # um, muda o outro. Regenerar só este:
+    #   DOC_ONLY=bilhete_glados.png py -3.12 tools/gen_doc_designs.py
+    W, H = 1000, 1140
+    img = paper(W, H, seed=68, age=1.02)
     d = ImageDraw.Draw(img)
-    x, w = 110, W - 220
-    y = 150
-    for p in paras:
-        y = block(d, x, y, p, HAND(size), w, BLUEINK if paper_tint == PAPER else INK, lh=int(size * 1.34)) + 30
-    if sign:
-        y += 10
-        d.text((x + w - d.textlength(sign, font=HAND(size + 12)) - 20, y), sign, font=HAND(size + 12), fill=BLUEINK)
-    if footer_on:
-        footer(d, 92, H - 100, W - 184, meta)
-    if crease_ys:
-        img = creases(img, crease_ys)
-    save(img, name)
+    x, w = 84, W - 168
+    # timbre: sigla + setor, filete duplo (mesma linguagem dos memorandos da T.U.R.)
+    d.text((x, 70), "T.U.R.", font=TYPE(36), fill=INK)
+    d.text((x + d.textlength("T.U.R.", font=TYPE(36)) + 16, 80), "ESTAÇÃO VÉSPERA  ·  ADMINISTRAÇÃO", font=MONO(19), fill=FADED)
+    d.line([(x, 120), (x + w, 120)], fill=FADED, width=2)
+    d.line([(x, 126), (x + w, 126)], fill=FADED, width=1)
+    d.text((x, 142), "ASSUNTO: chave do armário — Achados e Perdidos", font=MONO(20), fill=FADED)
+    y = 186
+    for p in ["Sr. Linus,",
+              "Encontrei a chave do seu armário nos corredores. Creio que tenha caído do seu jaleco.",
+              "Levei a chave aos Achados e Perdidos, como manda o protocolo. Não é seguro deixar a chave na sua sala.",
+              "Se o senhor está lendo este bilhete, é porque o meu acordo já não está de pé. Eu cumpri a minha parte.",
+              "Não confie no que o guia da expedição lembra. A memória dele já não é dele.",
+              "Encarecidamente,"]:
+        y = block(d, x, y, p, TYPE(42), w, INK, lh=54) + 14
+    # assinatura à mão, à direita, depois do fecho
+    y += 6
+    sign = "Glados Voltorn"
+    d.text((x + w - d.textlength(sign, font=HAND(58)) - 16, y), sign, font=HAND(58), fill=BLUEINK, stroke_width=1, stroke_fill=BLUEINK)
+    footer(d, x, H - 70, w, "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO")
+    img = creases(img, [415, 768])
+    save(img, "bilhete_glados.png")
 
 
 # ---------------------------------------------------------------- gera tudo
@@ -813,12 +829,7 @@ def main():
     save(img, "missal.png")
 
     # 14. BILHETE — G. VOLTORN
-    hand_letter("bilhete_glados.png",
-                ["Sr. Lynnus,",
-                 "Encontrei a chave do seu armário nos corredores. Levei-a aos achados e perdidos, como manda o protocolo; não é seguro deixá-la na sua sala.",
-                 "Se o senhor está lendo isto, é porque uma coisa não saiu como combinado. Não confie no que o guia lembra.",
-                 "Encarecidamente,"],
-                "PAPEL AMASSADO  ·  MESA DO ESCRITÓRIO", seed=68, sign="Glados Voltorn", size=42, crease_ys=[500, 950])
+    bilhete_glados()
 
     # 15. CADERNO DE TRANSFERÊNCIAS (GAVETA — VOLTORN)
     W, H = 1000, 1320

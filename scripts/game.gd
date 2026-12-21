@@ -1256,7 +1256,7 @@ const MAIN_QUESTION := "O QUE ACONTECEU COM CARLITO NA NOITE DE 13 DE DEZEMBRO?"
 
 const CLUE_DEFS := [
 	{"id": "mapa", "flag": "map_taken", "text": "O mapa do prédio marca o Escritório de Linus no andar 1.", "source": "planta do corredor", "target": "Escritório (1)"},
-	{"id": "bilhete_glados", "flag": "office_note_read", "text": "O bilhete de Glados guarda o login do laptop de Linus e a palavra PIEDADE2004.", "source": "bilhete de Glados", "target": "laptop de Linus"},
+	{"id": "bilhete_glados", "flag": "office_note_read", "text": "O bilhete de Glados diz que a chave do armário de Linus foi levada aos Achados e Perdidos — e avisa: não confie no que o guia da expedição lembra.", "source": "bilhete de Glados", "target": "Achados e Perdidos (2)"},
 	{"id": "laptop", "flag": "laptop_open", "text": "Um e-mail de Linus: a caldeira do andar 6 vai matar alguém. O diagrama das válvulas está no laptop.", "source": "laptop do Escritório", "target": "Sala de Máquinas (6)"},
 	{"id": "calendario", "flag": "saw_calendar", "text": "O calendário do Escritório está marcado em 12/07 — o mesmo par de dígitos da gaveta dos Achados.", "source": "calendário", "target": "Achados e Perdidos (2)"},
 	{"id": "gaveta", "flag": "drawer_open", "text": "A gaveta 0712 guardava a chave de fenda e um caderno: a chave do armário está no Arquivo, caixa 13.", "source": "gaveta 0712", "target": "Arquivo Morto (3)"},

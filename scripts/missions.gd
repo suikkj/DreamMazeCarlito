@@ -53,7 +53,7 @@ const CHAIN: Array = [
 		"hints": [
 			"A planta marca o Escritório de Linus, no andar 1.",
 			"O bilhete está sobre a mesa, perto do laptop.",
-			"Aperte E no bilhete de Glados. O que está escrito nele abre o laptop.",
+			"Aperte E no bilhete de Glados. O bilhete diz que a chave do armário do Dr. Linus foi para os Achados e Perdidos.",
 		],
 	},
 	{
