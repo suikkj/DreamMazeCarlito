@@ -207,3 +207,47 @@ _24 missões · 72 dicas · 5 dicas finais com a senha/ordem literal (⚠)._
 - Aprovar ou trocar as dicas marcadas com ⚠ (a rede de segurança entrega a senha?).
 - `provas 01/26` no Acervo (contador de coletáveis) ficou como estava: o plano (G10) sugere um nome menos técnico, ex. `registros 01/26`.
 - O vídeo do tablet continua legendado em inglês (plano G10) — decisão de conteúdo, não mexi.
+
+## 4. Textos novos da leva da madrugada (20/12, noite) — para revisar
+
+### Cartaz "OPERAÇÃO DA CÂMERA" (parede esquerda do corredor, ao lado do spawn; imagem `assets/textures/tutorial_poster.png` + 17 Label3D lidas do InputMap)
+- Cabeçalho esq.: `T.U.R. · DEPARTAMENTO DE REGISTRO E CAMPO` · Cabeçalho dir.: `FORMULÁRIO 14-B · CIRCULAÇÃO INTERNA`
+- Título: `OPERAÇÃO DA CÂMERA` · Subtítulo: `Instruções de campo — leia antes de seguir.` · Carimbo: `USO OBRIGATÓRIO`
+- Coluna esquerda: `[W][A][S][D]` ANDAR · `[MOUSE]` OLHAR · `[SHIFT]` CORRER · `[CTRL]` AGACHAR · `[E]` INTERAGIR · `[F]` VISÃO NOTURNA
+- Coluna direita: `[M]` MAPA · `[TAB]` INVENTÁRIO · `[J]` DIÁRIO · `[Z]` FOCO · `[R]` REBOBINAR · `[C]` FÔLEGO · `[ESC]` PAUSAR
+- Rodapé: `T.U.R. · ARQUIVO DO SETOR 04` · `SEM MAPA NÃO HÁ SAÍDA` (vermelho) · `AFIXE NA PAREDE · NÃO REMOVA`
+
+### HUD do tutorial (10 passos, uma vez por gravação; avança com a tecla real ou após ~11–13 s; `ENTER` dispensa)
+`[W][A][S][D]` andar → `[MOUSE]` olhar em volta → `[SHIFT]` correr → `[CTRL]` agachar → `[E]` interagir → `[F]` visão noturna → `[M]` mapa → `[TAB]` inventário → `[J]` diário → `[ESC]` pausa
+- Rodapé fixo da cápsula: `ENTER  dispensa`
+- As teclas vêm do InputMap (remapear em Opções troca no cartaz e nas dicas na hora).
+
+### Bilhete da Glados reescrito (`AsFitasDocs.DOCS.desk_carta_glados`; design `assets/docs/bilhete_glados.png`, meta `BILHETE — G. VOLTORN`)
+```
+Sr. Linus,
+
+Encontrei a chave do seu armário nos corredores. Creio que tenha caído do seu jaleco.
+
+Levei a chave aos Achados e Perdidos, como manda o protocolo. Não é seguro deixar a chave na sua sala.
+
+Se o senhor está lendo este bilhete, é porque o meu acordo já não está de pé. Eu cumpri a minha parte.
+
+Não confie no que o guia da expedição lembra. A memória dele já não é dele.
+
+Encarecidamente,
+Glados Voltorn
+```
+
+### Missão "ESCRITÓRIO: LEIA O BILHETE DE GLADOS" — 3ª dica (`scripts/missions.gd`)
+- `Aperte E no bilhete de Glados. O bilhete diz que a chave do armário do Dr. Linus foi para os Achados e Perdidos.`
+
+### Pista do Diário ligada ao bilhete (`scripts/game.gd`)
+- `O bilhete de Glados diz que a chave do armário de Linus foi levada aos Achados e Perdidos — e avisa: não confie no que o guia da expedição lembra.`
+
+### Painel interno do elevador (modelo novo do b01, `scripts/asfitas/elevator_keypad.gd`)
+- Gravado na chapa: `ANDARES` · botões decorativos `ALARME` e `PORTA` · rodapé `CAPACIDADE 6 PESSOAS · 450 kg`
+- Visor de 7 segmentos com a mesma convenção de rótulo do andar (`00` corredor, `B2` labirinto, `01`…).
+
+### Prompts alterados
+- Laptop (Escritório): `laptop — abrir` (fechado) / `E usar` (aberto), em vez de `E examinar` (`scripts/interact/laptop_lid.gd`).
+- Elevador: prompts inalterados (`ABRIR ELEVADOR` / `CHAMAR ELEVADOR` / `USAR O PAINEL INTERNO`).

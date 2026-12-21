@@ -1267,6 +1267,22 @@ func elevator_threshold_point() -> Vector3:
 	return elevator.global_transform * Vector3(0, 1.18, 0.20)
 
 
+## A grade de navegação do Drifter é amostrada do espaço físico na criação dele.
+## Como o elevador muda a topologia (portas fechadas = cabine isolada; abertas =
+## ligada ao labirinto; selado = parede), refaz a grade depois da troca — senão a
+## cabine fica um componente livre isolado (fase nav: 10 células órfãs).
+func _rebuild_drifter_nav_later() -> void:
+	if main == null:
+		return
+	var ele: Variant = main.get("ele")
+	if ele == null or not is_instance_valid(ele) or not (ele as Object).has_method("rebuild_navigation"):
+		return
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if is_instance_valid(ele) and (ele as Object).has_method("rebuild_navigation"):
+		(ele as Object).call("rebuild_navigation")
+
+
 func open_elevator() -> void:
 	if _elevator_open or _lift_left == null or _lift_right == null:
 		print("[LIFT] open ignored left=%s right=%s" % [_lift_left, _lift_right])
@@ -1274,6 +1290,7 @@ func open_elevator() -> void:
 	_elevator_open = true
 	if _lift_blocker_shape != null and is_instance_valid(_lift_blocker_shape):
 		_lift_blocker_shape.set_deferred("disabled", true)
+	_rebuild_drifter_nav_later()
 	print("[LIFT] opening ", _lift_left.name, " ", _lift_right.name)
 	var tw := create_tween()
 	tw.set_parallel(true)
@@ -1295,6 +1312,7 @@ func close_elevator() -> void:
 	await tw.finished
 	if _lift_blocker_shape != null and is_instance_valid(_lift_blocker_shape):
 		_lift_blocker_shape.set_deferred("disabled", false)
+	_rebuild_drifter_nav_later()
 
 
 ## Luz fria da fresta (b02): sobe quando as portas abrem, apaga quando fecham.
@@ -1348,6 +1366,7 @@ func seal_elevator() -> void:
 		box(Vector3(3.15, 3.6, 1.86), Vector3(0, 1.8, -1.03), _mat_concrete, true, seal)
 		box(Vector3(3.15, 0.16, 0.28), Vector3(0, 0.08, 0), _mat_dark_metal, false, seal)
 		_elevator_seal_nodes = [seal]
+	_rebuild_drifter_nav_later()
 	_off_area("elevator")
 	_off_area("elevator_pad")
 	_off_area("elevator_panel")
