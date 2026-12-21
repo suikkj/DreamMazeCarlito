@@ -3266,6 +3266,10 @@ func _travel_to_floor(floor_num: int) -> void:
 	_set_modal(false)
 	hud.visible = false
 	_ride_begin_log(floor_num, loc)
+	# A viagem dura ~13 s com o jogador sem controle: o Drifter não pode caçá-lo
+	# nem atravessá-lo nesse tempo. Ele fica parado (DORMANT) durante a viagem e
+	# volta ao estado em que estava quando o controle é devolvido.
+	_ride_hold_threat()
 	# 1) Portas fecham com a visão LIVRE (pedido b03): o jogador vai ao centro
 	# da cabine mantendo o yaw/pitch em que já estava olhando — nada de
 	# set_cinematic nem de girar para a porta. Só o movimento fica travado.
@@ -3321,6 +3325,12 @@ func _travel_to_floor(floor_num: int) -> void:
 	if floor_num == 7:
 		Game.run["floor7_visited"] = true
 		_save_if_objective_done()
+	# o Drifter do mundo novo (se nasceu ativo) também espera as portas abrirem
+	if ele != null and is_instance_valid(ele):
+		ride_log["threat_new_state"] = int(ele.state)
+		if int(ele.state) != int(ElePresence.State.DORMANT):
+			ride_log["threat_release"] = bool(ele.get("activated"))
+			ele.set_dormant()
 	# A trilha da sala nova espera as portas abrirem; na cabine só a música do elevador.
 	var loc_music := Music.state
 	if loc_music != "":
@@ -3373,6 +3383,8 @@ func _travel_to_floor(floor_num: int) -> void:
 	await get_tree().create_timer(RIDE_DOORS_OPEN_SECONDS).timeout
 	# 8) Devolve o controle (câmera livre), o HUD, os prompts e a trilha da sala.
 	_ride_phase = ""
+	if ele != null and is_instance_valid(ele) and bool(ride_log.get("threat_release", false)):
+		ele.activated = true
 	if player != null:
 		player.set_travel_lock(false)
 	if loc_music != "":
@@ -3407,6 +3419,16 @@ func _ride_begin_log(floor_num: int, loc: String) -> void:
 		"label_bound": false,
 		"label_texts": [],
 	}
+
+
+## Segura o Drifter do mundo atual enquanto a viagem corre (ver _travel_to_floor).
+func _ride_hold_threat() -> void:
+	if ele == null or not is_instance_valid(ele):
+		return
+	ride_log["threat_held"] = true
+	ride_log["threat_was_active"] = bool(ele.get("activated"))
+	if int(ele.state) != int(ElePresence.State.DORMANT):
+		ele.set_dormant()
 
 
 ## Toca um som opcional (nomes que o b04_sons_elevador pode entregar); sem o
