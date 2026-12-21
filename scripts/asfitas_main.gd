@@ -30,10 +30,15 @@ const REWIND_SCRIPT := preload("res://scripts/asfitas/rewind_buffer.gd")
 const QA_AUTOPLAY := preload("res://scripts/qa_autoplay.gd")
 const QA_PLAYTEST := preload("res://scripts/qa_playtest.gd")
 const MISSIONS := preload("res://scripts/missions.gd")
+const TUTORIAL_SCRIPT := preload("res://scripts/asfitas/tutorial_hud.gd")
+const TUTORIAL_KEYS := preload("res://scripts/asfitas/tutorial_keys.gd")
+const TUTORIAL_POSTER := preload("res://scripts/asfitas/tutorial_poster.gd")
 
 var world: AsFitasWorld
 var player: PlayerCharacter
 var hud: Hud
+## Tutorial das teclas no HUD (corredor inicial; tutorial_hud.gd).
+var tutorial: CanvasLayer = null
 var desktop: AsFitasDesktop
 var intro: ChapterIntro
 var note: NoteReader
@@ -193,6 +198,11 @@ func _ready() -> void:
 	hud.set_tape("FITA 01")
 	hud.set_date("17/12/5912  03:13")
 	hud.set_archive("FITA 01  ·  ARQUIVO  ·  " + Game.key_label("map", "M") + " MAPA")
+	tutorial = TUTORIAL_SCRIPT.new()
+	add_child(tutorial)
+	tutorial.setup(self)
+	if not Game.settings_changed.is_connected(_tutorial_refresh_poster):
+		Game.settings_changed.connect(_tutorial_refresh_poster)
 	note = NoteReader.new()
 	add_child(note)
 	zoom = AsFitasZoom.new()
@@ -827,6 +837,8 @@ func _start_immediate(loc: String, fresh := true) -> void:
 	_load_location(loc, _entry_from)
 	_fade_to(0.0, 0.3)
 	_hud_on()
+	if fresh:
+		_tutorial_maybe_start()
 	if vhs != null:
 		vhs.visible = true
 	Music.play("explore", 0.5)
@@ -1771,6 +1783,7 @@ func _start_corridor() -> void:
 	player.set_cinematic(false)
 	player.set_viewmodel_visible(true)
 	_hud_on()
+	_tutorial_maybe_start()
 	hud.subtitle("Ainda funciona, velha.", 3.0)
 	await get_tree().create_timer(3.2).timeout
 	if mode == "game":
@@ -1818,6 +1831,43 @@ func _on_focus_changed(on: bool) -> void:
 	notify("FOCO." if on else "FOCO LIBERADO.")
 	if hud != null:
 		hud.set_focus(on)
+
+
+## Tutorial das teclas: silenciado em QA/roteiro (story, autoplay, keys,
+## hud_objective, light_audit... não podem ver a dica em cima da cena).
+func _tutorial_silenced() -> bool:
+	if Game.story_bypass or _qa_playtest or _qa_autoplay:
+		return true
+	if _smoke or _chain or _flow or debug_audit:
+		return true
+	if _travel_test or _elevator_test or _pause_test or _mission_test or _maze_test:
+		return true
+	if _debug_ui_mode != "" or _topdown or _devlight:
+		return true
+	return false
+
+
+## Remapear teclas em Opções reconstrói o InputMap (SettingsApply.
+## apply_keybinds). O cartaz do corredor refaz as letras das tampas para
+## continuar mostrando o mapeamento atual; as dicas do HUD leem o InputMap
+## a cada passo e acompanham sozinhas.
+func _tutorial_refresh_poster() -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	var poster: Node3D = world.find_child("TutorialPoster", true, false) as Node3D
+	if poster != null:
+		TUTORIAL_POSTER.refresh(poster)
+
+
+## Começa o tutorial só no corredor inicial, uma vez por jogo novo (flag
+## `tutorial_keys_done` na run). O cartaz da parede é a outra metade do tutorial.
+func _tutorial_maybe_start() -> void:
+	if tutorial == null or current_location != "corredor":
+		return
+	var done := bool(Game.get_flag("tutorial_keys_done", false))
+	if not TUTORIAL_KEYS.should_start(current_location, _tutorial_silenced(), done):
+		return
+	tutorial.start()
 
 
 func _hud_on() -> void:

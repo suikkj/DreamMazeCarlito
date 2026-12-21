@@ -36,6 +36,7 @@ var _cs13_knob_stopped := false
 var _cs13_door_pos := Vector3.ZERO
 const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 const CorridorLamp := preload("res://scripts/asfitas/corridor_lamp.gd")
+const TutorialPoster := preload("res://scripts/asfitas/tutorial_poster.gd")
 ## Construtor das salas do Capítulo 1.
 ##
 ## Cada local é uma cena pequena e fechada, com portas em moldura de verdade,
@@ -1817,6 +1818,11 @@ func _build_corridor() -> void:
 	_lamp(Vector3(0, 2.0, 5.8), Color(0.35, 0.45, 0.55), 0.55, 7.0, false)
 	spawn_position = Vector3(0, 0.05, 10.6)
 	spawn_yaw = 0.0
+	# tutorial de teclas: cartaz "OPERAÇÃO DA CÂMERA" na parede esquerda, ao lado
+	# do ponto de partida. As letras das teclas são Label3D lidas do InputMap
+	# (tutorial_poster.gd / tutorial_keys.gd); o papel vem de
+	# tools/gen_tutorial_poster.py.
+	TutorialPoster.build(self, Vector3(-2.040, 1.82, 8.2), PI / 2.0)
 	# elevador de aço no fim: asset real (Vinish, CC BY 4.0), com portas
 	# deslizantes, botão de chamada e soleira. O vão na parede é real.
 	_elevator(Vector3(0, 0, -d * 0.5), 0.0)
