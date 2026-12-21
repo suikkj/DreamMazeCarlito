@@ -1209,6 +1209,12 @@ func rebuild_navigation() -> void:
 		_nav = nav
 		_patrol_points.clear()
 		_make_patrol_points()
+		# o caminho em curso foi calculado na grade anterior; com a topologia mudada
+		# (portas do elevador abrindo/fechando ou o selo do vão) ele passaria por
+		# células agora sólidas — "Drifter dentro da parede" na caçada
+		_path.clear()
+		_path_index = 0
+		_repath_timer = 0.0
 
 
 # ------------------------------------------------------------------ loop
