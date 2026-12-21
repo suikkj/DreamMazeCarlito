@@ -156,10 +156,31 @@ def wordmark(seed: int = 7) -> Image.Image:
     return vhs(base, seed + 1, strength=0.55)
 
 
+def cover(seed: int = 7) -> Image.Image:
+    """Capa 16:9 (1024x576) — pedida pelo portal do Discord (PNG/JPG/WEBP, máx. 10 MB)."""
+    S = 2
+    W, H = 1024 * S, 576 * S
+    base = Image.new("RGB", (W, H), BG)
+    ic = icon(int(H * 0.86), seed, post=False)
+    base.paste(ic, (int(W * 0.035), (H - ic.size[1]) // 2))
+    d = ImageDraw.Draw(base)
+    title = ImageFont.truetype(str(FONTS / "Cinzel.ttf"), int(100 * S))
+    sub = ImageFont.truetype(str(FONTS / "IBMPlexMono-Medium.ttf"), int(26 * S))
+    tx = int(W * 0.55)
+    d.text((tx, int(H * 0.22)), "DREAM", font=title, fill=BONE)
+    d.text((tx, int(H * 0.45)), "MAZE", font=title, fill=BONE)
+    y = int(H * 0.73)
+    d.rectangle([tx + 4, y + 14 * S, tx + 40 * S, y + 18 * S], fill=RED)
+    d.text((tx + 52 * S, y), "REC  ·  FITA 01", font=sub, fill=(170, 160, 140))
+    base = base.resize((1024, 576), Image.LANCZOS)
+    return vhs(base, seed + 2, strength=0.6)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     i = icon()
     i.save(OUT / "dreammaze_logo_icon_1024.png")
     i.resize((256, 256), Image.LANCZOS).save(OUT / "dreammaze_logo_icon_256.png")
     wordmark().save(OUT / "dreammaze_logo_wordmark.png")
+    cover().save(OUT / "dreammaze_cover_1024x576.png")
     print("ok:", sorted(p.name for p in OUT.glob("*.png")))
