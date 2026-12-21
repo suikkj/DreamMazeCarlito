@@ -37,6 +37,7 @@ var _cs13_door_pos := Vector3.ZERO
 const MazeGenScript := preload("res://scripts/asfitas/maze_gen.gd")
 const CorridorLamp := preload("res://scripts/asfitas/corridor_lamp.gd")
 const TutorialPoster := preload("res://scripts/asfitas/tutorial_poster.gd")
+const ElevatorBuilderScript := preload("res://scripts/asfitas/elevator_builder.gd")   # b02: elevador procedural
 ## Construtor das salas do Capítulo 1.
 ##
 ## Cada local é uma cena pequena e fechada, com portas em moldura de verdade,
@@ -71,6 +72,8 @@ var _tick := 0.0
 var _lift_left: Node3D
 var _lift_right: Node3D
 var _lift_blocker_shape: CollisionShape3D
+var _lift_leak_light: OmniLight3D
+var _lift_leak_tween: Tween
 var _elev_at := Vector3.ZERO
 var _elev_yaw := 0.0
 var _elevator_sealed := false
@@ -195,6 +198,8 @@ func _clear() -> void:
 	_flicker_base.clear()
 	_lift_left = null
 	_lift_right = null
+	_lift_leak_light = null
+	_lift_leak_tween = null
 	_elevator_open = false
 	spawn_position = Vector3(0, 0.05, 3.0)
 	spawn_yaw = 0.0
@@ -1167,71 +1172,23 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	_elev_yaw = yaw
 	_elevator_sealed = false
 	_elevator_extra_nodes = []
-	# O modelo da Vinish traz a moldura de mármore, as portas de aço e o
-	# painel; a parede atrás tem um vão de 2,50 m, então o elevador tem
-	# profundidade em vez de ser uma chapa colada na parede.
+	# b02: o elevador inteiro (cabine, portas, batente, indicador de andar,
+	# botão de chamar e luzes) é procedural, em elevator_builder.gd. O painel
+	# interno (visor/teclas) continua montado aqui embaixo, no mesmo lugar.
 	var root := Node3D.new()
 	root.name = "Elevator"
 	root.position = at
 	root.rotation.y = yaw
 	add_child(root)
-	# A porta fechada é um corpo sólido até o mapa/painel abrir as folhas.
-	# A máscara do raio de interação é outro layer; isto só bloqueia o corpo.
-	var blocker := StaticBody3D.new()
-	blocker.name = "LiftDoorBlocker"
-	blocker.collision_layer = 1
-	blocker.collision_mask = 0
-	var blocker_shape := CollisionShape3D.new()
-	var blocker_box := BoxShape3D.new()
-	blocker_box.size = Vector3(2.24, 2.36, 0.12)
-	blocker_shape.shape = blocker_box
-	blocker_shape.position = Vector3(0, 1.18, 0.13)
-	blocker.add_child(blocker_shape)
-	root.add_child(blocker)
-	_lift_blocker_shape = blocker_shape
-	# Cabine atrás das portas: 1,60 m de profundidade, com piso, fundo,
-	# laterais e teto sólidos. O piso fica na altura do corredor.
-	var cab_z := -0.80
-	var cab_depth := 1.60
-	var cab_wall := StandardMaterial3D.new()
-	cab_wall.albedo_color = Color(0.34, 0.35, 0.32)
-	cab_wall.metallic = 0.38
-	cab_wall.roughness = 0.58
-	box(Vector3(2.28, 2.46, 0.12), Vector3(0, 1.23, -1.58), cab_wall, true, root)
-	box(Vector3(0.10, 2.46, cab_depth), Vector3(-1.10, 1.23, cab_z), cab_wall, true, root)
-	box(Vector3(0.10, 2.46, cab_depth), Vector3(1.10, 1.23, cab_z), cab_wall, true, root)
-	box(Vector3(2.28, 0.10, cab_depth), Vector3(0, 2.48, cab_z), _mat_dark_metal, true, root)
-	box(Vector3(2.24, 0.04, cab_depth), Vector3(0, -0.02, cab_z), _mat_metal, true, root)
-	# corrimão interno
-	box(Vector3(0.035, 0.035, 1.30), Vector3(-0.98, 1.02, cab_z), _mat_metal, false, root)
-	box(Vector3(0.035, 0.035, 1.30), Vector3(0.98, 1.02, cab_z), _mat_metal, false, root)
-	box(Vector3(0.02, 0.98, 0.02), Vector3(-0.98, 1.02, cab_z), _mat_metal, false, root)
-	box(Vector3(0.02, 0.98, 0.02), Vector3(0.98, 1.02, cab_z), _mat_metal, false, root)
-	# luz da cabine: spot para baixo, não um omni que vaza pela fresta das portas
-	var cab := SpotLight3D.new()
-	cab.position = Vector3(0, 2.36, cab_z)
-	cab.rotation_degrees = Vector3(-90, 0, 0)
-	cab.light_color = Color(0.86, 0.78, 0.58)
-	cab.light_energy = 1.25
-	cab.spot_range = 2.8
-	cab.spot_angle = 58.0
-	cab.shadow_enabled = false
-	root.add_child(cab)
-	# posição local da cabine rotacionada p/ mundo (antes nascia na origem do mundo)
-	_elevator_extra_nodes.append(_fixture(at + Vector3(0, 2.38, cab_z - 0.18).rotated(Vector3.UP, yaw), Vector3(0.56, 0.03, 0.10), Color(0.92, 0.84, 0.62), null, 0.65))
-	# preenchimento de leitura do fundo: fica dentro da cabine e com alcance
-	# curto para não vazar pela fresta e criar o hotspot no cabeçalho.
-	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, 1.78, -1.20)
-	fill.light_color = Color(0.82, 0.72, 0.54)
-	fill.light_energy = 0.75
-	fill.omni_range = 1.10
-	fill.omni_attenuation = 1.55
-	fill.shadow_enabled = false
-	root.add_child(fill)
-	# touchpad interno: painel próprio (carcaça em aço escovado, visor de 7
-	# segmentos, teclas em relevo) no mesmo ponto e retângulo da chapa antiga;
-	# a área de interação continua logo abaixo, com o mesmo retângulo/prompt.
+	var lift := ElevatorBuilderScript.new()
+	lift.name = "Lift"
+	root.add_child(lift)
+	lift.build(self, location)
+	_lift_left = lift.door_left
+	_lift_right = lift.door_right
+	_lift_blocker_shape = lift.blocker_shape
+	_lift_leak_light = lift.leak_light
+	# touchpad interno: placa física com teclado de andares, dentro da cabine
 	var pad_x := 0.64
 	var pad_z := -1.49
 	var pad_area_pos: Vector3 = at + Vector3(pad_x, 1.28, pad_z + 0.20).rotated(Vector3.UP, yaw)
@@ -1241,47 +1198,18 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	keypad.set("initial_text", Game.floor_label(Game.floor_for_location(location)))
 	root.add_child(keypad)
 	_elevator_extra_nodes.append(interact("elevator_pad", pad_area_pos, Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw))
-	box(Vector3(0.14, 2.68, 0.38), Vector3(-1.22, 1.34, 0.02), _mat_metal, true, root)
-	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
-	box(Vector3(2.58, 0.18, 0.38), Vector3(0, 2.62, 0.02), _mat_metal, true, root)
-	box(Vector3(2.52, 0.045, 0.46), Vector3(0, 0.022, 0.18), _mat_dark_metal, false, root)
-	# Antes usava _load_gltf (arquivo cru): na build exportada o .glb cru não
-	# vai no PCK, o elevador caía no fallback de caixas e a porta "bugava".
-	var scene := _load_model("res://assets_sourced/vinish/elevator_doors.glb")
-	if scene != null:
-		scene.name = "VinishElevator"
-		scene.position = Vector3(0, 0.015, 0.13)
-		_grade_elevator(scene)
-		root.add_child(scene)
-		_lift_left = scene.find_child("Door_L", true, false) as Node3D
-		_lift_right = scene.find_child("Door_R", true, false) as Node3D
-	else:
-		# fallback sem asset: mesmas portas, mas sem textura importada
-		box(Vector3(2.24, 2.38, 0.10), Vector3(0, 1.20, 0.08), _mat_dark_metal, false, root)
-		_lift_left = box(Vector3(1.02, 2.16, 0.07), Vector3(-0.55, 1.10, 0.15), _mat_metal, false, root)
-		_lift_right = box(Vector3(1.02, 2.16, 0.07), Vector3(0.55, 1.10, 0.15), _mat_metal, false, root)
-	# luz interna fria, visível pela fresta central
-	var inner := OmniLight3D.new()
-	inner.position = Vector3(0, 2.15, 0.36)
-	inner.light_color = Color(0.64, 0.78, 0.68)
-	inner.light_energy = 0.0
-	inner.omni_range = 0.8
-	inner.shadow_enabled = false
-	root.add_child(inner)
 	# A raiz do elevador é rotacionada por yaw; tudo que é criado fora dela
 	# (luzes, placa e áreas de interação) também precisa girar o offset.
 	var sign_pos: Vector3 = at + Vector3(0, 2.82, 0.23).rotated(Vector3.UP, yaw)
-	var lamp_pos: Vector3 = at + Vector3(0, 2.43, 0.95).rotated(Vector3.UP, yaw)
-	var fixture_pos: Vector3 = at + Vector3(0, 2.57, 0.20).rotated(Vector3.UP, yaw)
+	var lamp_pos: Vector3 = at + Vector3(0, 2.40, 0.95).rotated(Vector3.UP, yaw)
 	var door_area_pos: Vector3 = at + Vector3(0, 1.15, 0.68).rotated(Vector3.UP, yaw)
 	var panel_area_pos: Vector3 = at + Vector3(0.87, 1.15, 0.22).rotated(Vector3.UP, yaw)
-	_elevator_extra_nodes.append(_lamp(lamp_pos, Color(0.62, 0.76, 0.64), 0.0, 2.4, false))
-	_elevator_extra_nodes.append(_fixture(fixture_pos, Vector3(0.72, 0.035, 0.06), Color(0.62, 0.82, 0.66), null, 0.06))
-	# O vão central já é fechado pela fenda do GLB. As antigas caixas de
-	# "sombra de contato" ficavam 25 cm à frente das portas e apareciam como
-	# retângulos soltos no corredor; foram removidas.
+	# luz fria curta na frente do elevador: dá relevo ao aço do batente sem
+	# virar lanterna (a luz quente da cabine é do elevator_builder.gd)
+	_elevator_extra_nodes.append(_lamp(lamp_pos, Color(0.78, 0.83, 0.76), 0.72, 3.6, false))
+	# placa acima do batente
 	_elevator_extra_nodes.append(_sign("ELEVADOR", sign_pos, Vector2(1.10, 0.19), yaw, ArchiveTokens.COLD, &"corridor"))
-	# área larga das portas + área pequena do painel (o painel do GLB fica em x≈0.87)
+	# área larga das portas + área pequena do botão de chamar (x≈0.87)
 	var here_floor := int(Game.run.get("floor", 0))
 	var default_lift := -2 if here_floor == 0 else here_floor
 	var lift_floor := int(Game.run.get("elevator_floor", default_lift))
@@ -1351,6 +1279,7 @@ func open_elevator() -> void:
 	tw.set_parallel(true)
 	tw.tween_property(_lift_left, "position:x", _lift_left.position.x - 0.54, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(_lift_right, "position:x", _lift_right.position.x + 0.54, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_leak_light_to(0.85, 0.45, 0.0)
 	Audio.play_sfx("door_creak", -10.0)
 
 
@@ -1362,9 +1291,22 @@ func close_elevator() -> void:
 	tw.set_parallel(true)
 	tw.tween_property(_lift_left, "position:x", _lift_left.position.x + 0.54, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(_lift_right, "position:x", _lift_right.position.x - 0.54, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_leak_light_to(0.0, 0.5, 0.45)
 	await tw.finished
 	if _lift_blocker_shape != null and is_instance_valid(_lift_blocker_shape):
 		_lift_blocker_shape.set_deferred("disabled", false)
+
+
+## Luz fria da fresta (b02): sobe quando as portas abrem, apaga quando fecham.
+func _leak_light_to(energy: float, seconds: float, delay: float) -> void:
+	if _lift_leak_light == null or not is_instance_valid(_lift_leak_light):
+		return
+	if _lift_leak_tween != null and _lift_leak_tween.is_valid():
+		_lift_leak_tween.kill()
+	_lift_leak_tween = create_tween()
+	if delay > 0.0:
+		_lift_leak_tween.tween_interval(delay)
+	_lift_leak_tween.tween_property(_lift_leak_light, "light_energy", energy, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if energy > 0.0 else Tween.EASE_IN)
 
 
 ## A porta do elevador SOME de verdade (regra "A porta atrás de você não está
