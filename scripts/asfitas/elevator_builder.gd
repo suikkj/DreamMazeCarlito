@@ -17,25 +17,19 @@ extends Node3D
 ##    parede do fundo em z = -1,52, laterais em x = ±1,05, chão em y = 0, teto
 ##    em y = 2,43, frente interna em z = -0,16, vão da porta x ±0,57 até
 ##    y = 2,14. Os pontos elevator_*_point() continuam medindo o mesmo vão.
-##  - Luz: a cabine acende (bigode) com SpotLight3D + OmniLight3D sem sombra,
+##  - Luz: a cabine acende com SpotLight3D + OmniLight3D sem sombra,
 ##    como antes; a luz fria `LeakLight` fica em 0 e o world_builder sobe a
 ##    energia quando as portas abrem (luz que vaza pela fresta). A política da
 ##    `light_audit` (sem estouro, sem mancha > 5 %, legível) é preservada.
 
 const TEX := "res://assets/textures/2k/"
 
-const OPEN_HALF := 0.57
-const OPEN_TOP := 2.14
-const CAB_HALF := 1.05
-const CAB_BACK := -1.52
-const CAB_FRONT := -0.16
-const CAB_CEIL := 2.43
+const OPEN_TOP := 2.14          # topo do vão (x ±0,57; parede do fundo em z = -1,52; teto em 2,43)
 const LEAF_W := 0.57
 const LEAF_H := 2.096
 const LEAF_Y := 1.082
 const LEAF_Z := 0.005
-const FRAME_X := 1.30
-const FRAME_Z := 0.23
+const FRAME_X := 1.30           # meia-largura externa do batente (face em z = 0,23..0,25)
 const FRAME_TOP := 2.72
 
 var door_left: Node3D
@@ -308,8 +302,6 @@ func _build_structure() -> void:
 	host.box(Vector3(0.58, 2.46, 0.14), Vector3(-0.86, 1.23, -0.09), _m_steel_dark, true, self)
 	host.box(Vector3(0.58, 2.46, 0.14), Vector3(0.86, 1.23, -0.09), _m_steel_dark, true, self)
 	host.box(Vector3(1.14, 0.32, 0.14), Vector3(0, 2.30, -0.09), _m_steel_dark, true, self)
-	# soleira interna (topo em 0,03 — o --elevator-test passa cápsula a 0,05)
-	host.box(Vector3(1.14, 0.03, 0.13), Vector3(0, 0.015, -0.085), _m_sill, true, self)
 	# Batente estrutural: colunas (0,57..1,30) e cabeceira (2,14..2,72). É a
 	# colisão que segura os pontos de parede do --elevator-test nos dois eixos.
 	var col_l: MeshInstance3D = host.box(Vector3(0.73, OPEN_TOP, 0.20), Vector3(-0.935, OPEN_TOP * 0.5, 0.13), _m_steel, true, self)
@@ -318,8 +310,10 @@ func _build_structure() -> void:
 	col_r.name = "FrameColumnR"
 	var head: MeshInstance3D = host.box(Vector3(FRAME_X * 2.0, FRAME_TOP - OPEN_TOP, 0.20), Vector3(0, (FRAME_TOP + OPEN_TOP) * 0.5, 0.13), _m_steel, true, self)
 	head.name = "FrameHeader"
-	# soleira externa (topo em 0,03; o vão entre as duas soleiras é o trilho)
-	host.box(Vector3(FRAME_X * 2.0, 0.03, 0.33), Vector3(0, 0.015, 0.155), _m_sill, true, self)
+	# soleira ÚNICA e contínua (topo em 0,03, do fundo do vão até 10 cm à frente do
+	# batente): piso sólido na linha da porta — o grid de navegação do QA precisa
+	# de piso sem fresta ali (uma fresta de 1 cm bloqueava a cabine no A*).
+	host.box(Vector3(FRAME_X * 2.0, 0.03, 0.50), Vector3(0, 0.015, 0.10), _m_sill, true, self)
 
 
 func _build_cabin() -> void:
@@ -328,6 +322,8 @@ func _build_cabin() -> void:
 	fl.name = "CabinFloor"
 	# perfil de aço na soleira interna
 	_box(Vector3(1.14, 0.014, 0.034), Vector3(0, 0.008, -0.136), _m_steel_bright)
+	# trilho escuro sob as folhas (visual, sem colisão)
+	_box(Vector3(1.14, 0.004, 0.028), Vector3(0, 0.0315, 0.0), _m_recess)
 	# sujeira leve no piso (manchas com alfa de ruído)
 	_stain_floor(Vector3(-0.47, 0.0128, -1.16), 0.0, Vector2(0.88, 0.56), "CabinFloorStainA")
 	_stain_floor(Vector3(0.44, 0.0128, -0.44), 1.3, Vector2(0.72, 0.48), "CabinFloorStainB")

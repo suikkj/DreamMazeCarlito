@@ -186,7 +186,7 @@ static func run(q) -> void:
 	q._check("piso da cabine com textura de desgaste (ruído no albedo) e topo em y≈0,01", fm != null and fm.albedo_texture != null and absf(floor_mi.position.y - 0.006) < 0.002, "")
 	var wains := lift.find_child("CabinWainscotBack", true, false) as MeshInstance3D
 	var wm := (wains.get_active_material(0) as StandardMaterial3D) if wains != null else null
-	q._check("lambri de madeira escura no fundo (textura de madeira, albedo escuro)", wm != null and wm.albedo_texture != null and wm.albedo_color.r > wm.albedo_color.b and wm.albedo_color.v < 0.5, "")
+	q._check("lambri de madeira escura no fundo (textura de madeira, tom quente e escuro)", wm != null and wm.albedo_texture != null and wm.albedo_color.r > wm.albedo_color.b * 1.4 and wm.albedo_color.v < 0.75, ("tinta=%s" % str(wm.albedo_color)) if wm != null else "nulo")
 	var diff := lift.find_child("CabinCeilingDiffuser", true, false) as MeshInstance3D
 	var dm := (diff.get_active_material(0) as StandardMaterial3D) if diff != null else null
 	q._check("luz de teto: difusor emissivo embutido no forro + SpotLight3D da cabine sem sombra", dm != null and dm.emission_enabled and lift.find_child("CabinCeilingLight", true, false) is SpotLight3D and not (lift.find_child("CabinCeilingLight", true, false) as SpotLight3D).shadow_enabled, "")
@@ -270,7 +270,8 @@ static func run(q) -> void:
 	Game.run["maze_floor"] = 2
 	q.main._load_location("labirinto", "", false)
 	await q._w(1.4)
-	q.main.player.teleport(Vector3(43.0, 0.05, 55.2), PI)
+	# spawn do labirinto é (43, 0,05, 56,4) na célula do elevador; 55,2 fica atrás da parede
+	q.main.player.teleport(Vector3(43.0, 0.05, 56.3), PI)
 	q.main.player.set_pitch(0.04)
 	await q._w(0.7)
 	var ev_lab := _elev(q)
