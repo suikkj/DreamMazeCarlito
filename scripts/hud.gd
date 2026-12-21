@@ -49,7 +49,6 @@ var _archive: Label
 var _room_box: VBoxContainer
 var _room_label: Label
 var _room_timer := 0.0
-var _prompt_scrim: Panel
 var _prompt_root: VBoxContainer
 var _prompt_name: Label
 var _prompt_key: Label
@@ -118,20 +117,6 @@ func _build() -> void:
 	_root.add_child(_reticle)
 
 	# ---- prompt sob o centro (top ~590/1080)
-	# cápsula escura atrás do prompt (nome + linha da tecla). A sombra externa do
-	# a10 sozinha lia bem sobre escuro, mas em 1080p, sobre a mesa do escritório, a
-	# tinta contra o fundo media 3,3–4,0:1 (limite do alvo 4,5); com o scrim (α 0,78)
-	# a tinta passa de 6:1 e o halo preto continua separando do papel claro.
-	_prompt_scrim = Panel.new()
-	_prompt_scrim.name = "PromptScrim"
-	_prompt_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt_scrim.visible = false
-	var pscrim := StyleBoxFlat.new()
-	pscrim.bg_color = Color(0.012, 0.012, 0.014, 0.78)
-	pscrim.set_corner_radius_all(12)
-	pscrim.anti_aliasing = true
-	_prompt_scrim.add_theme_stylebox_override("panel", pscrim)
-	_root.add_child(_prompt_scrim)
 	_prompt_root = VBoxContainer.new()
 	_prompt_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_prompt_root.add_theme_constant_override("separation", 0)
@@ -143,7 +128,11 @@ func _build() -> void:
 	ptop.size_flags_stretch_ratio = 0.535
 	_ign(ptop)
 	_prompt_root.add_child(ptop)
-	_prompt_name = HorrorUI.italic("", 34, HorrorUI.INK)
+	# nome em branco puro (o autor pediu para tirar a cápsula preta atrás do prompt):
+	# sobre a mesa do escritório (fundo no meio-tom, L≈0,16) a tinta creme dava
+	# 3,3:1; o branco puro dá ~4,9:1 com o mesmo halo preto. A linha da tecla fica
+	# na tinta normal (tem o halo escuro por cima de fundo claro).
+	_prompt_name = HorrorUI.italic("", 34, Color(1, 1, 1))
 	_prompt_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_prompt_root.add_child(_prompt_name)
@@ -402,28 +391,6 @@ static func _split_prompt(text: String) -> Array:
 	return [t.to_lower(), "examinar"]
 
 
-## Ajusta a cápsula escura ao retângulo do nome + linha da tecla (chamada no
-## set_prompt e a cada quadro enquanto o prompt está visível, pois o layout do
-## VBox assenta depois do texto).
-func _fit_prompt_scrim() -> void:
-	if _prompt_scrim == null or _prompt_root == null:
-		return
-	var show_it := _prompt_root.visible
-	if _prompt_scrim.visible != show_it:
-		_prompt_scrim.visible = show_it
-	if not show_it:
-		return
-	if _prompt_name == null or _prompt_key == null or _prompt_text == null:
-		return
-	var r := _prompt_name.get_global_rect()
-	r = r.merge(_prompt_key.get_global_rect()).merge(_prompt_text.get_global_rect())
-	if r.size.x <= 0.0:
-		return
-	var base := _root.get_global_rect().position
-	_prompt_scrim.position = r.position - base - Vector2(30.0, 8.0)
-	_prompt_scrim.size = Vector2(r.size.x + 60.0, r.size.y + 16.0)
-
-
 func set_prompt(text: String) -> void:
 	if _prompt_root == null:
 		return
@@ -434,15 +401,12 @@ func set_prompt(text: String) -> void:
 		_reticle.queue_redraw()
 	if not act:
 		_prompt_root.visible = false
-		if _prompt_scrim != null:
-			_prompt_scrim.visible = false
 		return
 	var nm := _split_prompt(text)
 	_prompt_name.text = str(nm[0])
 	_prompt_key.text = Game.key_label("interact", "E")
 	_prompt_text.text = str(nm[1])
 	_prompt_root.visible = true
-	_fit_prompt_scrim()
 
 
 func set_night_vision(on: bool) -> void:
@@ -615,7 +579,6 @@ func toast(text: String) -> void:
 
 
 func _process(delta: float) -> void:
-	_fit_prompt_scrim()
 	_blink_t += delta
 	if _rec_text != null:
 		_rec_text.modulate.a = 1.0 if fmod(_blink_t, 1.0) < 0.5 else 0.35

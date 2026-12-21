@@ -84,13 +84,13 @@ var run: Dictionary = {}
 ## Valores de fábrica das opções ("Restaurar padrões" volta para cá; arquivos de
 ## config antigos ganham sozinhos o padrão de qualquer chave nova).
 const DEFAULTS := {
-	"master": 0.85,
-	"sfx": 0.95,
-	"music": 0.65,
-	"ambience": 0.75,
-	"creature": 0.9,
-	"ui": 1.0,
-	"voice": 1.0,
+	"master": 0.78,
+	"sfx": 0.86,
+	"music": 0.55,
+	"ambience": 0.66,
+	"creature": 0.74,
+	"ui": 0.9,
+	"voice": 0.86,
 	"sensitivity": 1.0,
 	"fullscreen": false,
 	"ui_scale": 1.0,

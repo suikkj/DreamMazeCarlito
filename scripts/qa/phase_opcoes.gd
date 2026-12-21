@@ -472,8 +472,8 @@ static func run(q) -> void:
 		if not _eq(Game.settings.get(k), Game.DEFAULTS[k]):
 			diff.append("%s=%s" % [k, str(Game.settings.get(k))])
 	q._check("confirmar restaura TODAS as %d opções ao padrão de fábrica (inclui teclas)" % (Game.DEFAULTS.size() - 1), diff.is_empty(), str(diff))
-	q._check("restaurar padrões reaplica no motor: escala 0.62, master 85%, fov 74, sem inverter Y, interagir = E",
-		absf(vp.scaling_3d_scale - 0.62) < 0.001 and absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Master")) - SettingsApply.bus_db_for("master", 0.85)) < 0.05 and absf(player.camera.fov - 74.0) < 0.01 and not bool(player._invert_y) and SettingsApply.key_raw("interact") == KEY_E,
+	q._check("restaurar padrões reaplica no motor: escala 0.62, master no padrão de fábrica, fov 74, sem inverter Y, interagir = E",
+		absf(vp.scaling_3d_scale - 0.62) < 0.001 and absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Master")) - SettingsApply.bus_db_for("master", float(Game.DEFAULTS["master"]))) < 0.05 and absf(player.camera.fov - 74.0) < 0.01 and not bool(player._invert_y) and SettingsApply.key_raw("interact") == KEY_E,
 		"scale=%.2f fov=%.1f db=%.2f key=%d" % [vp.scaling_3d_scale, player.camera.fov, AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Master")), SettingsApply.key_raw("interact")])
 
 	# ---------------------------------------------------------------- 10) PERSISTÊNCIA EM DISCO → RECARREGA IGUAL

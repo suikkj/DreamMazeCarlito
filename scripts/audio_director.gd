@@ -38,7 +38,7 @@ var _players: Array[AudioStreamPlayer] = []
 var _active := 0
 var _fade: Tween
 var _stop_tween: Tween
-var _target_db := -15.0
+var _target_db := -16.0
 var _streams: Dictionary = {}
 
 
@@ -99,6 +99,16 @@ func play(next: String, fade := 1.6) -> void:
 	_swap(key, fade)
 
 
+## Recorte por faixa: a música de caçada (e a de tensão) entra mais baixa que a
+## ambiente — o autor achou o começo da caçada alto demais (21/12).
+func _key_db(key: String) -> float:
+	if key == "chase":
+		return _target_db - 5.0
+	if key == "tension":
+		return _target_db - 1.5
+	return _target_db
+
+
 func _swap(key: String, fade: float) -> void:
 	if _fade != null and _fade.is_valid():
 		_fade.kill()
@@ -113,7 +123,7 @@ func _swap(key: String, fade: float) -> void:
 	nxt.play()
 	_fade = create_tween().set_parallel(true)
 	_fade.tween_property(old, "volume_db", -80.0, maxf(0.12, fade * 0.9))
-	_fade.tween_property(nxt, "volume_db", _target_db, fade)
+	_fade.tween_property(nxt, "volume_db", _key_db(key), fade)
 	_stop_tween = create_tween()
 	_stop_tween.tween_interval(fade + 0.06)
 	_stop_tween.tween_callback(old.stop)
@@ -139,4 +149,4 @@ func stop(fade := 0.8) -> void:
 func set_volume(db: float) -> void:
 	_target_db = clampf(db, -40.0, 0.0)
 	if not _players.is_empty():
-		_players[_active].volume_db = _target_db
+		_players[_active].volume_db = _key_db(_key)

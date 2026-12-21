@@ -165,7 +165,7 @@ func _build_audio() -> void:
 	_step_player.bus = &"Creature"
 	_step_player.unit_size = 3.2
 	_step_player.max_distance = 18.0
-	_step_player.volume_db = -3.0
+	_step_player.volume_db = -6.0
 	_step_player.position = Vector3(0, 0.1, 0)
 	add_child(_step_player)
 	_breath_player = AudioStreamPlayer3D.new()
@@ -173,7 +173,7 @@ func _build_audio() -> void:
 	_breath_player.bus = &"Creature"
 	_breath_player.unit_size = 2.4
 	_breath_player.max_distance = 13.0
-	_breath_player.volume_db = -7.0
+	_breath_player.volume_db = -10.0
 	_breath_player.position = Vector3(0, 1.75, 0)
 	if ResourceLoader.exists("res://assets/audio/creature_breath.ogg"):
 		_breath_player.stream = load("res://assets/audio/creature_breath.ogg")
@@ -184,7 +184,7 @@ func _build_audio() -> void:
 	_voice_player.bus = &"Creature"
 	_voice_player.unit_size = 4.5
 	_voice_player.max_distance = 26.0
-	_voice_player.volume_db = -2.0
+	_voice_player.volume_db = -8.0
 	_voice_player.position = Vector3(0, 1.85, 0)
 	if ResourceLoader.exists("res://assets/audio/ele_chase_voice.ogg"):
 		_voice_player.stream = load("res://assets/audio/ele_chase_voice.ogg")
@@ -1223,6 +1223,11 @@ func rebuild_navigation() -> void:
 			var dest := _nearest_walkable_cell(here)
 			if dest.x > -100000:
 				global_position = _nav.cell_to_world(dest, global_position.y)
+		# Chegada por elevador: a 1ª grade (portas fechadas) via só a cabine e o
+		# `_relocate_far()` não achava ponto longe (ficava no fallback, colado no
+		# elevador). Com a grade conectada, refaz a escolha do ponto de nascimento.
+		if state == State.DORMANT and not _placing:
+			_relocate_far()
 
 
 ## Célula livre mais próxima por BFS em cruz (para o resgate pós-rebuild da grade).
@@ -1516,6 +1521,11 @@ func teleport(pos: Vector3, yaw := 0.0) -> void:
 func _on_heard_noise(pos: Vector3, loudness: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
+	# Adormecido (chegada pelo elevador) não acorda por barulho: só o evento
+	# da sala (activate) o tira da dormência — senão os passos do jogador o
+	# acordavam logo que ele desembarcava.
+	if state == State.DORMANT:
+		return
 	if loudness < 0.15 or state == State.CHASE or state == State.CATCH:
 		return
 	var range_m := float(config.get("hearing_range", 16.0)) * player.hearing_multiplier
@@ -1532,6 +1542,8 @@ func _on_heard_noise(pos: Vector3, loudness: float) -> void:
 
 
 func _on_saw_player() -> void:
+	if state == State.DORMANT:
+		return
 	if player != null and not player.hidden:
 		last_seen = player.global_position
 		activated = true

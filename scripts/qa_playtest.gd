@@ -2888,6 +2888,11 @@ func _phase_escape() -> void:
 	await _w(1.0)
 	_connect_player()
 	await _wait_control(3.0)
+	# Regra (21/12): DORMANT não acorda por ruído/visão — a chegada "pelo elevador"
+	# no labirinto gerado nasce adormecida até a sala. Este teste de fuga precisa do
+	# Drifter caçando, então ativa explicitamente (como o evento da sala faria).
+	if main.ele != null and is_instance_valid(main.ele):
+		main.ele.activate("chase")
 	await _shot("escape_0")
 	var tries := 0
 	var ok := false
@@ -7703,11 +7708,12 @@ func _phase_menu_audio() -> void:
 	_check("título: player da faixa 'menu' tocando e audível (fade-in em andamento)", _music_audible() and _active_music_db() > -60.0, "db=%.1f" % _active_music_db())
 	await _w(1.0)
 	var db_alvo: float = _active_music_db()
-	_check("fade-in ~1,5 s: volume chega ao alvo (-15 dB)", absf(db_alvo - (-15.0)) <= 0.6 and _music_audible(), "db=%.1f" % db_alvo)
+	var alvo_db := float(Music.get("_target_db"))
+	_check("fade-in ~1,5 s: volume chega ao alvo (%.0f dB)" % alvo_db, absf(db_alvo - alvo_db) <= 0.6 and _music_audible(), "db=%.1f" % db_alvo)
 	# Opções abertas no título não param nem reiniciam a faixa
 	main.title._show_options()
 	await _w(0.4)
-	_check("Opções abertas no título: a faixa 'menu' continua tocando", main.title.options_open() and str(Music.state) == "menu" and _music_audible() and absf(_active_music_db() - (-15.0)) <= 0.6, "state=%s db=%.1f" % [str(Music.state), _active_music_db()])
+	_check("Opções abertas no título: a faixa 'menu' continua tocando", main.title.options_open() and str(Music.state) == "menu" and _music_audible() and absf(_active_music_db() - alvo_db) <= 0.6, "state=%s db=%.1f" % [str(Music.state), _active_music_db()])
 	main.title._options.close()
 	await _w(0.3)
 	# NOVO JOGO → boot do Kali: a mesma faixa continua (play não reinicia)

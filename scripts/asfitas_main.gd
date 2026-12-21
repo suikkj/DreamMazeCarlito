@@ -1160,9 +1160,12 @@ func _run_ai_smoke() -> void:
 		breath_ok = player.hearing_multiplier <= 0.09
 		Input.action_release("hold_breath")
 		player.exit_hide()
-	# O evento do labirinto nasce em CHASE; para o smoke de audição,
-	# volta a DORMANT e verifica o sinal de ruído -> STALK.
-	ele.set_dormant()
+	# O evento do labirinto nasce em CHASE; para o smoke de audição, põe em
+	# PATROL (DORMANT não acorda por ruído desde 21/12) e verifica o sinal -> STALK.
+	ele.activate("patrol")
+	# O spawn agora é no ponto mais longe do labirinto (fora do alcance da
+	# audição): traz o Drifter para perto só para provar o sinal de ruído.
+	ele.global_position = player.global_position + Vector3(1.2, 0.0, 0.0)
 	threat.emit_noise(player.global_position, 1.0)
 	# O sinal é síncrono; verificar antes do próximo _physics_process,
 	# que pode legitimamente trocar STALK por CHASE ao ver o player.
@@ -3439,7 +3442,13 @@ func _travel_to_floor(floor_num: int) -> void:
 	# 8) Devolve o controle (câmera livre), o HUD, os prompts e a trilha da sala.
 	_ride_phase = ""
 	if ele != null and is_instance_valid(ele) and bool(ride_log.get("threat_release", false)):
-		ele.activated = true
+		# B2/roteiro: o Drifter do mundo novo já nasceu ativo (não DORMANT), então
+		# depois das portas abrirem volta a caçar de verdade. Só `activated = true`
+		# deixava a máquina em PATROL (o _hunt_wait já tinha expirado durante a
+		# viagem e o gatilho de caçada só roda com _hunt_wait > 0) — o Drifter ficava
+		# rondando sem nunca correr atrás do jogador. `activate("chase")` reinicia
+		# o relógio de caça com a carência de chegada.
+		ele.activate("chase")
 	if player != null:
 		player.set_travel_lock(false)
 	if loc_music != "":

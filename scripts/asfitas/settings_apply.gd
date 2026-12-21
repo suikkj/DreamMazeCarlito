@@ -15,14 +15,17 @@ extends RefCounted
 ## usando `force=true`). `Game._notification()` ignora foco enquanto
 ## `Game.qa_no_capture` estiver ligado.
 
+## 3º campo = recorte fixo em dB somado ao volume escolhido pelo jogador (vale
+## também para quem já tem opções salvas). 21/12: o autor pediu para baixar o
+## volume geral e, em especial, o da criatura e o da música de caçada.
 const BUS_MAP := [
-	["master", "Master", 0.0],
-	["music", "Music", 0.0],
-	["sfx", "SFX", 0.0],
-	["ambience", "Ambience", 0.0],
-	["creature", "Creature", 0.0],
+	["master", "Master", -2.0],
+	["music", "Music", -3.0],
+	["sfx", "SFX", -2.0],
+	["ambience", "Ambience", -1.5],
+	["creature", "Creature", -4.0],
 	["ui", "UI", -6.0],
-	["voice", "Voice", -6.0],
+	["voice", "Voice", -8.0],
 ]
 const RESOLUTIONS := ["1280x720", "1600x900", "1920x1080", "2560x1440"]
 const HEAVY_KEYS := ["window_mode", "resolution", "monitor"]
@@ -581,7 +584,7 @@ static func option_descs() -> Array[Dictionary]:
 	d.append({"key": "music", "kind": "bar", "label": "música", "help": "trilha sonora (faixas por sala)."})
 	d.append({"key": "sfx", "kind": "bar", "label": "efeitos sonoros (sfx)", "help": "passos, portas, objetos e sustos."})
 	d.append({"key": "ambience", "kind": "bar", "label": "ambiência", "help": "zumbido, vento e cama sonora de cada sala."})
-	d.append({"key": "creature", "kind": "bar", "label": "criatura (drifter)", "help": "passos, respiração e voz da criatura."})
+	d.append({"key": "creature", "kind": "bar", "label": "criatura", "help": "passos, respiração e voz da criatura."})
 	d.append({"key": "ui", "kind": "bar", "label": "interface (ui)", "help": "botões, menus, terminal e sons do KALI-OS."})
 	d.append({"key": "voice", "kind": "bar", "label": "voz", "help": "vozes gravadas (abertura e chamados)."})
 	d.append({"key": "mute_unfocused", "kind": "toggle", "label": "silenciar ao perder o foco", "help": "zera o som quando outra janela recebe o foco e volta ao retomar."})
