@@ -75,7 +75,8 @@ static func run(q) -> void:
 		_push(tab["parado"], e, pl)
 	_aim(q, e)
 	await q._shot("olhar_parado_8m")
-	await _nv(q, false)
+	# 3 m também com a visão noturna: no escuro puro (luz normal) só se veem os
+	# dois olhos; com NV o corpo inteiro aparece de frente na captura.
 	pl.teleport(Vector3(DRIFTER_X - 3.0, 0.05, CORRIDOR_Z), -PI / 2.0)
 	await q._w(0.5)
 	_idle_pose(e)
@@ -84,8 +85,7 @@ static func run(q) -> void:
 		await q._w(1.0 / HZ)
 		_push(tab["parado"], e, pl)
 	_aim(q, e)
-	await q._shot("olhar_parado_3m")    # luz normal (a lâmpada da entrada alcança 3 m)
-	await _nv(q, true)                 # física ainda congelada: NV entra sem pressa
+	await q._shot("olhar_parado_3m")
 
 	# ======================================================= 2) PERSEGUIÇÃO
 	e.set_physics_process(true)
