@@ -28,6 +28,8 @@ var _speaker: Label
 var _body: Label
 var _hint: Label
 var _voice: AudioStreamPlayer
+var _voice_streams: Array[AudioStream] = []
+var _voice_idx := 0
 var _bed: AudioStreamPlayer
 var _running := false
 var _skip := false
@@ -106,7 +108,12 @@ func _build() -> void:
 	_voice.bus = &"Voice"
 	_voice.volume_db = -18.0
 	add_child(_voice)
-	# Sem sussurro: a VOZ MISTERIOSA é só texto (decisão do autor, 19/12/2026).
+	# Voz Misteriosa (20/12/2026): 10 falas gravadas pelo Chatterbox e tratadas no
+	# SoundCraft (tools/audio_voice/sc_misteriosa.py). Cada linha "voice" toca a sua.
+	for i in 10:
+		var vp := "res://assets/audio/voice_misteriosa_%d.ogg" % i
+		if ResourceLoader.exists(vp):
+			_voice_streams.append(load(vp))
 	_bed = AudioStreamPlayer.new()
 	_bed.bus = &"Ambience"
 	_bed.volume_db = -25.0
@@ -128,6 +135,7 @@ func start() -> void:
 	visible = true
 	_running = true
 	_skip = false
+	_voice_idx = 0
 	if _bed.stream != null:
 		_bed.play()
 	var tw := create_tween()
@@ -167,6 +175,12 @@ func _show_line(line: Dictionary) -> void:
 			_body.add_theme_font_override("font", _special_elite())
 			_body.add_theme_color_override("font_color", Color(0.88, 0.18, 0.14))
 			_body.add_theme_font_size_override("font_size", 31)
+			if _voice_idx < _voice_streams.size():
+				_voice.stream = _voice_streams[_voice_idx]
+				_voice.volume_db = -8.0
+				_voice.play()
+				hold = maxf(hold, _voice.stream.get_length() - 2.4)
+			_voice_idx += 1
 		"thought":
 			_speaker.add_theme_color_override("font_color", Color(0.42, 0.40, 0.33))
 			_body.add_theme_font_override("font", UiFonts.serif_italic())
@@ -195,13 +209,24 @@ func _show_line(line: Dictionary) -> void:
 	if _skip:
 		return
 	await get_tree().create_timer(hold).timeout
+	if _voice.playing:
+		var vf := create_tween()
+		vf.tween_property(_voice, "volume_db", -60.0, 0.5)
+		vf.tween_callback(_stop_voice)
 	var out := create_tween().set_parallel(true)
 	out.tween_property(_speaker, "modulate:a", 0.0, 0.35)
 	out.tween_property(_body, "modulate:a", 0.0, 0.35)
 	await out.finished
 
 
+func _stop_voice() -> void:
+	_voice.stop()
+	_voice.volume_db = -8.0
+
+
 func _end() -> void:
+	if _voice.playing:
+		_stop_voice()
 	var out := create_tween().set_parallel(true)
 	out.tween_property(_chapter, "modulate:a", 0.0, 0.8)
 	out.tween_property(_hint, "modulate:a", 0.0, 0.4)

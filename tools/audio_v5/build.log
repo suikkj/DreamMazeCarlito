@@ -1,0 +1,47 @@
+  SoundCraft: v5_menu — 14 trilhas, 61.4s
+ok music_menu: LUFS -14.8 peak -1.0
+  SoundCraft: v5_labirinto — 2 trilhas, 69.0s
+ok music_labirinto: LUFS -15.0 peak -1.4
+  SoundCraft: v5_corredor — 2 trilhas, 90.0s
+ok music_corredor: LUFS -16.0 peak -1.5
+  SoundCraft: v5_escritorio — 12 trilhas, 62.0s
+ok music_escritorio: LUFS -14.8 peak -1.5
+  SoundCraft: v5_achados — 4 trilhas, 59.9s
+ok music_achados: LUFS -14.7 peak -0.9
+  SoundCraft: v5_arquivo — 12 trilhas, 65.6s
+ok music_arquivo: LUFS -14.8 peak -1.3
+  SoundCraft: v5_enfermaria — 9 trilhas, 62.0s
+ok music_enfermaria: LUFS -15.0 peak -1.9
+  SoundCraft: v5_capela — 21 trilhas, 71.0s
+ok music_capela: LUFS -15.0 peak -1.6
+  SoundCraft: v5_maquinas — 7 trilhas, 52.0s
+ok music_maquinas: LUFS -14.7 peak -1.7
+  SoundCraft: v5_lavanderia — 21 trilhas, 61.0s
+ok music_lavanderia: LUFS -15.0 peak -1.3
+  SoundCraft: v5_quarto — 9 trilhas, 68.2s
+ok music_quarto: LUFS -15.1 peak -1.5
+  SoundCraft: v5_crisalida — 13 trilhas, 80.0s
+ok music_crisalida: LUFS -14.6 peak -1.4
+  SoundCraft: v5_safe — 5 trilhas, 53.0s
+ok music_safe: LUFS -15.2 peak -5.5
+  SoundCraft: v5_explore — 7 trilhas, 77.1s
+ok music_explore: LUFS -15.0 peak -1.0
+  SoundCraft: v5_tension — 12 trilhas, 69.0s
+ok music_tension: LUFS -14.8 peak -0.9
+  SoundCraft: v5_chase — 6 trilhas, 62.0s
+ok music_chase: LUFS -14.8 peak -1.8
+  SoundCraft: v5_office — 5 trilhas, 32.0s
+ok music_office: LUFS -14.6 peak -1.6
+  SoundCraft: v5_babymusic — 3 trilhas, 43.0s
+ok baby_music: LUFS -15.0 peak -1.5
+  SoundCraft: v5_box_1 — 1 trilhas, 7.0s
+ok music_box_1: LUFS -18.0 peak -11.4
+  SoundCraft: v5_box_2 — 1 trilhas, 7.0s
+ok music_box_2: LUFS -18.0 peak -8.7
+  SoundCraft: v5_box_3 — 1 trilhas, 7.0s
+ok music_box_3: LUFS -18.0 peak -9.6
+  SoundCraft: v5_box_4 — 1 trilhas, 7.0s
+ok music_box_4: LUFS -18.0 peak -11.0
+  SoundCraft: v5_box_5 — 1 trilhas, 7.0s
+ok music_box_5: LUFS -18.0 peak -10.8
+EXIT 0

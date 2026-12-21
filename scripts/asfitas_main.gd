@@ -1984,6 +1984,7 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	hud.set_objective(objective_text, true)
 	_save_if_objective_done()
 	_discord_sync()
+	Music.set_room(loc)
 	Music.play("safe" if loc in ["escritorio", "capela"] else ("office" if loc == "arquivo" else "explore"), 1.8)
 	if loc == "maquinas":
 		Music.play("tension", 1.8)

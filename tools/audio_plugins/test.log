@@ -1,0 +1,52 @@
+OK  efeito      vst3:2046504473616C635145334400000000            3 Band EQ  -9.0 dB
+OK  efeito      vst3:2046504473616C635345334400000000            3 Band Splitter  -9.5 dB
+MUDO efeito      vst3:2046504473616C636D496D4100000000            Amplitude Imposer  -138.5 dB
+OK  efeito      vst3:01EFCDAB8291EBFA43686F7744717530            BYOD  -9.0 dB
+OK  efeito      vst3:01EFCDAB8291EBFA43686F7773706733            ChowMatrix  -20.9 dB
+OK  efeito      vst3:01EFCDAB8291EBFA43686F774A646F78            CHOWTapeModel  -10.3 dB
+OK  efeito      vst3:2046504473616C637466534300000000            Cycle Shifter  -9.0 dB
+MUDO instrumento vst3:01EFCDAB8291EBFA4447534244657864            Dexed  -138.5 dB
+OK  efeito      vst3:2046504473616C637265666400000000            Dragonfly Early Reflections  -10.9 dB
+OK  efeito      vst3:2046504473616C633172666400000000            Dragonfly Hall Reverb  -10.1 dB
+OK  efeito      vst3:2046504473616C633370666400000000            Dragonfly Plate Reverb  -10.9 dB
+OK  efeito      vst3:2046504473616C633272666400000000            Dragonfly Room Reverb  -10.9 dB
+OK  efeito      vst3:2046504473616C63426C674400000000            glBars  -9.0 dB
+OK  instrumento vst3:2046504473616C6373724B4400000000            Kars  0.0 dB
+OK  efeito      vst3:2046504473616C6363624D4400000000            MaBitcrush  -8.3 dB
+OK  efeito      vst3:2046504473616C6376664D4400000000            MaFreeverb  -30.2 dB
+OK  efeito      vst3:2046504473616C6376674D4400000000            MaGigaverb  -7.0 dB
+OK  efeito      vst3:2046504473616C6373704D4400000000            MaPitchshift  -26.8 dB
+MUDO instrumento vst3:01EFCDAB8291EBFA566D62416D6F6E69            Monique  -138.5 dB
+OK  efeito      vst3:2046504473616C636272564D00000000            MVerb  -13.6 dB
+OK  instrumento vst3:2046504473616C636B654E4400000000            Nekobi  -18.6 dB
+MUDO instrumento vst3:4F54535678626F64622D7864206C6567            OB-Xd Legacy  -138.5 dB
+OK  instrumento vst3:01EFCDAB8291EBFA574157414F44494E            Odin2  -7.5 dB
+OK  efeito      vst3:2046504473616C635050504400000000            Ping Pong Pan  -9.0 dB
+OK  efeito      vst3:2046504473616C634D72504400000000            ProM  -9.0 dB
+OK  instrumento vst3:01EFCDAB8291EBFA54696C7252697078            RipplerX  -1.7 dB
+OK  efeito      vst3:2046504473616C6372466C5300000000            Soul Force  -3.8 dB
+MUDO instrumento vst3:01EFCDAB8291EBFA566D624153675854            Surge XT  -138.5 dB
+OK  efeito      vst3:01EFCDAB8291EBFA566D624153465854            Surge XT Effects  -9.0 dB
+OK  efeito      clap:studio.kx.distrho.MVerb                     3 Band EQ  -9.0 dB
+MUDO efeito      clap:niallmoody.ndcplugs.ampimposer              Amplitude Imposer  -138.5 dB
+OK  efeito      clap:org.chowdsp.byod                            BYOD  -9.0 dB
+OK  efeito      clap:org.chowdsp.CHOWTapeModel                   CHOWTapeModel  -9.9 dB
+OK  efeito      clap:niallmoody.ndcplugs.cycleshifter            Cycle Shifter  -9.0 dB
+MUDO instrumento clap:com.digital-suburban.dexed                  Dexed  -138.5 dB
+OK  efeito      clap:michaelwillis.dragonfly.early               Dragonfly Early Reflections  -10.9 dB
+OK  efeito      clap:michaelwillis.dragonfly.hall                Dragonfly Hall Reverb  -10.1 dB
+OK  efeito      clap:michaelwillis.dragonfly.plate               Dragonfly Plate Reverb  -10.9 dB
+OK  efeito      clap:michaelwillis.dragonfly.room                Dragonfly Room Reverb  -10.9 dB
+OK  efeito      clap:studio.kx.distrho.glBars                    glBars  -9.0 dB
+OK  instrumento clap:studio.kx.distrho.Kars                      Kars  0.0 dB
+OK  efeito      clap:studio.kx.distrho.MaBitcrush                MaBitcrush  -8.3 dB
+OK  efeito      clap:studio.kx.distrho.MaFreeverb                MaFreeverb  -30.2 dB
+OK  efeito      clap:studio.kx.distrho.MaGigaverb                MaGigaverb  -7.0 dB
+OK  efeito      clap:studio.kx.distrho.MaPitchshift              MaPitchshift  -26.8 dB
+MUDO instrumento clap:org.surge-synth-team.monique-monosynth      Monique  -138.5 dB
+OK  instrumento clap:studio.kx.distrho.Nekobi                    Nekobi  -22.6 dB
+MUDO instrumento clap:com.thewavewarden.odin2                     Odin2  -999.0 dB
+OK  efeito      clap:niallmoody.ndcplugs.soulforce               Soul Force  -10.6 dB
+MUDO instrumento clap:org.surge-synth-team.surge-xt               Surge XT  -138.5 dB
+OK  efeito      clap:org.surge-synth-team.surge-xt-fx            Surge XT Effects  -9.0 dB
+TOTAL 51 OK 41

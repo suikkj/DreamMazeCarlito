@@ -1,0 +1,433 @@
+[
+ {
+  "id": "vst3:2046504473616C635145334400000000",
+  "name": "3 Band EQ",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": -1.0,
+  "padrao": "passa o som sem mudar (precisa de parâmetros)"
+ },
+ {
+  "id": "vst3:2046504473616C635345334400000000",
+  "name": "3 Band Splitter",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.5,
+  "delta_db": 0.51,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C636D496D4100000000",
+  "name": "Amplitude Imposer",
+  "tipo": "efeito",
+  "ok": false,
+  "pico_db": -138.5,
+  "delta_db": 113.1,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA43686F7744717530",
+  "name": "BYOD",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": 0.0,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA43686F7773706733",
+  "name": "ChowMatrix",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -20.9,
+  "delta_db": 10.46,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA43686F774A646F78",
+  "name": "CHOWTapeModel",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.3,
+  "delta_db": 7.16,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C637466534300000000",
+  "name": "Cycle Shifter",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": 0.2,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA4447534244657864",
+  "name": "Dexed",
+  "tipo": "instrumento",
+  "ok": false,
+  "pico_db": -138.5
+ },
+ {
+  "id": "vst3:2046504473616C637265666400000000",
+  "name": "Dragonfly Early Reflections",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.9,
+  "delta_db": 1.95,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C633172666400000000",
+  "name": "Dragonfly Hall Reverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.1,
+  "delta_db": 1.2,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C633370666400000000",
+  "name": "Dragonfly Plate Reverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.9,
+  "delta_db": 1.93,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C633272666400000000",
+  "name": "Dragonfly Room Reverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.9,
+  "delta_db": 1.73,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C63426C674400000000",
+  "name": "glBars",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": -1.0,
+  "padrao": "passa o som sem mudar (precisa de parâmetros)"
+ },
+ {
+  "id": "vst3:2046504473616C6373724B4400000000",
+  "name": "Kars",
+  "tipo": "instrumento",
+  "ok": true,
+  "pico_db": 0.0
+ },
+ {
+  "id": "vst3:2046504473616C6363624D4400000000",
+  "name": "MaBitcrush",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -8.3,
+  "delta_db": 2.01,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C6376664D4400000000",
+  "name": "MaFreeverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -30.2,
+  "delta_db": 9.0,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C6376674D4400000000",
+  "name": "MaGigaverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -7.0,
+  "delta_db": 4.57,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C6373704D4400000000",
+  "name": "MaPitchshift",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -26.8,
+  "delta_db": 7.01,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA566D62416D6F6E69",
+  "name": "Monique",
+  "tipo": "instrumento",
+  "ok": false,
+  "pico_db": -138.5
+ },
+ {
+  "id": "vst3:2046504473616C636272564D00000000",
+  "name": "MVerb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -13.6,
+  "delta_db": 3.67,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C636B654E4400000000",
+  "name": "Nekobi",
+  "tipo": "instrumento",
+  "ok": true,
+  "pico_db": -18.6
+ },
+ {
+  "id": "vst3:4F54535678626F64622D7864206C6567",
+  "name": "OB-Xd Legacy",
+  "tipo": "instrumento",
+  "ok": false,
+  "pico_db": -138.5
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA574157414F44494E",
+  "name": "Odin2",
+  "tipo": "instrumento",
+  "ok": true,
+  "pico_db": -7.5
+ },
+ {
+  "id": "vst3:2046504473616C635050504400000000",
+  "name": "Ping Pong Pan",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": 1.43,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:2046504473616C634D72504400000000",
+  "name": "ProM",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": -1.0,
+  "padrao": "passa o som sem mudar (precisa de parâmetros)"
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA54696C7252697078",
+  "name": "RipplerX",
+  "tipo": "instrumento",
+  "ok": true,
+  "pico_db": -1.7
+ },
+ {
+  "id": "vst3:2046504473616C6372466C5300000000",
+  "name": "Soul Force",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -3.8,
+  "delta_db": 7.25,
+  "padrao": "processa"
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA566D624153675854",
+  "name": "Surge XT",
+  "tipo": "instrumento",
+  "ok": false,
+  "pico_db": -138.5
+ },
+ {
+  "id": "vst3:01EFCDAB8291EBFA566D624153465854",
+  "name": "Surge XT Effects",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": -1.0,
+  "padrao": "passa o som sem mudar (precisa de parâmetros)"
+ },
+ {
+  "id": "clap:studio.kx.distrho.MVerb",
+  "name": "3 Band EQ",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": -1.0,
+  "padrao": "passa o som sem mudar (precisa de parâmetros)"
+ },
+ {
+  "id": "clap:niallmoody.ndcplugs.ampimposer",
+  "name": "Amplitude Imposer",
+  "tipo": "efeito",
+  "ok": false,
+  "pico_db": -138.5,
+  "delta_db": 113.1,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:org.chowdsp.byod",
+  "name": "BYOD",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": 0.0,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:org.chowdsp.CHOWTapeModel",
+  "name": "CHOWTapeModel",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.9,
+  "delta_db": 6.71,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:niallmoody.ndcplugs.cycleshifter",
+  "name": "Cycle Shifter",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": 0.2,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:com.digital-suburban.dexed",
+  "name": "Dexed",
+  "tipo": "instrumento",
+  "ok": false,
+  "pico_db": -138.5
+ },
+ {
+  "id": "clap:michaelwillis.dragonfly.early",
+  "name": "Dragonfly Early Reflections",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.9,
+  "delta_db": 1.95,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:michaelwillis.dragonfly.hall",
+  "name": "Dragonfly Hall Reverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.1,
+  "delta_db": 1.2,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:michaelwillis.dragonfly.plate",
+  "name": "Dragonfly Plate Reverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.9,
+  "delta_db": 1.93,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:michaelwillis.dragonfly.room",
+  "name": "Dragonfly Room Reverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.9,
+  "delta_db": 1.73,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:studio.kx.distrho.glBars",
+  "name": "glBars",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": -1.0,
+  "padrao": "passa o som sem mudar (precisa de parâmetros)"
+ },
+ {
+  "id": "clap:studio.kx.distrho.Kars",
+  "name": "Kars",
+  "tipo": "instrumento",
+  "ok": true,
+  "pico_db": 0.0
+ },
+ {
+  "id": "clap:studio.kx.distrho.MaBitcrush",
+  "name": "MaBitcrush",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -8.3,
+  "delta_db": 2.01,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:studio.kx.distrho.MaFreeverb",
+  "name": "MaFreeverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -30.2,
+  "delta_db": 9.0,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:studio.kx.distrho.MaGigaverb",
+  "name": "MaGigaverb",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -7.0,
+  "delta_db": 4.57,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:studio.kx.distrho.MaPitchshift",
+  "name": "MaPitchshift",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -26.8,
+  "delta_db": 7.01,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:org.surge-synth-team.monique-monosynth",
+  "name": "Monique",
+  "tipo": "instrumento",
+  "ok": false,
+  "pico_db": -138.5
+ },
+ {
+  "id": "clap:studio.kx.distrho.Nekobi",
+  "name": "Nekobi",
+  "tipo": "instrumento",
+  "ok": true,
+  "pico_db": -22.6
+ },
+ {
+  "id": "clap:com.thewavewarden.odin2",
+  "name": "Odin2",
+  "tipo": "instrumento",
+  "ok": false,
+  "pico_db": -999.0
+ },
+ {
+  "id": "clap:niallmoody.ndcplugs.soulforce",
+  "name": "Soul Force",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -10.6,
+  "delta_db": 1.06,
+  "padrao": "processa"
+ },
+ {
+  "id": "clap:org.surge-synth-team.surge-xt",
+  "name": "Surge XT",
+  "tipo": "instrumento",
+  "ok": false,
+  "pico_db": -138.5
+ },
+ {
+  "id": "clap:org.surge-synth-team.surge-xt-fx",
+  "name": "Surge XT Effects",
+  "tipo": "efeito",
+  "ok": true,
+  "pico_db": -9.0,
+  "delta_db": -1.0,
+  "padrao": "passa o som sem mudar (precisa de parâmetros)"
+ }
+]
