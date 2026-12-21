@@ -2887,6 +2887,14 @@ func _phase_escape() -> void:
 	var arrived := _now()
 	await _w(1.0)
 	_connect_player()
+	# c02 (regra do elevador): chegando pelo elevador ele nasce DORMANT e longe;
+	# esta fase mede a FUGA de um Drifter caçando, então abre as portas (como a
+	# chegada real) e ativa a caçada como o evento da sala (labirinto_ativar).
+	if main.world != null and not bool(main.world.get("_elevator_open")):
+		main.world.open_elevator()
+	await _w(1.2)
+	if main.ele != null and is_instance_valid(main.ele):
+		main.ele.activate("chase")
 	await _wait_control(3.0)
 	await _shot("escape_0")
 	var tries := 0

@@ -1161,9 +1161,13 @@ func _run_ai_smoke() -> void:
 		Input.action_release("hold_breath")
 		player.exit_hide()
 	# O evento do labirinto nasce em CHASE; para o smoke de audição,
-	# volta a DORMANT e verifica o sinal de ruído -> STALK.
+	# passa por PATROL (DORMANT não acorda por ruído) e verifica o
+	# sinal de ruído -> STALK.
 	ele.set_dormant()
-	threat.emit_noise(player.global_position, 1.0)
+	ele.activate("patrol")
+	# ruído no próprio Drifter: no labirinto ele nasce no ponto mais longe
+	# (o smoke não pode depender de ele cair colado no jogador)
+	threat.emit_noise(ele.global_position, 1.0)
 	# O sinal é síncrono; verificar antes do próximo _physics_process,
 	# que pode legitimamente trocar STALK por CHASE ao ver o player.
 	var stalk_ok := ele.state == ElePresence.State.STALK
@@ -3439,7 +3443,10 @@ func _travel_to_floor(floor_num: int) -> void:
 	# 8) Devolve o controle (câmera livre), o HUD, os prompts e a trilha da sala.
 	_ride_phase = ""
 	if ele != null and is_instance_valid(ele) and bool(ride_log.get("threat_release", false)):
-		ele.activated = true
+		# B2/roteiro: o mundo novo nasceu ativo e retoma a caçada. Só
+		# activated = true deixava o _hunt_wait expirar durante o fade e ele
+		# ficava em PATROL, sem caçar na chegada do B2 (elevator_lab).
+		ele.activate("chase")
 	if player != null:
 		player.set_travel_lock(false)
 	if loc_music != "":
