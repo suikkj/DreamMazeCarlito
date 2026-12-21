@@ -3175,11 +3175,9 @@ func _phase_elevator_lab() -> void:
 	await _w(2.0)
 	await _shot("lab_arrival")
 	_check("chegando pelo elevador as portas da cabine abrem", bool(main.world.get("_elevator_open")), "pos=%s" % str(main.player.global_position))
-	var has_b2 := false
-	for l in main.world.find_children("*", "Label3D", true, false):
-		if str((l as Label3D).text) == "B2" and (l as Label3D).font_size == 30:
-			has_b2 = true
-	_check("visor da cabine mostra B2 no labirinto", has_b2)
+	var kp: Node = main.world.find_child("ElevatorKeypad", true, false)
+	var has_b2: bool = kp != null and kp.has_method("visor_text") and str(kp.call("visor_text")) == "B2"
+	_check("visor da cabine mostra B2 no labirinto", has_b2, str(kp.call("visor_text")) if kp != null and kp.has_method("visor_text") else "sem painel")
 	await _shot("lab_cabin_screen")
 	# O Drifter agora nasce no ponto mais longe possível: esperar a caçada chegar.
 	var lab_wait := 0.0
