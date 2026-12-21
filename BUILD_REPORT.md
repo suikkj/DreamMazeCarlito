@@ -2338,3 +2338,53 @@ rodando em seguida (mesmo código).
 - **Capturas "antes" em `docs/img/reforma-antes/`** (F0): não salvas lá (existem em `shots/qa2_new/f25*`, que não vai para o git). A tag `pre-reforma-2.6` existe.
 - **Gate de aprovação do autor** para as capturas do desktop KALI-OS (F2) e o julgamento do flash do menu (ponto 0 pode ser sutil num quadro só): em aberto, o autor ainda não viu.
 - **Sons conferidos só por espectrograma e contadores de disparo**; ninguém ouviu os 5 sons novos nem balanceou o volume deles contra a música (ganhos fixados em −8/−9/−15 dB por estimativa).
+
+## Rodada da madrugada 20–21/12/2026 — 27 pedidos do autor em agentes paralelos (slots isolados)
+
+**Base:** `ui-v2` (20/12, após a reforma GUI v5/v6 e o Discord). Trabalho feito em 27 slots (`C:/dm-work/agents/slots/a01..a23`, `b01..b04`), branch por pedido, integrados por merge na `ui-v2`. A frente de áudio da outra sessão (músicas por sala, `voice_misteriosa_0..9`, `Music.set_room`) foi preservada no commit `b222176` antes dos merges.
+
+### O que entrou (pedido → entrega → provas)
+
+| # | Pedido do autor | Entrega | Fases (checks) |
+|---|---|---|---|
+| a01 | menu sem música / hover agudo / tirar o traço | música de menu religada; 10 sons de UI refeitos no SoundCraft (hover 3 kHz → 70 Hz, Ré menor); sem "—" (GUI v6) | `menu_audio` 16, `ui_sfx` 20 |
+| a02 | Opções de jogo completas | `SettingsApply` (tela/modo/tamanho, renderização, 7 buses, câmera, remap de teclas, acessibilidade) persistido e aplicado; Configurações do KALI-OS ajustada | `opcoes` 76, `desk_apps` 33 |
+| a03 | GUI nova completa (botões, hover animado) | GUI v6 "fita de venda": `UiKit`/`UiButton`/painéis/abas/modal/slider/toggle/choice (hover 120 ms, foco, pressed), aplicada em título, pausa, opções, Acervo, escolha/morte e modais | `gui_kit` 74, `ui_menu` 25, `ui_pauseopts` 22, `ui_acervo` 19, `ui_choice` 13, `ui_sizes` 19 |
+| a04 | bateria da câmera estilo Outlast | HUD da bateria com ícone e barras que descem | `bateria` 17 |
+| a05 | luz do corredor se mexe demais | `corridor_lamp.gd`: corpo oscila ≤0,3°, cone/luz fixos; deslocância do centroide da mancha 29,5 → 1,3/1,6 px (−95,5 %/−81,8 %) | `luz_corredor` 6, `light_audit` 45, `light_fx` 6 |
+| a06 | mapa difícil de ler + tutorial de teclas | papel reto 80 % da altura, contraste 2,96 → 13,06:1, lista única de andares, DESTINO/VOCÊ, 3 resoluções medidas (720/1080/1440) | `mapa` 39, `map_pins` 10, `map2` 20 |
+| a07 | tutorial de teclas no corredor do começo | cartaz "OPERAÇÃO DA CÂMERA" (17 Label3D lidas do InputMap) + 10 dicas no HUD (cápsula escura), pular com ENTER, gravam `tutorial_keys_done` | `tutorial` 60 |
+| a08 | porta da manutenção para frente demais | vão real na parede leste; folha 28,5 cm → 3,5 cm além do plano; interação colada à folha | `porta_manutencao` 31, `doors_real` 21 |
+| a09 | som de porta trancada mais grave | `door_locked_b/c.ogg` novos (baque seco + rangido curto) | `som_porta` 22 |
+| a10 | sombra externa no prompt de interagir | contorno preto + halo no nome/tecla/texto; depois, cápsula escura atrás do prompt (scrim α 0,78) porque em 1080p sobre a mesa a tinta media 3,3–4,0:1 → agora 6,5–8,4:1 | `prompt_sombra` 18 (1080p) |
+| a11 | elevador só some no andar da missão | regra por `Missions.active_floor()` + reset de `elevator_disappeared` no `_load_location`; caso de morte+respawn coberto | `elevador_softblock` 36 |
+| a12 | papel da parede do labirinto = papel do zoom | paredes do labirinto usam o design do documento | `papel_labirinto` 142 |
+| a13 | mapa = M, inventário = TAB | `Game.key_label`; rodapés, prompts e cartaz leem o InputMap | `teclas` 26 |
+| a14 | laptop abre na interação | tampa abre 0→105° em 0,78 s com tela acendendo antes do login | `laptop` 36 |
+| a15 | armário do escritório de verdade | `office_cabinet.gd`: armário de aço 1,16×2,02×0,53, 2 portas que abrem ±70° com a chave, prateleiras com fichários, colisão | `armario` 23 |
+| a16 | docs com Linus/Ramais/unificados | 13 PNGs e `paper_document.png` corrigidos (sem sobreposição/corte, "L. LINUS"); login `l. linus` | `docs_layout` 19 |
+| a17 | bilhete deitado errado na mesa | bilhete = `PlaneMesh` 0,1485×0,21 com o próprio design, plano no tampo, vão 1,2 mm, yaw 20,1° | `bilhete_mesa` 26 |
+| a18 | zoom com arrastar + documentos 3D frente/verso | visor 3D dos documentos com face e verso, arrastar com botão esquerdo | `visor3d` 43 |
+| a19 | reescrever o doc da Glados | bilhete reescrito (claro, voz administrativa) + papel datilografado com timbre T.U.R.; diário e 3ª dica atualizados | `docs_layout` 19, `clues` 5, `journal` 13 |
+| a20 | Drifter assobia | 3 frases originais no SoundCraft (`drifter_whistle_a/b/c.ogg`), `AudioStreamPlayer3D` no Ele com oclusão/estados, cala em caçada | `assobio` 31 |
+| a21 | Drifter encara fixo | giro da raiz no FK + cabeça/pescoço mirando o jogador; erro angular 0,6–2,7° (antes 98–122°) | `olhar` 9 |
+| a22 | respawn na sala salva (não no elevador preto) | `Rebobinar a fita` renasce na sala do último save, vivo e no controle | `respawn` 35 |
+| a23 | tirar o texto da pausa | "ele não pausa." fora da pausa | `texto_pausa` 8 |
+| b01 | novo modelo do keypad do elevador | `elevator_keypad.gd`: carcaça em aço com chanfro e 6 parafusos, visor de 7 segmentos com janela e vidro (segue `Game.current_floor`), teclado 3×4 em relevo com números, LED, botões ALARME/PORTA, rodapé gravado | `keypad_elevador` 57 |
+| b02 | remodelar todo o elevador | `elevator_builder.gd`: elevador 100 % procedural (cabine com lambri, forro com luminária, corrimão cromado, espelho, cantoneiras; portas de aço com bolsa, batente com guarda, soleira única; indicador de andar em LED âmbar com setas ▲▼; botão de chamar; luz da cabine + `LeakLight` animada) — sai o GLB da Vinish | `elevador_visual` 35, `elevator_lab` 18, `c3_elevator` 9 |
+| b03 | sequência de viagem nova | portas fecham sem prender a câmera; descida 5,05 s com `elevator_descend` + `elevator_music` em loop; fade out → teleporte → fade in na cabine + 5,06 s de música; `elevator_arrive` e portas abrindo; total 13,8 s (fallback sem OGGs) | `viagem_elevador` 58 / 55 |
+| b04 | sons do elevador novos | 5 OGGs no SoundCraft (descend 6,0 s 65→44 Hz; muzak em Fá maior 10,9 s loopável; arrive E5→C5 1,4 s; door close/open 1,15 s) + `Audio.play_elevator_music()/stop_elevator_music()` | `som_elevador` 26, `audio_real` 19 |
+
+### Consertos de integração (orquestrador)
+
+- `Game._ready` liga `qa_lock_window` já com `--qa-*` (senão `SettingsApply.apply_window` ignorava o `--resolution` do QA e centralizava a janela de teste).
+- Fases `teclas`/`opcoes`/`mapa` e o `map_ui.gd` passaram a ler a tecla dentro do **keycap** da GUI v6 (`HorrorUI.key_hints` devolve PanelContainer; o rodapé do mapa reescrevia a descrição em vez da tecla).
+- `prompt_sombra`: cápsula escura atrás do prompt (scrim) — ver a10.
+- Navegação do Drifter: grade refeita quando o elevador abre/fecha/seal (`rebuild_navigation`), **zerando o caminho em curso**; miolo sólido atrás da parede do selo (a cabine do b02 saía junto com o nó `Elevator`, deixando 10 células livres órfãs); bloco do selo gira com o yaw do elevador; se o Drifter estava na cabine no instante do selo, é puxado para fora do vão antes da colisão nascer; se o rebuild o deixa numa célula sólida, vai para a livre mais próxima (BFS).
+- `elevador_visual`: a checagem do keypad interno passou a conferir o nó `ElevatorKeypad` do b01 (`visor_text()`, 12 `KeyLegend_*`) em vez do bloco antigo.
+
+### Verificação final (slot `_integ`, árvore = `ui-v2` + 1 commit de teste)
+
+- Somas de QA (todas PASS): conv6/conv7/conv8 + conv11..conv17 — ver tabela acima; transversais: `story` **94/94** (DM_T=1500), `autoplay` 76/76, `light_audit` 45/45, `perf` 9/9 (pior sala 132 fps), `respawn` 35, `elevador_softblock` 36, `elevator_lab` 18, `floors` 29, `mazegrid` 24, `nav` 7, `tape_save` 12, `continue` 9, `journal_v6` 23, `death`/`death_ui` 7/13, `ui_found` 24, `ui_desk_lock` 9, `desk_apps` 33, `desk_files` 20, `desk_boot` 9, `desk_shell` 18, `mudancas` 19, `docs`/`docs_fit` 2/4, `keys` 16, `audio_real` 19, `ui_kit`/`gui_kit`, `static_checks` OK.
+- **Resíduos conhecidos:** `escape` tem um *flake* pré-existente (1–2 amostras de CHASE a 0,10 m dentro da cabine no quadro anterior ao susto/recuo, documentado pelo a21; passa na maioria das rodadas). `prompt_sombra` a 1280×720 falha 3 checks da régua (glifos de 18 px com contorno — a captura é legível, confirmada por visão; em 1920×1080 passa 18/18). `desk_windows` mantém 2 checks pré-existentes do a02 (janela Configurações do KALI-OS 2070 px > viewport 1920). `story` precisa `DM_T` ≥ 1000 (roda ~12–15 min). O `.godot` do repo principal foi apagado por outro processo às ~21:37 e reimportado (`--import`, 36.735 arquivos, 4,4 GB, 0 erros).
+- **Textos novos:** listados em `docs/TEXTOS-NOVOS-REFORMA-2026-12-20.md` §4 (cartaz, HUD do tutorial, bilhete da Glados novo, 3ª dica, pista do Diário, keypad, prompt do laptop) para o autor revisar.
