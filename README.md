@@ -134,6 +134,25 @@ CREDITS.md                     fontes e licenças
 
 ## Estado desta build
 
+Versão **3.2** (madrugada de 21/12/2026, feedback do autor jogando a 3.1):
+
+- **parede piscante do elevador**: os painéis internos da frente da cabine (lambri, pintura,
+  rodapé, travessa e cantoneiras) estavam exatamente no plano das paredes de aço → z-fighting
+  (alternava ~0,21 ↔ ~0,03 na mesma faixa). Montados 2 cm à frente (média de oscilação caiu
+  ~130×; fase nova `parede_elevador` 12/12 + `elevador_visual` 35/35);
+- **Drifter na chegada pelo elevador**: adormecido é surdo e cego (não acorda por ruído nem
+  visão); a grade era amostrada com as portas fechadas (cabine isolada) e ele ficava no
+  fallback colado no elevador — agora o `rebuild_navigation` refaz o ponto longe quando a
+  grade reconecta; no B2 (sem sala) a caçada volta pelo `activate("chase")` (fase nova
+  `chegada_elevador` 37/37);
+- **prompt sem barra preta** (nome em branco puro; contraste ok a 1080p), rótulo "criatura"
+  sem "(drifter)", volumes gerais/criatura/trilha de caçada mais baixos (recortes fixos nos
+  buses, valem para quem já tem settings salvos), e os ajustes de QA;
+- **`docs/DIAGNOSTICO-COMPLETO-2026-12-21.md`**: diagnóstico completo do jogo (visual +
+  mecânica + lógica) com 38 itens priorizados (0 P0, 15 P1, 23 P2), por sala e com evidências.
+- Ajustes de sobra do b02: perfil de aço da soleira deixou de ficar enterrado no piso da
+  cabine e as manchas de piso saíram de 0,8 mm para 1,6 mm de altura (fases `diag`/`planes`).
+
 Versão **3.1** (madrugada de 20–21/12/2026): 27 melhorias pedidas pelo autor, todas com QA:
 
 - GUI v6 completa (botões, abas, modais e hover animado) e Opções de jogo de verdade (tela/modo/

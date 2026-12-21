@@ -320,14 +320,16 @@ func _build_cabin() -> void:
 	# --- piso de vinil/borracha com desgaste (topo em 0,012)
 	var fl := _box(Vector3(2.08, 0.012, 1.44), Vector3(0, 0.006, -0.86), _m_floor)
 	fl.name = "CabinFloor"
-	# perfil de aço na soleira interna
-	_box(Vector3(1.14, 0.014, 0.034), Vector3(0, 0.008, -0.136), _m_steel_bright)
+	# perfil de aço na soleira interna (assentado SOBRE o vinil, topo 0,023:
+	# antes ia de 0,001 a 0,016, enterrado no piso de 0,012 — fase diag)
+	_box(Vector3(1.14, 0.011, 0.034), Vector3(0, 0.0175, -0.136), _m_steel_bright)
 	# trilho escuro sob as folhas (visual, sem colisão)
 	_box(Vector3(1.14, 0.004, 0.028), Vector3(0, 0.0315, 0.0), _m_recess)
 	# sujeira leve no piso (manchas com alfa de ruído)
-	_stain_floor(Vector3(-0.47, 0.0128, -1.16), 0.0, Vector2(0.88, 0.56), "CabinFloorStainA")
-	_stain_floor(Vector3(0.44, 0.0128, -0.44), 1.3, Vector2(0.72, 0.48), "CabinFloorStainB")
-	_stain_floor(Vector3(-0.2, 0.0128, -0.34), 2.4, Vector2(0.46, 0.34), "CabinFloorStainC")
+	# manchas 1,6 mm acima do vinil (a 0,8 mm o phase_planes lia como coplanar)
+	_stain_floor(Vector3(-0.47, 0.0136, -1.16), 0.0, Vector2(0.88, 0.56), "CabinFloorStainA")
+	_stain_floor(Vector3(0.44, 0.0136, -0.44), 1.3, Vector2(0.72, 0.48), "CabinFloorStainB")
+	_stain_floor(Vector3(-0.2, 0.0136, -0.34), 2.4, Vector2(0.46, 0.34), "CabinFloorStainC")
 
 	# --- lambri de madeira escura (fundo, laterais e retornos da frente)
 	var wains_h := 0.92
