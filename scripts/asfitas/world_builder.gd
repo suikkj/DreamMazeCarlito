@@ -1227,85 +1227,17 @@ func _elevator(at: Vector3, yaw := 0.0) -> void:
 	fill.omni_attenuation = 1.55
 	fill.shadow_enabled = false
 	root.add_child(fill)
-	# touchpad interno: placa física com teclado de andares, dentro da cabine
+	# touchpad interno: painel próprio (carcaça em aço escovado, visor de 7
+	# segmentos, teclas em relevo) no mesmo ponto e retângulo da chapa antiga;
+	# a área de interação continua logo abaixo, com o mesmo retângulo/prompt.
 	var pad_x := 0.64
 	var pad_z := -1.49
 	var pad_area_pos: Vector3 = at + Vector3(pad_x, 1.28, pad_z + 0.20).rotated(Vector3.UP, yaw)
-	var pad_mat := StandardMaterial3D.new()
-	pad_mat.albedo_color = Color(0.12, 0.15, 0.13)
-	pad_mat.metallic = 0.12
-	pad_mat.roughness = 0.54
-	box(Vector3(0.56, 0.82, 0.045), Vector3(pad_x, 1.28, pad_z), pad_mat, false, root)
-	# Face do painel: chapa escovada com relevo próprio. A textura da Vinish
-	# (CC BY 4.0) fica só como acabamento; as teclas são geometria com número,
-	# não caixas metálicas soltas que liam como blocos pretos no escuro.
-	var keypad_mat := StandardMaterial3D.new()
-	keypad_mat.albedo_color = Color(0.62, 0.66, 0.58)
-	keypad_mat.roughness = 0.52
-	keypad_mat.metallic = 0.10
-	keypad_mat.emission_enabled = true
-	keypad_mat.emission = Color(0.16, 0.22, 0.16)
-	keypad_mat.emission_energy_multiplier = 0.22
-	box(Vector3(0.42, 0.66, 0.012), Vector3(pad_x, 1.34, pad_z + 0.028), keypad_mat, false, root)
-	# Moldura rebaixada do visor e visor verde legível.
-	var bezel_mat := StandardMaterial3D.new()
-	bezel_mat.albedo_color = Color(0.055, 0.065, 0.055)
-	bezel_mat.roughness = 0.62
-	bezel_mat.metallic = 0.05
-	box(Vector3(0.25, 0.10, 0.016), Vector3(pad_x, 1.575, pad_z + 0.040), bezel_mat, false, root)
-	var screen_mat := StandardMaterial3D.new()
-	screen_mat.albedo_color = Color(0.04, 0.16, 0.08)
-	screen_mat.emission_enabled = true
-	screen_mat.emission = Color(0.24, 0.86, 0.40)
-	screen_mat.emission_energy_multiplier = 0.9
-	box(Vector3(0.215, 0.068, 0.006), Vector3(pad_x, 1.575, pad_z + 0.050), screen_mat, false, root)
-	var screen_num := Label3D.new()
-	# visor mostra o andar onde a cabine está (era um "3" fixo em todo andar)
-	screen_num.text = Game.floor_label(Game.floor_for_location(location))
-	screen_num.font_size = 30
-	screen_num.pixel_size = 0.0015
-	screen_num.modulate = Color(0.72, 1.0, 0.74)
-	screen_num.position = Vector3(pad_x, 1.575, pad_z + 0.055)
-	root.add_child(screen_num)
-	# Teclado 3x4: teclas plásticas com número impresso, coladas na chapa.
-	var key_mat := StandardMaterial3D.new()
-	key_mat.albedo_color = Color(0.20, 0.23, 0.20)
-	key_mat.roughness = 0.58
-	key_mat.metallic = 0.02
-	key_mat.emission_enabled = true
-	key_mat.emission = Color(0.05, 0.08, 0.055)
-	key_mat.emission_energy_multiplier = 0.30
-	var digits := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
-	var idx := 0
-	for row in range(4):
-		for col in range(3):
-			var bx := pad_x + (col - 1) * 0.082
-			var by := 1.435 - row * 0.064
-			box(Vector3(0.058, 0.048, 0.012), Vector3(bx, by, pad_z + 0.041), key_mat, false, root)
-			var cap := Label3D.new()
-			cap.text = digits[idx]
-			cap.font_size = 22
-			cap.pixel_size = 0.0012
-			cap.modulate = Color(0.78, 0.86, 0.74)
-			cap.position = Vector3(bx, by, pad_z + 0.049)
-			root.add_child(cap)
-			idx += 1
-	# Luz curta de leitura do teclado: revela as teclas sem lavar a cabine.
-	var pad_light := OmniLight3D.new()
-	pad_light.position = Vector3(pad_x, 1.50, pad_z + 0.26)
-	pad_light.light_color = Color(0.62, 0.78, 0.62)
-	pad_light.light_energy = 0.38
-	pad_light.omni_range = 0.95
-	pad_light.omni_attenuation = 1.6
-	pad_light.shadow_enabled = false
-	root.add_child(pad_light)
-	var pad_label := Label3D.new()
-	pad_label.text = "ANDARES"
-	pad_label.font_size = 24
-	pad_label.pixel_size = 0.0035
-	pad_label.modulate = ArchiveTokens.COLD
-	pad_label.position = Vector3(pad_x, 1.73, pad_z + 0.05)
-	root.add_child(pad_label)
+	var keypad: Node3D = preload("res://scripts/asfitas/elevator_keypad.gd").new()
+	keypad.name = "ElevatorKeypad"
+	keypad.position = Vector3(pad_x, 1.28, pad_z)
+	keypad.set("initial_text", Game.floor_label(Game.floor_for_location(location)))
+	root.add_child(keypad)
 	_elevator_extra_nodes.append(interact("elevator_pad", pad_area_pos, Vector3(0.62, 0.94, 0.42), "USAR O PAINEL INTERNO", func() -> void: main.elevator_pad_use(), Game.has_item("mapa"), yaw))
 	box(Vector3(0.14, 2.68, 0.38), Vector3(-1.22, 1.34, 0.02), _mat_metal, true, root)
 	box(Vector3(0.14, 2.68, 0.38), Vector3(1.22, 1.34, 0.02), _mat_metal, true, root)
