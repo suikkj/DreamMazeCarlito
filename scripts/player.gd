@@ -47,6 +47,10 @@ var _bob_scale := 1.0
 var _shake_scale := 1.0
 var _reduce_motion := false
 var cinematic := false
+## Viagem do elevador (b03): trava só o andar/mão; o olhar com mouse continua livre.
+var travel_lock := false
+var travel_shake := 0.0
+var _travel_clock := 0.0
 var footstep_surface := "concrete"
 var hidden := false
 var holding_breath := false
@@ -409,6 +413,12 @@ func apply_camera_settings() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if cinematic:
 		return
+	if travel_lock:
+		# Na viagem do elevador só o olhar responde: o mouse gira a câmera, o
+		# resto (interagir, visão noturna, microfone, esconder) fica suspenso.
+		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			_apply_mouse_look((event as InputEventMouseMotion).relative)
+		return
 	if _transitioning:
 		# Durante a entrada ainda dá para abortar com E; o mouse fica
 		# bloqueado para o tween conduzir a câmera.
@@ -453,6 +463,23 @@ func _physics_process(delta: float) -> void:
 		return
 	if cinematic:
 		velocity = Vector3.ZERO
+		return
+	if travel_lock:
+		# Viagem de elevador: movimento bloqueado, câmera 100 % livre (mouse) e
+		# a cabine balança de leve enquanto desce (travel_shake, set_travel_lock).
+		holding_breath = false
+		hearing_multiplier = 1.0
+		noise_level = 0.0
+		velocity = Vector3.ZERO
+		var look_w := 1.0 - exp(-17.0 * delta)
+		rotation.y = lerp_angle(rotation.y, _target_yaw, look_w)
+		_pitch = lerpf(_pitch, _target_pitch, look_w)
+		head.rotation.x = _pitch
+		current_prompt = ""
+		_focus_area = null
+		_focus_cb = Callable()
+		_focus_it = null
+		_update_travel_rumble(delta)
 		return
 	_hurt_cooldown = maxf(0.0, _hurt_cooldown - delta)
 	_update_battery(delta)
@@ -791,6 +818,40 @@ func cancel_hide_transition() -> void:
 	_restore_hide_camera()
 	if was_hidden:
 		hide_changed.emit(false)
+
+
+## Trava de viagem do elevador (b03_sequencia): bloqueia andar/interagir mas
+## mantém o olhar livre — nada de prender a visão do jogador na porta.
+func set_travel_lock(on: bool) -> void:
+	travel_lock = on
+	velocity = Vector3.ZERO
+	_travel_clock = 0.0
+	if on:
+		current_prompt = ""
+		_focus_area = null
+		_focus_cb = Callable()
+		_focus_it = null
+	else:
+		travel_shake = 0.0
+
+
+## Vibração leve da cabine descendo: bob vertical curto + tremor pequeno,
+## proporcional a travel_shake (0 = parado) e às Opções de câmera.
+func _update_travel_rumble(delta: float) -> void:
+	_travel_clock += delta
+	var amp := travel_shake * _shake_scale
+	var w := 10.0 * delta
+	if amp > 0.001:
+		var t := _travel_clock
+		head.position.y = CAM_HEIGHT + (sin(t * 9.5) * 0.012 + sin(t * 23.0) * 0.0035) * amp
+		camera.position = Vector3(sin(t * 7.1) * 0.004, sin(t * 11.7) * 0.010, 0.0) * amp
+		camera.rotation.x = sin(t * 8.3) * 0.004 * amp
+		camera.rotation.z = sin(t * 6.1) * 0.006 * amp
+	else:
+		head.position.y = lerpf(head.position.y, CAM_HEIGHT, w)
+		camera.position = camera.position.lerp(Vector3.ZERO, w)
+		camera.rotation.x = lerpf(camera.rotation.x, 0.0, w)
+		camera.rotation.z = lerpf(camera.rotation.z, 0.0, w)
 
 
 func set_cinematic(on: bool) -> void:
