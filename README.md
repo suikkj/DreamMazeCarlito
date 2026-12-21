@@ -134,6 +134,22 @@ CREDITS.md                     fontes e licenças
 
 ## Estado desta build
 
+Versão **3.1** (madrugada de 20–21/12/2026): 27 melhorias pedidas pelo autor, todas com QA:
+
+- GUI v6 completa (botões, abas, modais e hover animado) e Opções de jogo de verdade (tela/modo/
+  tamanho, renderização, 7 buses de som, câmera, remapeamento de teclas, acessibilidade);
+- mapa no M refundido (papel reto, contraste 13:1, 3 resoluções medidas), inventário no TAB e
+  tutorial de teclas no corredor (cartaz "OPERAÇÃO DA CÂMERA" + 10 dicas no HUD);
+- elevador refeito: cabine procedural (b02), keypad novo em aço (b01), viagem nova — portas
+  fecham sem prender a câmera, som de descida + música de elevador, fade, teleporte e chegada
+  (b03/b04, 13,8 s);
+- Drifter encara fixo e assobia; respawn na sala salva; luz do corredor estável (−95 % de
+  oscilação); bateria estilo Outlast; cápsula escura atrás do prompt; bilhete da Glados
+  reescrito; bilhete deitado na mesa; laptop que abre; armário de aço; porta da manutenção
+  embutida; docs de Linus/Ramais corrigidos; sons novos (UI, porta trancada, elevador,
+  assobio) sintetizados no SoundCraft;
+- áudio da outra frente: músicas por sala, ambiências refeitas e a voz da Misteriosa.
+
 Versão **3.0**: Capítulo 1 completo (C1–C7: Corredor → Crisálida, Poço de Carga, Lavanderia, Quarto? em
 3 cômodos, FITA 01 e FITA 02) mais a **reforma de GUI/missões de 20/12/2026** (F1–F5):
 
