@@ -156,18 +156,18 @@ static func run(q) -> void:
 	var pad_area := q._area("elevator_pad") as Area3D
 	var pad_ok := pad_area != null and pad_area.position.distance_to(ELEV_AT + Vector3(0.64, 1.28, -1.29)) < 0.01
 	q._check("área do keypad intacta no lugar (0,64 · 1,28 · -1,29 local, 0,62×0,94×0,42)", pad_ok and pad_area.get_child(0) is CollisionShape3D and absf(((pad_area.get_child(0) as CollisionShape3D).shape as BoxShape3D).size.x - 0.62) < 0.001, "pos=%s" % (str(pad_area.position) if pad_area != null else "nulo"))
+	var kpn := ev.find_child("ElevatorKeypad", true, false)
 	var has_andares := false
 	var key_caps := 0
 	var keypad_display := false
-	for l in ev.find_children("*", "Label3D", true, false):
-		var lbl := l as Label3D
-		if lbl.text == "ANDARES":
-			has_andares = true
-		elif lbl.text in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"] and lbl.font_size == 22:
+	if kpn != null:
+		keypad_display = str(kpn.call("visor_text")) == "00"
+		for l in kpn.find_children("KeyLegend_*", "Label3D", true, false):
 			key_caps += 1
-		elif lbl.text == "00" and lbl.font_size == 30:
-			keypad_display = true
-	q._check("keypad interno do b01 intacto (chapa 'ANDARES', 12 teclas numeradas, visor verde '00' tamanho 30)", has_andares and key_caps == 12 and keypad_display, "andares=%s teclas=%d visor=%s" % [str(has_andares), key_caps, str(keypad_display)])
+		for l in kpn.find_children("*", "Label3D", true, false):
+			if (l as Label3D).text == "ANDARES":
+				has_andares = true
+	q._check("keypad interno é o do b01 (nó ElevatorKeypad: chapa 'ANDARES', 12 teclas numeradas, visor '00' no corredor)", kpn != null and has_andares and key_caps == 12 and keypad_display, "node=%s andares=%s teclas=%d visor=%s" % [str(kpn != null), str(has_andares), key_caps, str(keypad_display)])
 
 	# ================================================================ 4) indicador de andar e peças
 	var fl := lift.find_child("FloorDisplayLabel", true, false) as Label3D
