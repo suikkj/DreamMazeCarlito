@@ -1945,8 +1945,10 @@ func _load_location(loc: String, entry_from := "", keep_black := false) -> void:
 	# (ou sem missão ativa / missão daquele andar já cumprida) ele permanece.
 	_elevator_vanish_entry_ok = loc == "labirinto" and (entry_from == "" or entry_from == "corredor")
 	_elevator_vanish_armed = _elevator_vanish_entry_ok and _elevator_vanish_allowed()
-	if loc == "labirinto" and bool(Game.get_flag("elevator_disappeared", false)):
-		Game.set_flag("elevator_disappeared", false)   # mundo novo: o elevador está de volta
+	# mundo novo: o elevador está de volta (a flag descreve o mundo atual;
+	# ao renascer por save/respawn ela pode vir verdadeira de um mundo antigo).
+	if bool(Game.get_flag("elevator_disappeared", false)):
+		Game.set_flag("elevator_disappeared", false)
 	if not visited.has(loc):
 		visited.append(loc)
 	var mapped_floor: int = Game.set_location(loc)
