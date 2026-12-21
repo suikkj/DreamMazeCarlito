@@ -1370,6 +1370,16 @@ func seal_elevator() -> void:
 		box(Vector3(3.15, 3.6, 1.86), Vector3(0, 1.8, -1.03), _mat_concrete, true, seal)
 		box(Vector3(3.15, 0.16, 0.28), Vector3(0, 0.08, 0), _mat_dark_metal, false, seal)
 		_elevator_seal_nodes = [seal]
+		# se o Drifter estava no vão/cabine (caçando quem chegou), o bloco do selo
+		# nasceria em cima dele: tira já para a frente da parede (lado do corredor/
+		# labirinto, +z local do selo) antes de qualquer amostragem de colisão
+		if main != null:
+			var ele_n: Variant = main.get("ele")
+			if ele_n != null and is_instance_valid(ele_n) and ele_n is Node3D:
+				var xf := Transform3D(Basis(Vector3.UP, _elev_yaw), _elev_at)
+				var rel: Vector3 = xf.affine_inverse() * (ele_n as Node3D).global_position
+				if absf(rel.x) < 1.9 and rel.z > -2.4 and rel.z < 0.55:
+					(ele_n as Node3D).global_position = xf * Vector3(rel.x, rel.y, 0.75)
 	_rebuild_drifter_nav_later()
 	_off_area("elevator")
 	_off_area("elevator_pad")
