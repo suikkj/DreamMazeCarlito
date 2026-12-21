@@ -1,0 +1,22 @@
+ok door: 2.44s LUFS -14.0 pico -1.5
+ok door_creak: 3.12s LUFS -14.0 pico -1.5
+ok drawer_open: 1.02s LUFS -14.0 pico -2.2
+ok cabinet_open: 2.01s LUFS -14.0 pico -1.1
+ok box_open: 1.79s LUFS -14.0 pico -2.7
+ok safe_open: 2.01s LUFS -14.0 pico -1.7
+ok secret_wall: 5.31s LUFS -14.0 pico -2.2
+ok chrysalis_open: 7.01s LUFS -14.0 pico -3.1
+ok elevator_arrive: 3.50s LUFS -14.0 pico -1.1
+ok freight_elevator: 5.81s LUFS -14.0 pico -2.4
+ok fuse_insert: 2.15s LUFS -14.1 pico -1.8
+ok valve_turn: 3.02s LUFS -14.0 pico -1.4
+ok power_up: 2.51s LUFS -14.0 pico -4.2
+ok phone_dead: 3.09s LUFS -15.6 pico -10.0
+ok vhs_insert: 1.56s LUFS -14.0 pico -1.9
+ok vhs_eject: 0.96s LUFS -14.6 pico -2.6
+ok vhs_rewind: 3.70s LUFS -24.4 pico -13.3
+ok vhs_hiss: 8.00s LUFS -23.6 pico -13.2
+ok candle_light: 2.61s LUFS -13.9 pico -1.9
+ok candle_out: 1.71s LUFS -14.0 pico -2.5
+ok chapel_bell: 10.30s LUFS -13.9 pico -0.8
+EXIT_B 0

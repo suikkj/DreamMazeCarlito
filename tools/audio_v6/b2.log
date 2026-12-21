@@ -1,0 +1,8 @@
+ok door_creak: 3.12s LUFS -18.0 pico -2.0
+ok vhs_rewind: 3.70s LUFS -23.6 pico -13.7
+ok vhs_hiss: 8.00s LUFS -25.9 pico -16.0
+ok chapel_bell: 10.30s LUFS -23.9 pico -1.3
+ok phone_dead: 3.09s LUFS -13.0 pico -8.4
+ok candle_light: 2.61s LUFS -13.1 pico -0.6
+ok power_up: 2.51s LUFS -13.0 pico -3.2
+EXIT_B 0

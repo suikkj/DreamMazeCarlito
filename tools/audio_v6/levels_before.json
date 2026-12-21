@@ -1,0 +1,492 @@
+{
+"amb_chapel": {
+"lufs": -23.2,
+"peak": -4.5,
+"dur": 61.04
+},
+"amb_chrysalis": {
+"lufs": -21.4,
+"peak": -4.3,
+"dur": 60.01
+},
+"amb_fluorescent": {
+"lufs": -24.5,
+"peak": -6.6,
+"dur": 56.0
+},
+"amb_machine_room": {
+"lufs": -25.0,
+"peak": -11.7,
+"dur": 58.51
+},
+"amb_nursery": {
+"lufs": -23.6,
+"peak": -5.4,
+"dur": 58.01
+},
+"ambience": {
+"lufs": -23.6,
+"peak": -5.2,
+"dur": 59.51
+},
+"baby_cry": {
+"lufs": -14.7,
+"peak": -2.8,
+"dur": 9.91
+},
+"battery_low": {
+"lufs": -70.0,
+"peak": -10.5,
+"dur": 0.31
+},
+"box_open": {
+"lufs": -12.6,
+"peak": -1.2,
+"dur": 1.79
+},
+"breath": {
+"lufs": -17.9,
+"peak": -6.2,
+"dur": 9.2
+},
+"cabinet_open": {
+"lufs": -13.6,
+"peak": -1.9,
+"dur": 2.01
+},
+"camera_on": {
+"lufs": -15.7,
+"peak": -2.6,
+"dur": 1.73
+},
+"candle_light": {
+"lufs": -12.7,
+"peak": -0.6,
+"dur": 2.61
+},
+"candle_out": {
+"lufs": -13.9,
+"peak": -1.4,
+"dur": 1.71
+},
+"caught": {
+"lufs": -9.1,
+"peak": -1.1,
+"dur": 3.01
+},
+"chapel_bell": {
+"lufs": -9.2,
+"peak": -1.5,
+"dur": 10.24
+},
+"chase": {
+"lufs": -11.7,
+"peak": -1.4,
+"dur": 32.59
+},
+"chrysalis_open": {
+"lufs": -10.1,
+"peak": -1.6,
+"dur": 7.01
+},
+"creature_breath": {
+"lufs": -14.7,
+"peak": -3.0,
+"dur": 8.01
+},
+"door": {
+"lufs": -9.8,
+"peak": -1.8,
+"dur": 2.44
+},
+"door_creak": {
+"lufs": -13.4,
+"peak": -2.1,
+"dur": 3.12
+},
+"door_locked": {
+"lufs": -28.2,
+"peak": -3.0,
+"dur": 0.72
+},
+"door_locked_b": {
+"lufs": -28.2,
+"peak": -3.0,
+"dur": 0.72
+},
+"door_locked_c": {
+"lufs": -28.1,
+"peak": -3.1,
+"dur": 0.72
+},
+"drawer_open": {
+"lufs": -13.5,
+"peak": -1.6,
+"dur": 1.02
+},
+"elevator_arrive": {
+"lufs": -13.2,
+"peak": -2.5,
+"dur": 3.5
+},
+"freight_elevator": {
+"lufs": -10.8,
+"peak": -2.0,
+"dur": 5.81
+},
+"fuse_insert": {
+"lufs": -13.9,
+"peak": -2.3,
+"dur": 2.15
+},
+"gesture_door": {
+"lufs": -70.0,
+"peak": -5.8,
+"dur": 0.34
+},
+"gesture_turn": {
+"lufs": -70.0,
+"peak": -7.5,
+"dur": 0.22
+},
+"glitch": {
+"lufs": -16.7,
+"peak": -6.2,
+"dur": 0.7
+},
+"heartbeat": {
+"lufs": -16.3,
+"peak": -2.0,
+"dur": 1.95
+},
+"inventory_close": {
+"lufs": -21.1,
+"peak": -2.8,
+"dur": 0.65
+},
+"inventory_open": {
+"lufs": -20.4,
+"peak": -2.9,
+"dur": 0.69
+},
+"keypad_beep": {
+"lufs": -70.0,
+"peak": -8.3,
+"dur": 0.3
+},
+"lock_accept": {
+"lufs": -13.8,
+"peak": -2.8,
+"dur": 1.15
+},
+"lock_reject": {
+"lufs": -15.0,
+"peak": -2.1,
+"dur": 0.54
+},
+"map_paper": {
+"lufs": -17.6,
+"peak": -2.5,
+"dur": 1.3
+},
+"nv_off": {
+"lufs": -70.0,
+"peak": -7.7,
+"dur": 0.35
+},
+"nv_on": {
+"lufs": -20.6,
+"peak": -11.5,
+"dur": 0.6
+},
+"page_turn": {
+"lufs": -13.0,
+"peak": -3.0,
+"dur": 0.6
+},
+"paper": {
+"lufs": -16.9,
+"peak": -1.7,
+"dur": 0.7
+},
+"phone_dead": {
+"lufs": -15.6,
+"peak": -2.4,
+"dur": 3.09
+},
+"pickup": {
+"lufs": -15.8,
+"peak": -4.7,
+"dur": 0.7
+},
+"power_up": {
+"lufs": -8.9,
+"peak": -2.0,
+"dur": 2.51
+},
+"safe_open": {
+"lufs": -11.1,
+"peak": -1.9,
+"dur": 2.01
+},
+"secret_wall": {
+"lufs": -10.5,
+"peak": -1.6,
+"dur": 5.31
+},
+"signal_lost": {
+"lufs": -8.6,
+"peak": -0.2,
+"dur": 2.79
+},
+"step_1": {
+"lufs": -15.4,
+"peak": -2.0,
+"dur": 1.12
+},
+"step_2": {
+"lufs": -15.2,
+"peak": -2.8,
+"dur": 1.14
+},
+"step_3": {
+"lufs": -17.3,
+"peak": -2.3,
+"dur": 1.51
+},
+"step_4": {
+"lufs": -14.2,
+"peak": -2.2,
+"dur": 1.51
+},
+"step_carpet_1": {
+"lufs": -70.0,
+"peak": -11.4,
+"dur": 0.16
+},
+"step_carpet_2": {
+"lufs": -70.0,
+"peak": -10.6,
+"dur": 0.16
+},
+"step_carpet_3": {
+"lufs": -70.0,
+"peak": -10.6,
+"dur": 0.15
+},
+"step_carpet_4": {
+"lufs": -70.0,
+"peak": -11.7,
+"dur": 0.15
+},
+"step_carpet_5": {
+"lufs": -70.0,
+"peak": -10.9,
+"dur": 0.15
+},
+"step_carpet_6": {
+"lufs": -70.0,
+"peak": -10.2,
+"dur": 0.16
+},
+"step_concrete_1": {
+"lufs": -18.7,
+"peak": -2.2,
+"dur": 0.87
+},
+"step_concrete_2": {
+"lufs": -18.1,
+"peak": -2.2,
+"dur": 0.87
+},
+"step_concrete_3": {
+"lufs": -18.5,
+"peak": -2.5,
+"dur": 0.57
+},
+"step_concrete_4": {
+"lufs": -19.0,
+"peak": -3.7,
+"dur": 0.87
+},
+"step_concrete_5": {
+"lufs": -20.0,
+"peak": -3.4,
+"dur": 0.87
+},
+"step_concrete_6": {
+"lufs": -17.3,
+"peak": -2.6,
+"dur": 0.87
+},
+"step_concrete_7": {
+"lufs": -19.5,
+"peak": -5.1,
+"dur": 0.61
+},
+"step_concrete_8": {
+"lufs": -19.3,
+"peak": -4.8,
+"dur": 0.87
+},
+"step_metal_1": {
+"lufs": -70.0,
+"peak": -4.5,
+"dur": 0.18
+},
+"step_metal_2": {
+"lufs": -70.0,
+"peak": -3.4,
+"dur": 0.17
+},
+"step_metal_3": {
+"lufs": -70.0,
+"peak": -4.0,
+"dur": 0.18
+},
+"step_metal_4": {
+"lufs": -70.0,
+"peak": -4.2,
+"dur": 0.18
+},
+"step_metal_5": {
+"lufs": -70.0,
+"peak": -3.9,
+"dur": 0.18
+},
+"step_metal_6": {
+"lufs": -70.0,
+"peak": -4.5,
+"dur": 0.18
+},
+"step_tile_1": {
+"lufs": -70.0,
+"peak": -6.5,
+"dur": 0.13
+},
+"step_tile_2": {
+"lufs": -70.0,
+"peak": -5.0,
+"dur": 0.13
+},
+"step_tile_3": {
+"lufs": -70.0,
+"peak": -5.1,
+"dur": 0.13
+},
+"step_tile_4": {
+"lufs": -70.0,
+"peak": -5.7,
+"dur": 0.13
+},
+"step_tile_5": {
+"lufs": -70.0,
+"peak": -5.7,
+"dur": 0.13
+},
+"step_tile_6": {
+"lufs": -70.0,
+"peak": -6.6,
+"dur": 0.12
+},
+"step_wood_1": {
+"lufs": -20.1,
+"peak": -2.4,
+"dur": 0.7
+},
+"step_wood_2": {
+"lufs": -18.0,
+"peak": -4.0,
+"dur": 0.65
+},
+"step_wood_3": {
+"lufs": -19.5,
+"peak": -2.3,
+"dur": 0.64
+},
+"step_wood_4": {
+"lufs": -18.1,
+"peak": -4.2,
+"dur": 0.56
+},
+"step_wood_5": {
+"lufs": -18.9,
+"peak": -2.4,
+"dur": 0.91
+},
+"step_wood_6": {
+"lufs": -18.2,
+"peak": -2.7,
+"dur": 0.55
+},
+"stinger": {
+"lufs": -8.6,
+"peak": -1.1,
+"dur": 5.01
+},
+"stinger_low": {
+"lufs": -8.6,
+"peak": -1.5,
+"dur": 5.11
+},
+"switch": {
+"lufs": -70.0,
+"peak": -1.5,
+"dur": 0.4
+},
+"ui_click": {
+"lufs": -23.1,
+"peak": -3.5,
+"dur": 0.4
+},
+"ui_clunk": {
+"lufs": -21.3,
+"peak": -3.4,
+"dur": 0.52
+},
+"ui_error": {
+"lufs": -25.1,
+"peak": -3.4,
+"dur": 0.6
+},
+"ui_hover": {
+"lufs": -70.0,
+"peak": -3.4,
+"dur": 0.36
+},
+"ui_tick": {
+"lufs": -70.0,
+"peak": -3.4,
+"dur": 0.16
+},
+"valve_turn": {
+"lufs": -13.0,
+"peak": -1.5,
+"dur": 3.02
+},
+"vhs_eject": {
+"lufs": -14.3,
+"peak": -2.5,
+"dur": 0.96
+},
+"vhs_hiss": {
+"lufs": -23.6,
+"peak": -15.5,
+"dur": 8.0
+},
+"vhs_insert": {
+"lufs": -13.7,
+"peak": -2.2,
+"dur": 1.56
+},
+"vhs_rewind": {
+"lufs": -24.6,
+"peak": -13.5,
+"dur": 3.7
+},
+"zoom_servo": {
+"lufs": -23.0,
+"peak": -11.8,
+"dur": 0.8
+}
+}
