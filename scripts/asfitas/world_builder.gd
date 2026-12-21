@@ -1358,6 +1358,10 @@ func seal_elevator() -> void:
 		var seal := Node3D.new()
 		seal.name = "ElevatorSeal"
 		seal.position = _elev_at
+		# o bloco tem profundidade (enche o volume da cabine); alinhar com o yaw do
+		# elevador, senão em elevador virado (yaw π) ele avança para a FRENTE do vão
+		# (em cima do spawn do labirinto) em vez de ficar atrás da parede
+		seal.rotation.y = _elev_yaw
 		add_child(seal)
 		box(Vector3(3.15, 3.6, 0.22), Vector3(0, 1.8, 0), _mat_concrete, true, seal)
 		# a cabine procedural (b02) era toda filha do nó Elevator, que sai junto; sem um
