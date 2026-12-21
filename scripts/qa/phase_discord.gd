@@ -82,7 +82,7 @@ static func run(q) -> void:
 	if q.main.title._options._rows.size() >= 1:
 		var found_row := false
 		for b in q.main.title._options._rows:
-			if (b as Button).text.contains("discord"):
+			if (b as Button).text.to_lower().contains("discord"):   # UiKit.pretty deixa 'Discord' maiúsculo
 				found_row = true
 		rows_opt = rows_opt and found_row
 		if q.main.title._options.has_method("close"):
@@ -90,7 +90,9 @@ static func run(q) -> void:
 		else:
 			q.main.title._options.visible = false
 		await q._w(0.2)
-	for r: Dictionary in load("res://scripts/asfitas/os/os_app_settings.gd").ROWS:
+	# Configurações do KALI-OS (a02_opcoes) leem SettingsApply.desktop_rows(); o antigo
+	# const ROWS de os_app_settings.gd saiu na reforma das Opções (a fase quebrava em 14/41).
+	for r: Dictionary in SettingsApply.desktop_rows():
 		if str(r.get("key", "")) == "discord_presence":
 			rows_os = true
 	q._check("Opções do jogo e Configurações do KALI-OS têm a chave 'presença no discord'", rows_opt and rows_os, "opções=%s desktop=%s" % [str(rows_opt), str(rows_os)])
