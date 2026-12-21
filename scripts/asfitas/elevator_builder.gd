@@ -336,8 +336,13 @@ func _build_cabin() -> void:
 	wains.name = "CabinWainscotBack"
 	_box(Vector3(0.020, wains_h, 1.36), Vector3(-1.040, wains_y, -0.84), _m_wood)
 	_box(Vector3(0.020, wains_h, 1.36), Vector3(1.040, wains_y, -0.84), _m_wood)
-	_box(Vector3(0.48, wains_h, 0.020), Vector3(-0.81, wains_y, -0.150), _m_wood)
-	_box(Vector3(0.48, wains_h, 0.020), Vector3(0.81, wains_y, -0.150), _m_wood)
+	# retornos da frente MONTADOS sobre a face interna da parede (z = -0,16): face visível
+	# 2 cm à frente dela. Antes ficavam centrados em -0,150/-0,151 e a face de dentro
+	# caía EXATAMENTE no plano z = -0,16 da parede de aço (z-fighting: a parede piscava).
+	var wr_l := _box(Vector3(0.48, wains_h, 0.020), Vector3(-0.81, wains_y, -0.170), _m_wood)
+	wr_l.name = "CabinWainscotFrontL"
+	var wr_r := _box(Vector3(0.48, wains_h, 0.020), Vector3(0.81, wains_y, -0.170), _m_wood)
+	wr_r.name = "CabinWainscotFrontR"
 	# frisos verticais do lambri (taliscas escuras entre as tábuas)
 	for gx in [-0.86, -0.645, -0.43, -0.215, 0.0, 0.215, 0.43, 0.645, 0.86]:
 		_box(Vector3(0.008, wains_h - 0.02, 0.006), Vector3(gx, wains_y, -1.4985), _m_recess)
@@ -345,17 +350,17 @@ func _build_cabin() -> void:
 		for gz in [-1.38, -1.12, -0.86, -0.60, -0.34]:
 			_box(Vector3(0.006, wains_h - 0.02, 0.008), Vector3(side * 1.0285, wains_y, gz), _m_recess)
 		for gx in [0.70, 0.94]:
-			_box(Vector3(0.008, wains_h - 0.02, 0.006), Vector3(side * gx, wains_y, -0.1485), _m_recess)
+			_box(Vector3(0.008, wains_h - 0.02, 0.006), Vector3(side * gx, wains_y, -0.181), _m_recess)
 	# travessa (chair rail) em aço escuro no topo do lambri
 	_box(Vector3(2.06, 0.035, 0.040), Vector3(0, 1.02, -1.490), _m_steel_dark)
 	for side in [-1.0, 1.0]:
 		_box(Vector3(0.040, 0.035, 1.36), Vector3(side * 1.020, 1.02, -0.84), _m_steel_dark)
-		_box(Vector3(0.48, 0.035, 0.040), Vector3(side * 0.81, 1.02, -0.140), _m_steel_dark)
+		_box(Vector3(0.48, 0.035, 0.040), Vector3(side * 0.81, 1.02, -0.190), _m_steel_dark)
 	# rodapé (baseboard) em aço escuro
 	_box(Vector3(2.06, 0.09, 0.026), Vector3(0, 0.045, -1.507), _m_steel_dark)
 	for side in [-1.0, 1.0]:
 		_box(Vector3(0.026, 0.09, 1.36), Vector3(side * 1.037, 0.045, -0.84), _m_steel_dark)
-		_box(Vector3(0.48, 0.09, 0.026), Vector3(side * 0.81, 0.045, -0.147), _m_steel_dark)
+		_box(Vector3(0.48, 0.09, 0.026), Vector3(side * 0.81, 0.045, -0.173), _m_steel_dark)
 
 	# --- painéis superiores (aço esmaltado verde-acinzentado) com frisos
 	var up_h := 1.40
@@ -364,10 +369,12 @@ func _build_cabin() -> void:
 	up_back.name = "CabinWallBack"
 	for side in [-1.0, 1.0]:
 		_box(Vector3(0.018, up_h, 1.36), Vector3(side * 1.041, up_y, -0.84), _m_paint)
-		_box(Vector3(0.48, 1.09, 0.018), Vector3(side * 0.81, 1.585, -0.151), _m_paint)
+		var pf := _box(Vector3(0.48, 1.09, 0.018), Vector3(side * 0.81, 1.585, -0.169), _m_paint)
+		pf.name = "CabinWallFrontL" if side < 0.0 else "CabinWallFrontR"
 		for gz in [-1.16, -0.52]:
 			_box(Vector3(0.006, up_h - 0.03, 0.010), Vector3(side * 1.0315, up_y, gz), _m_recess)
-	_box(Vector3(1.14, 0.31, 0.018), Vector3(0, 2.295, -0.151), _m_paint)
+	var tp := _box(Vector3(1.14, 0.31, 0.018), Vector3(0, 2.295, -0.169), _m_paint)
+	tp.name = "CabinWallFrontTop"
 
 	# --- espelho (metálico escuro refletivo, sem SSR) com moldura fina de aço
 	var mf := _box(Vector3(1.02, 0.98, 0.020), Vector3(-0.44, 1.60, -1.503), _m_steel_dark)
@@ -388,7 +395,7 @@ func _build_cabin() -> void:
 	for side in [-1.0, 1.0]:
 		var cb := _box(Vector3(0.062, 2.30, 0.062), Vector3(side * 1.021, 1.21, -1.490), _m_steel_bright)
 		cb.name = "CabinCornerBackL" if side < 0.0 else "CabinCornerBackR"
-		var cf := _box(Vector3(0.062, 2.30, 0.062), Vector3(side * 1.021, 1.21, -0.130), _m_steel_bright)
+		var cf := _box(Vector3(0.062, 2.30, 0.062), Vector3(side * 1.021, 1.21, -0.190), _m_steel_bright)
 		cf.name = "CabinCornerFrontL" if side < 0.0 else "CabinCornerFrontR"
 
 	# --- forro: painel + luminária embutida (difusor emissivo)
