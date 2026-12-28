@@ -29,6 +29,7 @@ var _t := 0.0
 var _legivel := false
 var _reduzir := false
 var _foto := false
+var _estalo := -9.0      # hora do último roll/burst
 var _intensity := 1.0
 
 var _pulses: Array = []  # [{kind, t, dur, ...}]
@@ -68,13 +69,13 @@ func apply_settings(s: Dictionary) -> void:
 	var mult := 0.25 if _legivel else 1.0
 	mat.set_shader_parameter("grain", 0.06 * _intensity * mult)
 	mat.set_shader_parameter("scanlines", 0.12 * minf(_intensity, 1.25))
-	mat.set_shader_parameter("chroma_px", 1.5 * mult)
+	mat.set_shader_parameter("chroma_px", 1.5 * mult * minf(_intensity, 1.0))
 	mat.set_shader_parameter("vignette", 0.20)
 	mat.set_shader_parameter("head_switch_h", 18.0)
-	mat.set_shader_parameter("wobble_px", 0.0 if (_legivel or _reduzir) else 0.8)
+	mat.set_shader_parameter("wobble_px", 0.0 if (_legivel or _reduzir) else 0.8 * minf(_intensity, 1.0))
+	mat.set_shader_parameter("sujeira", minf(_intensity, 1.0))
 	mat.set_shader_parameter("motion", 0.0 if _reduzir else 1.0)
 	mat.set_shader_parameter("tracking_strength", mult)
-	mat.set_shader_parameter("gain", _intensity)
 
 
 ## Liga/desliga o visor noturno (mesmo parâmetro `nv` de antes).
@@ -86,6 +87,10 @@ func set_nv(v: float) -> void:
 ## Dispara um efeito de tensão curto. kinds: "tracking", "roll", "burst".
 ## Sem repetição: cada chamada agenda uma ocorrência (a mais recente do tipo vence).
 func pulse(kind := "tracking") -> void:
+	if _foto and kind in ["roll", "burst"]:          # fotossensibilidade: no máximo um estalo por segundo
+		if _t - _estalo < 1.1:
+			return
+		_estalo = _t
 	var dur := 0.55
 	var extra := {}
 	match kind:

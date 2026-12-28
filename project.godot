@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="DreamMaze"
-config/description="Survival horror found-footage. Capítulo 1, Fita 01: Carlito Pascoal."
+config/description="Survival horror found-footage. Fita 01: Carlito Pascoal. Fita 02: Oribela Narciso."
 run/main_scene="res://scenes/asfitas.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0.02, 0.02, 0.02, 1)
@@ -29,6 +29,7 @@ Game="*res://scripts/game.gd"
 WorldState="*res://scripts/interact/world_state.gd"
 Audio="*res://scripts/audio_manager.gd"
 Music="*res://scripts/audio_director.gd"
+Controle="*res://scripts/controle.gd"
 
 [display]
 
@@ -46,3 +47,14 @@ renderer/rendering_method.mobile="forward_plus"
 scaling_3d/scale=0.62
 environment/defaults/default_clear_color=Color(0.008, 0.009, 0.008, 1)
 lights_and_shadows/positional_shadow/atlas_size=2048
+
+[shader_globals]
+
+f02_pisada={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+f02_tempo={
+"type": "float",
+"value": 0.0
+}

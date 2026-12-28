@@ -1,0 +1,212 @@
+{
+ "camera": {
+  "nome": "Câmera do Carlito",
+  "texto": "Pesada, gasta, com fita crepe na alça. Eu conheço essa câmera. Eu já vi TUDO que essa câmera viu. Só não sei como ela veio parar do meu lado.",
+  "modelo": "camcorder",
+  "alt": 0.16
+ },
+ "album": {
+  "nome": "Álbum do Carlito",
+  "texto": "Dez molduras vazias e um recado a lápis: \"as que eu não consegui tirar\". Tá bom, moço. Eu tiro.",
+  "modelo": "f02_album"
+ },
+ "comunicador": {
+  "nome": "Meu comunicador",
+  "texto": "T.U.R., modelo sei lá qual. Digitaliza papel, separa cor, espelha, mede. Só não liga pra quem eu quero.",
+  "modelo": "f02_comunicador"
+ },
+ "carbono": {
+  "nome": "Fita de carbono",
+  "texto": "Estava no varal, feito roupa. Suja a mão inteira. Serve pra copiar o que o olho não pega.",
+  "modelo": "f02_carbono"
+ },
+ "corda": {
+  "nome": "Corda do varal",
+  "texto": "Nó de marinheiro. O Sunny me ensinou. Aguenta uma Oribela e meia.",
+  "modelo": "f02_corda"
+ },
+ "cartao_13": {
+  "nome": "Cartão com furinhos",
+  "texto": "Sozinho numa mesa posta, no lugar do prato. Número 13 no canto.",
+  "modelo": "f02_cartao"
+ },
+ "chave_raia": {
+  "nome": "Chave com boia",
+  "texto": "Do fundo da raia 5. A boinha é pra não afundar. Afundou.",
+  "modelo": "f02_chave_raia"
+ },
+ "muda_1": {
+  "nome": "Muda: a que se olha",
+  "texto": "Amarela, com nariz. Passou a vida debruçada na água olhando pra própria cara. Te entendo, amiga.",
+  "modelo": "f02_muda_1"
+ },
+ "muda_2": {
+  "nome": "Muda: a que abre com luz",
+  "texto": "Gordinha, rasteira. Só abre quando o farol passa. Vaidosa.",
+  "modelo": "f02_muda_2"
+ },
+ "muda_3": {
+  "nome": "Muda: a que se pendura",
+  "texto": "Cada pedaço nasce do pedaço de trás, com uns dentinhos na beira. Tirei do saguão. O hotel nem notou.",
+  "modelo": "f02_muda_3"
+ },
+ "muda_4": {
+  "nome": "Muda: a da minha mãe",
+  "texto": "Parece bicho pousado num galho. Minha mãe fala com ela toda manhã. Desculpa, mãe. Eu devolvo.",
+  "modelo": "f02_muda_4"
+ },
+ "cabo_x": {
+  "nome": "Cabo vermelho",
+  "texto": "Estava dentro de um livro oco. Plugue grosso, com um X.",
+  "modelo": "f02_cabo_x"
+ },
+ "cabo_y": {
+  "nome": "Cabo verde",
+  "texto": "Arrancado da central. Cem telefones reclamaram. Tem um Y.",
+  "modelo": "f02_cabo_y"
+ },
+ "cabo_z": {
+  "nome": "Cabo azul",
+  "texto": "Do orelhão da piscina das crianças. Tem um Z.",
+  "modelo": "f02_cabo_z"
+ },
+ "ficha": {
+  "nome": "Copo de fichas",
+  "texto": "Três fichas? NÃO. Um copo. UM COPO.",
+  "modelo": "arc_token_cup",
+  "alt": 0.14
+ },
+ "bilhetes_1": {
+  "nome": "Bilhetes do Comilão",
+  "texto": "A máquina cuspiu uma tira do tamanho do meu braço.",
+  "modelo": "arc_ticket_pile",
+  "alt": 0.09
+ },
+ "bilhetes_2": {
+  "nome": "Bilhetes do Passo Certo",
+  "texto": "Suei. Valeu cada um.",
+  "modelo": "arc_ticket_pile",
+  "alt": 0.09
+ },
+ "bilhetes_3": {
+  "nome": "Bilhetes da Rota 13",
+  "texto": "Eu bati de frente com uma casa e ganhei prêmio.",
+  "modelo": "arc_ticket_pile",
+  "alt": 0.09
+ },
+ "cartoes_a": {
+  "nome": "Cartões do balcão",
+  "texto": "Metade de um maço, pendurada como brinde. No canto de cada um tem um número pequenininho.",
+  "modelo": "f02_cartoes"
+ },
+ "cartoes_b": {
+  "nome": "Cartões do boliche",
+  "texto": "A outra metade. Veio rolando no retorno das bolas.",
+  "modelo": "f02_cartoes"
+ },
+ "pulseira": {
+  "nome": "Pulseira 009",
+  "texto": "De hospital. De criança. Não fecha nem no meu dedão. Veio de brinde. De BRINDE.",
+  "modelo": "f02_pulseira"
+ },
+ "chave_quadra": {
+  "nome": "Chave da quadra",
+  "texto": "Tava no quadro do vigia. A do portão sumiu, claro.",
+  "modelo": "f02_chave"
+ },
+ "aviso": {
+  "nome": "Aviso de desligamento",
+  "texto": "Carta de demissão, cópia da secretaria. Tem data. Tem setor. O nome é que não tem.", "imagem": "res://assets/fita02/setor05/506/RAM-506_aviso_15_02_5912.png"
+ },
+ "folha": {
+  "nome": "Folha de pagamento",
+  "texto": "Oito nomes, três tarjados. Apagaram o nome, mas o buraco dele ficou do tamanho certo.",
+  "imagem": "res://assets/fita02/setor05/506/RAM-506_folha_pagamento_fev_5912.png"
+ },
+ "cracha": {
+  "nome": "Crachá do RH",
+  "texto": "A foto é um borrão. Pra porta, serve.",
+  "modelo": "f02_cracha"
+ },
+ "solvente": {
+  "nome": "Solvente",
+  "texto": "Receita minha. Tira tinta de crachá, sal de vidro e esmalte de unha. Não beber.",
+  "modelo": "f02_solvente"
+ },
+ "placa_nome": {
+  "nome": "O nome dele",
+  "texto": "Uma plaquinha com o nome de volta no lugar. Não é meu. Falta devolver, em voz alta.",
+  "modelo": "f02_placa_nome"
+ },
+ "lascas_a": {
+  "nome": "Lascas da poça",
+  "texto": "Quatro pedaços de pedra riscada. Encaixam em alguma coisa grande.",
+  "modelo": "f02_lascas"
+ },
+ "lascas_b": {
+  "nome": "Lascas do barco",
+  "texto": "Mais quatro. Metade tá de cabeça pra baixo, aposto.",
+  "modelo": "f02_lascas"
+ },
+ "lente": {
+  "nome": "Lente do farol",
+  "texto": "Pesa uns seis quilos e deixa tudo do tamanho que devia ser.",
+  "modelo": "f02_lente"
+ },
+ "chave_2": {
+  "nome": "Chave do 2º andar",
+  "texto": "Assinei o livro com um nome que não é meu. Funcionou.",
+  "modelo": "f02_chave_hotel"
+ },
+ "chave_4": {
+  "nome": "Chave do 4º andar",
+  "texto": "Pendurada num prego, no meio da obra. A etiqueta tem um ursinho.",
+  "modelo": "f02_chave_hotel"
+ },
+ "livro_vazio": {
+  "nome": "Livro em branco",
+  "texto": "Eram cem na estante. Peguei um. O meu vai ter alguma coisa dentro.",
+  "modelo": "f02_livro_vazio"
+ },
+ "ramal": {
+  "nome": "Lista de ramais",
+  "texto": "Quem fala com quem, no prédio inteiro. O último da lista é um orelhão nas Piscinas.",
+  "modelo": "f02_ramal"
+ },
+ "chave_casa": {
+  "nome": "Chave de casa",
+  "texto": "Da MINHA casa. Com o chaveiro que minha mãe fez. No criado-mudo de um hotel.",
+  "modelo": "f02_chave_casa"
+ },
+ "pao": {
+  "nome": "Pão da minha mãe",
+  "texto": "Ela embrulhou pra viagem. Ainda tá quente. Não vou comer. Não aqui.",
+  "modelo": "f02_pao"
+ },
+ "estaca": {
+  "nome": "Estaca do Jericó",
+  "texto": "Da barraca dele. Serve pra segurar barraca. Serve pra cavar.",
+  "modelo": "f02_estaca"
+ },
+ "enxada": {
+  "nome": "Enxada",
+  "texto": "Estaca do Jericó, cabo de vassoura, barbante. Ele ia dizer que tá torta. Tá torta.",
+  "modelo": "f02_enxada"
+ },
+ "carta": {
+  "nome": "Carta pro Carlito",
+  "texto": "Escrevi no livro em branco. Ele nunca vai ler. Tudo bem.",
+  "modelo": "f02_livro_aberto"
+ },
+ "fichas": {
+  "nome": "Fichas do herbário",
+  "texto": "Dez flores secas, dez desenhos. As letras miúdas são de outro século.",
+  "imagem": "res://assets/fita02/setor05/510/RAM-510_ficha_01.png"
+ },
+ "relevo": {
+  "nome": "Página riscada",
+  "texto": "Esfreguei o carbono e a página falou. Pelo avesso, mas falou.",
+  "imagem": "res://assets/fita02/ui/jar_pagina_riscada.jpg",
+  "alt": 0.13
+ }
+}

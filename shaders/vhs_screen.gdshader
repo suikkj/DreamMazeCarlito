@@ -26,7 +26,7 @@ uniform float roll_px : hint_range(-2160.0, 2160.0) = 0.0;    // deslocamento ve
 uniform float burst : hint_range(0.0, 1.0) = 0.0;             // dropout branco
 
 uniform float nv : hint_range(0.0, 1.0) = 0.0;                // visor noturno
-uniform float gain : hint_range(0.0, 1.5) = 1.0;              // "INTENSIDADE VHS" antiga (0–1,5)
+uniform float sujeira : hint_range(0.0, 1.0) = 1.0;           // poeira, risco e head-switch acompanham a intensidade das Opções
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -81,17 +81,16 @@ void fragment() {
 
 	// poeira e riscos ocasionais (não 24/7: probabilidades pequenas, só com motion).
 	float dust = step(0.99985, hash(floor(uv * vec2(320.0, 180.0)) + floor(t * 2.5)));
-	col = mix(col, vec3(0.06, 0.05, 0.04), dust * 0.30 * motion);
+	col = mix(col, vec3(0.06, 0.05, 0.04), dust * 0.30 * motion * sujeira);
 	float scratch = step(0.99993, hash(vec2(floor(uv.x * 420.0), floor(t * 7.0))));
-	col *= 1.0 - scratch * 0.12 * motion;
+	col *= 1.0 - scratch * 0.12 * motion * sujeira;
 
 	// head-switch no rodapé (16–20 px): faixa torta/ruidosa que troca de lado.
 	float hs_h = head_switch_h * px.y;
 	if (uv.y > 1.0 - hs_h) {
 		float hn = hash(vec2(floor(uv.y / px.y), floor(t * 10.0)));
-		col = mix(col, vec3(0.10, 0.10, 0.09) + hn * 0.22, 0.55);
-		col.r *= 0.92;
-		col.b *= 1.05;
+		vec3 torta = mix(col, vec3(0.10, 0.10, 0.09) + hn * 0.22, 0.55) * vec3(0.92, 1.0, 1.05);
+		col = mix(col, torta, sujeira);
 	}
 
 	// dropout branco (pulse "burst"): riscos horizontais claros.
@@ -125,5 +124,6 @@ void fragment() {
 	float v = 1.0 - smoothstep(0.30, 0.98, length(centered));
 	col *= mix(1.0, v, vignette * (1.0 - 0.65 * nv));
 
-	COLOR = vec4(clamp(col, 0.0, 1.0) * gain, 1.0);
+	// sem multiplicar pela intensidade: em 0% a imagem sai limpa, não preta
+	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

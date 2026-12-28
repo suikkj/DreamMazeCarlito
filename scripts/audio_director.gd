@@ -38,7 +38,9 @@ var _players: Array[AudioStreamPlayer] = []
 var _active := 0
 var _fade: Tween
 var _stop_tween: Tween
-var _target_db := -16.0
+## O volume "música" das Opções mexe no canal Music, que no padrão de fábrica (0,55) já toca 8,2 dB abaixo: daí o -7,8.
+## Tocando direto em MusicDuck, como antes, o controle não mudava nada.
+var _target_db := -7.8
 var _streams: Dictionary = {}
 
 
@@ -46,7 +48,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in 2:
 		var p := AudioStreamPlayer.new()
-		p.bus = "MusicDuck"
+		p.bus = "Music"
 		p.volume_db = -80.0
 		p.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(p)

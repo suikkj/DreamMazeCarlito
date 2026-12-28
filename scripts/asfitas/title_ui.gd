@@ -342,7 +342,10 @@ func _refresh_tapes(summary: String) -> void:
 	_tape_status[0].text = "C-13 · " + ("EM CURSO" if _has_save else "NOVA")
 	_tape_status[0].add_theme_color_override("font_color", FoundFootageUI.OSD_WHITE)
 	_tape_panels[0].modulate = Color(1, 1, 1, 1)
-	if _fita02_open:
+	if Fita02Save.existe():
+		_tape_status[1].text = "C-12 · " + Fita02Save.estado().to_upper()
+		_tape_panels[1].modulate = Color(1, 1, 1, 1)
+	elif _fita02_open:
 		_tape_status[1].text = "C-12 · LIBERADA"
 		_tape_panels[1].modulate = Color(1, 1, 1, 1)
 	else:
@@ -465,6 +468,10 @@ func _refresh_save() -> void:
 			var room_name := str(Game.ROOM_NAMES.get(loc, loc.to_upper())) if loc != "" else "ARQUIVO"
 			summary = "FITA 01 · %s · %02d:%02d" % [room_name, mm, ss]
 			var obj := Missions.current_title(flags)
+			if bool(flags.get("tape01_done", false)):      # a primeira acabou: o que importa agora é a segunda
+				var e2 := Fita02Save.estado()
+				summary = "FITA 01 VISTA\nFITA 02 %s" % ("LACRADA" if e2 == "" else e2.to_upper())
+				obj = ""
 			if _continue_obj != null and obj != "":
 				_continue_obj.text = obj
 				_continue_obj.visible = true

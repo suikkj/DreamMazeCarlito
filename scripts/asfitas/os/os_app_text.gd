@@ -5,6 +5,7 @@ const OsTheme := preload("res://scripts/asfitas/os/os_theme.gd")
 
 var shell: Node
 var editor: CodeEdit
+var fonte := "leia_me_text"      # método do desktop que devolve o texto
 
 
 func setup(sh: Node) -> void:
@@ -15,7 +16,7 @@ func setup(sh: Node) -> void:
 	editor = CodeEdit.new()
 	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	editor.editable = false
-	editor.text = str(shell.call("leia_me_text"))
+	editor.text = str(shell.call(fonte))
 	editor.line_folding = false
 	editor.indent_automatic = false
 	editor.code_completion_enabled = false

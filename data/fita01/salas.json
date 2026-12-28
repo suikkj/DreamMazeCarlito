@@ -1,0 +1,243 @@
+{
+ "inicio": "a1",
+ "finais": [],
+ "resumo": {
+  "salas": 8
+ },
+ "pistas": [],
+ "passagens": [],
+ "escadas": [
+  {
+   "codigo": "E1",
+   "de": "a7",
+   "para": "b1",
+   "tipo": "elevador",
+   "exige": [
+    "fala_a"
+   ],
+   "lugar": "cabine do refúgio"
+  }
+ ],
+ "salas": [
+  {
+   "id": "a1",
+   "nome": "A van",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {
+    "camera": []
+   },
+   "andar": "0",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    6,
+    2.2,
+    2
+   ]
+  },
+  {
+   "id": "a2",
+   "nome": "Pista sem fim",
+   "col": 1,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "0",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    320,
+    14,
+    7
+   ]
+  },
+  {
+   "id": "a3",
+   "nome": "Nicho do SOS",
+   "col": 2,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "rever": [
+     "camera"
+    ]
+   },
+   "andar": "0",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    6,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "a4",
+   "nome": "Galeria de ventilação",
+   "col": 3,
+   "lin": 0,
+   "tipo": "lab",
+   "da": {
+    "fusivel": [
+     "rever"
+    ]
+   },
+   "andar": "0",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    60,
+    24,
+    4
+   ]
+  },
+  {
+   "id": "a5",
+   "nome": "Controle do túnel",
+   "col": 3,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "energia": [
+     "fusivel"
+    ]
+   },
+   "andar": "0",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    14,
+    10,
+    3.5
+   ]
+  },
+  {
+   "id": "a6",
+   "nome": "A fila parada",
+   "col": 1,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "fita_39": [
+     "volta_tunel"
+    ]
+   },
+   "andar": "0",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    180,
+    14,
+    7
+   ]
+  },
+  {
+   "id": "a8",
+   "nome": "A primeira marca",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "fala_a": [
+     "energia"
+    ]
+   },
+   "andar": "0",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    30,
+    14,
+    7
+   ]
+  },
+  {
+   "id": "a7",
+   "nome": "Refúgio de pedestres",
+   "col": 3,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {},
+   "andar": "0",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    8,
+    6,
+    3
+   ]
+  }
+ ],
+ "caminhos": [
+  {
+   "de": "a1",
+   "para": "a2",
+   "tipo": "trava",
+   "exige": [
+    "camera"
+   ],
+   "rotulo": "câmera"
+  },
+  {
+   "de": "a2",
+   "para": "a3",
+   "tipo": "porta",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a3",
+   "para": "a4",
+   "tipo": "trava",
+   "exige": [
+    "rever"
+   ],
+   "rotulo": "rever a fita"
+  },
+  {
+   "de": "a4",
+   "para": "a5",
+   "tipo": "porta",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a5",
+   "para": "a2",
+   "tipo": "trava",
+   "exige": [
+    "energia"
+   ],
+   "rotulo": "só por dentro"
+  },
+  {
+   "de": "a2",
+   "para": "a8",
+   "tipo": "trava",
+   "exige": [
+    "energia"
+   ],
+   "rotulo": "energia"
+  },
+  {
+   "de": "a8",
+   "para": "a7",
+   "tipo": "trava",
+   "exige": [
+    "fala_a"
+   ],
+   "rotulo": "fala"
+  },
+  {
+   "de": "a2",
+   "para": "a6",
+   "tipo": "trava",
+   "exige": [
+    "volta_tunel"
+   ],
+   "rotulo": "só no fim"
+  }
+ ]
+}

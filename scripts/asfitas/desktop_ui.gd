@@ -28,6 +28,20 @@ Basicamente, eu achei duas fitas aqui. Uma do Carlito e uma da Oribela. Não sei
 
 Eu vou sair do 4 andar e tentar concluir uma teoria minha. Vou deixar uma câmera no peito gravando minha visão e deixar aqui a gravação. Se der bosta então você vai ver o porquê."""
 
+## Aparece em Documentos quando a FITA_01 termina: é daqui que sai a senha da FITA_02.
+const ETIQUETA := """Copiei a etiqueta da segunda fita antes de trancar o arquivo.
+
+FRENTE
+ORIBELA NARCISO. NÃO REPRODUZIR.
+
+VERSO, A CANETA, LETRA MIÚDA
+Se achar, devolve pra minha mãe. O nome dela é Aurora e ela não dorme enquanto eu não chego.
+Bloco F, 34. Refúgio Cigarra.
+
+A senha é o nome completo de quem tá esperando.
+
+— K."""
+
 const OsTheme := preload("res://scripts/asfitas/os/os_theme.gd")
 const OsIcon := preload("res://scripts/asfitas/os/os_icon.gd")
 const OsTile := preload("res://scripts/asfitas/os/os_tile.gd")
@@ -35,6 +49,7 @@ const OsWindow := preload("res://scripts/asfitas/os/os_window.gd")
 const AppFiles := preload("res://scripts/asfitas/os/os_app_files.gd")
 const AppPlayer := preload("res://scripts/asfitas/os/os_app_player.gd")
 const AppText := preload("res://scripts/asfitas/os/os_app_text.gd")
+const AppAlbum := preload("res://scripts/asfitas/os/os_app_album.gd")
 const AppTerminal := preload("res://scripts/asfitas/os/os_app_terminal.gd")
 const AppSettings := preload("res://scripts/asfitas/os/os_app_settings.gd")
 const OsWallpaper := preload("res://scripts/asfitas/os/os_wallpaper.gd")
@@ -45,6 +60,8 @@ const APPS := {
 	"player": {"title": "FITA_01 — Reprodutor", "task": "FITA_01", "icon": "tape", "size": Vector2(920, 600), "pos": Vector2(340, 120)},
 	"text": {"title": "leia-me.txt", "task": "leia-me.txt", "icon": "doc", "size": Vector2(780, 540), "pos": Vector2(1040, 190)},
 	"term": {"title": "Terminal — eris@kali", "task": "Terminal", "icon": "term", "size": Vector2(800, 460), "pos": Vector2(420, 250)},
+	"etiqueta": {"title": "etiqueta_02.txt", "task": "etiqueta_02.txt", "icon": "doc", "size": Vector2(760, 470), "pos": Vector2(900, 240)},
+	"album": {"title": "Álbum — FITA_02", "task": "Álbum", "icon": "folder", "size": Vector2(1180, 760), "pos": Vector2(300, 92)},
 	"settings": {"title": "Configurações", "task": "Configurações", "icon": "gear", "size": Vector2(780, 720), "pos": Vector2(360, 90)},
 }
 
@@ -56,6 +73,14 @@ var _tape01_done := false
 var _tape02_unlocked := false
 var _pw_open := false
 var _power_open := false
+var _t2_open := false
+var _t2_dialog: PanelContainer
+var _t2_msg: Label
+var _t2_voltar: Button
+var _t2_certeza := false
+var _t2_titulo: Label
+var _t2_qual := 2                          # de qual arquivo o diálogo fala: 2 = FITA_02, 40 = TOMADA_40
+var _pw_erros := 0
 var _toast_timer := 0.0
 var _quiet := true
 var _active := ""
@@ -330,6 +355,7 @@ func _build_modal() -> void:
 	_modal.add_child(veil)
 	_build_password_dialog()
 	_build_power_dialog()
+	_build_tape2_dialog()
 
 
 func _dialog_shell(title_text: String, width: float) -> Array:
@@ -385,6 +411,7 @@ func _build_password_dialog() -> void:
 	row.add_child(prompt)
 	_pw_field = LineEdit.new()
 	_pw_field.placeholder_text = "DIGITE A SENHA"
+	_pw_field.keep_editing_on_text_submit = true             # sem isto o Enter tira o campo da edição: a segunda tentativa não escrevia nada
 	_pw_field.custom_minimum_size.y = 42.0
 	OsTheme.style_input(_pw_field, 18)
 	_pw_field.text_submitted.connect(func(text: String) -> void: _apply_password(text))
@@ -483,6 +510,12 @@ func _make_app(id: String) -> Control:
 			return AppPlayer.new()
 		"text":
 			return AppText.new()
+		"etiqueta":
+			var et := AppText.new()
+			et.fonte = "etiqueta_text"
+			return et
+		"album":
+			return AppAlbum.new()
 		"term":
 			return AppTerminal.new()
 	return AppSettings.new()
@@ -728,8 +761,10 @@ func menu_open() -> bool:
 # ------------------------------------------------------------------ fitas
 
 func _sync_flags() -> void:
-	_tape01_done = bool(Game.get_flag("tape01_done", false))
-	_tape02_unlocked = bool(Game.get_flag("tape_oribela_unlocked", false))
+	# a FITA_02 tem save próprio: depois de destrancada, ela não depende mais da run da FITA_01
+	var tem2 := Fita02Save.existe()
+	_tape01_done = tem2 or bool(Game.get_flag("tape01_done", false))
+	_tape02_unlocked = tem2 or bool(Game.get_flag("tape_oribela_unlocked", false))
 
 
 func tape01_done() -> bool:
@@ -738,6 +773,15 @@ func tape01_done() -> bool:
 
 func tape02_unlocked() -> bool:
 	return _tape02_unlocked
+
+
+func fita02_estado() -> String:
+	var e := Fita02Save.estado()
+	return "aberta" if e == "" and _tape02_unlocked else e
+
+
+func etiqueta_text() -> String:
+	return ETIQUETA
 
 
 func leia_me_text() -> String:
@@ -756,8 +800,8 @@ func tape_info(i: int) -> Dictionary:
 				"state_text": "vista" if _tape01_done else "pronta para abrir"}
 		1:
 			return {"kind": "tape", "name": "FITA_02", "accent": OsTheme.INK, "locked": not _tape02_unlocked, "rec": false,
-				"sub": "Oribela Narciso\n" + ("aberta" if _tape02_unlocked else "lacrada"), "sub_color": OsTheme.DIM,
-				"state_text": "aberta" if _tape02_unlocked else "lacrada, protegida por senha"}
+				"sub": "Oribela Narciso\n" + (fita02_estado() if _tape02_unlocked else "lacrada"), "sub_color": OsTheme.DIM,
+				"state_text": fita02_estado() if _tape02_unlocked else "lacrada, protegida por senha"}
 	return {"kind": "tape", "name": "FITA_03", "accent": OsTheme.WARN, "locked": false, "rec": true,
 		"sub": "Dr. Minerva\n● gravando · %s MB" % ("%.1f" % _file_size).replace(".", ","), "sub_color": OsTheme.WARN,
 		"state_text": "gravando · %s MB" % ("%.1f" % _file_size).replace(".", ",")}
@@ -774,14 +818,204 @@ func _on_tape_pressed(index: int) -> void:
 		if not _tape02_unlocked:
 			_open_password_prompt()
 			return
-		toast("FITA_02 — ORIBELA NARCISO  ·  CAPÍTULO 2 AINDA NÃO GRAVADO.")
-		tape_selected.emit(2)
+		if fita02_estado() in ["em curso", "vista"]:
+			_open_tape2_dialog()
+			return
+		_tocar_fita02()
 		return
 	toast("O arquivo está em uso. Não é possível reproduzir\nenquanto a gravação não terminar.")
 
 
+func _tocar_fita02() -> void:
+	toast("REPRODUZINDO  ·  CAPÍTULO 2: ORIBELA NARCISO")
+	tape_selected.emit(2)
+
+
+# ------------------------------------------------------------------ FITA_02 já começada: continuar ou rebobinar
+
+func _build_tape2_dialog() -> void:
+	var parts := _dialog_shell("FITA_02 — ORIBELA NARCISO", 660.0)
+	_t2_dialog = parts[0]
+	_t2_titulo = _t2_dialog.get_child(0).get_child(0).get_child(0) as Label
+	var body: VBoxContainer = parts[1]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	body.add_child(row)
+	var ic := OsIcon.new()
+	ic.call("setup", "tape", 54.0)
+	row.add_child(ic)
+	_t2_msg = OsTheme.label("", 15, OsTheme.INK)
+	_t2_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_t2_msg.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_t2_msg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_t2_msg.custom_minimum_size = Vector2(500.0, 76.0)
+	row.add_child(_t2_msg)
+	var acts := HBoxContainer.new()
+	acts.alignment = BoxContainer.ALIGNMENT_END
+	acts.add_theme_constant_override("separation", 10)
+	body.add_child(acts)
+	var cancel := Button.new()
+	cancel.text = "CANCELAR"
+	cancel.custom_minimum_size = Vector2(120, 38)
+	OsTheme.style_button(cancel, false, false, 14)
+	cancel.pressed.connect(close_tape2_dialog)
+	acts.add_child(cancel)
+	_t2_voltar = Button.new()
+	_t2_voltar.custom_minimum_size = Vector2(230, 38)
+	OsTheme.style_button(_t2_voltar, false, false, 14)
+	_t2_voltar.pressed.connect(_rebobinar_fita02)
+	acts.add_child(_t2_voltar)
+	var ok := Button.new()
+	ok.name = "Continuar"
+	ok.text = "CONTINUAR"
+	ok.custom_minimum_size = Vector2(150, 38)
+	OsTheme.style_button(ok, true, false, 14)
+	ok.pressed.connect(func() -> void:
+		close_tape2_dialog()
+		if _t2_qual == 40:
+			_tocar_tomada40()
+		else:
+			_tocar_fita02())
+	acts.add_child(ok)
+
+
+func _open_tape2_dialog() -> void:
+	_close_menu()
+	_t2_qual = 2
+	_t2_titulo.text = "FITA_02 — ORIBELA NARCISO"
+	var sv := Fita02Save.new()
+	sv.carregar()
+	var andares: Dictionary = (load("res://scripts/fita02/fita02_main.gd") as GDScript).get_script_constant_map()["ANDARES"]
+	var a: Array = andares.get(str(sv.d["andar"]), ["", "", ""])
+	var onde := ", ".join(PackedStringArray([str(a[1]), str(a[2])]).duplicate()).trim_prefix(", ").trim_suffix(", ")
+	var min_ := int(float(sv.d["tempo"]) / 60.0)
+	_t2_msg.text = "%s\n%s de 10 fotos  ·  %dh%02d de fita" % ["A fita chegou ao fim. Dá para voltar à última cena." if str(sv.d["final"]) != "" else "Parou em: %s." % (onde if onde != "" else "céu aberto"), mini((sv.d["album"] as Dictionary).size(), 10), int(min_ / 60.0), min_ % 60]
+	_mostrar_tape2_dialog()
+
+
+func _mostrar_tape2_dialog() -> void:
+	_t2_certeza = false
+	_t2_voltar.text = "REBOBINAR DO COMEÇO"
+	_t2_open = true
+	_modal.visible = true
+	_t2_dialog.visible = true
+	(_t2_dialog.find_child("Continuar", true, false) as Button).call_deferred("grab_focus")
+	if not _quiet:
+		Audio.ui("notify")
+
+
+func close_tape2_dialog() -> void:
+	if not _t2_open:
+		return
+	_t2_open = false
+	_t2_dialog.visible = false
+	_modal.visible = _pw_open or _power_open
+
+
+## Rebobinar apaga o save e as fotos: pede duas vezes.
+func _rebobinar_fita02() -> void:
+	if _t2_qual == 40:
+		_rebobinar_tomada40()
+		return
+	if not _t2_certeza:
+		_t2_certeza = true
+		_t2_voltar.text = "APAGAR FOTOS E SAVE?"
+		_t2_msg.text = "Rebobinar grava por cima de tudo: progresso, diário e álbum. Aperte de novo para confirmar."
+		Audio.ui("error")
+		return
+	close_tape2_dialog()
+	Fita02Save.apagar()
+	Game.set_flag("tape01_done", true)
+	Game.set_flag("tape_oribela_unlocked", true)
+	Fita02Save.new().gravar()
+	close_app("album")
+	_sync_flags()
+	_refresh_apps()
+	_tocar_fita02()
+
+
+func tape2_dialog_open() -> bool:
+	return _t2_open
+
+
+# ------------------------------------------------------------------ TOMADA_40: a Fita 01 nova, com save próprio
+
+func tomada40_info() -> Dictionary:
+	var e := Fita01Save.situacao()
+	return {"kind": "tape", "name": "TOMADA_40", "accent": OsTheme.TV, "locked": false, "rec": false,
+		"sub": "Carlito Pascoal\n" + ("abrir" if e == "" else e), "sub_color": OsTheme.DIM,
+		"state_text": "pronta para abrir" if e == "" else e}
+
+
+func _on_tomada40_pressed() -> void:
+	if Fita01Save.situacao() == "":
+		_tocar_tomada40()
+		return
+	_close_menu()
+	var sv := Fita01Save.new()
+	sv.carregar()
+	var andares: Dictionary = (load("res://scripts/fita01/fita01_main.gd") as GDScript).get_script_constant_map()["ANDARES01"]
+	var onde := str((andares.get(str(sv.d["andar"]), ["", "", "a van"]) as Array)[2])
+	var min_ := int(float(sv.d["tempo"]) / 60.0)
+	_t2_qual = 40
+	_t2_titulo.text = "TOMADA_40 — CARLITO PASCOAL"
+	_t2_msg.text = "%s\n%d de 15 cenas do quintal  ·  %dh%02d de fita" % ["O resto ainda não foi gravado. Dá para voltar à cabine." if Fita01Save.situacao() == "parou aqui" else "Parou em: %s." % onde,
+		15 - (sv.d["quintal"] as Array).size(), min_ / 60, min_ % 60]
+	_mostrar_tape2_dialog()
+
+
+func _tocar_tomada40() -> void:
+	toast("REPRODUZINDO  ·  TOMADA 40: CARLITO PASCOAL")
+	tape_selected.emit(40)
+
+
+func _rebobinar_tomada40() -> void:
+	if not _t2_certeza:
+		_t2_certeza = true
+		_t2_voltar.text = "APAGAR O SAVE?"
+		_t2_msg.text = "Rebobinar grava por cima de tudo o que você fez nesta fita. Aperte de novo para confirmar."
+		Audio.ui("error")
+		return
+	close_tape2_dialog()
+	Fita01Save.limpar()
+	_refresh_apps()
+	_tocar_tomada40()
+
+
+## Volta da cena da TOMADA_40. fim: "" (saiu no meio) | "trecho" (chegou ao fim do que está gravado)
+func volta_da_tomada40(fim: String) -> void:
+	_sync_flags()
+	_refresh_apps()
+	open_app("files")
+	var fa := app_node("files")
+	if fa != null:
+		fa.call("_go", "fitas")
+	toast("TOMADA_40 pausada. O ponto ficou gravado." if fim == "" else "O resto da TOMADA_40 ainda não foi gravado.")
+
+
+## Volta da cena da FITA_02. fim: "" (saiu no meio) | "sozinha" | "maculada"
+func volta_da_fita02(fim: String) -> void:
+	_sync_flags()
+	_refresh_apps()
+	var fa := app_node("files")
+	if fim == "":
+		open_app("files")
+		if fa != null:
+			fa.call("_go", "fitas")
+		toast("FITA_02 pausada. O ponto ficou gravado.")
+		return
+	_battery = 3.0
+	open_app("files")
+	if fa != null:
+		fa.call("_go", "documentos")
+	var n := AppAlbum.fotos().size()
+	if n > 0:
+		open_app("album")
+	toast("O arquivo terminou.\n%d fotos recuperadas em Documentos / álbum." % n if n > 0 else "O arquivo terminou.")
+
+
 func _on_rewind_pressed(save_index: int) -> void:
-	if _pw_open:
+	if _pw_open or _t2_open:
 		return
 	if not Game.rewind_to_run_save(save_index):
 		toast("NÃO FOI POSSÍVEL REBOBINAR ESTE PONTO.")
@@ -825,7 +1059,7 @@ func show_epilogue() -> void:
 		if fa != null:
 			fa.call("refresh")
 	_refresh_apps()
-	toast("O arquivo terminou. A FITA_02 está protegida por senha.")
+	toast("O arquivo terminou. A FITA_02 está protegida por senha.\nArquivo novo em Documentos.")
 
 
 # ------------------------------------------------------------------ senha (FITA_02)
@@ -863,6 +1097,8 @@ func _apply_password(raw: String) -> void:
 	if attempt == ORIBELA_PASSWORD:
 		_unlock_tape02()
 		return
+	_pw_erros += 1
+	_pw_error.text = "SENHA INCORRETA" if _pw_erros < 2 else "SENHA INCORRETA  ·  dica: Documentos / etiqueta_02.txt"
 	_pw_error.visible = true
 	_pw_field.text = ""
 	_pw_field.grab_focus()
@@ -884,6 +1120,8 @@ func _unlock_tape02() -> void:
 	_pw_error.visible = false
 	_tape02_unlocked = true
 	Game.set_flag("tape_oribela_unlocked", true)
+	if not Fita02Save.existe():
+		Fita02Save.new().gravar()                 # a partir daqui a fita é do jogador, mesmo se ele rebobinar a primeira
 	_refresh_apps()
 	toast("FITA_02 — ORIBELA NARCISO  ·  DESBLOQUEADA")
 
@@ -903,7 +1141,7 @@ func password_error_visible() -> bool:
 # ------------------------------------------------------------------ desligar
 
 func open_power_dialog() -> void:
-	if _power_dialog == null or _pw_open:
+	if _power_dialog == null or _pw_open or _t2_open:
 		return
 	_close_menu()
 	_power_open = true
@@ -955,7 +1193,7 @@ func _on_visibility_changed() -> void:
 
 
 func _default_focus() -> void:
-	if not visible or _pw_open or _power_open:
+	if not visible or _pw_open or _power_open or _t2_open:
 		return
 	var f := app_node("files")
 	if f != null and is_open("files") and _active == "files":
@@ -1006,6 +1244,8 @@ func _input(event: InputEvent) -> void:
 	if k == KEY_ESCAPE:
 		if _pw_open:
 			_close_password_prompt()
+		elif _t2_open:
+			close_tape2_dialog()
 		elif _power_open:
 			close_power_dialog()
 		elif menu_open():
@@ -1014,7 +1254,7 @@ func _input(event: InputEvent) -> void:
 			close_app(_active)
 		get_viewport().set_input_as_handled()
 		return
-	if _pw_open or _power_open:
+	if _pw_open or _power_open or _t2_open:
 		return
 	var fo := get_viewport().gui_get_focus_owner()
 	if fo is LineEdit or fo is TextEdit:
@@ -1026,7 +1266,7 @@ func _input(event: InputEvent) -> void:
 func _on_global_click(pos: Vector2) -> void:
 	if menu_open() and not _menu.get_global_rect().has_point(pos) and not _menu_btn.get_global_rect().has_point(pos):
 		_close_menu()
-	if _pw_open or _power_open:
+	if _pw_open or _power_open or _t2_open:
 		return
 	for i in range(_order.size() - 1, -1, -1):
 		var id := str(_order[i])

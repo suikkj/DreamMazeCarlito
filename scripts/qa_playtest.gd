@@ -1270,13 +1270,13 @@ func _phase_c7_fita() -> void:
 	var has_locked := false
 	for n in main.journal.find_children("*", "Label", true, false):
 		var txt := str((n as Label).text)
-		if txt.contains("FITA 01 — 7 TRECHOS"):
+		if txt.contains("FITA 01 · 7 TRECHOS"):
 			has_title = true
 		if txt.contains("1/7") and txt.contains("filmadora liga"):
 			has_t1 = true
 		if txt.contains("▒▒▒▒▒▒▒") or txt.contains("sem gravação"):
 			has_locked = true
-	_check("Diário [J] mostra a seção FITA 01 — 7 TRECHOS", has_title)
+	_check("Diário [J] mostra a seção FITA 01 · 7 TRECHOS", has_title)
 	_check("trecho 1 aparece por extenso", has_t1)
 	_check("F3: sem linhas de placeholder para os trechos ainda não gravados (a barra mostra o progresso)", not has_locked)
 	var bars: Array = main.journal.find_children("*", "Control", true, false).filter(func(n: Node) -> bool: return n.get_script() != null and n.get("total") != null and n.get("filled") != null)
@@ -4032,6 +4032,12 @@ func _phase_gaps() -> void:
 			_check("%s: há ponto junto à porta" % pair[0], false)
 			continue
 		var res := await _walk_to(main.world.spawn_position, false, 90.0)
+		if res == "stuck":      # pode ser só o robô de frente para uma quina (o plano usa raio menor que o corpo): bloqueio é não haver caminho com o raio real
+			_cap.radius = 0.33
+			_grid_key = ""
+			res = await _walk_to(main.world.spawn_position, false, 90.0)
+			_cap.radius = 0.26
+			_grid_key = ""
 		var p: Vector3 = main.player.global_position
 		var ok := res == "ok"
 		_check("%s: porta → elevador andando (raio do plano 0,26)" % pair[0], ok, "%s em (%.2f, %.2f)" % [res, p.x, p.z])
@@ -4391,6 +4397,13 @@ func _use_area(area: Area3D, expect: String, run: bool, label: String) -> String
 	if expect != "" and not prompt.to_upper().contains(expect.to_upper()):
 		await _bug("MÉDIA", "Interação", "Mirando %s aparece outro prompt" % label, "'%s' (esperado conter '%s')" % [prompt, expect])
 	await _shot("use_%s" % _slug(label))
+	# A foto leva quadros e a câmera na mão balança: com a máquina cheia, a mira ia parar no objeto vizinho e o E abria outra coisa
+	# (a parede riscada do andar 3 fica na frente do elevador). Confere de novo na hora de apertar; mais alto passa por cima dela.
+	if expect != "":
+		for off in [Vector3.ZERO, Vector3(0, 0.6, 0), Vector3(0, 0.3, 0), Vector3(0.15, 0, 0), Vector3(-0.15, 0, 0)]:
+			if str(main.player.current_prompt).to_upper().contains(expect.to_upper()):
+				break
+			await _aim_at(center + off)
 	await _tap(KEY_E)
 	await _w(0.45)
 	return "used"
@@ -4753,14 +4766,30 @@ func _click(c: Control) -> void:
 	move.global_position = pos
 	vp.push_input(move, true)
 	await _frames(2)
-	for pressed in [true, false]:
-		var ev := InputEventMouseButton.new()
-		ev.button_index = MOUSE_BUTTON_LEFT
-		ev.pressed = pressed
-		ev.position = pos
-		ev.global_position = pos
-		vp.push_input(ev, true)
-		await _frames(3)
+	if not get_window().focus_exited.is_connected(_perdeu_foco):
+		get_window().focus_exited.connect(_perdeu_foco)
+	for tenta in 3:                                    # outra janela abriu entre apertar e soltar: o clique foi cancelado, repete
+		var n := _sem_foco
+		var cancelou := false
+		for pressed in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = pressed
+			ev.position = pos
+			ev.global_position = pos
+			vp.push_input(ev, true)
+			await _frames(3)
+			if pressed:
+				cancelou = _sem_foco != n
+		if not cancelou:
+			break
+
+
+var _sem_foco := 0
+
+
+func _perdeu_foco() -> void:
+	_sem_foco += 1
 
 
 func _release_all() -> void:
@@ -5400,6 +5429,7 @@ func _phase_fitas2() -> void:
 	dk.open_app("files")
 	await _w(0.4)
 	# FITA_02 bloqueada por senha de texto
+	Fita02Save.apagar()
 	Game.set_flag("tape01_done", true)
 	Game.set_flag("tape_oribela_unlocked", false)
 	dk.set("_tape02_unlocked", false)
@@ -6242,6 +6272,8 @@ func _phase_ui_docosd() -> void:
 	z.call("_apply_pose")
 	await _frames(2)
 	await _shot("ui_doc_zoom")
+	var pe_folha: float = z._holder.get_global_rect().end.y
+	_check("zoom: o nome da folha fica abaixo do papel (qualquer formato de tela)", z._title.get_global_rect().position.y >= pe_folha - 1.0, "nome=%.0f pé=%.0f" % [z._title.get_global_rect().position.y, pe_folha])
 	await _tap(KEY_E)
 	await _w(0.4)
 	_check("zoom fecha com E", not z.visible, "")
@@ -6258,6 +6290,8 @@ func _phase_ui_docosd() -> void:
 	_check("leitura direta: visible_ratio 1.0, corpo cabe e transcrição cabe na coluna", is_equal_approx(n._body.visible_ratio, 1.0) and bool(n.call("body_fits")) and tr_fit, "vr=%.2f tr=%.0f/%.0f" % [n._body.visible_ratio, float(n._transcript.get_line_count()) * float(n._transcript.get_line_height()) + 4.0, n._transcript.size.y])
 	await _frames(2)
 	await _shot("ui_doc_note")
+	var folha: Rect2 = n._holder.get_global_transform() * Rect2(Vector2.ZERO, n._holder.size)
+	_check("bilhete: a transcrição fica ao lado do papel (qualquer formato de tela)", n._transcript.get_global_rect().position.x >= folha.end.x, "texto=%.0f papel=%.0f" % [n._transcript.get_global_rect().position.x, folha.end.x])
 	# v5 (decisão 5-A): texto longo divide em páginas fixas com A/D (←/→)
 	var many := ""
 	for pi in 10:
@@ -8106,7 +8140,7 @@ func _phase_desk_files() -> void:
 	dk.open_app("files")
 	await _w(0.4)
 	var files: Control = dk.app_node("files")
-	_check("Arquivos abre em /home/eris/fitas com 4 itens (3 fitas + leia-me.txt)", int(files.call("tile_count")) == 4 and str(files.get("location")) == "fitas", "n=%d loc=%s" % [int(files.call("tile_count")), str(files.get("location"))])
+	_check("Arquivos abre em /home/eris/fitas com 5 itens (3 fitas, a tomada 40 e o leia-me.txt)", int(files.call("tile_count")) == 5 and str(files.get("location")) == "fitas", "n=%d loc=%s" % [int(files.call("tile_count")), str(files.get("location"))])
 	var s1 := str(files.call("tile_sub", "tape0"))
 	var s2 := str(files.call("tile_sub", "tape1"))
 	var s3 := str(files.call("tile_sub", "tape2"))
@@ -8147,6 +8181,7 @@ func _phase_desk_files() -> void:
 	await _w(0.25)
 	_check("FITA_03: 'o arquivo está em uso' e nada é reproduzido", dk.toast_text().contains("em uso") and picked.is_empty(), dk.toast_text())
 	# FITA_02 antes da FITA_01 acabar
+	Fita02Save.apagar()
 	Game.set_flag("tape01_done", false)
 	dk.set("_tape01_done", false)
 	await _dclick(files.call("tile_control", "tape1"))
@@ -8179,7 +8214,7 @@ func _phase_desk_files() -> void:
 	# FITA_02 aberta: emite tape_selected(2)
 	await _dclick(files.call("tile_control", "tape1"))
 	await _w(0.3)
-	_check("FITA_02 aberta: dispara tape_selected(2) e avisa que o capítulo 2 ainda não foi gravado", picked == [2] and dk.toast_text().contains("CAPÍTULO 2"), "picked=%s toast=%s" % [str(picked), dk.toast_text()])
+	_check("FITA_02 aberta: dispara tape_selected(2) e avisa que está reproduzindo o capítulo 2", picked == [2] and dk.toast_text().contains("CAPÍTULO 2"), "picked=%s toast=%s" % [str(picked), dk.toast_text()])
 	# FITA_01: abre o Reprodutor (o botão Reproduzir já vem em foco); o jogo só inicia ao reproduzir
 	picked.clear()
 	await _dclick(files.call("tile_control", "tape0"))
@@ -8203,6 +8238,51 @@ func _phase_desk_files() -> void:
 	_check("duplo clique em leia-me.txt abre o editor de texto", dk.is_open("text") and dk.active_window() == "text", "")
 	dk.tape_selected.disconnect(probe)
 	dk.tape_selected.connect(main._on_tape_selected)
+	# FITA_02 em curso: pergunta se continua ou rebobina; rebobinar pede duas vezes
+	var sv2 := Fita02Save.new()
+	sv2.d["abertura"] = true
+	sv2.d["andar"] = "e"
+	sv2.d["tempo"] = 4980.0
+	sv2.gravar()
+	files.call("refresh")
+	_check("FITA_02 com gravação aparece 'em curso'", str(files.call("tile_sub", "tape1")).contains("em curso"), str(files.call("tile_sub", "tape1")))
+	picked.clear()
+	dk.tape_selected.disconnect(main._on_tape_selected)
+	dk.tape_selected.connect(probe)
+	dk.call("_on_tape_pressed", 1)
+	await _w(0.3)
+	var msg2 := str((dk.get("_t2_msg") as Label).text)
+	_check("FITA_02 em curso: abre o diálogo com o andar e o tempo", dk.tape2_dialog_open() and msg2.contains("Escola noturna") and msg2.contains("1h23"), msg2)
+	await _shot("desk_fita02_em_curso")
+	dk.call("_rebobinar_fita02")
+	_check("rebobinar a FITA_02 pede confirmação", dk.tape2_dialog_open() and picked.is_empty() and Fita02Save.existe(), str(picked))
+	dk.call("_rebobinar_fita02")
+	await _w(0.2)
+	var sv3 := Fita02Save.new()
+	sv3.carregar()
+	_check("confirmar rebobina: save novo e tape_selected(2)", picked == [2] and str(sv3.d["andar"]) == "a" and not bool(sv3.d["abertura"]), "picked=%s andar=%s" % [str(picked), str(sv3.d["andar"])])
+	dk.tape_selected.disconnect(probe)
+	dk.tape_selected.connect(main._on_tape_selected)
+	# Documentos: a etiqueta que dá a senha
+	files.call("_go", "documentos")
+	await _w(0.2)
+	_check("Documentos tem a etiqueta da FITA_02 depois da FITA_01", files.call("tile_control", "etiqueta") != null, "n=%d" % int(files.call("tile_count")))
+	dk.open_app("etiqueta")
+	await _w(0.3)
+	var ete: CodeEdit = dk.app_node("etiqueta").get("editor")
+	_check("a etiqueta diz de quem é a senha", ete.text.contains("Aurora") and ete.text.contains("nome completo"), ete.text.substr(0, 60))
+	await _shot("desk_etiqueta")
+	dk.close_app("etiqueta")
+	files.call("_go", "fitas")
+	await _w(0.2)
+	Fita02Save.apagar()
+	# continuar com a FITA_01 vista leva à área de trabalho, não de volta à Crisálida
+	Game.set_flag("location", "crisalida")
+	Game.set_flag("tape01_done", true)
+	main._on_title_continue()
+	await _w(0.6)
+	_check("CONTINUAR com a FITA_01 vista abre a área de trabalho", str(main.mode) == "frame" and main.desktop.visible, "mode=%s" % str(main.mode))
+	files = dk.app_node("files")
 	# epílogo
 	dk.show_epilogue()
 	await _w(0.5)

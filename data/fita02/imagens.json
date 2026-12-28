@@ -1,0 +1,1001 @@
+{
+ "fonte": "Sites/RegressaoAMedia/public/arquivos/s5",
+ "itens": [
+  {
+   "id": "RAM-502_folha_01",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_01.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "bf1a76eff2b2043af60392cb1aaeb598dd6324117bda2a44f9063ce58319e361"
+  },
+  {
+   "id": "RAM-502_folha_02",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_02.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "60d23635a63579d4ec3da892d986b1ed999ad3923f2a4c01e1a5f5e6471e63d0"
+  },
+  {
+   "id": "RAM-502_folha_03",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_03.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "ce2bc9260b5a8c2abe71b6b74e12611b10c546cd85434bdd8ef916359c7732bb"
+  },
+  {
+   "id": "RAM-502_folha_04",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_04.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "a43610662305c9134d89bfcd6f0d9062f1660393adc8a81b8522100bfbeed687"
+  },
+  {
+   "id": "RAM-502_folha_05",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_05.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "c9027482b62a1c1d014842725e581f35ad0a7d5b1f3bf7f54e13474dd9a05a70"
+  },
+  {
+   "id": "RAM-502_folha_06",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_06.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "19095168d31454586306dd099bfe8d3aa9e46ddecdcb34cf40fc091b60c20d36"
+  },
+  {
+   "id": "RAM-502_folha_07",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_07.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "31f4ba51558943fdf5e76c11ff5616f35d286be829e5502f3474a8f12e194e56"
+  },
+  {
+   "id": "RAM-502_folha_08",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_08.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "782c4086fb4d0ae3f8e9801336b9bde8c084c71c59c4f7ea33006183cb06d14b"
+  },
+  {
+   "id": "RAM-502_folha_09",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_09.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "2330bcf51b9de491ab3f55e92f955e428e36c404e1c5ec2b9ffbf349c9699150"
+  },
+  {
+   "id": "RAM-502_folha_10",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_10.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "5b9a49b3f21c442a088a61077e54ae3b1a98596550685676cedda57ffb98351d"
+  },
+  {
+   "id": "RAM-502_folha_11",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_11.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "5090bd4516aef1890efaf6700a46e20ef0f2c2ad6d26cec4dbcfa102e242fd15"
+  },
+  {
+   "id": "RAM-502_folha_12",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_12.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "84e0aa4f71ddffada5be484137be2e32a8cc527ad1f269c1e5d8dc695f762135"
+  },
+  {
+   "id": "RAM-502_folha_13",
+   "pacote": "502",
+   "path": "res://assets/fita02/setor05/502/RAM-502_folha_13.png",
+   "px": [
+    1240,
+    1754
+   ],
+   "altura_m": 0.42,
+   "origem": "copia identica",
+   "sha256": "d23b7945e4e14e317b6ad7ce4c542eff7850adbbdd3ae801430fb7a0c674f881"
+  },
+  {
+   "id": "RAM-503_fita_maquina_A",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_fita_maquina_A.png",
+   "px": [
+    1300,
+    480
+   ],
+   "altura_m": 0.1,
+   "origem": "copia identica",
+   "sha256": "1aa2fcd5d5801a5bf1b2bc9f2a0d1fa5d57f18649c7f1d944ca8c3742f118902"
+  },
+  {
+   "id": "RAM-503_fita_maquina_B",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_fita_maquina_B.png",
+   "px": [
+    1300,
+    396
+   ],
+   "altura_m": 0.1,
+   "origem": "copia identica",
+   "sha256": "c05da81f811560ead57e4406d2672df840c60119f3a17f3437a4284cfceba638"
+  },
+  {
+   "id": "RAM-503_fita_maquina_C",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_fita_maquina_C.png",
+   "px": [
+    1300,
+    396
+   ],
+   "altura_m": 0.1,
+   "origem": "copia identica",
+   "sha256": "8d4213c8f5144d02ab728f2f0b984f58eb84ecf3275aa02b729369e480b504a9"
+  },
+  {
+   "id": "RAM-503_fita_maquina_D",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_fita_maquina_D.png",
+   "px": [
+    1300,
+    564
+   ],
+   "altura_m": 0.1,
+   "origem": "copia identica",
+   "sha256": "344f95b38e56861c6ba4c5582661dce10983397ed95ce1a0e73909fdf44e7a43"
+  },
+  {
+   "id": "RAM-503_fita_maquina_E",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_fita_maquina_E.png",
+   "px": [
+    1300,
+    648
+   ],
+   "altura_m": 0.1,
+   "origem": "copia identica",
+   "sha256": "fc78838fc0a08ac514fbedfef3ea560d46dbbd7035af063a037d5710857d94a6"
+  },
+  {
+   "id": "RAM-503_fita_maquina_F",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_fita_maquina_F.png",
+   "px": [
+    1300,
+    396
+   ],
+   "altura_m": 0.1,
+   "origem": "copia identica",
+   "sha256": "142fd06c0fa0a1e80d8bd4feae7339576bef90e84f8f0432eb604c3dc7b120f6"
+  },
+  {
+   "id": "RAM-503_folha_01",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_01.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "f674363113e12e8449b1bd284e019683f37ed2015ec722b471806b702a10ab1b"
+  },
+  {
+   "id": "RAM-503_folha_02",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_02.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "c49976c50e3c7127d814375c0ccebc548f2f2d1cc820a483627f60aba1431be9"
+  },
+  {
+   "id": "RAM-503_folha_03",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_03.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "1944e5e0e0e6b8085111563ceaffd6c1514ff599974a30f8e1e782a51cd8434e"
+  },
+  {
+   "id": "RAM-503_folha_04",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_04.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "34b61138e1a0d9b06c1bde5f81ae1c8ef67966ad5642e3ec0e5ed80f98307337"
+  },
+  {
+   "id": "RAM-503_folha_05",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_05.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "baffeac5f1f2c1d481924f80aff52b64869baa866491ff3a1d5f3da4a3fe2daf"
+  },
+  {
+   "id": "RAM-503_folha_06",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_06.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "fb652b9e5421b14f46cb412b9360e879de33b590f206e15032cf3a06b8138486"
+  },
+  {
+   "id": "RAM-503_folha_07",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_07.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "6d5ec190ad3252fbf2277617463533756d6576d0a91c82d2407279e98b7310fe"
+  },
+  {
+   "id": "RAM-503_folha_08",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_08.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "bcc66af33befacbd0b6635df640f987d8c517fb55c38ea870c3edd736380663a"
+  },
+  {
+   "id": "RAM-503_folha_09",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_09.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "2070d63a23985d508e5d91b3be2fd14c370a906889cd7ba4de428ae0a5584faa"
+  },
+  {
+   "id": "RAM-503_folha_10",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_10.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "faee054defa60a940811d3b6194f7b93569cbc51d6cacc59ad5a0202d7b848e3"
+  },
+  {
+   "id": "RAM-503_folha_11",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_11.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "5b0fd8c3879ee010e3da13ff7a1f8cb82c217e7c73782a891ec0df7375f8c366"
+  },
+  {
+   "id": "RAM-503_folha_12",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_12.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "47897c335948d095ecd3a6bc1e2b846c251451cf068f33338241520ff101c018"
+  },
+  {
+   "id": "RAM-503_folha_13",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_13.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "6d8af34dbb039a0e6c928e8964f3c56d113367fd4f01e1ac7609d2d43c5be970"
+  },
+  {
+   "id": "RAM-503_folha_14",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_folha_14.png",
+   "px": [
+    1300,
+    1100
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "87fc24414548c016ab4c3eef2aa5557cd7f4b6bed82ce95ef2ff5a42abab6b89"
+  },
+  {
+   "id": "RAM-503_teste_maquina_A",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_teste_maquina_A.png",
+   "px": [
+    1300,
+    640
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "7ff598656a95b3f38b5c0df03b7c02ff7f23d2bc59d7671a0f6980a06641aa71"
+  },
+  {
+   "id": "RAM-503_teste_maquina_B",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_teste_maquina_B.png",
+   "px": [
+    1300,
+    640
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "04c86e55b9dfe10dbe2865ea32b07cde077cff5d732b6707e226315e8c743163"
+  },
+  {
+   "id": "RAM-503_teste_maquina_C",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_teste_maquina_C.png",
+   "px": [
+    1300,
+    640
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "a23c0e8d530bb7123acd6d39cbe05e34d6fe64947144fb37d4ad974b82455448"
+  },
+  {
+   "id": "RAM-503_teste_maquina_D",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_teste_maquina_D.png",
+   "px": [
+    1300,
+    640
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "047ce487633485eef34736550a7c9f40281e2bf05b21d52b2bf3b54b83a48412"
+  },
+  {
+   "id": "RAM-503_teste_maquina_E",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_teste_maquina_E.png",
+   "px": [
+    1300,
+    640
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "e40187572736ef8a6668d2ea7bfe61502ee107f95a3221260381aa3cb026ba7b"
+  },
+  {
+   "id": "RAM-503_teste_maquina_F",
+   "pacote": "503",
+   "path": "res://assets/fita02/setor05/503/RAM-503_teste_maquina_F.png",
+   "px": [
+    1300,
+    640
+   ],
+   "altura_m": 0.3,
+   "origem": "copia identica",
+   "sha256": "8f14a2d2e1d33f965de05e58bdc555d8d6550cf11a2fbdf254dbdb63a661930a"
+  },
+  {
+   "id": "RAM-504_placa_1",
+   "pacote": "504",
+   "path": "res://assets/fita02/setor05/504/RAM-504_placa_1.png",
+   "px": [
+    1000,
+    1498
+   ],
+   "altura_m": 1.1,
+   "origem": "copia identica",
+   "sha256": "33f00db4995cb565ecbb6729ffdc71668e18b1d1df23dd780539a7f40d11acaf"
+  },
+  {
+   "id": "RAM-504_placa_2",
+   "pacote": "504",
+   "path": "res://assets/fita02/setor05/504/RAM-504_placa_2.png",
+   "px": [
+    1000,
+    948
+   ],
+   "altura_m": 1.1,
+   "origem": "copia identica",
+   "sha256": "0e87cddd5e618fd092643726b37b1e667596182e668d72b1d2a17fec02d04c9a"
+  },
+  {
+   "id": "RAM-504_placa_3",
+   "pacote": "504",
+   "path": "res://assets/fita02/setor05/504/RAM-504_placa_3.png",
+   "px": [
+    1100,
+    720
+   ],
+   "altura_m": 1.1,
+   "origem": "copia identica",
+   "sha256": "1b5bfe3b97d760858eae17b80ef1382cf8244e3e6a99f3f9a6acd8f05fc82118"
+  },
+  {
+   "id": "RAM-505_cartao_01",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_01.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "f94ad0a44da85aa29601c66e42a00a3cfc288d2cf114a9499cc8c14c1d81fefc"
+  },
+  {
+   "id": "RAM-505_cartao_02",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_02.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "9e51b343466b1be7795c2ab78487d0c56c58a56fea7d32d6d936f90039acbdd4"
+  },
+  {
+   "id": "RAM-505_cartao_03",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_03.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "d2294f6ddfffcbcca04a70969c1189af26706cb2a982a03740f72b4aac8d3dfe"
+  },
+  {
+   "id": "RAM-505_cartao_04",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_04.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "2107691d8ac67c57386955d637d053e056dca50d0731d4a39e2f548479719322"
+  },
+  {
+   "id": "RAM-505_cartao_05",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_05.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "b6e9ca30ddf2482d9e5446ae9016f69ec2ea9c411bb36837ed454c71d13ab9e6"
+  },
+  {
+   "id": "RAM-505_cartao_06",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_06.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "dbfabc8fa87d93f72a9029b1021c94df73899804f7d2fa7227930cb225a97aab"
+  },
+  {
+   "id": "RAM-505_cartao_07",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_07.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "e53f62a121bbd85121f1f3e7d25100ac60d733e2762e22cecb4c81da238fefd0"
+  },
+  {
+   "id": "RAM-505_cartao_08",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_08.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "7216fc1477fcc087b3bef05de2344df1d8ff95582f43db73d7cd3101819383c3"
+  },
+  {
+   "id": "RAM-505_cartao_09",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_09.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "e6e41d9d6848b302b57f5fcb608f3af72216752c7302318a97f1f6fe0342a8fd"
+  },
+  {
+   "id": "RAM-505_cartao_10",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_10.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "b305045f8e636236ad29610e3a9b0dc71c5b8bc2119aa27c518c00a9562a418a"
+  },
+  {
+   "id": "RAM-505_cartao_11",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_11.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "75b906f40db827ee8734c74d9b8c2df48e18eb9f90ba34b303864a83ef1b01c7"
+  },
+  {
+   "id": "RAM-505_cartao_12",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_12.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "54ac3008adef2ce813529bcbf96ea64da35979e555212ebf6327085bf1b956ad"
+  },
+  {
+   "id": "RAM-505_cartao_13",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_13.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "53b94a554b657f94986a3c9039a70259a410d1b9a4a639acda41a2874670f9d4"
+  },
+  {
+   "id": "RAM-505_cartao_14",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_14.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "0a23909d46ce934d56ea347e52a5ae750a3b8eeed9ebc719da261bf3b040fccc"
+  },
+  {
+   "id": "RAM-505_cartao_15",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_15.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "81f4b750e4d73418850d4cd8a9ef804ee4300e6a3b3dfe5766a3770d25e5651f"
+  },
+  {
+   "id": "RAM-505_cartao_16",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_16.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "76f30005b50db10bdfe9d71610fb3ed3992deef8f0d4da107cdd38763c72e822"
+  },
+  {
+   "id": "RAM-505_cartao_17",
+   "pacote": "505",
+   "path": "res://assets/fita02/setor05/505/RAM-505_cartao_17.jpg",
+   "px": [
+    1870,
+    820
+   ],
+   "altura_m": 0.09,
+   "origem": "copia identica",
+   "sha256": "465e8d35df23bd149800db57a53c5726897ba52d574c0c8e158b7188e877d8f8"
+  },
+  {
+   "id": "RAM-506_aviso_15_02_5912",
+   "pacote": "506",
+   "path": "res://assets/fita02/setor05/506/RAM-506_aviso_15_02_5912.png",
+   "px": [
+    1653,
+    2339
+   ],
+   "altura_m": 0.32,
+   "origem": "render 200 dpi do PDF",
+   "sha256": "94bde523232dd35c2323627bad10b3a449e7b9080005cb6622716777e48e4785"
+  },
+  {
+   "id": "RAM-506_folha_pagamento_fev_5912",
+   "pacote": "506",
+   "path": "res://assets/fita02/setor05/506/RAM-506_folha_pagamento_fev_5912.png",
+   "px": [
+    1653,
+    2339
+   ],
+   "altura_m": 0.32,
+   "origem": "render 200 dpi do PDF",
+   "sha256": "728dd618f31effbd7bfed8ffc90c1ec46bdad1f7441cd15a227ea03433d1059e"
+  },
+  {
+   "id": "RAM-507_garrancho",
+   "pacote": "507",
+   "path": "res://assets/fita02/setor05/507/RAM-507_garrancho.png",
+   "px": [
+    1700,
+    1700
+   ],
+   "altura_m": 1.6,
+   "origem": "copia identica",
+   "sha256": "a8ed30d580bec3c1fa15cca01babbe9fee73966a041547e0fae3f9e8bf15697d"
+  },
+  {
+   "id": "RAM-508_lasca_1",
+   "pacote": "508",
+   "path": "res://assets/fita02/setor05/508/RAM-508_lasca_1.jpg",
+   "px": [
+    540,
+    647
+   ],
+   "altura_m": 0.55,
+   "origem": "copia identica",
+   "sha256": "f4b4cadbb103534649e098719aaf96e116996f1ae496e166af047d0fa8840db9"
+  },
+  {
+   "id": "RAM-508_lasca_2",
+   "pacote": "508",
+   "path": "res://assets/fita02/setor05/508/RAM-508_lasca_2.jpg",
+   "px": [
+    540,
+    745
+   ],
+   "altura_m": 0.55,
+   "origem": "copia identica",
+   "sha256": "9c9e794c9834ee43148f18f832a9da1e6d2b003bdb09ac204d7c503118f3b42a"
+  },
+  {
+   "id": "RAM-508_lasca_3",
+   "pacote": "508",
+   "path": "res://assets/fita02/setor05/508/RAM-508_lasca_3.jpg",
+   "px": [
+    540,
+    681
+   ],
+   "altura_m": 0.55,
+   "origem": "copia identica",
+   "sha256": "c56a064339167f208f38128cc1d0b551ad0b9394cb30e78007cff577e1c27f24"
+  },
+  {
+   "id": "RAM-508_lasca_4",
+   "pacote": "508",
+   "path": "res://assets/fita02/setor05/508/RAM-508_lasca_4.jpg",
+   "px": [
+    540,
+    683
+   ],
+   "altura_m": 0.55,
+   "origem": "copia identica",
+   "sha256": "d608ef0065d88e864b8df897afe5f48c8305067dae4dae4a6d53ebf41d3b1790"
+  },
+  {
+   "id": "RAM-508_lasca_5",
+   "pacote": "508",
+   "path": "res://assets/fita02/setor05/508/RAM-508_lasca_5.jpg",
+   "px": [
+    540,
+    664
+   ],
+   "altura_m": 0.55,
+   "origem": "copia identica",
+   "sha256": "3837c3ecf39f19a96b12c8f673798c47bddc1e37e2c0d70323eb970ae21585d8"
+  },
+  {
+   "id": "RAM-508_lasca_6",
+   "pacote": "508",
+   "path": "res://assets/fita02/setor05/508/RAM-508_lasca_6.jpg",
+   "px": [
+    540,
+    649
+   ],
+   "altura_m": 0.55,
+   "origem": "copia identica",
+   "sha256": "0bf961fb9685687b22f58e6c9d9bb81baf6c0ab1d531350aa620e30437a14179"
+  },
+  {
+   "id": "RAM-508_lasca_7",
+   "pacote": "508",
+   "path": "res://assets/fita02/setor05/508/RAM-508_lasca_7.jpg",
+   "px": [
+    540,
+    672
+   ],
+   "altura_m": 0.55,
+   "origem": "copia identica",
+   "sha256": "516eefdec228961b9aa30681c485952d4d2fbf59a52642544047cce82f1efc9f"
+  },
+  {
+   "id": "RAM-508_lasca_8",
+   "pacote": "508",
+   "path": "res://assets/fita02/setor05/508/RAM-508_lasca_8.jpg",
+   "px": [
+    540,
+    661
+   ],
+   "altura_m": 0.55,
+   "origem": "copia identica",
+   "sha256": "c74a87b77a2fa8a4f9a53a9199527b9f95ac91365dad64609dfd272d8a66d999"
+  },
+  {
+   "id": "RAM-510_andar11_chao",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_andar11_chao.png",
+   "px": [
+    2400,
+    1250
+   ],
+   "altura_m": 2.4,
+   "origem": "copia identica",
+   "sha256": "e1eab06637f7917ae35f34bf00cf39611d4e4741934214754af351bdd0119c6d"
+  },
+  {
+   "id": "RAM-510_ficha_01",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_01.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "b3702498a255bedb624524c5fa29f7adc18a327c7884dde199e8cbbd2737a513"
+  },
+  {
+   "id": "RAM-510_ficha_02",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_02.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "d6a2ebc7045e4bf580f1c9461236b7dff574567f054a2240739cdf6bca00fbcc"
+  },
+  {
+   "id": "RAM-510_ficha_03",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_03.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "f0ed6c18804b4171a38d9bac1b5c294a12ceeb5b536e398f3c0adfa16ccf6de7"
+  },
+  {
+   "id": "RAM-510_ficha_04",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_04.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "96bcf121a521a917ec1ca76fe444aa69b6178fda8bb60cd50259a3850832f627"
+  },
+  {
+   "id": "RAM-510_ficha_05",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_05.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "dba66405654517beed41f806ed95f8c67c5ab0872544395ffee8942668830a3b"
+  },
+  {
+   "id": "RAM-510_ficha_06",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_06.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "187fa89e606e58c618d0a2d943b7e69597966601057b8c62a95ceca0810b010e"
+  },
+  {
+   "id": "RAM-510_ficha_07",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_07.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "af54533906c0ba22650377f9a85a406eb27ac17b5e695b2d118b609f3b45b404"
+  },
+  {
+   "id": "RAM-510_ficha_08",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_08.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "ea7688ea1699fd1c79fcd7664d7f7fd3342b6cc3a202ea13b91782894109ae04"
+  },
+  {
+   "id": "RAM-510_ficha_09",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_09.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "5be9a11b20311376b63fe9e9012111a9fefc206b8ca73f13a6226a727838fc5b"
+  },
+  {
+   "id": "RAM-510_ficha_10",
+   "pacote": "510",
+   "path": "res://assets/fita02/setor05/510/RAM-510_ficha_10.png",
+   "px": [
+    1000,
+    560
+   ],
+   "altura_m": 0.16,
+   "origem": "copia identica",
+   "sha256": "7cee31e61dda000c7a951298fc7ba69cb8d0e69010d4381a4e447789353cd9a5"
+  },
+  {
+   "id": "RAM-511_livro_tatil",
+   "pacote": "511",
+   "path": "res://assets/fita02/setor05/511/RAM-511_livro_tatil.png",
+   "px": [
+    1930,
+    540
+   ],
+   "altura_m": 0.22,
+   "origem": "copia identica",
+   "sha256": "bcbe1d34f23bf87a24710a756cedd2e70ed1e848e4a0b54f9dd327a76c515463"
+  },
+  {
+   "id": "RAM-512_caixa_cilindro",
+   "pacote": "512",
+   "path": "res://assets/fita02/setor05/512/RAM-512_caixa_cilindro.jpg",
+   "px": [
+    3000,
+    1250
+   ],
+   "altura_m": 0.14,
+   "origem": "copia identica",
+   "sha256": "213f0ca99359c2426eb18f337b982bcfdf60848b698f5a7c9ab8aa6242eb4c7f"
+  }
+ ]
+}

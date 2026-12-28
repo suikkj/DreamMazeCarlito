@@ -61,6 +61,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	visible = false
+	add_to_group("pede_teclado")      # no controle, Controle abre o teclado na tela
+
+
+## Esta tela ouve tecla por tecla, sem campo de texto (o modo "login" tem campo e não precisa).
+func pede_teclado() -> bool:
+	return _active and _mode in ["keypad", "text"]
 
 
 func _ign(c: Control) -> void:
@@ -208,6 +214,7 @@ func _make_field(placeholder: String) -> LineEdit:
 	var le := LineEdit.new()
 	le.placeholder_text = placeholder
 	le.focus_mode = Control.FOCUS_ALL
+	le.keep_editing_on_text_submit = true                    # errou a palavra, continua escrevendo
 	le.custom_minimum_size = Vector2(520, 54)
 	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var empty := StyleBoxEmpty.new()

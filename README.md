@@ -1,7 +1,7 @@
 # DreamMaze
 
-Survival horror found-footage em primeira pessoa, **Godot 4.7.2** — **versão 3.0**
-(Capítulo 1, Fita 01: Carlito Pascoal). Jogo privado, feito para Lucas (suikkj) e dois amigos.
+Survival horror found-footage em primeira pessoa, **Godot 4.7.2** — **versão 4.1.0**
+(Fita 01: Carlito Pascoal; Fita 02: Oribela Narciso). Jogo privado, feito para Lucas (suikkj) e dois amigos.
 
 O jogo abre em um **Title** com `NOVO JOGO`. O `NOVO JOGO` leva ao frame 3D (fundo “a TV na
 sala escura”, com a figura que se aproxima no idle e flashes subliminares do Drifter), ao boot
@@ -124,6 +124,11 @@ scripts/items/item_def.gd      ItemDef (19 itens ativos em data/items/*.tres) + 
 scripts/player.gd              movimento, câmera, bateria, NV, passos por superfície, viewmodel
 scripts/audio_manager.gd       buses, UI pool, reverb/ambiência por sala, oclusão do Drifter
 scripts/audio_director.gd      música por estado com crossfade (autoload Music)
+scenes/fita02.tscn             Fita 02: cena própria, save próprio (user://dreammaze_fita02.json)
+scripts/fita02/                fluxo, caderno, câmera, criaturas, trilha; um arquivo por andar em andares/ e por jogo em minijogos/
+scripts/test/                  robô que joga a Fita 02 inteira e os outros testes dela
+data/fita02/                   salas, itens, imagens; salas.json sai de tools/fita02/fluxo.py
+docs/IMPLEMENTACAO-FITA02.md   como a Fita 02 foi construída, medida e testada
 assets/audio/                  pacote de áudio v2 (92 OGG) + passos metal/tile/carpete + gestos
 assets/models/blender/         6 GLBs gerados por tools/gen_blender_models.py (Blender 5.0)
 assets_sourced/                packs locais usados no PCK (não versionados)
@@ -133,6 +138,37 @@ CREDITS.md                     fontes e licenças
 ```
 
 ## Estado desta build
+
+Versão **4.1.0** (27/12/2026):
+
+- **Fita 01 refeita, primeiro andar.** O arquivo TOMADA_40, na pasta Fitas, abre o começo da nova Fita 01: o Túnel viário, da van à
+  primeira viagem de elevador. A tecla R revê os últimos vinte segundos, e a fita mostra quem o olho não viu. Toda viagem apaga uma
+  das quinze cenas do quintal. A Fita 01 antiga continua inteira ao lado, com o save dela.
+- **Cenas da Fita 02 dirigidas.** Oribela anda, vira, hesita e tem rosto para cada momento: os dois finais, o despertar, a recusa à mãe
+  Aurora e o jantar foram refeitos.
+- **Eris** com modelo novo, pelas artes.
+- **Shopping:** os manequins só se mexem quando ninguém olha.
+- O controle abre e percorre a fita na Tomada 40.
+
+Versão **4.0.2** (26/12/2026): em quina de parede a personagem às vezes ficava presa com a tecla apertada, sem sair do lugar. Era raro,
+mas no meio de uma perseguição custava a captura. Vale para as duas fitas. Na Fita 02, a Bailarina, o Atendente e o Salva-vidas chegavam
+aonde tinham visto a personagem e marchavam no lugar; agora param e procuram. Em monitor 21:9, 16:10 e 4:3, quatro telas tinham texto
+ou botão coberto.
+
+Versão **4.0.1** (26/12/2026): no Jardim, quem passava pela Bailarina parada, como a dica manda, era pego no mesmo instante em
+que ela acordava. Agora ela pega embalo por 1 segundo, com som, antes de enxergar e de pegar. E perseguir gasta a corda dela:
+em no máximo 23 segundos de corrida ela para onde estiver, por 7 segundos.
+
+Versão **4.0** (26/12/2026): entra a **Fita 02, Oribela Narciso**.
+
+- doze lugares em escala de verdade (Pátio, Vila, Piscinas, Fliperama, Escola, Shopping, Praia, Hotel, Conjunto,
+  Ginásio, Jardim e o Campo da Crisálida), ligados por 14 escadas de ida e volta;
+- câmera de foto com flash e álbum de dez fotos, caderno com mapa que se completa sozinho, seis minijogos completos
+  no Fliperama e uma criatura com regra própria em cada andar;
+- as imagens e os dois áudios do Setor 05 do site, sem nenhuma resposta dele;
+- dois finais, com a volta ao KALI-OS e o álbum em Documentos;
+- abre pelo KALI-OS depois da Fita 01, com a senha da etiqueta. O save é separado: um nunca mexe no outro;
+- o jogo todo aceita controle, e a fotossensibilidade limita os clarões nas duas fitas.
 
 Versão **3.2** (madrugada de 21/12/2026, feedback do autor jogando a 3.1):
 

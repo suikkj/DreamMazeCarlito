@@ -199,7 +199,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if String(a).begins_with("--qa"):
 			qa_lock_window = true
-			break
+		if String(a) == "--qa-fora":                    # testes com janela da Fita 02: o mouse de quem usa o PC passava por cima e mudava o resultado
+			qa_no_capture = true
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+			DisplayServer.window_set_position(DisplayServer.screen_get_size() + Vector2i(3200, 2000))
 	# toda mudança de opção reaplica no motor (SettingsApply), venha de onde vier
 	if not settings_changed.is_connected(_on_settings_changed):
 		settings_changed.connect(_on_settings_changed)
@@ -236,13 +239,45 @@ func _setup_input() -> void:
 func key_label(action: String, fallback: String = "") -> String:
 	if not InputMap.has_action(action):
 		return fallback
+	var controle := get_node_or_null("/root/Controle")      # quem está no controle vê o nome do botão
+	if controle != null and str(controle.call("rotulo", action)) != "":
+		return str(controle.call("rotulo", action))
+	return tecla_de(action, fallback)
+
+
+## ESC sempre volta (é reservada: ninguém consegue dar outro uso a ela); a tecla que a pessoa pôs em "pausa" também.
+func quer_sair(ev: InputEvent) -> bool:
+	if ev is InputEventKey and ev.pressed and not ev.echo and (ev.physical_keycode == KEY_ESCAPE or ev.keycode == KEY_ESCAPE):
+		return true
+	return ev.is_action_pressed("pause")
+
+
+## As teclas de andar como a pessoa as deixou: "WASD", ou o que ela escolheu nas Opções.
+func teclas_andar() -> String:
+	var t: Array[String] = [tecla_de("move_forward", "W"), tecla_de("move_left", "A"), tecla_de("move_back", "S"), tecla_de("move_right", "D")]
+	return ("" if t.all(func(x: String) -> bool: return x.length() == 1) else " ").join(t)
+
+
+func teclas_lado() -> String:
+	return "%s/%s" % [tecla_de("move_left", "A"), tecla_de("move_right", "D")]
+
+
+## O nome da tecla de verdade, mesmo com a pessoa no controle.
+func tecla_de(action: String, fallback: String = "") -> String:
+	if not InputMap.has_action(action):
+		return fallback
 	for ev: InputEvent in InputMap.action_get_events(action):
 		if ev is InputEventKey:
 			var k := ev as InputEventKey
 			var code: int = k.physical_keycode if k.physical_keycode != 0 else k.keycode
 			if code != 0:
-				return OS.get_keycode_string(code).to_upper()
+				return str(NOMES_DE_TECLA.get(code, OS.get_keycode_string(code).to_upper()))
 	return fallback
+
+
+const NOMES_DE_TECLA := {KEY_UP: "↑", KEY_DOWN: "↓", KEY_LEFT: "←", KEY_RIGHT: "→", KEY_SPACE: "ESPAÇO", KEY_PAGEUP: "PG UP", KEY_PAGEDOWN: "PG DN",
+	KEY_KP_0: "NUM 0", KEY_KP_1: "NUM 1", KEY_KP_2: "NUM 2", KEY_KP_3: "NUM 3", KEY_KP_4: "NUM 4", KEY_KP_5: "NUM 5", KEY_KP_6: "NUM 6",
+	KEY_KP_7: "NUM 7", KEY_KP_8: "NUM 8", KEY_KP_9: "NUM 9", KEY_KP_ENTER: "NUM ENTER"}
 
 
 ## Plantas baixas das salas (mapa multilayer). loc -> {walls: [[x,z,w,d]...], elevator: [x,z,yaw]}
@@ -1280,7 +1315,7 @@ const CLUE_DEFS := [
 const SUSPICION_DEFS := [
 	{"id": "sus_lynnus", "needs": ["bilhete_glados", "laptop"], "text": "Linus sabia que a caldeira era um perigo — e sumiu antes de consertá-la."},
 	{"id": "sus_carlito", "needs": ["mapa", "calendario"], "text": "Carlito passou pelo Escritório e pelos Achados pouco antes da meia-noite."},
-	{"id": "sus_oribela", "needs": ["foto", "fita02"], "text": "Oribela gravou a fita 02 dentro da Lavanderia; ela estava perto naquela noite."},
+	{"id": "sus_oribela", "needs": ["foto", "fita02"], "text": "Alguém escondeu a fita da Oribela dentro da Lavanderia: ela passou por este prédio."},
 	{"id": "sus_arquivo", "needs": ["arquivo", "perdicao"], "text": "Alguém escondeu uma fita sem etiqueta na caixa 13 e ainda escreveu a senha nas paredes."},
 	{"id": "sus_safe", "needs": ["velas", "cabo"], "text": "A Capela foi usada como esconderijo: velas apagadas em ordem e um cabo atrás do altar."},
 	{"id": "sus_energia", "needs": ["fusivel", "energia"], "text": "A falta de energia não foi acidente: os fusíveis foram retirados do labirinto do 6."},

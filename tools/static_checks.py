@@ -15,6 +15,8 @@ Uso: python tools/static_checks.py  (sai 1 se achar problema)
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import re
 import struct
 import sys
@@ -132,28 +134,26 @@ def items() -> None:
 
 # ------------------------------------------------------------------ main.*
 def main_calls() -> None:
-    main_src = read(SCRIPTS / "asfitas_main.gd")
-    funcs = set(re.findall(r'^func\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(', main_src, re.M))
-    vars_ = set(re.findall(r'^var\s+([a-zA-Z_][a-zA-Z0-9_]*)\b', main_src, re.M))
+    def nomes(arq: str) -> set:
+        t = read(SCRIPTS / arq)
+        return set(re.findall(r'^(?:static\s+)?func\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(', t, re.M)) | set(re.findall(r'^(?:@\w+(?:\([^)]*\))?\s+)?(?:static\s+)?(?:var|const|signal|enum)\s+([a-zA-Z_][a-zA-Z0-9_]*)\b', t, re.M))
+    # cada fita tem o seu main
+    fita01, fita02 = nomes("asfitas_main.gd"), nomes("fita02/fita02_main.gd")
+    tomada40 = fita02 | (nomes("fita01/fita01_main.gd") if (SCRIPTS / "fita01").exists() else set())      # herda o motor da Fita 02
+    no = {"get", "set", "call", "call_deferred", "has_method", "add_child", "queue_free", "is_instance_valid", "name", "visible", "get_tree", "create_tween", "get_viewport", "is_inside_tree", "get_node", "get_node_or_null", "find_child", "find_children", "process_mode", "set_process", "is_queued_for_deletion", "remove_child", "move_child", "get_parent", "is_connected", "connect", "tree_exiting", "ready"}
     for p in RUNTIME:
-        if p.name == "asfitas_main.gd":
-            continue
-        if p.parent.name == "qa":      # scripts/qa/phase_*.gd são fases de teste: acessam main por dentro de propósito
-            continue
-        src = read(p)
         rel = p.relative_to(ROOT).as_posix()
-        for m in re.finditer(r'\bmain\.([a-zA-Z_][a-zA-Z0-9_]*)\s*\(', src):
-            name = m.group(1)
-            if name in ("get", "set", "call", "call_deferred", "has_method", "add_child", "queue_free"):
-                continue
-            if name not in funcs and name not in vars_:
-                add(f"[call] {rel}: main.{name}() não existe em asfitas_main.gd")
-        for m in re.finditer(r'\bmain\.([a-zA-Z_][a-zA-Z0-9_]*)\b(?!\s*\()', src):
-            name = m.group(1)
-            if name in ("get", "set", "call", "call_deferred", "has_method", "is_instance_valid", "name", "visible"):
-                continue
-            if name not in vars_ and name not in funcs:
-                add(f"[call] {rel}: main.{name} não existe em asfitas_main.gd (var/func)")
+        if p.name in ("asfitas_main.gd", "fita02_main.gd", "fita01_main.gd") or p.parent.name == "qa":      # scripts/qa/phase_*.gd acessam main por dentro de propósito
+            continue
+        da_02 = "fita02" in rel
+        tem = fita02 if da_02 else fita01
+        arq = "fita02_main.gd" if da_02 else "asfitas_main.gd"
+        if "/fita01/" in rel or p.name.startswith("f01_"):
+            tem, arq = tomada40, "fita01_main.gd"
+        src = re.sub(r'(?m)#.*$', '', read(p))
+        for name in sorted(set(re.findall(r'(?<![\w.])main\.([a-zA-Z_][a-zA-Z0-9_]*)\b', src))):
+            if name not in tem and name not in no:
+                add(f"[call] {rel}: main.{name} não existe em {arq}")
 
 
 # ------------------------------------------------------------------ notas
@@ -465,6 +465,108 @@ def missions() -> None:
     info(f"missões: {len(ids)} registros conferidos (ids, títulos, andares, salas, 3 dicas, fichas)")
 
 
+def fita02_textos() -> None:
+    """Fita 02: o que nenhum texto nosso pode dizer. O diário do Setor 05 é do autor e fica de fora."""
+    base = ROOT / "scripts" / "fita02"
+    if not base.exists():
+        return
+    regras = [
+        (r"\bDarci\b", "nome que é resposta do site"),
+        (r"main\.(?:anotar|ler)\([^\n]*\b(?:a fita dela|quarto dela|comunicador dela|risada dela|câmera dela|mochila dela|por onde ela|ela já passou|ela não tirou)\b", "o diário é dela: primeira pessoa"),
+    ]
+    arqs = sorted(base.rglob("*.gd")) + [ROOT / "data" / "fita02" / n for n in ("salas.json", "itens.json", "imagens.json")]
+    n = 0
+    for p in arqs:
+        if not p.exists():
+            continue
+        n += 1
+        for k, linha in enumerate(read(p).splitlines(), 1):
+            for rg, porque in regras:
+                if re.search(rg, linha):
+                    add(f"{p.relative_to(ROOT).as_posix()}:{k}: {porque}")
+    info(f"fita 02: {n} arquivos sem texto proibido nem terceira pessoa no diário")
+
+
+def fita01_textos() -> None:
+    """Fita 01 nova: as frases fixas do fluxograma têm que estar no jogo exatamente assim."""
+    base = ROOT / "scripts" / "fita01"
+    if not base.exists():
+        return
+    tudo = "\n".join(read(p) for p in sorted(base.rglob("*.gd")))
+    fixas = ["Tomada quarenta.", "Confiem em mim, gente. Hoje vai dar tudo certo.", "Expedição Camaleão.\\n3 passageiros e 1 guia.\\nDirija olhando para a frente.",
+             "QUINTAL. 135 min.\\nNão gravar por cima.", "Em caso de emergência, permaneça no veículo.\\nEm caso de permanência, aguarde.", "13 DEZ   20:51"]
+    for f in fixas:
+        if f not in tudo:
+            add(f"[texto] fita 01: a frase fixa sumiu ou mudou: {f!r}")
+    cenas = re.findall(r'^\t\["([^"]+)", (\d+), "', read(base / "fita01_main.gd"), re.M)
+    if len(cenas) != 15:
+        add(f"[texto] fita 01: o quintal tem {len(cenas)} cenas, eram 15")
+    for i in range(15):
+        if not (ROOT / "assets" / "fita01" / "quintal" / f"q_{i:02d}.jpg").exists():
+            add(f"[arte] fita 01: falta a imagem da cena {i + 1} do quintal")
+    info(f"fita 01: {len(fixas)} frases fixas e {len(cenas)} cenas do quintal conferidas")
+
+
+def fita01_brilho() -> None:
+    """Fita 01 nova: textura escura vezes tom escuro vira buraco preto (tools/fita01/brilho.py explica e mede)."""
+    arq = ROOT / "tools" / "fita01" / "brilho.py"
+    if not arq.exists():
+        return
+    r = subprocess.run([sys.executable, str(arq)], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    linhas = [x for x in (r.stdout or "").splitlines() if x.strip()]
+    if r.returncode == 0 and linhas:
+        info("fita 01: " + linhas[-1])
+    elif not linhas:
+        info("fita 01: brilho dos materiais não medido (faltam numpy e Pillow)")
+    else:
+        for x in linhas[:-1]:
+            add(f"[brilho] fita 01: {x.strip()}")
+
+
+def fita02_fluxo(fita: str = "fita02") -> None:
+    """O que o fluxograma (salas.json) exige, o código do andar tem que cobrar de verdade."""
+    arq = ROOT / "data" / fita / "salas.json"
+    base = ROOT / "scripts" / fita / "andares"
+    if not arq.exists() or not base.exists():
+        return
+    livres = {
+        "camera": "nasce com ela no Pátio",
+        "entrar": "escolha do final", "recusar": "escolha do final",
+        "fita_39": "só no fim da fita",
+    }
+    d = json.loads(read(arq))
+    # o roteiro do robô cita os itens sem que isso seja regra do jogo: sai da busca
+    src = {p.name[0]: re.sub(r"\nfunc roteiro\w*\(.*?(?=\nfunc |\Z)", "\n", read(p), flags=re.S) for p in sorted(base.glob("*.gd"))}
+
+    def cobra(item: str, bloco: str) -> bool:
+        t = src.get(bloco, "")
+        for f in {item, re.sub(r"\d+$", "%d", item), re.sub(r"_\w$", "_%s", item)}:
+            e = re.escape(f)
+            if re.search(rf'(?:tem|feito|marcado|gastar)\(\s*"{e}"', t) or re.search(rf'"tranca": "{e}"', t) or re.search(rf'\bin \[[^\]]*"{e}"', t):
+                return True
+        # as fotos do álbum são cobradas todas juntas, no alçapão do Pátio
+        return item.startswith("foto_") and bloco == "a" and "fotos_do_album()" in t
+
+    n = 0
+    for s in d["salas"]:
+        for ganho, precisa in s["da"].items():
+            for x in precisa:
+                n += 1
+                if x not in livres and not cobra(x, s["bloco"]):
+                    add(f"[fluxo] {s['id']} {s['nome']}: '{ganho}' devia exigir '{x}' e o andar não cobra")
+    for c in d["caminhos"]:
+        for x in c["exige"]:
+            n += 1
+            if x not in livres and x != "escolha" and not cobra(x, c["de"][0]) and not cobra(x, c["para"][0]):
+                add(f"[fluxo] caminho {c['de']} -> {c['para']} devia exigir '{x}' e ninguém cobra")
+    for p in d["passagens"]:
+        n += 1
+        antes = [c["de"][0] for c in d["caminhos"] if c["para"] == p["serve"] and p["item"] in c["exige"]]      # a tranca pode estar na porta de lá para cá
+        if not any(cobra(p["item"], b) for b in [p["serve"][0]] + antes):
+            add(f"[fluxo] '{p['item']}' sai de {p['sai']} para servir em {p['serve']}, e lá ninguém cobra")
+    info(f"{fita}: {n} exigências do fluxograma cobradas no código dos andares")
+
+
 def main() -> int:
     flags()
     items()
@@ -478,6 +580,11 @@ def main() -> int:
     ui_tokens()
     fx_policy()
     missions()
+    fita02_textos()
+    fita02_fluxo()
+    fita01_textos()
+    fita01_brilho()
+    fita02_fluxo("fita01")
     print(f"INFO (não bloqueia): {len(infos)}")
     for i in infos:
         print("  .", i)

@@ -1,0 +1,3999 @@
+{
+ "inicio": "a1",
+ "finais": [
+  "l4",
+  "l5"
+ ],
+ "resumo": {
+  "salas": 140,
+  "caminhos": 149,
+  "escadas": 14,
+  "andares": 10,
+  "labirintos": 11,
+  "m2": 174552,
+  "fios": 10,
+  "objetos": 72,
+  "cruzam": 31,
+  "imagens": 83
+ },
+ "pistas": [
+  {
+   "de": "a7",
+   "para": "a8",
+   "texto": "Toda escada tem uma marca que só a foto mostra"
+  },
+  {
+   "de": "b3",
+   "para": "d5",
+   "texto": "O papel mais novo é o que vale, mesmo quando o rodapé diz outra coisa"
+  },
+  {
+   "de": "c3",
+   "para": "c6",
+   "texto": "Os bichos gravados olham para o começo da frase"
+  },
+  {
+   "de": "d10",
+   "para": "d8",
+   "texto": "O labirinto do Comilão tem cara de planta de algum lugar. Decorei as voltas, por via das dúvidas"
+  },
+  {
+   "de": "d11",
+   "para": "k7",
+   "texto": "A terceira música do Passo Certo é devagar, de três em três, como quem nina alguém. Grudou na cabeça"
+  },
+  {
+   "de": "d14",
+   "para": "g8",
+   "texto": "Na última fase do Encaixe as peças viram lascas de pedra. Elas fecham pela fratura, não pelo desenho"
+  },
+  {
+   "de": "e2",
+   "para": "e9",
+   "texto": "A janela acesa mostra em que sala a Professora está"
+  },
+  {
+   "de": "e11",
+   "para": "e4b",
+   "texto": "Quem tem prato servido no Refeitório está presente na chamada"
+  },
+  {
+   "de": "e12",
+   "para": "f8",
+   "texto": "O quadro do Laboratório ensina a ordem da mistura do solvente"
+  },
+  {
+   "de": "f3",
+   "para": "f11",
+   "texto": "A vaga de quem foi demitido foi repintada: dá o setor do uniforme dele"
+  },
+  {
+   "de": "f6",
+   "para": "i4",
+   "texto": "O panfleto do Supermercado traz a receita de pão da Aurora, com um erro"
+  },
+  {
+   "de": "f11",
+   "para": "h13",
+   "texto": "Os uniformes estão todos aqui. Quando eu vir a roupa, já sei quem é"
+  },
+  {
+   "de": "g3",
+   "para": "h13",
+   "texto": "O epitáfio do farol diz: ignorei a voz que me chamava"
+  },
+  {
+   "de": "g3",
+   "para": "g4",
+   "texto": "O epitáfio descreve onde cavar"
+  },
+  {
+   "de": "h2",
+   "para": "l3",
+   "texto": "Quem assina o próprio nome fica"
+  },
+  {
+   "de": "h2",
+   "para": "k8",
+   "texto": "No livro da recepção, a minha linha já tem um cargo escrito: Bailarina"
+  },
+  {
+   "de": "h15",
+   "para": "k9",
+   "texto": "O traço do áudio termina no lugar onde começou"
+  },
+  {
+   "de": "i6",
+   "para": "k3",
+   "texto": "Os vasos da minha mãe têm etiqueta com o nome antigo de cada flor, em latim"
+  }
+ ],
+ "passagens": [
+  {
+   "item": "carbono",
+   "sai": "b5",
+   "serve": "k6"
+  },
+  {
+   "item": "corda",
+   "sai": "b5",
+   "serve": "c3"
+  },
+  {
+   "item": "cartao_13",
+   "sai": "b9",
+   "serve": "d5"
+  },
+  {
+   "item": "chave_raia",
+   "sai": "c10",
+   "serve": "d1"
+  },
+  {
+   "item": "muda_1",
+   "sai": "c9",
+   "serve": "k4"
+  },
+  {
+   "item": "cabo_z",
+   "sai": "c9",
+   "serve": "h15"
+  },
+  {
+   "item": "pulseira",
+   "sai": "d3",
+   "serve": "e3b"
+  },
+  {
+   "item": "aviso",
+   "sai": "e10",
+   "serve": "f11"
+  },
+  {
+   "item": "solvente",
+   "sai": "f8",
+   "serve": "g3"
+  },
+  {
+   "item": "cracha",
+   "sai": "f10",
+   "serve": "e10"
+  },
+  {
+   "item": "placa_nome",
+   "sai": "f11",
+   "serve": "h2"
+  },
+  {
+   "item": "lente",
+   "sai": "g3",
+   "serve": "h15"
+  },
+  {
+   "item": "muda_2",
+   "sai": "g10",
+   "serve": "k4"
+  },
+  {
+   "item": "muda_3",
+   "sai": "h1",
+   "serve": "k4"
+  },
+  {
+   "item": "livro_vazio",
+   "sai": "h12",
+   "serve": "j8"
+  },
+  {
+   "item": "ramal",
+   "sai": "h13",
+   "serve": "c9"
+  },
+  {
+   "item": "chave_casa",
+   "sai": "h15",
+   "serve": "i3"
+  },
+  {
+   "item": "pao",
+   "sai": "i4",
+   "serve": "j3"
+  },
+  {
+   "item": "muda_4",
+   "sai": "i6",
+   "serve": "k4"
+  },
+  {
+   "item": "estaca",
+   "sai": "j4",
+   "serve": "k4"
+  },
+  {
+   "item": "melodia",
+   "sai": "k7",
+   "serve": "l1"
+  }
+ ],
+ "escadas": [
+  {
+   "codigo": "E1",
+   "de": "a8",
+   "para": "b1",
+   "tipo": "escada",
+   "exige": [
+    "ahoy",
+    "marca",
+    "foto_patio"
+   ],
+   "lugar": "piso de borracha embaixo do escorregador"
+  },
+  {
+   "codigo": "E2",
+   "de": "b8",
+   "para": "c1",
+   "tipo": "escada",
+   "exige": [
+    "ordem_maquinas",
+    "foto_vila"
+   ],
+   "lugar": "escada retrátil de sótão"
+  },
+  {
+   "codigo": "E3",
+   "de": "c8",
+   "para": "d1",
+   "tipo": "escada",
+   "exige": [
+    "grito",
+    "foto_piscinas"
+   ],
+   "lugar": "caracol dentro do ralo"
+  },
+  {
+   "codigo": "E4",
+   "de": "d4",
+   "para": "b9",
+   "tipo": "atalho",
+   "exige": [],
+   "lugar": "degraus atrás dos pinos do boliche; sai dentro de um guarda-roupa"
+  },
+  {
+   "codigo": "E5",
+   "de": "d16",
+   "para": "e1",
+   "tipo": "escada",
+   "exige": [
+    "rota",
+    "foto_fliperama"
+   ],
+   "lugar": "coluna do carrossel"
+  },
+  {
+   "codigo": "E6",
+   "de": "e5b",
+   "para": "f1",
+   "tipo": "escada",
+   "exige": [
+    "presenca",
+    "foto_escola"
+   ],
+   "lugar": "alçapão do ponto, embaixo do palco"
+  },
+  {
+   "codigo": "E7",
+   "de": "f18",
+   "para": "g1",
+   "tipo": "escada",
+   "exige": [
+    "placa_nome",
+    "foto_shopping"
+   ],
+   "lugar": "escada rolante"
+  },
+  {
+   "codigo": "E8",
+   "de": "g9",
+   "para": "h1",
+   "tipo": "escada",
+   "exige": [
+    "marco",
+    "foto_praia"
+   ],
+   "lugar": "degraus de pedra embaixo da areia"
+  },
+  {
+   "codigo": "E9",
+   "de": "h9",
+   "para": "c9",
+   "tipo": "atalho",
+   "exige": [
+    "ramal"
+   ],
+   "lugar": "corda de lençóis da rouparia; sai pelo trampolim infantil"
+  },
+  {
+   "codigo": "E10",
+   "de": "h16",
+   "para": "i1",
+   "tipo": "escada",
+   "exige": [
+    "rota_xyz",
+    "foto_hotel"
+   ],
+   "lugar": "escada de incêndio"
+  },
+  {
+   "codigo": "E11",
+   "de": "i6",
+   "para": "g10",
+   "tipo": "atalho",
+   "exige": [],
+   "lugar": "escada de mão da varanda; sai no teto pintado da praia"
+  },
+  {
+   "codigo": "E12",
+   "de": "i8",
+   "para": "j1",
+   "tipo": "escada",
+   "exige": [
+    "recusa",
+    "foto_conjunto"
+   ],
+   "lugar": "escada de ferro na caixa-d'água"
+  },
+  {
+   "codigo": "E13",
+   "de": "j9",
+   "para": "k1",
+   "tipo": "escada",
+   "exige": [
+    "carta",
+    "foto_ginasio"
+   ],
+   "lugar": "último degrau da arquibancada"
+  },
+  {
+   "codigo": "E14",
+   "de": "k5",
+   "para": "h1",
+   "tipo": "atalho",
+   "exige": [],
+   "lugar": "tronco oco do jardim; sai atrás do elevador pintado"
+  }
+ ],
+ "salas": [
+  {
+   "id": "a1",
+   "nome": "Sala da soneca",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {
+    "camera": []
+   },
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    18,
+    12,
+    4
+   ]
+  },
+  {
+   "id": "a2",
+   "nome": "Corredor dos cabides",
+   "col": 1,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    40,
+    5,
+    3.2
+   ]
+  },
+  {
+   "id": "a3",
+   "nome": "Pátio do céu pintado",
+   "col": 2,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {
+    "foto_patio": [
+     "camera"
+    ]
+   },
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    60,
+    50,
+    16
+   ]
+  },
+  {
+   "id": "a4",
+   "nome": "Depósito de brinquedos",
+   "col": 2,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {
+    "comunicador": [
+     "camera"
+    ]
+   },
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    16,
+    12,
+    4
+   ]
+  },
+  {
+   "id": "a5",
+   "nome": "Telefone de brinquedo",
+   "col": 3,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "ahoy": [
+     "comunicador"
+    ]
+   },
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    14,
+    12,
+    4
+   ]
+  },
+  {
+   "id": "a6",
+   "nome": "Cantinho da barraca",
+   "col": 1,
+   "lin": 0,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    10,
+    8,
+    4
+   ]
+  },
+  {
+   "id": "a7",
+   "nome": "Túneis do brinquedão",
+   "col": 3,
+   "lin": 0,
+   "tipo": "lab",
+   "da": {
+    "marca": [
+     "camera"
+    ]
+   },
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    26,
+    20,
+    9
+   ]
+  },
+  {
+   "id": "a8",
+   "nome": "Embaixo do escorregador",
+   "col": 4,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    8,
+    8,
+    4
+   ]
+  },
+  {
+   "id": "a9",
+   "nome": "Torre do parquinho",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {},
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    6,
+    6,
+    12
+   ]
+  },
+  {
+   "id": "a10",
+   "nome": "Mural das mãos",
+   "col": 1,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "11",
+   "bloco": "a",
+   "piso": "",
+   "medidas": [
+    30,
+    8,
+    4
+   ]
+  },
+  {
+   "id": "b1",
+   "nome": "Largo do poste",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    40,
+    34,
+    18
+   ]
+  },
+  {
+   "id": "b2",
+   "nome": "Becos",
+   "col": 1,
+   "lin": 1,
+   "tipo": "lab",
+   "da": {},
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    76,
+    72,
+    18
+   ]
+  },
+  {
+   "id": "b3",
+   "nome": "Casa das plantas",
+   "col": 1,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "planta_vigente": []
+   },
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    16,
+    14,
+    6
+   ]
+  },
+  {
+   "id": "b4",
+   "nome": "Casa das máquinas de escrever",
+   "col": 2,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "ordem_maquinas": [
+     "carbono"
+    ]
+   },
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    20,
+    16,
+    6
+   ]
+  },
+  {
+   "id": "b5",
+   "nome": "Varal de fitas",
+   "col": 2,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {
+    "carbono": [],
+    "corda": []
+   },
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    26,
+    22,
+    18
+   ]
+  },
+  {
+   "id": "b6",
+   "nome": "Casa do primeiro",
+   "col": 1,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    14,
+    12,
+    6
+   ]
+  },
+  {
+   "id": "b10",
+   "nome": "Torre do sino",
+   "col": 0,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "foto_vila": [
+     "ordem_maquinas"
+    ]
+   },
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    8,
+    8,
+    24
+   ]
+  },
+  {
+   "id": "b7",
+   "nome": "Barraca 1",
+   "col": 0,
+   "lin": 0,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    8,
+    5,
+    4
+   ]
+  },
+  {
+   "id": "b8",
+   "nome": "Sótão",
+   "col": 3,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    12,
+    10,
+    4
+   ]
+  },
+  {
+   "id": "b9",
+   "nome": "Casa 13",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "cartao_13": []
+   },
+   "andar": "1",
+   "bloco": "b",
+   "piso": "",
+   "medidas": [
+    14,
+    12,
+    6
+   ]
+  },
+  {
+   "id": "c1",
+   "nome": "Chuveiros",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    24,
+    14,
+    4
+   ]
+  },
+  {
+   "id": "c2",
+   "nome": "Corredores de azulejo",
+   "col": 1,
+   "lin": 1,
+   "tipo": "lab",
+   "da": {},
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    70,
+    60,
+    6
+   ]
+  },
+  {
+   "id": "c3",
+   "nome": "Piscina das frases",
+   "col": 2,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "placa1": [
+     "corda"
+    ]
+   },
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    40,
+    25,
+    9
+   ]
+  },
+  {
+   "id": "c4",
+   "nome": "Piscina cheia",
+   "col": 2,
+   "lin": 2,
+   "tipo": "enigma",
+   "da": {
+    "placa2": []
+   },
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    45,
+    30,
+    12
+   ]
+  },
+  {
+   "id": "c5",
+   "nome": "Casa da bomba",
+   "col": 3,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    22,
+    14,
+    6
+   ]
+  },
+  {
+   "id": "c6",
+   "nome": "Quatro toboáguas",
+   "col": 3,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "grito": [
+     "placa1",
+     "placa2"
+    ]
+   },
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    50,
+    40,
+    22
+   ]
+  },
+  {
+   "id": "c10",
+   "nome": "Tanque olímpico",
+   "col": 0,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "chave_raia": [
+     "grito"
+    ],
+    "foto_piscinas": [
+     "grito"
+    ]
+   },
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    62,
+    32,
+    14
+   ]
+  },
+  {
+   "id": "c7",
+   "nome": "Barraca 2",
+   "col": 1,
+   "lin": 0,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    12,
+    8,
+    5
+   ]
+  },
+  {
+   "id": "c9",
+   "nome": "Piscina infantil",
+   "col": 1,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "muda_1": [],
+    "cabo_z": [
+     "ramal"
+    ]
+   },
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    26,
+    22,
+    6
+   ]
+  },
+  {
+   "id": "c8",
+   "nome": "Fundo do ralo",
+   "col": 4,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "4",
+   "bloco": "c",
+   "piso": "",
+   "medidas": [
+    10,
+    10,
+    20
+   ]
+  },
+  {
+   "id": "d1",
+   "nome": "Fachada e bilheteria",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {
+    "ficha": [
+     "chave_raia"
+    ]
+   },
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    30,
+    20,
+    9
+   ]
+  },
+  {
+   "id": "d2",
+   "nome": "Salão das máquinas",
+   "col": 1,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    56,
+    42,
+    8
+   ]
+  },
+  {
+   "id": "d10",
+   "nome": "Comilão",
+   "col": 0,
+   "lin": 0,
+   "tipo": "jogo",
+   "da": {
+    "bilhetes_1": [
+     "ficha"
+    ]
+   },
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    4,
+    4,
+    3
+   ]
+  },
+  {
+   "id": "d11",
+   "nome": "Passo Certo",
+   "col": 1,
+   "lin": 0,
+   "tipo": "jogo",
+   "da": {
+    "bilhetes_2": [
+     "ficha"
+    ]
+   },
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    5,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "d12",
+   "nome": "Rota 13",
+   "col": 2,
+   "lin": 0,
+   "tipo": "jogo",
+   "da": {
+    "bilhetes_3": [
+     "ficha"
+    ]
+   },
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    6,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "d13",
+   "nome": "Invasão",
+   "col": 0,
+   "lin": 2,
+   "tipo": "jogo",
+   "da": {},
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    4,
+    4,
+    3
+   ]
+  },
+  {
+   "id": "d14",
+   "nome": "Encaixe",
+   "col": 1,
+   "lin": 2,
+   "tipo": "jogo",
+   "da": {},
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    4,
+    4,
+    3
+   ]
+  },
+  {
+   "id": "d15",
+   "nome": "Quebra-Céu",
+   "col": 2,
+   "lin": 2,
+   "tipo": "jogo",
+   "da": {},
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    4,
+    4,
+    3
+   ]
+  },
+  {
+   "id": "d3",
+   "nome": "Balcão de prêmios",
+   "col": 2,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {
+    "cartoes_a": [
+     "bilhetes_1",
+     "bilhetes_2",
+     "bilhetes_3"
+    ],
+    "pulseira": [
+     "bilhetes_1",
+     "bilhetes_2",
+     "bilhetes_3"
+    ]
+   },
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    18,
+    10,
+    5
+   ]
+  },
+  {
+   "id": "d8",
+   "nome": "Casa dos espelhos",
+   "col": 3,
+   "lin": 1,
+   "tipo": "lab",
+   "da": {},
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    40,
+    36,
+    8
+   ]
+  },
+  {
+   "id": "d4",
+   "nome": "Boliche",
+   "col": 3,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {
+    "cartoes_b": []
+   },
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    44,
+    30,
+    6
+   ]
+  },
+  {
+   "id": "d9",
+   "nome": "Pista de bate-bate",
+   "col": 4,
+   "lin": 0,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    32,
+    24,
+    7
+   ]
+  },
+  {
+   "id": "d6",
+   "nome": "Salão de festas",
+   "col": 3,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    24,
+    18,
+    5
+   ]
+  },
+  {
+   "id": "d7",
+   "nome": "Barraca 3",
+   "col": 4,
+   "lin": 2,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    18,
+    14,
+    6
+   ]
+  },
+  {
+   "id": "d5",
+   "nome": "Cabine do simulador",
+   "col": 4,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "rota": [
+     "cartoes_a",
+     "cartoes_b",
+     "cartao_13"
+    ]
+   },
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    18,
+    14,
+    7
+   ]
+  },
+  {
+   "id": "d16",
+   "nome": "Carrossel",
+   "col": 5,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {
+    "foto_fliperama": [
+     "rota"
+    ]
+   },
+   "andar": "3",
+   "bloco": "d",
+   "piso": "",
+   "medidas": [
+    30,
+    30,
+    14
+   ]
+  },
+  {
+   "id": "e1",
+   "nome": "Ponto de ônibus",
+   "col": 0,
+   "lin": 3,
+   "tipo": "normal",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Rua",
+   "medidas": [
+    30,
+    24,
+    40
+   ]
+  },
+  {
+   "id": "e2",
+   "nome": "Rua da escola",
+   "col": 1,
+   "lin": 3,
+   "tipo": "normal",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Rua",
+   "medidas": [
+    140,
+    26,
+    40
+   ]
+  },
+  {
+   "id": "e3",
+   "nome": "Fachada e portão",
+   "col": 2,
+   "lin": 3,
+   "tipo": "normal",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Rua",
+   "medidas": [
+    70,
+    30,
+    40
+   ]
+  },
+  {
+   "id": "e4",
+   "nome": "Guarita do vigia",
+   "col": 3,
+   "lin": 3,
+   "tipo": "normal",
+   "da": {
+    "chave_quadra": []
+   },
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Rua",
+   "medidas": [
+    6,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "e5",
+   "nome": "Quadra coberta",
+   "col": 3,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Pátio",
+   "medidas": [
+    44,
+    30,
+    12
+   ]
+  },
+  {
+   "id": "e7",
+   "nome": "Barraca 4",
+   "col": 4,
+   "lin": 2,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Pátio",
+   "medidas": [
+    10,
+    6,
+    12
+   ]
+  },
+  {
+   "id": "e6",
+   "nome": "Pátio do recreio",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Pátio",
+   "medidas": [
+    52,
+    40,
+    40
+   ]
+  },
+  {
+   "id": "e16",
+   "nome": "Viveiro da escola",
+   "col": 1,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Pátio",
+   "medidas": [
+    24,
+    14,
+    6
+   ]
+  },
+  {
+   "id": "e8",
+   "nome": "Saguão dos troféus",
+   "col": 2,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Térreo",
+   "medidas": [
+    30,
+    22,
+    10
+   ]
+  },
+  {
+   "id": "e9",
+   "nome": "Corredores do térreo",
+   "col": 3,
+   "lin": 1,
+   "tipo": "lab",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Térreo",
+   "medidas": [
+    76,
+    52,
+    4
+   ]
+  },
+  {
+   "id": "e10",
+   "nome": "Secretaria",
+   "col": 1,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {
+    "aviso": [
+     "cracha"
+    ]
+   },
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Térreo",
+   "medidas": [
+    16,
+    12,
+    4
+   ]
+  },
+  {
+   "id": "e11",
+   "nome": "Refeitório",
+   "col": 4,
+   "lin": 1,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "Térreo",
+   "medidas": [
+    40,
+    24,
+    6
+   ]
+  },
+  {
+   "id": "e3b",
+   "nome": "Sala de ruído",
+   "col": 2,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "leitura": [
+     "pulseira"
+    ]
+   },
+   "andar": "7",
+   "bloco": "e",
+   "piso": "2º piso",
+   "medidas": [
+    18,
+    14,
+    4
+   ]
+  },
+  {
+   "id": "e4b",
+   "nome": "Sala 7B",
+   "col": 3,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "presenca": [
+     "leitura"
+    ]
+   },
+   "andar": "7",
+   "bloco": "e",
+   "piso": "2º piso",
+   "medidas": [
+    12,
+    10,
+    4
+   ]
+  },
+  {
+   "id": "e12",
+   "nome": "Laboratório",
+   "col": 1,
+   "lin": 0,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "2º piso",
+   "medidas": [
+    18,
+    12,
+    4
+   ]
+  },
+  {
+   "id": "e5b",
+   "nome": "Teatro",
+   "col": 4,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {},
+   "andar": "7",
+   "bloco": "e",
+   "piso": "2º piso",
+   "medidas": [
+    36,
+    40,
+    16
+   ]
+  },
+  {
+   "id": "e13",
+   "nome": "Torre do relógio",
+   "col": 5,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {
+    "foto_escola": [
+     "presenca"
+    ]
+   },
+   "andar": "7",
+   "bloco": "e",
+   "piso": "2º piso",
+   "medidas": [
+    9,
+    9,
+    22
+   ]
+  },
+  {
+   "id": "f1",
+   "nome": "Doca de carga",
+   "col": 0,
+   "lin": 3,
+   "tipo": "normal",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Subsolo",
+   "medidas": [
+    30,
+    20,
+    8
+   ]
+  },
+  {
+   "id": "f2",
+   "nome": "Corredores de serviço",
+   "col": 1,
+   "lin": 3,
+   "tipo": "lab",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Subsolo",
+   "medidas": [
+    80,
+    60,
+    4
+   ]
+  },
+  {
+   "id": "f3",
+   "nome": "Estacionamento",
+   "col": 2,
+   "lin": 3,
+   "tipo": "normal",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Subsolo",
+   "medidas": [
+    90,
+    60,
+    4
+   ]
+  },
+  {
+   "id": "f4",
+   "nome": "Subestação",
+   "col": 3,
+   "lin": 3,
+   "tipo": "enigma",
+   "da": {
+    "energia": []
+   },
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Subsolo",
+   "medidas": [
+    20,
+    16,
+    6
+   ]
+  },
+  {
+   "id": "f5",
+   "nome": "Átrio central",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Térreo",
+   "medidas": [
+    64,
+    40,
+    28
+   ]
+  },
+  {
+   "id": "f7",
+   "nome": "Barraca 5",
+   "col": 1,
+   "lin": 2,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Térreo",
+   "medidas": [
+    20,
+    16,
+    6
+   ]
+  },
+  {
+   "id": "f6",
+   "nome": "Supermercado",
+   "col": 0,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Térreo",
+   "medidas": [
+    60,
+    42,
+    8
+   ]
+  },
+  {
+   "id": "f8",
+   "nome": "Farmácia",
+   "col": 3,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "solvente": []
+   },
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Térreo",
+   "medidas": [
+    18,
+    14,
+    5
+   ]
+  },
+  {
+   "id": "f16",
+   "nome": "Loja de eletrônicos",
+   "col": 4,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "Térreo",
+   "medidas": [
+    22,
+    18,
+    5
+   ]
+  },
+  {
+   "id": "f9",
+   "nome": "Galeria do 2º piso",
+   "col": 2,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "2º piso",
+   "medidas": [
+    110,
+    46,
+    8
+   ]
+  },
+  {
+   "id": "f10",
+   "nome": "RH e administração",
+   "col": 1,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "folha": [],
+    "cracha": []
+   },
+   "andar": "6",
+   "bloco": "f",
+   "piso": "2º piso",
+   "medidas": [
+    26,
+    18,
+    4
+   ]
+  },
+  {
+   "id": "f12",
+   "nome": "Central de segurança",
+   "col": 0,
+   "lin": 1,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "2º piso",
+   "medidas": [
+    14,
+    10,
+    4
+   ]
+  },
+  {
+   "id": "f11",
+   "nome": "Loja de uniformes",
+   "col": 3,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "placa_nome": [
+     "folha",
+     "aviso",
+     "solvente"
+    ]
+   },
+   "andar": "6",
+   "bloco": "f",
+   "piso": "2º piso",
+   "medidas": [
+    34,
+    26,
+    6
+   ]
+  },
+  {
+   "id": "f13",
+   "nome": "Loja de departamentos",
+   "col": 4,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "2º piso",
+   "medidas": [
+    56,
+    44,
+    6
+   ]
+  },
+  {
+   "id": "f14",
+   "nome": "Praça de alimentação",
+   "col": 2,
+   "lin": 0,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "3º piso",
+   "medidas": [
+    56,
+    40,
+    9
+   ]
+  },
+  {
+   "id": "f15",
+   "nome": "Cinema",
+   "col": 1,
+   "lin": 0,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "3º piso",
+   "medidas": [
+    60,
+    36,
+    12
+   ]
+  },
+  {
+   "id": "f17",
+   "nome": "Loja de brinquedos",
+   "col": 3,
+   "lin": 0,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "6",
+   "bloco": "f",
+   "piso": "3º piso",
+   "medidas": [
+    28,
+    20,
+    6
+   ]
+  },
+  {
+   "id": "f18",
+   "nome": "Terraço das escadas rolantes",
+   "col": 5,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {
+    "foto_shopping": [
+     "placa_nome"
+    ]
+   },
+   "andar": "6",
+   "bloco": "f",
+   "piso": "3º piso",
+   "medidas": [
+    40,
+    24,
+    30
+   ]
+  },
+  {
+   "id": "g1",
+   "nome": "Calçadão",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    90,
+    18,
+    30
+   ]
+  },
+  {
+   "id": "g2",
+   "nome": "Dunas",
+   "col": 1,
+   "lin": 1,
+   "tipo": "lab",
+   "da": {},
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    120,
+    90,
+    30
+   ]
+  },
+  {
+   "id": "g3",
+   "nome": "Sala da lanterna",
+   "col": 2,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "epitafio": [
+     "solvente"
+    ],
+    "lente": [
+     "marco"
+    ]
+   },
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    9,
+    9,
+    8
+   ]
+  },
+  {
+   "id": "g4",
+   "nome": "Poça da maré",
+   "col": 3,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {
+    "lascas_a": []
+   },
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    30,
+    24,
+    30
+   ]
+  },
+  {
+   "id": "g5",
+   "nome": "Barco virado",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "lascas_b": []
+   },
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    24,
+    20,
+    30
+   ]
+  },
+  {
+   "id": "g6",
+   "nome": "Quiosque",
+   "col": 3,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    12,
+    10,
+    4
+   ]
+  },
+  {
+   "id": "g11",
+   "nome": "Píer",
+   "col": 0,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "foto_praia": [
+     "marco"
+    ]
+   },
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    100,
+    8,
+    30
+   ]
+  },
+  {
+   "id": "g7",
+   "nome": "Barraca 6",
+   "col": 1,
+   "lin": 0,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    10,
+    8,
+    30
+   ]
+  },
+  {
+   "id": "g8",
+   "nome": "Marco de pedra",
+   "col": 2,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "marco": [
+     "lascas_a",
+     "lascas_b"
+    ]
+   },
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    40,
+    36,
+    30
+   ]
+  },
+  {
+   "id": "g10",
+   "nome": "Horta na areia",
+   "col": 1,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "muda_2": []
+   },
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    18,
+    16,
+    30
+   ]
+  },
+  {
+   "id": "g9",
+   "nome": "Degraus da ressaca",
+   "col": 3,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "10",
+   "bloco": "g",
+   "piso": "",
+   "medidas": [
+    12,
+    10,
+    14
+   ]
+  },
+  {
+   "id": "h1",
+   "nome": "Saguão",
+   "col": 1,
+   "lin": 5,
+   "tipo": "normal",
+   "da": {
+    "muda_3": []
+   },
+   "andar": "9",
+   "bloco": "h",
+   "piso": "Térreo",
+   "medidas": [
+    44,
+    32,
+    12
+   ]
+  },
+  {
+   "id": "h2",
+   "nome": "Recepção",
+   "col": 0,
+   "lin": 5,
+   "tipo": "normal",
+   "da": {
+    "chave_2": [
+     "placa_nome"
+    ]
+   },
+   "andar": "9",
+   "bloco": "h",
+   "piso": "Térreo",
+   "medidas": [
+    18,
+    10,
+    5
+   ]
+  },
+  {
+   "id": "h3",
+   "nome": "Piano-bar",
+   "col": 2,
+   "lin": 5,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "9",
+   "bloco": "h",
+   "piso": "Térreo",
+   "medidas": [
+    26,
+    20,
+    6
+   ]
+  },
+  {
+   "id": "h4",
+   "nome": "Restaurante",
+   "col": 3,
+   "lin": 5,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "9",
+   "bloco": "h",
+   "piso": "Térreo",
+   "medidas": [
+    40,
+    26,
+    7
+   ]
+  },
+  {
+   "id": "h5",
+   "nome": "2º: Tapete vermelho",
+   "col": 1,
+   "lin": 4,
+   "tipo": "lab",
+   "da": {},
+   "andar": "9",
+   "bloco": "h",
+   "piso": "2º",
+   "medidas": [
+    80,
+    46,
+    3.4
+   ]
+  },
+  {
+   "id": "h6",
+   "nome": "Barraca 7",
+   "col": 0,
+   "lin": 4,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "9",
+   "bloco": "h",
+   "piso": "2º",
+   "medidas": [
+    8,
+    6,
+    3
+   ]
+  },
+  {
+   "id": "h9",
+   "nome": "Rouparia",
+   "col": 2,
+   "lin": 4,
+   "tipo": "normal",
+   "da": {},
+   "andar": "9",
+   "bloco": "h",
+   "piso": "2º",
+   "medidas": [
+    14,
+    10,
+    4
+   ]
+  },
+  {
+   "id": "h7",
+   "nome": "3º: Em reforma",
+   "col": 1,
+   "lin": 3,
+   "tipo": "normal",
+   "da": {
+    "chave_4": []
+   },
+   "andar": "9",
+   "bloco": "h",
+   "piso": "3º",
+   "medidas": [
+    80,
+    46,
+    4.2
+   ]
+  },
+  {
+   "id": "h10",
+   "nome": "Quarto-modelo",
+   "col": 2,
+   "lin": 3,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "9",
+   "bloco": "h",
+   "piso": "3º",
+   "medidas": [
+    16,
+    12,
+    4
+   ]
+  },
+  {
+   "id": "h11",
+   "nome": "4º: Andar das crianças",
+   "col": 1,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {},
+   "andar": "9",
+   "bloco": "h",
+   "piso": "4º",
+   "medidas": [
+    80,
+    46,
+    2.2
+   ]
+  },
+  {
+   "id": "h12",
+   "nome": "Biblioteca do hotel",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "livro_vazio": [],
+    "cabo_x": []
+   },
+   "andar": "9",
+   "bloco": "h",
+   "piso": "4º",
+   "medidas": [
+    40,
+    28,
+    9
+   ]
+  },
+  {
+   "id": "h13",
+   "nome": "5º: Telefonia",
+   "col": 1,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {
+    "cabo_y": [],
+    "ramal": []
+   },
+   "andar": "9",
+   "bloco": "h",
+   "piso": "5º",
+   "medidas": [
+    80,
+    46,
+    4
+   ]
+  },
+  {
+   "id": "h14",
+   "nome": "Barraca 8",
+   "col": 0,
+   "lin": 1,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "9",
+   "bloco": "h",
+   "piso": "5º",
+   "medidas": [
+    4,
+    4,
+    3
+   ]
+  },
+  {
+   "id": "h15",
+   "nome": "Quarto sem número",
+   "col": 1,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "rota_xyz": [
+     "livro_vazio",
+     "cabo_x",
+     "cabo_y",
+     "cabo_z",
+     "lente"
+    ],
+    "chave_casa": [
+     "rota_xyz"
+    ]
+   },
+   "andar": "9",
+   "bloco": "h",
+   "piso": "Cobertura",
+   "medidas": [
+    24,
+    18,
+    5
+   ]
+  },
+  {
+   "id": "h16",
+   "nome": "Terraço e escada de incêndio",
+   "col": 2,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {
+    "foto_hotel": [
+     "rota_xyz"
+    ]
+   },
+   "andar": "9",
+   "bloco": "h",
+   "piso": "Cobertura",
+   "medidas": [
+    50,
+    30,
+    40
+   ]
+  },
+  {
+   "id": "i1",
+   "nome": "Portaria",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    24,
+    14,
+    5
+   ]
+  },
+  {
+   "id": "i2",
+   "nome": "Blocos iguais",
+   "col": 1,
+   "lin": 1,
+   "tipo": "lab",
+   "da": {},
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    90,
+    60,
+    24
+   ]
+  },
+  {
+   "id": "i3",
+   "nome": "Apartamento da Aurora",
+   "col": 2,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "recusa": [
+     "fornada",
+     "foto_de_casa"
+    ]
+   },
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    11,
+    9,
+    3
+   ]
+  },
+  {
+   "id": "i4",
+   "nome": "Padaria do térreo",
+   "col": 2,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "fornada": [],
+    "pao": [
+     "fornada"
+    ]
+   },
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    18,
+    14,
+    5
+   ]
+  },
+  {
+   "id": "i5",
+   "nome": "Quarto da Oribela",
+   "col": 3,
+   "lin": 0,
+   "tipo": "barraca",
+   "da": {
+    "foto_de_casa": [
+     "camera"
+    ]
+   },
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    5,
+    4,
+    3
+   ]
+  },
+  {
+   "id": "i6",
+   "nome": "Varanda",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "muda_4": []
+   },
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    6,
+    3,
+    24
+   ]
+  },
+  {
+   "id": "i9",
+   "nome": "Praça dos blocos",
+   "col": 0,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "foto_conjunto": [
+     "recusa"
+    ]
+   },
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    80,
+    70,
+    40
+   ]
+  },
+  {
+   "id": "i7",
+   "nome": "Caixas de correio",
+   "col": 1,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    16,
+    8,
+    4
+   ]
+  },
+  {
+   "id": "i8",
+   "nome": "Caixa-d'água",
+   "col": 3,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "13",
+   "bloco": "i",
+   "piso": "",
+   "medidas": [
+    40,
+    20,
+    24
+   ]
+  },
+  {
+   "id": "j1",
+   "nome": "Túnel de entrada",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    36,
+    6,
+    5
+   ]
+  },
+  {
+   "id": "j2",
+   "nome": "Embaixo da arquibancada",
+   "col": 1,
+   "lin": 1,
+   "tipo": "lab",
+   "da": {},
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    90,
+    60,
+    14
+   ]
+  },
+  {
+   "id": "j3",
+   "nome": "Quadra das cinco barracas",
+   "col": 2,
+   "lin": 1,
+   "tipo": "barraca",
+   "da": {
+    "foto_ginasio": [
+     "verdade_1",
+     "verdade_2",
+     "verdade_3",
+     "pao"
+    ]
+   },
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    50,
+    36,
+    24
+   ]
+  },
+  {
+   "id": "j4",
+   "nome": "Barraca do Jericó",
+   "col": 2,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "verdade_1": [],
+    "estaca": []
+   },
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    6,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "j5",
+   "nome": "Casa laranja de cenário",
+   "col": 3,
+   "lin": 0,
+   "tipo": "normal",
+   "da": {
+    "verdade_2": []
+   },
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    16,
+    14,
+    7
+   ]
+  },
+  {
+   "id": "j6",
+   "nome": "Placar",
+   "col": 2,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "verdade_3": []
+   },
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    10,
+    6,
+    4
+   ]
+  },
+  {
+   "id": "j7",
+   "nome": "Depósito de colchões",
+   "col": 1,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    24,
+    16,
+    6
+   ]
+  },
+  {
+   "id": "j8",
+   "nome": "Mesa do juiz",
+   "col": 3,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "carta": [
+     "foto_ginasio",
+     "livro_vazio"
+    ]
+   },
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    12,
+    8,
+    24
+   ]
+  },
+  {
+   "id": "j9",
+   "nome": "Último degrau",
+   "col": 4,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "12",
+   "bloco": "j",
+   "piso": "",
+   "medidas": [
+    20,
+    12,
+    30
+   ]
+  },
+  {
+   "id": "k1",
+   "nome": "Estufa",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    30,
+    20,
+    14
+   ]
+  },
+  {
+   "id": "k2",
+   "nome": "Canteiros em anel",
+   "col": 1,
+   "lin": 1,
+   "tipo": "lab",
+   "da": {},
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    80,
+    80,
+    16
+   ]
+  },
+  {
+   "id": "k3",
+   "nome": "Herbário",
+   "col": 1,
+   "lin": 2,
+   "tipo": "normal",
+   "da": {
+    "fichas": []
+   },
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    24,
+    16,
+    8
+   ]
+  },
+  {
+   "id": "k4",
+   "nome": "Quatro desenhos no chão",
+   "col": 2,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "jardim": [
+     "fichas",
+     "estaca",
+     "muda_1",
+     "muda_2",
+     "muda_3",
+     "muda_4"
+    ]
+   },
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    36,
+    36,
+    16
+   ]
+  },
+  {
+   "id": "k5",
+   "nome": "Acampamentinho",
+   "col": 1,
+   "lin": 0,
+   "tipo": "barraca",
+   "da": {},
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    22,
+    18,
+    16
+   ]
+  },
+  {
+   "id": "k6",
+   "nome": "Canto do livro",
+   "col": 2,
+   "lin": 0,
+   "tipo": "enigma",
+   "da": {
+    "relevo": [
+     "carbono"
+    ]
+   },
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    16,
+    14,
+    8
+   ]
+  },
+  {
+   "id": "k10",
+   "nome": "Lago das ninfeias",
+   "col": 0,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    46,
+    34,
+    16
+   ]
+  },
+  {
+   "id": "k7",
+   "nome": "Caixa de música",
+   "col": 3,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "melodia": [
+     "relevo"
+    ]
+   },
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    24,
+    24,
+    16
+   ]
+  },
+  {
+   "id": "k8",
+   "nome": "Coreto",
+   "col": 2,
+   "lin": 2,
+   "tipo": "opcional",
+   "da": {},
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    20,
+    20,
+    16
+   ]
+  },
+  {
+   "id": "k9",
+   "nome": "Portão do pátio",
+   "col": 4,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "11",
+   "bloco": "k",
+   "piso": "",
+   "medidas": [
+    14,
+    8,
+    8
+   ]
+  },
+  {
+   "id": "l1",
+   "nome": "Alçapão no céu",
+   "col": 0,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "—",
+   "bloco": "l",
+   "piso": "",
+   "medidas": [
+    6,
+    6,
+    12
+   ]
+  },
+  {
+   "id": "l2",
+   "nome": "O campo",
+   "col": 1,
+   "lin": 1,
+   "tipo": "normal",
+   "da": {},
+   "andar": "—",
+   "bloco": "l",
+   "piso": "",
+   "medidas": [
+    150,
+    150,
+    0
+   ]
+  },
+  {
+   "id": "l3",
+   "nome": "A Crisálida",
+   "col": 2,
+   "lin": 1,
+   "tipo": "enigma",
+   "da": {
+    "escolha": []
+   },
+   "andar": "—",
+   "bloco": "l",
+   "piso": "",
+   "medidas": [
+    16,
+    16,
+    0
+   ]
+  },
+  {
+   "id": "l4",
+   "nome": "Final · Maculada",
+   "col": 3,
+   "lin": 0,
+   "tipo": "fim",
+   "da": {},
+   "andar": "—",
+   "bloco": "l",
+   "piso": "",
+   "medidas": [
+    16,
+    16,
+    0
+   ]
+  },
+  {
+   "id": "l5",
+   "nome": "Final · Sozinha",
+   "col": 3,
+   "lin": 2,
+   "tipo": "fim",
+   "da": {},
+   "andar": "—",
+   "bloco": "l",
+   "piso": "",
+   "medidas": [
+    150,
+    150,
+    0
+   ]
+  }
+ ],
+ "caminhos": [
+  {
+   "de": "a1",
+   "para": "a2",
+   "tipo": "trava",
+   "exige": [
+    "camera"
+   ],
+   "rotulo": "câmera"
+  },
+  {
+   "de": "a2",
+   "para": "a3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a2",
+   "para": "a6",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a2",
+   "para": "a10",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a3",
+   "para": "a4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a3",
+   "para": "a7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a3",
+   "para": "a5",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a3",
+   "para": "a9",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "a5",
+   "para": "a8",
+   "tipo": "trava",
+   "exige": [
+    "ahoy",
+    "marca"
+   ],
+   "rotulo": "marca"
+  },
+  {
+   "de": "b1",
+   "para": "b2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "b1",
+   "para": "b7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "b2",
+   "para": "b3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "b2",
+   "para": "b4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "b2",
+   "para": "b5",
+   "tipo": "trava",
+   "exige": [
+    "planta_vigente"
+   ],
+   "rotulo": "planta"
+  },
+  {
+   "de": "b5",
+   "para": "b4",
+   "tipo": "atalho",
+   "exige": [],
+   "rotulo": "atalho"
+  },
+  {
+   "de": "b2",
+   "para": "b6",
+   "tipo": "trava",
+   "exige": [
+    "planta_vigente"
+   ],
+   "rotulo": "planta"
+  },
+  {
+   "de": "b9",
+   "para": "b2",
+   "tipo": "atalho",
+   "exige": [],
+   "rotulo": "só por dentro"
+  },
+  {
+   "de": "b4",
+   "para": "b8",
+   "tipo": "trava",
+   "exige": [
+    "ordem_maquinas"
+   ],
+   "rotulo": "6 máquinas"
+  },
+  {
+   "de": "c1",
+   "para": "c2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "c2",
+   "para": "c7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "c2",
+   "para": "c3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "c2",
+   "para": "c4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "c2",
+   "para": "c9",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "c3",
+   "para": "c6",
+   "tipo": "trava",
+   "exige": [
+    "placa1"
+   ],
+   "rotulo": "placa 1"
+  },
+  {
+   "de": "c4",
+   "para": "c6",
+   "tipo": "trava",
+   "exige": [
+    "placa2"
+   ],
+   "rotulo": "placa 2"
+  },
+  {
+   "de": "c4",
+   "para": "c5",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "c6",
+   "para": "c8",
+   "tipo": "trava",
+   "exige": [
+    "grito"
+   ],
+   "rotulo": "1º grito"
+  },
+  {
+   "de": "d1",
+   "para": "d2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d2",
+   "para": "d10",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d2",
+   "para": "d11",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d2",
+   "para": "d12",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d2",
+   "para": "d13",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d2",
+   "para": "d14",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d2",
+   "para": "d15",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d2",
+   "para": "d3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d3",
+   "para": "d8",
+   "tipo": "trava",
+   "exige": [
+    "cartoes_a"
+   ],
+   "rotulo": "pulseira"
+  },
+  {
+   "de": "d8",
+   "para": "d4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d8",
+   "para": "d6",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d8",
+   "para": "d5",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d8",
+   "para": "d7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d4",
+   "para": "d9",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "d5",
+   "para": "d16",
+   "tipo": "trava",
+   "exige": [
+    "rota"
+   ],
+   "rotulo": "rota lida"
+  },
+  {
+   "de": "e1",
+   "para": "e2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e2",
+   "para": "e3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e3",
+   "para": "e4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e4",
+   "para": "e5",
+   "tipo": "trava",
+   "exige": [
+    "chave_quadra"
+   ],
+   "rotulo": "chave"
+  },
+  {
+   "de": "e5",
+   "para": "e7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e5",
+   "para": "e6",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e6",
+   "para": "e3",
+   "tipo": "atalho",
+   "exige": [],
+   "rotulo": "solta a corrente"
+  },
+  {
+   "de": "e6",
+   "para": "e16",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e6",
+   "para": "e8",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e8",
+   "para": "e9",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e8",
+   "para": "e10",
+   "tipo": "trava",
+   "exige": [
+    "cracha"
+   ],
+   "rotulo": "crachá"
+  },
+  {
+   "de": "e9",
+   "para": "e11",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e9",
+   "para": "e3b",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e9",
+   "para": "e4b",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e3b",
+   "para": "e12",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "e4b",
+   "para": "e5b",
+   "tipo": "trava",
+   "exige": [
+    "presenca"
+   ],
+   "rotulo": "presença"
+  },
+  {
+   "de": "e5b",
+   "para": "e13",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f1",
+   "para": "f2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f2",
+   "para": "f3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f2",
+   "para": "f5",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f3",
+   "para": "f4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f5",
+   "para": "f7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f7",
+   "para": "f6",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f5",
+   "para": "f8",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f8",
+   "para": "f16",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f5",
+   "para": "f9",
+   "tipo": "trava",
+   "exige": [
+    "energia"
+   ],
+   "rotulo": "energia"
+  },
+  {
+   "de": "f9",
+   "para": "f10",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f10",
+   "para": "f12",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f9",
+   "para": "f11",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f9",
+   "para": "f14",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f9",
+   "para": "f15",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f9",
+   "para": "f17",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "f11",
+   "para": "f13",
+   "tipo": "trava",
+   "exige": [
+    "placa_nome"
+   ],
+   "rotulo": "o nome"
+  },
+  {
+   "de": "f13",
+   "para": "f18",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g1",
+   "para": "g2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g2",
+   "para": "g7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g2",
+   "para": "g3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g2",
+   "para": "g5",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g2",
+   "para": "g8",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g2",
+   "para": "g10",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g3",
+   "para": "g4",
+   "tipo": "trava",
+   "exige": [
+    "epitafio"
+   ],
+   "rotulo": "epitáfio"
+  },
+  {
+   "de": "g4",
+   "para": "g8",
+   "tipo": "atalho",
+   "exige": [],
+   "rotulo": "atalho"
+  },
+  {
+   "de": "g5",
+   "para": "g6",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g8",
+   "para": "g9",
+   "tipo": "trava",
+   "exige": [
+    "marco"
+   ],
+   "rotulo": "marco"
+  },
+  {
+   "de": "h1",
+   "para": "h2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h1",
+   "para": "h3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h3",
+   "para": "h4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h1",
+   "para": "h5",
+   "tipo": "trava",
+   "exige": [
+    "chave_2"
+   ],
+   "rotulo": "chave do 2º"
+  },
+  {
+   "de": "h5",
+   "para": "h6",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h5",
+   "para": "h9",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h5",
+   "para": "h7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h7",
+   "para": "h10",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h7",
+   "para": "h11",
+   "tipo": "trava",
+   "exige": [
+    "chave_4"
+   ],
+   "rotulo": "chave do 4º"
+  },
+  {
+   "de": "h11",
+   "para": "h12",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h11",
+   "para": "h13",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h13",
+   "para": "h14",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h13",
+   "para": "h15",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "h15",
+   "para": "h16",
+   "tipo": "trava",
+   "exige": [
+    "rota_xyz"
+   ],
+   "rotulo": "3 canais"
+  },
+  {
+   "de": "b1",
+   "para": "b10",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "c1",
+   "para": "c10",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "g1",
+   "para": "g11",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "i1",
+   "para": "i9",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "k1",
+   "para": "k10",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "i1",
+   "para": "i2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "i2",
+   "para": "i4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "i2",
+   "para": "i3",
+   "tipo": "trava",
+   "exige": [
+    "chave_casa"
+   ],
+   "rotulo": "chave de casa"
+  },
+  {
+   "de": "i2",
+   "para": "i7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "i3",
+   "para": "i5",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "i3",
+   "para": "i6",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "i3",
+   "para": "i8",
+   "tipo": "trava",
+   "exige": [
+    "recusa"
+   ],
+   "rotulo": "dizer não"
+  },
+  {
+   "de": "j1",
+   "para": "j2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "j2",
+   "para": "j3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "j2",
+   "para": "j7",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "j3",
+   "para": "j4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "j3",
+   "para": "j5",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "j3",
+   "para": "j6",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "j3",
+   "para": "j8",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "j8",
+   "para": "j9",
+   "tipo": "trava",
+   "exige": [
+    "carta"
+   ],
+   "rotulo": "carta"
+  },
+  {
+   "de": "k1",
+   "para": "k2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "k2",
+   "para": "k5",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "k2",
+   "para": "k3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "k2",
+   "para": "k4",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "k2",
+   "para": "k8",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "k4",
+   "para": "k6",
+   "tipo": "trava",
+   "exige": [
+    "jardim"
+   ],
+   "rotulo": "4 flores"
+  },
+  {
+   "de": "k6",
+   "para": "k7",
+   "tipo": "trava",
+   "exige": [
+    "relevo"
+   ],
+   "rotulo": "relevo"
+  },
+  {
+   "de": "k4",
+   "para": "k7",
+   "tipo": "trava",
+   "exige": [
+    "relevo"
+   ],
+   "rotulo": "relevo"
+  },
+  {
+   "de": "k7",
+   "para": "k9",
+   "tipo": "trava",
+   "exige": [
+    "melodia"
+   ],
+   "rotulo": "canção"
+  },
+  {
+   "de": "k9",
+   "para": "a3",
+   "tipo": "porta",
+   "exige": [
+    "melodia"
+   ],
+   "rotulo": "portão"
+  },
+  {
+   "de": "a9",
+   "para": "l1",
+   "tipo": "queda",
+   "exige": [
+    "melodia",
+    "foto_patio",
+    "foto_vila",
+    "foto_piscinas",
+    "foto_fliperama",
+    "foto_escola",
+    "foto_shopping",
+    "foto_praia",
+    "foto_hotel",
+    "foto_conjunto",
+    "foto_ginasio"
+   ],
+   "rotulo": "última escada"
+  },
+  {
+   "de": "l1",
+   "para": "l2",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "l2",
+   "para": "l3",
+   "tipo": "livre",
+   "exige": [],
+   "rotulo": ""
+  },
+  {
+   "de": "l3",
+   "para": "l4",
+   "tipo": "queda",
+   "exige": [
+    "escolha"
+   ],
+   "rotulo": "entrar"
+  },
+  {
+   "de": "l3",
+   "para": "l5",
+   "tipo": "queda",
+   "exige": [
+    "escolha"
+   ],
+   "rotulo": "recusar"
+  },
+  {
+   "de": "a8",
+   "para": "b1",
+   "tipo": "escada",
+   "exige": [
+    "ahoy",
+    "marca",
+    "foto_patio"
+   ],
+   "rotulo": "E1"
+  },
+  {
+   "de": "b8",
+   "para": "c1",
+   "tipo": "escada",
+   "exige": [
+    "ordem_maquinas",
+    "foto_vila"
+   ],
+   "rotulo": "E2"
+  },
+  {
+   "de": "c8",
+   "para": "d1",
+   "tipo": "escada",
+   "exige": [
+    "grito",
+    "foto_piscinas"
+   ],
+   "rotulo": "E3"
+  },
+  {
+   "de": "d4",
+   "para": "b9",
+   "tipo": "atalho",
+   "exige": [],
+   "rotulo": "E4"
+  },
+  {
+   "de": "d16",
+   "para": "e1",
+   "tipo": "escada",
+   "exige": [
+    "rota",
+    "foto_fliperama"
+   ],
+   "rotulo": "E5"
+  },
+  {
+   "de": "e5b",
+   "para": "f1",
+   "tipo": "escada",
+   "exige": [
+    "presenca",
+    "foto_escola"
+   ],
+   "rotulo": "E6"
+  },
+  {
+   "de": "f18",
+   "para": "g1",
+   "tipo": "escada",
+   "exige": [
+    "placa_nome",
+    "foto_shopping"
+   ],
+   "rotulo": "E7"
+  },
+  {
+   "de": "g9",
+   "para": "h1",
+   "tipo": "escada",
+   "exige": [
+    "marco",
+    "foto_praia"
+   ],
+   "rotulo": "E8"
+  },
+  {
+   "de": "h9",
+   "para": "c9",
+   "tipo": "atalho",
+   "exige": [
+    "ramal"
+   ],
+   "rotulo": "E9"
+  },
+  {
+   "de": "h16",
+   "para": "i1",
+   "tipo": "escada",
+   "exige": [
+    "rota_xyz",
+    "foto_hotel"
+   ],
+   "rotulo": "E10"
+  },
+  {
+   "de": "i6",
+   "para": "g10",
+   "tipo": "atalho",
+   "exige": [],
+   "rotulo": "E11"
+  },
+  {
+   "de": "i8",
+   "para": "j1",
+   "tipo": "escada",
+   "exige": [
+    "recusa",
+    "foto_conjunto"
+   ],
+   "rotulo": "E12"
+  },
+  {
+   "de": "j9",
+   "para": "k1",
+   "tipo": "escada",
+   "exige": [
+    "carta",
+    "foto_ginasio"
+   ],
+   "rotulo": "E13"
+  },
+  {
+   "de": "k5",
+   "para": "h1",
+   "tipo": "atalho",
+   "exige": [],
+   "rotulo": "E14"
+  }
+ ]
+}

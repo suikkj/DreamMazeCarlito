@@ -28,6 +28,7 @@ const CAM_CROUCH_HEIGHT := 1.05
 
 var current_prompt := ""
 var _focus_area: Area3D
+var foco_exato := false          # Fita 02: parede tapa a interação, e a área que envolve a lente continua valendo
 var _focus_cb: Callable
 var _focus_it: Interactable3D
 var _drag_it: Interactable3D
@@ -43,6 +44,10 @@ var mouse_sens := 0.0022
 ## "reduzir movimento". Os padrões reproduzem exatamente o comportamento original.
 var _fov_base := 74.0
 var _invert_y := false
+## Zoom da filmadora na roda do mouse. Só a Fita 02 liga (zoom_max > 1); com 1.0 nada muda.
+var zoom := 1.0
+var zoom_max := 1.0
+var _zoom_em := Vector3.ZERO
 var _bob_scale := 1.0
 var _shake_scale := 1.0
 var _reduce_motion := false
@@ -90,6 +95,7 @@ var _step_wood: Array[AudioStream] = []
 var _step_metal: Array[AudioStream] = []
 var _step_tile: Array[AudioStream] = []
 var _step_carpet: Array[AudioStream] = []
+var step_extra := {}                 # chão -> Array[AudioStream]; a Fita 02 traz areia, mato, brita, borracha e água rasa
 var _breath: AudioStreamPlayer
 var _step_player: AudioStreamPlayer3D
 var _nv_player: AudioStreamPlayer
@@ -97,10 +103,36 @@ var _nv_on_sound: AudioStream = null
 var _nv_off_sound: AudioStream = null
 
 
+## Fita 02: agachar encolhe também o corpo (passa por porta baixa), e ela só levanta onde cabe em pé.
+var agacha_corpo := false
+var cam_agachada := CAM_CROUCH_HEIGHT
+var _corpo_forma: CollisionShape3D
+var _corpo_baixo := false
+
+
+func _encolher(baixo: bool) -> void:
+	_corpo_baixo = baixo
+	(_corpo_forma.shape as CapsuleShape3D).height = 1.02 if baixo else 1.72
+	_corpo_forma.position.y = 0.51 if baixo else 0.86
+
+
+func _teto_baixo() -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var c := CapsuleShape3D.new()
+	c.radius = 0.28
+	c.height = 1.60
+	q.shape = c
+	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, 0.92, 0))
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 func _ready() -> void:
 	add_to_group("player")
 	collision_layer = 2
 	collision_mask = 1
+	wall_min_slide_angle = 0.0            # com os 15° do motor, dar de frente na quina de um batente parava o corpo (scenes/test/quina.tscn)
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.32
@@ -108,6 +140,7 @@ func _ready() -> void:
 	shape.shape = cap
 	shape.position.y = 0.86
 	add_child(shape)
+	_corpo_forma = shape
 
 	head = Node3D.new()
 	head.name = "Head"
@@ -391,9 +424,24 @@ func _load_audio() -> void:
 ## Giro da câmera para um deslocamento do mouse (separado para o QA e para o
 ## "inverter eixo Y" das Opções).
 func _apply_mouse_look(rel: Vector2) -> void:
-	_target_yaw -= rel.x * mouse_sens
-	var dy := rel.y * mouse_sens * (-1.0 if _invert_y else 1.0)
+	_target_yaw -= rel.x * mouse_sens / zoom
+	var dy := rel.y * mouse_sens / zoom * (-1.0 if _invert_y else 1.0)
 	_target_pitch = clampf(_target_pitch - dy, -1.35, 1.35)
+
+
+## O movimento que chegou é olhar? Mouse preso na janela, ou o analógico direito (que Controle traduz em movimento de mouse).
+func _olha() -> bool:
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Controle.ativo
+
+
+## Um clique da roda do mouse: +1 aproxima, -1 afasta.
+func mudar_zoom(passo: int) -> void:
+	if zoom_max <= 1.0:
+		return
+	zoom = clampf(zoom * pow(1.25, passo), 1.0, zoom_max)
+	if zoom < 1.04:
+		zoom = 1.0
+	_zoom_em = global_position
 
 
 ## Lê as opções de câmera/controles de Game.settings. Padrões = jogo original
@@ -416,7 +464,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if travel_lock:
 		# Na viagem do elevador só o olhar responde: o mouse gira a câmera, o
 		# resto (interagir, visão noturna, microfone, esconder) fica suspenso.
-		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if event is InputEventMouseMotion and _olha():
 			_apply_mouse_look((event as InputEventMouseMotion).relative)
 		return
 	if _transitioning:
@@ -431,7 +479,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# R1: arrastando com E segurado — o mouse gira/desliza o objeto
 			_drag_moved = true
 			_drag_it.drag(mm.relative, self)
-		elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		elif _olha():
 			_apply_mouse_look(mm.relative)
 	if event.is_action_pressed("night_vision"):
 		set_night_vision(not night_vision)
@@ -516,10 +564,15 @@ func _physics_process(delta: float) -> void:
 	_pitch = lerpf(_pitch, _target_pitch, look_w)
 	head.rotation.x = _pitch
 
-	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var wish := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back", 0.0)
+	var wish := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized() * minf(1.0, input_dir.length())      # analógico: inclinou pouco, anda devagar
 	var running := Input.is_action_pressed("sprint") and Input.is_action_pressed("move_forward") and not Input.is_action_pressed("crouch")
 	var crouching := Input.is_action_pressed("crouch")
+	if agacha_corpo:
+		crouching = crouching or (_corpo_baixo and _teto_baixo())
+		running = running and not crouching
+		if crouching != _corpo_baixo:
+			_encolher(crouching)
 	var target_speed := WALK_SPEED
 	if crouching:
 		target_speed = CROUCH_SPEED
@@ -538,7 +591,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.2
 
+	var antes := global_position
+	var queria := velocity
 	move_and_slide()
+	solta_da_quina(self, antes, queria, delta)
 
 	var speed := Vector2(velocity.x, velocity.z).length()
 	noise_level = clampf(speed / RUN_SPEED, 0.0, 1.0)
@@ -561,7 +617,7 @@ func _physics_process(delta: float) -> void:
 	# tremor de mão e "reduzir movimento"; 1.0 = comportamento original)
 	_bob += delta * (6.0 + speed * 1.6)
 	var bob_amp := (0.032 if speed > 0.3 else 0.008) * _bob_scale
-	head.position.y = lerpf(head.position.y, (CAM_CROUCH_HEIGHT if crouching else CAM_HEIGHT) + sin(_bob) * bob_amp, 10.0 * delta)
+	head.position.y = lerpf(head.position.y, (cam_agachada if crouching else CAM_HEIGHT) + sin(_bob) * bob_amp, 10.0 * delta)
 	var hand := Vector3(sin(_bob * 0.51) * 0.014, cos(_bob * 0.63) * 0.010, 0.0) * _shake_scale
 	_sway = _sway.lerp(hand, 6.0 * delta)
 	var breathe := sin(Time.get_ticks_msec() / 1000.0 * 1.1) * 0.0018 * _shake_scale
@@ -571,7 +627,12 @@ func _physics_process(delta: float) -> void:
 	camera.rotation.z = lerpf(camera.rotation.z, target_roll, 6.0 * delta)
 	var fov_focus := _fov_base * (58.0 / 74.0)
 	var fov_run := 4.0 if (running and speed > 1.0 and not focusing and not _reduce_motion) else 0.0
-	camera.fov = lerpf(camera.fov, (fov_focus if focusing else _fov_base) + fov_run, 5.0 * delta)
+	var fov_alvo := (fov_focus if focusing else _fov_base) + fov_run
+	if zoom_max > 1.0:
+		if zoom > 1.0 and global_position.distance_to(_zoom_em) > 1.6:
+			zoom = 1.0                       # andou: a lente abre de novo
+		fov_alvo = rad_to_deg(2.0 * atan(tan(deg_to_rad(fov_alvo) * 0.5) / zoom))
+	camera.fov = lerpf(camera.fov, fov_alvo, (5.0 if zoom_max <= 1.0 else 8.0) * delta)
 	if _scare_time > 0.0:
 		_scare_time = maxf(0.0, _scare_time - delta)
 		var k := _scare_strength * (_scare_time / _scare_duration) * _shake_scale
@@ -584,13 +645,55 @@ func _physics_process(delta: float) -> void:
 	_update_interaction()
 
 
+## O motor às vezes segura o corpo numa quina com a tecla apertada (scenes/test/quina2.tscn e --robo=quina). De dois jeitos: só acusa
+## o chão, e a velocidade segue inteira sem ninguém sair do lugar; ou toca duas vezes em parede no mesmo quadro e zera a velocidade,
+## mesmo com espaço para deslizar. Acontece em toda esquina feita de duas paredes, que tem dois cantos vivos. Erguido 3 cm, o chão sai
+## da conta e dá para contornar, um canto de cada vez. Se o motor já deslizou o que dava, ou se há um degrau
+## no caminho, não mexe: senão a câmera treme.
+static func solta_da_quina(c: CharacterBody3D, antes: Vector3, queria: Vector3, delta: float) -> void:
+	queria.y = 0.0
+	var foi := c.global_position - antes
+	foi.y = 0.0
+	if queria.length() < 0.2 or foi.length() > queria.length() * delta * 0.2:
+		return
+	var t := c.global_transform.translated(Vector3(0, 0.03, 0))
+	var passo := queria * delta
+	var k := KinematicCollision3D.new()
+	var parede := Vector3.ZERO
+	var toques := 0
+	while c.test_move(t, passo, k):
+		var n := k.get_normal()
+		n.y = 0.0
+		toques += 1
+		if toques > 4 or n.length() < 0.2:
+			return
+		n = n.normalized()
+		passo = passo + n * 0.002 if n.dot(parede) > 0.99 else passo.slide(n)
+		parede = n
+		if passo.length() < queria.length() * delta * 0.01 or passo.dot(queria) <= 0.0:      # de frente, ou num canto fechado: parar é o certo
+			return
+	if foi.length() > passo.length() * 0.5:
+		return
+	for i in c.get_slide_collision_count():                                 # erguido, o corpo não vê borda de degrau nem teto inclinado; o motor viu
+		var n := c.get_slide_collision(i).get_normal()
+		if n.y < 0.7 and passo.normalized().dot(Vector3(n.x, 0, n.z).normalized()) < -0.25:
+			return
+	c.global_position += passo
+	c.velocity = Vector3(passo.x / delta, c.velocity.y, passo.z / delta)
+
+
 func _update_interaction() -> void:
 	current_prompt = ""
 	_focus_area = null
 	_focus_cb = Callable()
 	_focus_it = null
-	if ray.is_colliding():
-		var col := ray.get_collider()
+	var col: Object = ray.get_collider() if ray.is_colliding() else null
+	if foco_exato:
+		if col != null and _tapado(ray.get_collision_point(), (col as Node3D).global_position):
+			col = null
+		if col == null:
+			col = _area_em_volta()
+	if col != null:
 		# R0: Interactable3D (desenho físico novo) tem prioridade sobre o legado
 		var itv: Variant = _find_interactable(col)
 		if itv != null:
@@ -609,6 +712,61 @@ func _update_interaction() -> void:
 			var cbv: Variant = data.get("on_use", null)
 			if cbv is Callable:
 				_focus_cb = cbv
+
+
+## Tem parede entre a lente e o ponto? (15 cm de folga: a área costuma sair um pouco do objeto)
+## O móvel em que a coisa está não conta: estante aberta e caixote têm uma caixa de colisão só, e o olho vê o que tem dentro.
+func _tapado(p: Vector3, meio: Vector3) -> bool:
+	var esp := get_world_3d().direct_space_state
+	var de := camera.global_position
+	var h := esp.intersect_ray(PhysicsRayQueryParameters3D.create(de, p, 1, [get_rid()]))
+	if h.is_empty() or de.distance_to(p) - de.distance_to(h["position"]) <= 0.15:
+		return false
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = meio
+	q.collision_mask = 1
+	for r: Dictionary in esp.intersect_point(q, 8):
+		if r["rid"] == h["rid"] and r["shape"] == h["shape"]:
+			return false
+	return true
+
+
+## O raio não enxerga a área em que a câmera já está dentro, e o aviso sumia quando a pessoa chegava perto demais.
+## Vale a área que envolve a lente, se ela olha para o meio dela ou para uma coisa encostada nela. A menor ganha.
+func _area_em_volta() -> Area3D:
+	var esp := get_world_3d().direct_space_state
+	var de := camera.global_position
+	var olhar := -camera.global_basis.z
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = de
+	q.collision_mask = 4
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	var melhor: Area3D = null
+	var menor := INF
+	var frente := Vector3.INF
+	for h: Dictionary in esp.intersect_point(q, 8):
+		var a := h["collider"] as Area3D
+		if a == null or not a.has_meta("interaction") or not bool((a.get_meta("interaction") as Dictionary).get("enabled", true)):
+			continue
+		var cs: CollisionShape3D = null
+		for f: Node in a.get_children():
+			if f is CollisionShape3D:
+				cs = f
+		if cs == null or not cs.shape is BoxShape3D:
+			continue
+		var tam := (cs.shape as BoxShape3D).size
+		if tam.x * tam.y * tam.z >= menor:
+			continue
+		if olhar.dot((cs.global_position - de).normalized()) < 0.3:
+			if frente == Vector3.INF:
+				var b := esp.intersect_ray(PhysicsRayQueryParameters3D.create(de, de + olhar * 2.6, 1, [get_rid()]))
+				frente = b["position"] if not b.is_empty() else Vector3(INF, 0, 0)
+			if not frente.is_finite() or not AABB(-tam * 0.5, tam).grow(0.5).has_point(cs.global_transform.affine_inverse() * frente):
+				continue
+		menor = tam.x * tam.y * tam.z
+		melhor = a
+	return melhor
 
 
 func _find_interactable(obj: Object) -> Interactable3D:
@@ -658,6 +816,8 @@ func _play_step(speed: float, crouched := false) -> void:
 		bank = _step_tile
 	elif footstep_surface == "carpet" and not _step_carpet.is_empty():
 		bank = _step_carpet
+	elif step_extra.has(footstep_surface):
+		bank = step_extra[footstep_surface]
 	if bank.is_empty():
 		return
 	_step_player.stream = bank[randi() % bank.size()]

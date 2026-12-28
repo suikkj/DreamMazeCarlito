@@ -4,6 +4,7 @@ extends HBoxContainer
 const OsTheme := preload("res://scripts/asfitas/os/os_theme.gd")
 const OsIcon := preload("res://scripts/asfitas/os/os_icon.gd")
 const OsTile := preload("res://scripts/asfitas/os/os_tile.gd")
+const AppAlbum := preload("res://scripts/asfitas/os/os_app_album.gd")
 
 const PLACES := [
 	["inicio", "Início", "home"],
@@ -220,10 +221,19 @@ func refresh() -> void:
 				t.call("set_locked", bool(inf["locked"]))
 				t.call("set_rec", bool(inf["rec"]))
 				t.call("set_sub", str(inf["sub"]), inf["sub_color"])
+			var t40: Dictionary = shell.call("tomada40_info")
+			var q := _add(str(t40["kind"]), str(t40["name"]), str(t40["sub"]), {"id": "tomada40"}, t40["accent"])
+			q.call("set_sub", str(t40["sub"]), t40["sub_color"])
 			var kb := float(str(shell.call("leia_me_text")).to_utf8_buffer().size()) / 1024.0
 			_add("doc", "leia-me.txt", "texto · %s KB" % ("%.1f" % kb).replace(".", ","), {"id": "leia"})
-		"documentos":
-			_grid.add_child(OsTheme.label("pasta vazia", 14, OsTheme.DIM))
+		"documentos":                              # o que sobra das fitas: a etiqueta da segunda e as fotos dela
+			if bool(shell.call("tape01_done")):
+				_add("doc", "etiqueta_02.txt", "texto · 0,4 KB", {"id": "etiqueta"})
+			var nf := AppAlbum.fotos().size()
+			if nf > 0:
+				_add("folder", "álbum", "%d foto%s" % [nf, "" if nf == 1 else "s"], {"id": "album"})
+			if _tiles.is_empty():
+				_grid.add_child(OsTheme.label("pasta vazia", 14, OsTheme.DIM))
 		_:
 			_grid.add_child(OsTheme.label("a lixeira está vazia", 14, OsTheme.DIM))
 	for p: Array in PLACES:
@@ -245,11 +255,11 @@ func _update_status() -> void:
 	match location:
 		"fitas":
 			var prot := "1 protegido" if not bool(shell.call("tape02_unlocked")) else "nenhum protegido"
-			_status.text = "4 itens   ·   %s   ·   1 gravando" % prot
+			_status.text = "5 itens   ·   %s   ·   1 gravando" % prot
 		"inicio":
 			_status.text = "2 itens"
 		_:
-			_status.text = "0 itens"
+			_status.text = "%d ite%s" % [_tiles.size(), "m" if _tiles.size() == 1 else "ns"]
 
 
 ## Chamado pelo desktop a cada meio segundo: só atualiza o texto vivo da FITA_03.
@@ -305,8 +315,12 @@ func activate(tile_id: String) -> void:
 			shell.call("_on_tape_pressed", 1)
 		"tape2":
 			shell.call("_on_tape_pressed", 2)
+		"tomada40":
+			shell.call("_on_tomada40_pressed")
 		"leia":
 			shell.call("open_app", "text")
+		"etiqueta", "album":
+			shell.call("open_app", tile_id)
 
 
 func _go(loc: String) -> void:

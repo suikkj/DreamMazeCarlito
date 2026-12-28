@@ -44,9 +44,8 @@ static func _move(q, pos: Vector2, rel: Vector2, mask := 0) -> void:
 
 static func _hint_texts(z: AsFitasZoom) -> Array:
 	var out: Array = []
-	for c in z._hint.get_children():
-		if c is Label:
-			out.append(str((c as Label).text))
+	for c in z._hint.find_children("*", "Label", true, false):      # a tecla mora dentro da moldura (HorrorUI.keycap)
+		out.append(str((c as Label).text))
 	return out
 
 

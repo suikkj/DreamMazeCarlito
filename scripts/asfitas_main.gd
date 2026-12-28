@@ -114,7 +114,7 @@ const RIDE_FADE_OUT_SECONDS := 0.5
 const RIDE_BLACK_HOLD_SECONDS := 0.25
 const RIDE_FADE_IN_SECONDS := 0.75
 const RIDE_DOORS_OPEN_SECONDS := 0.95
-const RIDE_MUSIC_DB := -14.0
+const RIDE_MUSIC_DB := -5.8       # no canal Music, que no padrão já desce 8,2 dB (soa como os -14 de antes)
 var _lift_music: AudioStreamPlayer
 var _ride_music_tween: Tween
 var _ride_fx_tween: Tween
@@ -210,7 +210,16 @@ func _apply_offscreen_qa() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
 
 
+static var _qa_cena_usada := false
+
+
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--qa-cena=") and not _qa_cena_usada:          # o executável recusa cena pela linha de comando: é por aqui que os testes da Fita 02 entram na build. Só na primeira vez: há teste que volta para esta cena
+			_qa_cena_usada = true
+			process_mode = Node.PROCESS_MODE_DISABLED
+			get_tree().change_scene_to_file.call_deferred(a.trim_prefix("--qa-cena="))
+			return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_environment()
 	_build_vhs()
@@ -465,6 +474,22 @@ func _ready() -> void:
 		return
 	if start_desktop:
 		_show_desktop()
+		return
+	if Engine.has_meta("dm_volta_fita02"):
+		var fim2 := str(Engine.get_meta("dm_volta_fita02"))
+		Engine.remove_meta("dm_volta_fita02")
+		if Game.has_save and (Game.run.get("flags", {}) as Dictionary).is_empty():
+			Game.load_run()
+		_show_desktop()
+		desktop.volta_da_fita02(fim2)
+		return
+	if Engine.has_meta("dm_volta_fita01"):
+		var fim1 := str(Engine.get_meta("dm_volta_fita01"))
+		Engine.remove_meta("dm_volta_fita01")
+		if Game.has_save and (Game.run.get("flags", {}) as Dictionary).is_empty():
+			Game.load_run()
+		_show_desktop()
+		desktop.volta_da_tomada40(fim1)
 		return
 	_show_title()
 
@@ -769,7 +794,10 @@ func _on_title_continue() -> void:
 	if backdrop != null:
 		backdrop.visible = false
 	var loc := str(Game.get_flag("location", ""))
-	if loc != "":
+	if bool(Game.get_flag("tape01_done", false)):      # FITA_01 vista: a história continua na área de trabalho, não dentro da Crisálida
+		_show_desktop()
+		desktop.debug_open("fitas")
+	elif loc != "":
 		_start_immediate(loc, false)
 	else:
 		_show_desktop()
@@ -796,10 +824,27 @@ func _show_desktop() -> void:
 
 
 func _on_tape_selected(index: int) -> void:
+	if index == 2:
+		_abrir_fita02()
+		return
+	if index == 40:
+		_abrir_fita02("res://scenes/fita01.tscn")
+		return
 	if index != 1:
 		return
 	desktop.visible = false
 	_start_chapter()
+
+
+## A FITA_02 e a TOMADA_40 são outras cenas, cada uma com save próprio. Ao sair, elas voltam para a área de trabalho
+## (metas dm_volta_fita02 e dm_volta_fita01).
+func _abrir_fita02(cena := "res://scenes/fita02.tscn") -> void:
+	if _qa_playtest:
+		return
+	Music.stop(0.8)
+	_fade_to(1.0, 0.8)
+	await get_tree().create_timer(0.95).timeout
+	get_tree().change_scene_to_file(cena)
 
 
 ## Rebobinar para um save do objetivo (menu FITAS): Game já restaurou a run.
@@ -2859,7 +2904,7 @@ A última repetição é mais nova. A fita continua girando depois que você sol
 func read_archive_docs() -> void:
 	_show_note("ARQUIVO MORTO — DOCUMENTOS", """FICHA C-13: “Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim.”
 
-FICHA C-12: “Nome: Oribela Narciso. Idade: 29. Entrada: 5874. Função: Estudante. Estado: estável. Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.”
+FICHA C-12: “Nome: Oribela Narciso. Idade: 24. Entrada: 5874. Função: Estudante. Estado: estável. Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.”
 
 LOG DO LINUS: “[CRIPTOGRAFADO]”
 
@@ -2875,7 +2920,7 @@ Remorso: sim.
 Observação: Clama por Desi às vezes.""", "ARQUIVO MORTO  ·  FICHA")
 	else:
 		_show_note("FICHA C-12", """NARCISO, ORIBELA.
-Idade: 29. Entrada: 5874. Função: Estudante. Estado: estável.
+Idade: 24. Entrada: 5874. Função: Estudante. Estado: estável.
 Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.""", "ARQUIVO MORTO  ·  FICHA")
 
 
@@ -2888,11 +2933,11 @@ func play_archive_tape() -> void:
 	elif Game.has_item("fita_02"):
 		_show_note("TOCADOR DE FITAS", """A fita FITA 02 — O. NARCISO não deve ser reproduzida.
 
-Você insere mesmo assim. A tela mostra a Oribela de costas, olhando para uma parede de metal.
+Você insere mesmo assim. A tela mostra a Oribela de costas, parada embaixo de um céu pintado.
 
-“Carlito, eu confiei em você.”""", "ARQUIVO MORTO  ·  VHS")
+“Carlito, eu confiei nos seus vídeos.”""", "ARQUIVO MORTO  ·  VHS")
 	elif Game.has_item("fita_vhs_sem_etiqueta"):
-		_show_note("TOCADOR DE FITAS", """A fita sem etiqueta gira. A imagem treme, sem foco: a casa de madeira, de dia, e cinco pessoas na porta.
+		_show_note("TOCADOR DE FITAS", """A fita sem etiqueta gira. A imagem treme, sem foco: a casa de madeira, de dia, e ninguém na porta.
 
 A voz de fora do quadro é a do Dr. Linus: “Antes da última. Esta não vai para o Arquivo.”
 
@@ -3540,7 +3585,7 @@ func _ride_start_descent(floor_num: int) -> void:
 	_ride_fx_tween.tween_method(_ride_descent_fx, 0.0, RIDE_DESCENT_SECONDS, RIDE_DESCENT_SECONDS)
 
 
-## Música de elevador: player próprio (bus MusicDuck, -14 dB), em loop, que
+## Música de elevador: player próprio (bus Music), em loop, que
 ## atravessa a troca de mundo porque mora na cena principal, não no `world`.
 func _ride_music_start() -> void:
 	_ride_music_stop()
@@ -3564,7 +3609,7 @@ func _ride_music_start() -> void:
 	if _lift_music == null:
 		_lift_music = AudioStreamPlayer.new()
 		_lift_music.name = "LiftMusic"
-		_lift_music.bus = &"MusicDuck"
+		_lift_music.bus = &"Music"
 		_lift_music.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(_lift_music)
 	_lift_music.stream = st
@@ -3978,7 +4023,7 @@ func open_cabinet_unlocked() -> void:
 No fundo, o diário de Linus, com a letra apressada:
 “Tirei os três fusíveis antes que ele ligasse a caldeira de novo. Escondi pelo andar 6. Marquei na planta, na parede da Sala de Máquinas.”
 
-Uma Polaroid do Carlito com cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
+Uma Polaroid de cinco pessoas. Oribela está no canto, sorrindo. Atrás: “A ÚLTIMA — ANTES”.
 Uma fita VHS sem etiqueta.
 Um cartão de oração: AGALEON → PIEDADE → PERDIÇÃO.""", "ARMÁRIO  ·  ESCRITÓRIO  ·  ANDAR 1")
 
@@ -4982,7 +5027,6 @@ func _finish_chapter() -> void:
 
 func _to_desktop_with_progress() -> void:
 	Game.set_flag("tape01_done", true)
-	Game.set_flag("tape02_unlocked", true)
 	_clear_game()
 	_has_started = false
 	mode = "frame"

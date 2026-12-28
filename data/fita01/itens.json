@@ -1,0 +1,20 @@
+{
+ "camera": {
+  "nome": "Minha câmera",
+  "texto": "Fita crepe na alça, lente riscada. Está comigo desde o quintal. Ela guarda os últimos vinte segundos, e às vezes guarda mais do que eu vi.",
+  "modelo": "camcorder",
+  "alt": 0.16
+ },
+ "fusivel": {
+  "nome": "Fusível de 200 A",
+  "texto": "Quente ainda. Segurava nove ventiladores do tamanho de casas.",
+  "modelo": "f01_fusivel",
+  "alt": 0.17
+ },
+ "fita_39": {
+  "nome": "Câmera da tomada 39",
+  "texto": "A mesma fita crepe na alça. A mesma letra na etiqueta. A bateria ainda está quente.",
+  "modelo": "camcorder",
+  "alt": 0.16
+ }
+}

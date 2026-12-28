@@ -419,7 +419,7 @@ def main():
     d.line([(60, 158), (W - 60, 158)], fill=FADED, width=2)
     d.text((60, 176), "MOCHILA — O. NARCISO", font=TYPE(44), fill=INK)
     d.text((60, 236), "Etiqueta 5874", font=HAND(50), fill=INK)
-    yy = block(d, 60, 306, "Um diário com adesivos e a letra grande de sempre; uma máquina compacta, sem filme; um frasco de perfume, quase vazio; meio pacote de balas; um folheto do Refúgio Camaleão.", TYPE(27), W - 120, INK) + 14
+    yy = block(d, 60, 306, "Um diário com adesivos e a letra grande de sempre; uma máquina compacta, sem filme; um frasco de perfume, quase vazio; meio pacote de balas; um folheto do Refúgio Cigarra.", TYPE(27), W - 120, INK) + 14
     block(d, 60, yy, "O zíper ficou aberto. O nome está no saco plástico, com os outros.", TYPE(27), W - 120, INK)
     save(img, "mochila_tag.png")
 
@@ -459,7 +459,7 @@ def main():
            "Memória recente: 87% intacta.", "Remorso: sim.", "Observação: Clama por Desi às vezes."],
           "COOPERATIVO", (486, 980), seed=33)
     ficha("ficha_c12.png", "C-12",
-          ["NARCISO, ORIBELA.", "Idade: 29.  Entrada: 5874.  Função: Estudante.  Estado: estável.",
+          ["NARCISO, ORIBELA.", "Idade: 24.  Entrada: 5874.  Função: Estudante.  Estado: estável.",
            "Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor."],
           "ESTÁVEL", (520, 980), seed=34)
 
@@ -887,7 +887,7 @@ def main():
     d.line([(x, 274), (x + w, 274)], fill=FADED, width=2)
     yy = 306
     blocks = [("FICHA C-13", "“Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim.”"),
-              ("FICHA C-12", "“Nome: Oribela Narciso. Idade: 29. Entrada: 5874. Função: Estudante. Estado: estável. Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.”"),
+              ("FICHA C-12", "“Nome: Oribela Narciso. Idade: 24. Entrada: 5874. Função: Estudante. Estado: estável. Observação: ela ainda chama por Carlito. Não deixar os dois no mesmo corredor.”"),
               ("LOG DO LINUS", "[CRIPTOGRAFADO]"),
               ("MEMORANDO T.U.R.", "“EXPEDIÇÃO DE RECUPERAÇÃO. Objetivo: reconhecimento do Nível -3. Pagamento: 45 dias.”")]
     for lab, txt in blocks:

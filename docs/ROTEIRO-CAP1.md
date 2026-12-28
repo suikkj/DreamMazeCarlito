@@ -458,7 +458,7 @@ Se o jogador olhar para trás com os próprios olhos, o “Ele” está lá, a 8
 
 **Os documentos:**
 - **Ficha C-13:** “Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim. A forma alegre ainda tenta; sedar se necessário.”
-- **Ficha C-12:** “Nome: Oribela Narciso. Idade: 29. Função: Estudante. Classificação: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
+- **Ficha C-12:** “Nome: Oribela Narciso. Idade: 24. Função: Estudante. Classificação: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.”
 - **Log do Linus 1:** “A crisálida não preserva. Ela substitui. O corpo que entra não sai; o que sai aprendeu a falar com a voz de quem entrou. Eu escrevi isso no relatório e ninguém leu.”
 - **Log do Linus 2:** “C-13 não é um paciente. É um guia. Ele traz os outros. O problema é que ele ainda acredita que está salvando alguém.”
 - **Log do Linus 3:** “Se você está lendo isso, não olhe para ele. Ele aprende pelo olhar. A câmera é uma testemunha; enquanto ela grava, ele não pode tomar tudo. Não sei por quê. Talvez ele goste de ser visto.”
@@ -781,7 +781,7 @@ Seis enigmas que ligam o site do RAM ao jogo: a **pergunta** fica no site (Setor
 > Nome: Carlito Pascoal. Idade: 34. Função: guia. Estado: cooperativo. Memória recente: 87% intacta. Observação: ele não se lembra de Oribela nem de Jericó. Manter assim. A forma alegre ainda tenta; sedar se necessário.
 
 **C-12**
-> Nome: Oribela Narciso. Idade: 29. Função: Estudante. Classificação: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.
+> Nome: Oribela Narciso. Idade: 24. Função: Estudante. Classificação: vaso. Estado: estável. Observação: ela ainda chama por Jericó. Não deixar os dois no mesmo corredor.
 
 **C-11**
 > Nome: Jericó. Idade: 31. Função: vaso. Estado: arquivado. Observação: consertou a câmera do guia. O guia escolheu ele. Manter o recibo na sala de memória.

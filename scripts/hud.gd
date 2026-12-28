@@ -74,6 +74,9 @@ func _ready() -> void:
 	_apply_margins()
 	if not Game.settings_changed.is_connected(_apply_margins):
 		Game.settings_changed.connect(_apply_margins)
+	Controle.mudou.connect(func(_c: bool) -> void:
+		if _prompt_key != null:
+			_prompt_key.text = Game.key_label("interact", "E"))
 	get_viewport().size_changed.connect(_apply_margins)
 
 
@@ -105,7 +108,7 @@ func _build() -> void:
 
 	# vinheta radial discreta (a mesma linguagem do menu/pausa)
 	var vig := HorrorUI.vignette(Vector2(0.60, 0.50))
-	vig.modulate.a = 0.55
+	vig.modulate.a = 1.0   # era 0.55, mas o material ignorava; 1.0 é o que sempre apareceu na tela
 	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(vig)
 
@@ -313,11 +316,15 @@ func _apply_margins() -> void:
 		_trk_margin.add_theme_constant_override("margin_right", mx)
 		_trk_margin.add_theme_constant_override("margin_top", int(62.0 * s))
 		_objective.add_theme_font_size_override("font_size", int(round(19.0 * s)))
+		_quebra_objetivo()
 		_trk_where.add_theme_font_size_override("font_size", int(round(16.0 * s)))
 		_trk_mark.custom_minimum_size = Vector2(20.0 * s, 24.0 * s)
 		_trk_mark.queue_redraw()
+	if _saved_label != null:
+		_saved_label.add_theme_font_size_override("font_size", int(round(18.0 * s)))      # é aqui que a Fita 02 diz o que ela pegou
 	# Opções > acessibilidade > "tamanho da legenda" (100% = 34 px original)
 	if _subtitle != null:
+		_sub_note.add_theme_font_size_override("font_size", int(round(16.0 * maxf(s, clampf(float(Game.get_setting("subtitle_size", 1.0)), 0.8, 1.6)))))
 		_subtitle.add_theme_font_size_override("font_size", int(round(34.0 * clampf(float(Game.get_setting("subtitle_size", 1.0)), 0.8, 1.6))))
 	_apply_legibility()
 
@@ -480,6 +487,7 @@ func set_objective(text: String, show := false) -> void:
 	var before := _trk_title
 	_trk_title = t
 	_objective.text = t
+	_quebra_objetivo()
 	var where := ""
 	if t != "":
 		var info: Dictionary = Missions.hud()
@@ -500,6 +508,15 @@ func set_objective(text: String, show := false) -> void:
 		Audio.play_sfx("page_turn", -24.0)
 	elif show:
 		_trk_show_t = maxf(_trk_show_t, 6.0)
+
+
+## Objetivo comprido vira duas linhas em vez de atravessar a tela (e, com o OSD em 150%, sair dela).
+func _quebra_objetivo() -> void:
+	var cabe := get_viewport().get_visible_rect().size.x * 0.52
+	var larg := _objective.get_theme_font("font").get_string_size(_objective.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _objective.get_theme_font_size("font_size")).x + 6.0
+	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if larg > cabe else TextServer.AUTOWRAP_OFF
+	_objective.custom_minimum_size.x = cabe if larg > cabe else 0.0
+	_trk_mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 
 ## Modo da opção: 0 sempre · 1 ao mudar · 2 nunca.

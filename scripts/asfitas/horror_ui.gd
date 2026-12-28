@@ -198,7 +198,7 @@ static func dither_material() -> ShaderMaterial:
 		sh.code = """shader_type canvas_item;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void fragment() {
-	vec4 c = texture(TEXTURE, UV);
+	vec4 c = COLOR;   // textura x modulate (ler TEXTURE direto ignorava o modulate de quem usa)
 	float n = hash(floor(FRAGCOORD.xy)) - 0.5;
 	COLOR = vec4(c.rgb, clamp(c.a + n * (1.6 / 255.0), 0.0, 1.0));
 }
@@ -346,7 +346,16 @@ static func keycap(text_: String) -> PanelContainer:
 	l.add_theme_color_override("font_color", INK)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
+	p.set_meta("tecla", text_)
+	p.add_to_group("keycap")
 	return p
+
+
+## No controle, "E" vira "A", "ESC" vira "B"... (scripts/controle.gd, que também refaz as dicas já abertas)
+static func _tecla_ou_botao(t: String) -> String:
+	var arvore := Engine.get_main_loop() as SceneTree
+	var c := arvore.root.get_node_or_null("Controle") if arvore != null else null
+	return str(c.call("traduz", t)) if c != null else t
 
 
 ## Rodapé de dicas: pares [tecla, descrição]; tecla em keycap, descrição em Plex Mono 15
@@ -356,7 +365,9 @@ static func key_hints(entries: Array) -> HBoxContainer:
 	hb.add_theme_constant_override("separation", 10)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in range(0, entries.size() - 1, 2):
-		hb.add_child(keycap(str(entries[i])))
+		var k := keycap(str(entries[i]))
+		(k.get_child(0) as Label).text = _tecla_ou_botao(str(entries[i]))
+		hb.add_child(k)
 		var ds := mono(str(entries[i + 1]), 15, DIM)
 		ds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(ds)

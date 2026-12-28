@@ -302,12 +302,14 @@ func _apply_margins() -> void:
 	_margin.add_theme_constant_override("margin_left", int(260.0 * s))
 	_margin.add_theme_constant_override("margin_right", int(260.0 * s))
 	_margin.add_theme_constant_override("margin_top", int(120.0 * s))
-	_margin.add_theme_constant_override("margin_bottom", int(330.0 * s))
+	# o nome da folha começa a 70 % da altura (tbox): em 16:10 e 4:3 a tela é mais alta e, com 330 fixos, ele caía por cima do pé do papel
+	_margin.add_theme_constant_override("margin_bottom", int(maxf(330.0 * s, get_viewport().get_visible_rect().size.y * 0.30 + 6.0)))
 
 
 func _relayout() -> void:
 	if _holder == null:
 		return
+	_apply_margins()
 	_holder.pivot_offset = _holder.size * 0.5
 	_update_fit()
 

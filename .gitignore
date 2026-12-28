@@ -52,3 +52,6 @@ signing/
 _legacy/audio_v2_precopy_20261219/
 _legacy/tools_audio_v2/
 _legacy/cand.json
+
+# Poly Haven CC0 da Fita 02: baixar com tools/fita02/baixar_assets.py
+/assets/fita02/ph/

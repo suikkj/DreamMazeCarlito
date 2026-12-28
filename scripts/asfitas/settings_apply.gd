@@ -621,7 +621,7 @@ static func option_descs() -> Array[Dictionary]:
 	d.append({"key": "subtitle_size", "kind": "range", "label": "tamanho da legenda", "min": 0.8, "max": 1.6, "step": 0.1, "fmt": "pct",
 		"help": "tamanho do texto das legendas (100% é o padrão)."})
 	d.append({"key": "reduce_motion", "kind": "toggle", "label": "reduzir movimento", "help": "desliga balanço, tremor e pulos de câmera; o campo de visão fica fixo."})
-	d.append({"key": "fotossensibilidade", "kind": "toggle", "label": "fotossensibilidade", "help": "limita piscadas e flashes a poucos quadros."})
+	d.append({"key": "fotossensibilidade", "kind": "toggle", "label": "fotossensibilidade", "help": "nada pisca mais de três vezes por segundo: flash fraco, luz que falha fica acesa, chiado raro. ser pego só apaga a imagem."})
 	d.append({"key": "reduzir_vhs", "kind": "toggle", "label": "reduzir vhs", "help": "menos ruído animado e movimento de fita."})
 	d.append({"key": "osd_legivel", "kind": "toggle", "label": "osd legível", "help": "grão, chiado e distorção bem menores; leitura mais fácil."})
 	d.append({"key": "vhs_intensity", "kind": "bar", "label": "intensidade do vhs", "help": "força do grão, das scanlines e do chiado de fita."})

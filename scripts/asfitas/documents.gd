@@ -38,7 +38,7 @@ const DOCS := {
 	"mochila_tag": {
 		"title": "FICHA DE OBJETO — MOCHILA",
 		"meta": "ACHADOS E PERDIDOS  ·  PRATELEIRA 4",
-		"body": "MOCHILA — O. NARCISO. Etiqueta 5874.\n\nUm diário com adesivos e a letra grande de sempre; uma máquina compacta, sem filme; um frasco de perfume, quase vazio; meio pacote de balas; um folheto do Refúgio Camaleão.\n\nO zíper ficou aberto. O nome está no saco plástico, com os outros.",
+		"body": "MOCHILA — O. NARCISO. Etiqueta 5874.\n\nUm diário com adesivos e a letra grande de sempre; uma máquina compacta, sem filme; um frasco de perfume, quase vazio; meio pacote de balas; um folheto do Refúgio Cigarra.\n\nO zíper ficou aberto. O nome está no saco plástico, com os outros.",
 	},
 	"mochila_diario": {
 		"title": "DIÁRIO DA BELA — O. NARCISO",

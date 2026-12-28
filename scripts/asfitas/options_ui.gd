@@ -34,6 +34,7 @@ signal closed
 
 const CONFIRM_SECONDS := 10.0
 const CONTROL_W := 320.0
+var fita := "fita 01"         # a etiqueta do cabeçalho; a pausa da Fita 02 troca
 
 var _root: Control
 var _margin: MarginContainer
@@ -130,7 +131,7 @@ func _build() -> void:
 	top_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(top_space)
-	var tag := HorrorUI.mono("● REC   fita 01 · ajustes", 15, HorrorUI.DIM)
+	var tag := HorrorUI.mono("● REC   %s · ajustes" % fita, 15, HorrorUI.DIM)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(tag)
 
@@ -422,7 +423,7 @@ func _build_confirm() -> void:
 	box.add_theme_constant_override("separation", 16)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_confirm_panel.add_child(box)
-	var eyebrow := HorrorUI.mono("fita 01  ·  confirmação", 15, UiKit.AMBER)
+	var eyebrow := HorrorUI.mono("%s  ·  confirmação" % fita, 15, UiKit.AMBER)
 	box.add_child(eyebrow)
 	_confirm_title = HorrorUI.title("manter alterações?", 44)
 	box.add_child(_confirm_title)

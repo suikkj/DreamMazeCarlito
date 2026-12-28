@@ -150,7 +150,7 @@ static func run(q) -> void:
 	var music_player: AudioStreamPlayer = main._lift_music
 	if has_music_file:
 		var loop_ok := music_player != null and music_player.stream is AudioStreamOggVorbis and bool((music_player.stream as AudioStreamOggVorbis).loop)
-		q._check("(b) música de elevador toca em LOOP na descida (player próprio, bus MusicDuck, -14 dB)", music_player != null and music_player.playing and loop_ok and str(music_player.bus) == "MusicDuck" and absf(music_player.volume_db + 14.0) < 0.6, "player=%s playing=%s loop=%s bus=%s db=%.1f" % [str(music_player != null), str(music_player != null and music_player.playing), str(loop_ok), str(music_player.bus) if music_player != null else "-", music_player.volume_db if music_player != null else 0.0])
+		q._check("(b) música de elevador toca em LOOP na descida (player próprio, bus Music, -5,8 dB)", music_player != null and music_player.playing and loop_ok and str(music_player.bus) == "Music" and absf(music_player.volume_db + 5.8) < 0.6, "player=%s playing=%s loop=%s bus=%s db=%.1f" % [str(music_player != null), str(music_player != null and music_player.playing), str(loop_ok), str(music_player.bus) if music_player != null else "-", music_player.volume_db if music_player != null else 0.0])
 	else:
 		q._check("(b) [fallback sem elevator_music.ogg] viagem segue sem música e declara ausência", bool(log.get("music_missing", false)) and (music_player == null or not music_player.playing), "missing=%s tocando=%s" % [str(log.get("music_missing", false)), str(music_player != null and music_player.playing)])
 	q._check("(b) a trilha da sala anterior sai de cena durante a descida (Music.state vazio)", str(Music.state) == "", "music=%s" % str(Music.state))
@@ -251,7 +251,7 @@ static func run(q) -> void:
 	q._check("(d) a música de elevador tocou ~5 s depois do fade in (medido)", post_ms >= 4600 and post_ms <= 6000, "pos_fade_in=%.2f s" % (post_ms / 1000.0))
 	if has_music_file:
 		q._check("(d) música sem corte abrupto: tocou até o fim e o volume desceu suave (fade)", music_all_playing and db_fade_seen and min_db <= -20.0, "tocou_ate_o_fim=%s fade_visto=%s min_db=%.1f" % [str(music_all_playing), str(db_fade_seen), min_db])
-		q._check("(d) música para na chegada, antes de as portas abrirem", music_player != null and not music_player.playing and absf(music_player.volume_db + 14.0) < 0.6, "playing=%s db=%.1f" % [str(music_player != null and music_player.playing), music_player.volume_db if music_player != null else 0.0])
+		q._check("(d) música para na chegada, antes de as portas abrirem", music_player != null and not music_player.playing and absf(music_player.volume_db + 5.8) < 0.6, "playing=%s db=%.1f" % [str(music_player != null and music_player.playing), music_player.volume_db if music_player != null else 0.0])
 	else:
 		q._check("(d) [fallback sem elevator_music.ogg] nenhum player de música preso tocando", music_player == null or not music_player.playing, "playing=%s" % str(music_player != null and music_player.playing))
 

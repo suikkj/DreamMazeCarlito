@@ -42,6 +42,21 @@ func _ign(c: Control) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+var _mesa: Control
+var _coluna: MarginContainer
+
+
+## Papel e transcrição ficam num quadro 16:9 no meio da tela: em 21:9 o papel crescia para o lado e a transcrição, em medida fixa,
+## caía por cima dele.
+func _enquadra() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var sobra := maxf(0.0, (vs.x - vs.y * 16.0 / 9.0) * 0.5)
+	_mesa.offset_left = sobra
+	_mesa.offset_right = -sobra
+	_coluna.add_theme_constant_override("margin_left", int(sobra) + 1240)
+	_coluna.add_theme_constant_override("margin_right", int(sobra) + 96)
+
+
 func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -66,6 +81,7 @@ func _build() -> void:
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(page)
+	_mesa = page
 
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(760, 900)
@@ -171,6 +187,7 @@ func _build() -> void:
 	rm.add_theme_constant_override("margin_bottom", 92)
 	rm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(rm)
+	_coluna = rm
 	var rcol := VBoxContainer.new()
 	rcol.add_theme_constant_override("separation", 0)
 	rcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -228,6 +245,7 @@ func open(title: String, body: String, meta := "ARQUIVO CONFIDENCIAL  ·  T.U.R.
 	_meta_base = meta
 	var vs := get_viewport().get_visible_rect().size
 	_holder.custom_minimum_size = Vector2(minf(760.0, vs.x * 0.42), minf(900.0, vs.y - 96.0))
+	_enquadra()
 	_pages = [body]
 	_page = 0
 	visible = true

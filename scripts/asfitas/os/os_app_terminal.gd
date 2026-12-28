@@ -55,6 +55,7 @@ func setup(sh: Node) -> void:
 	input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	input.flat = true
 	input.caret_blink = true
+	input.keep_editing_on_text_submit = true                 # depois do primeiro comando o terminal não aceitava mais nada
 	OsTheme.style_input(input, 15)
 	var clear_sb := OsTheme.box(OsTheme.CLEAR)
 	for n in ["normal", "focus", "read_only"]:
@@ -116,7 +117,7 @@ func run_command(raw: String) -> void:
 		"ajuda", "help":
 			_say("comandos: ls · cat <arquivo> · abrir <arquivo> · fitas · whoami · pwd · uname · clear · exit", C_TXT)
 		"ls":
-			_say("FITA_01.vhs  FITA_02.vhs  FITA_03.rec  leia-me.txt", C_TXT)
+			_say("FITA_01.vhs  FITA_02.vhs  FITA_03.rec  leia-me.txt" + ("  etiqueta_02.txt" if bool(shell.call("tape01_done")) else ""), C_TXT)
 		"pwd":
 			_say("/home/eris", C_TXT)
 		"whoami":
@@ -134,6 +135,8 @@ func run_command(raw: String) -> void:
 				var a := str(args[0]).to_lower()
 				if a == "leia-me.txt" or a == "leia-me":
 					_say(str(shell.call("leia_me_text")), C_TXT)
+				elif a.begins_with("etiqueta") and bool(shell.call("tape01_done")):
+					_say(str(shell.call("etiqueta_text")), C_TXT)
 				elif a.begins_with("fita"):
 					_say("cat: %s: arquivo binário" % str(args[0]), C_ERR)
 				else:
@@ -164,5 +167,10 @@ func _open(args: Array) -> void:
 			shell.call("_on_tape_pressed", 2)
 		"leia-me.txt", "leia-me", "leiame.txt", "leiame":
 			shell.call("open_app", "text")
+		"etiqueta02.txt", "etiqueta02", "etiqueta":
+			if bool(shell.call("tape01_done")):
+				shell.call("open_app", "etiqueta")
+			else:
+				_say("abrir: %s: arquivo não encontrado" % str(args[0]), C_ERR)
 		_:
 			_say("abrir: %s: arquivo não encontrado" % str(args[0]), C_ERR)
